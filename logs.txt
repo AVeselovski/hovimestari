@@ -914,3 +914,5 @@
 [ui-validator DONE] (2026-11-28T19:49:47Z) the view hold: pass. 984 double taps in the log sheet and 120 in the picker wrote nothing; a tap on the amount inside the half second focuses it; nothing moved against master.
 [frontend-engineer STARTED] (2026-11-28T19:49:47Z) the view hold's last items: tests for the three held paths without one, the latch's comment, the docs' wording.
 [frontend-engineer DONE] (2026-11-28T19:58:00Z) the view hold's last items at 00bce45: the three held paths pinned, the latch's comment, the page docs; web 2608.
+[frontend-engineer STARTED] (2026-11-28T20:13:42Z) carry-ins from the reviews of the view hold and the carried barcode: a doc sentence, one test, one comment.
+[frontend-engineer DONE] (2026-11-28T20:19:40Z) the reviews' carry-ins at 51a42b0: the page docs name the keyboard in a view's hold, a test pins the picker's per-open key, the carry's comment is shorter; web 2609.
