@@ -1,7 +1,9 @@
 import { describeFormSheetContract } from "@/__tests__/formSheet";
 import { deferred } from "@/__tests__/helpers/queryClient";
+import { tap } from "@/__tests__/helpers/tap";
 import { viewHoldPassed } from "@/__tests__/sheet";
 import { detailOf, fineliFood, fineliPortion } from "@/components/foods/__tests__/support";
+import { ARM_DELAY_MS } from "@/hooks/usePressGuard";
 import { getFavouriteFoods, getFood, getOwnFoods, searchFoods } from "@/lib/api/foods";
 import { createRecipe, getRecipes, updateRecipe } from "@/lib/api/recipes";
 import { queryKeys } from "@/lib/queryKeys";
@@ -447,5 +449,41 @@ describe("RecipeEditorSheet", () => {
     // The only line left: Add ingredient.
     await removeFrom(/^Kananmuna/, "Remove ingredient");
     await waitFor(() => expect(within(editor()).getByRole("button", { name: "Add ingredient" })).toHaveFocus());
+  });
+
+  // The picker reads its hold at mount only, so the hold on a line's amount
+  // is right only while every open mounts a fresh picker: its key per open.
+  it("holds the amount again when a line is opened a second time, so Remove ingredient waits again", async () => {
+    const shak = server.add(shakshuka());
+    renderEditor({ recipe: shak });
+    const row = (name: RegExp) => within(editor()).getByRole("button", { name });
+    const lineCount = () => document.querySelectorAll("[data-ingredient-rows] li").length;
+    const before = lineCount();
+    // A first open, its hold waited out, closed with Save.
+    tap(row(/^Tomaattimurska/));
+    await screen.findByRole("button", { name: "Remove ingredient" });
+    await viewHoldPassed();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(document.querySelectorAll('[role="dialog"][data-open]')).toHaveLength(1));
+    // A second open, on a fake clock from its tap on.
+    jest.useFakeTimers();
+    try {
+      tap(row(/^Feta/));
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+      });
+      const remove = screen.getByRole("button", { name: "Remove ingredient" });
+      expect(tap(remove).defaultPrevented).toBe(true);
+      await act(async () => {});
+      expect(lineCount()).toBe(before);
+      await act(async () => {
+        jest.advanceTimersByTime(ARM_DELAY_MS);
+      });
+      tap(remove);
+      await act(async () => {});
+      expect(lineCount()).toBe(before - 1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
