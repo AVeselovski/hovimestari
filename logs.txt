@@ -906,3 +906,11 @@
 [frontend-engineer DONE] (2026-11-28T16:50:27Z) the re-check's last items at a9124e4: no copy button when a food's detail cannot be read, one hint line on a copy, the double tap filed for the owner; web 2593.
 [documentation-specialist STARTED] (2026-11-28T16:50:27Z) the barcode after a miss branch's docs against the standard.
 [documentation-specialist DONE] (2026-11-28T16:56:05Z) docs at e64407b: the copy and the carried barcode have their own headings in the foods doc, the link map and the page docs point at them; foods.md re-stamped.
+[frontend-engineer STARTED] (2026-11-28T17:45:18Z) a view a result row opens holds presses for half a second, except the amount field (the owner chose this on 2026-11-28).
+[frontend-engineer DONE] (2026-11-28T18:47:26Z) the view hold: a view a row opens takes no press for half a second, through the existing latch; a text field still takes focus; 0 entries written in 111 double taps; gate green (web 2605). (338k tokens)
+[ui-validator STARTED] (2026-11-28T18:47:26Z) the view hold after a row, in motion in a real browser.
+[reviewer STARTED] (2026-11-28T18:47:26Z) the view hold after a row.
+[reviewer DONE] (2026-11-28T19:12:58Z) the view hold: pass with fixes. One latch, holds start in press handlers; three held paths have no test: the Archived meals list and the two barcode paths.
+[ui-validator DONE] (2026-11-28T19:49:47Z) the view hold: pass. 984 double taps in the log sheet and 120 in the picker wrote nothing; a tap on the amount inside the half second focuses it; nothing moved against master.
+[frontend-engineer STARTED] (2026-11-28T19:49:47Z) the view hold's last items: tests for the three held paths without one, the latch's comment, the docs' wording.
+[frontend-engineer DONE] (2026-11-28T19:58:00Z) the view hold's last items at 00bce45: the three held paths pinned, the latch's comment, the page docs; web 2608.

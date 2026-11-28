@@ -44,6 +44,11 @@ export interface PressLatch {
  * earlier press. So Enter, Space or a screen reader's activation counts as
  * soon as the guard lets presses through, whatever touches came before it.
  *
+ * The latch stops clicks only. It never cancels a pointerdown, a mousedown
+ * or a touchstart, and the view hold after a row (`usePressGuard`) relies
+ * on that: a text field inside a held view takes focus as the press lands or
+ * lifts, before the click, so it focuses at once.
+ *
  * One limit. A press that ends in a pointerup with no click on the target
  * keeps where it started until the next pointerdown or click: a downward drag the
  * sheet's swipe takes, a mouse press that slides off, a right click. A real
@@ -96,7 +101,11 @@ export function useHeldPresses(held: boolean): PressLatch {
 }
 
 export interface PressGuard {
-  /** True from `hold()` until `ARM_DELAY_MS` after it. */
+  /**
+   * True from `hold()` until `ARM_DELAY_MS` after it, and from the mount for
+   * that long with `heldAtMount`, which is read at mount only. Both callers
+   * that pass it mount a fresh picker per open.
+   */
   held: boolean;
   /** Holds every press in the container for `ARM_DELAY_MS`, starting again if it was already held. */
   hold: () => void;
@@ -105,16 +114,19 @@ export interface PressGuard {
 }
 
 /**
- * A press guard that holds for half a second when asked. For a press that
- * swaps the content under the finger, such as the barcode block's Search by
- * name, whose place the browse lists take: the second tap of a double tap
- * would open a row. Holding at every width is right here, unlike a sheet's
- * entry, because the content swaps at every width and a mouse's double
- * click lands its second click on the new content just the same.
+ * A press guard that holds for half a second when asked, and from its mount
+ * with `heldAtMount`. For a press that swaps the content under the finger:
+ * the barcode block's Search by name, whose place the browse lists take, or
+ * a row that opens a view in its place, a food's in the log sheet or an
+ * amount in the ingredient picker. The second tap of a double tap would
+ * press what took the row's place. Holding at every width is right here,
+ * unlike a sheet's entry, because the content swaps at every width and a
+ * mouse's double click lands its second click on the new content just the
+ * same.
  */
-export function usePressGuard(): PressGuard {
+export function usePressGuard(heldAtMount = false): PressGuard {
   // The hold in force, a new number for each, so a second hold starts the half second again.
-  const [holdId, setHoldId] = useState<number | null>(null);
+  const [holdId, setHoldId] = useState<number | null>(heldAtMount ? 0 : null);
   useEffect(() => {
     if (holdId === null) return;
     const timer = setTimeout(() => setHoldId(null), ARM_DELAY_MS);
