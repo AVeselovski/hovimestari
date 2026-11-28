@@ -49,9 +49,9 @@ import { useBarcodeMode } from "./useBarcodeMode";
 // block's label button would keep (`carried`). While carried, a line at the
 // top of the results says so with Forget the barcode (`CarriedLine`), every
 // new own food the finder's form opens starts with it, an edit offers it by
-// a button, and Copy to my foods names it (`copy`). Only choosing a food
-// ends the carry: an own food saved with it, a barcode in the field, Forget,
-// and the host's `endCarry` (the picker's Add). A log closes the host, and
+// a button, and Copy to my foods names it (`copy`). Four things end the
+// carry: an own food saved with it, a barcode in the field, Forget, and the
+// host's `endCarry` (the picker's Add). A log closes the host, and
 // the host is keyed per open, so the carry goes with it. `reset`, which a
 // delete runs, and the clear cross leave it.
 //
