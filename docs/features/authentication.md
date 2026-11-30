@@ -12,6 +12,15 @@ Signing in takes the same two. A wrong password, an unknown address and a passwo
 
 On a deployment with Google configured, **Continue with Google** signs in with a Google account. It creates a Google-only account the first time. A first sign-in from a Google account whose email address Google has not verified is refused, so nobody can claim an address that is not theirs. An account already linked to that Google account still signs in.
 
+### Who may sign up
+
+The server holds a list of the email addresses that may make an account. An address on the list signs up as above. Every other address is turned away, by password and by Google alike. The list can also say `*`, which lets anyone sign up.
+
+- Signing up with a password from an address that is not listed answers "This address cannot sign up here." It answers the same whether or not the address has an account, and nothing is written.
+- A first Google sign-in from an address that is not listed creates no account and ends on the sign-in page with "This Google account's address cannot sign up here."
+
+The list only governs making an account. Signing in, Google sign-in to an account that exists, a password reset and everything else work the same for every account, listed or not. Taking an address off the list never locks its account out.
+
 ### Sign-in methods
 
 An account has a password, Google, or both. The two never join by themselves:
@@ -116,6 +125,14 @@ A visitor sent to sign in from a signed-in page carries that page's path in `?re
 
 Every handler that accepts a POST runs the same-origin guard in `_guard.ts` first. It answers 403 `request_refused` unless `Sec-Fetch-Site` is `same-origin`, or, when a browser sends no such header, `Origin` is the address the page was loaded from, read from the `Host` header and the proxy's scheme. Browsers send `Sec-Fetch-Site` only to a secure origin, so a page served over plain http from a network address, as a phone loads the development server, takes the `Origin` path. It answers 415 `request_refused` to any body that is not `application/json`, so a form on another site cannot submit one. This is what stops another site signing a visitor into an account it controls. `src/app/api/auth/__tests__/allHandlersGuarded.test.ts` finds every POST handler on disk and fails when one skips the guard.
 
+### The sign-up list
+
+`SIGNUP_ALLOWED_EMAILS` holds the list: addresses separated by commas, or `*` for anyone. The backend reads it once at start-up. Case and the spaces around each entry are ignored, and empty entries are dropped. Each entry must pass the same address check as sign-up. A malformed entry stops the server from starting, with a message that names the variable and the entry's position, never an address. Production refuses to start without the list. Development and test let anyone sign up while it is unset.
+
+At start-up the backend logs one line, `sign-up: open to anyone` or `sign-up: 2 addresses listed`. It gives the count and never an address.
+
+`mayCreateAccount` in `apps/backend/src/lib/signUpList.ts` is the one place the rule is written. `POST /auth/register` runs it on the normalised address before it looks for an existing account, and answers 403 `sign_up_closed`. The Google create path in `apps/backend/src/lib/passport.ts` runs it after its verified-address check and before it looks the address up, and the callback redirects with `google_sign_up_closed`. A change to the list takes a restart of the backend.
+
 ### Google sign-in
 
 Google is optional per deployment. The two Passport strategies in `apps/backend/src/lib/passport.ts` are registered only when all four `GOOGLE_*` values are set, and `GET /auth/providers` tells the web app whether to show the button. While Google is off its routes answer 404 `google_unavailable`. Setup is in [the Google sign-in runbook](../setup/google-sign-in.md).
@@ -165,7 +182,7 @@ An unrelayed call's address is `Fly-Client-IP` in production and the socket addr
 
 A known error answers `{ message, code }`. The codes are `ERROR_CODES` in `packages/types/src/errors.ts`, and the web app shows its own copy for each. A refused body answers the code its schema names, such as `invalid_email` or `password_too_short`, and any other malformed body answers `invalid_request`. The backend's English `message` is for API clients and logs. A busy database answers 503 with `Retry-After: 2`, and an unexpected error answers 500. Both carry only a `message`.
 
-A Google callback never answers JSON, because the browser is on its way back to the web app. A failed sign-in goes to the web app's `/auth/sign-in?error=` with `google_failed`, `google_email_taken` or `google_email_unverified`. A failed link goes to `/settings?google=failed`.
+A Google callback never answers JSON, because the browser is on its way back to the web app. A failed sign-in goes to the web app's `/auth/sign-in?error=` with `google_failed`, `google_email_taken`, `google_email_unverified` or `google_sign_up_closed`. A failed link goes to `/settings?google=failed`.
 
 ### API
 
@@ -173,7 +190,7 @@ All under `/api/v1`. **Relay** means `X-Bff-Secret` is required. **Bearer** mean
 
 | Method | Path                         | Who           | Answers                                                                                                                                      |
 | ------ | ---------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/auth/register`             | Relay         | 201 with the access token, the refresh token and the user                                                                                    |
+| POST   | `/auth/register`             | Relay         | 201 with the access token, the refresh token and the user. 403 `sign_up_closed` for an address the sign-up list does not name                |
 | POST   | `/auth/login`                | Relay         | 200 with the same                                                                                                                            |
 | POST   | `/auth/refresh`              | Relay         | 200 with a renewed session, also for a token whose successors are all unused. 401 `session_expired` otherwise. 503 when the database is busy |
 | POST   | `/auth/logout`               | Relay         | 204. Ends the whole family the presented refresh token belongs to                                                                            |
