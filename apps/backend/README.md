@@ -341,4 +341,4 @@ Without Docker, `scripts/image-smoke.sh --local` runs the same checks against `n
 
 ### Deploys after the first
 
-`.github/workflows/deploy-backend.yml` deploys the backend after CI passes on a push to `master`, and only while that commit is still the tip of `master`, so a late CI run never deploys an older commit. It runs nothing until the repository variable `DEPLOY_BACKEND` is `true`, and it reads the Fly deploy token from the repository secret `FLY_API_TOKEN`. A pull request's CI run never starts a deploy. "Run workflow" on `master` deploys the tip by hand.
+`.github/workflows/deploy-backend.yml` deploys the backend after CI passes on a push to `master`, and only while that commit is still the tip of `master`, so a late CI run never deploys an older commit. It runs nothing until the repository variable `DEPLOY_BACKEND` is `true`, and it reads the Fly deploy token from the repository secret `FLY_API_TOKEN`. A pull request's CI run never starts a deploy. "Run workflow" on `master` deploys the tip by hand, once CI has passed on it.
