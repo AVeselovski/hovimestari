@@ -1,0 +1,95 @@
+name: Deploy backend
+
+# Deploys the backend to Fly.io once CI has passed on the tip of master.
+#
+# It runs after every completed CI run on master and deploys only when that
+# run succeeded on a push and its commit is still the tip of master. CI runs
+# finish in any order, so an older run finishing late never deploys over a
+# newer commit, and the run for the tip deploys every commit before it. A red
+# CI on the tip holds deploys until a green one. "Run workflow" on master
+# deploys the tip by hand.
+#
+# Inert until the repository variable DEPLOY_BACKEND is "true". It needs the
+# repository secret FLY_API_TOKEN, a deploy token for the one app.
+#
+# Why a pull request cannot deploy or read the token: a pull request's CI run
+# has the event "pull_request", never "push", so the job's condition is false
+# for it, even when a fork names its branch master. Only a push to this
+# repository's master, which needs write access, passes. The job then checks
+# out the commit at the tip of master, never a pull request's code, so no code
+# from outside the repository runs next to the token.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_BACKEND == 'true' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+        (github.event_name == 'workflow_run' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # On the job, not the workflow, so a run whose job is skipped never takes
+    # the slot. One deploy runs at a time. A newer waiting run replaces an
+    # older waiting one, and a running deploy is never cancelled.
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false
+
+    steps:
+      - name: Check the commit is still the tip of master
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CANDIDATE: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          tip="$(gh api "repos/$REPO/commits/master" --jq .sha)"
+          echo "CI passed on $CANDIDATE. master is at $tip."
+          if [ "$CANDIDATE" != "$tip" ]; then
+            echo "::notice title=Deploy skipped::$CANDIDATE is no longer the tip of master. The run for $tip deploys it."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$tip" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.pick.outputs.deploy == 'true'
+        with:
+          ref: ${{ steps.pick.outputs.sha }}
+          persist-credentials: false
+
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+        if: steps.pick.outputs.deploy == 'true'
+
+      # Builds on Fly's builder from the repository root, runs the release
+      # command (the migrations) on a temporary machine, then replaces the one
+      # machine. A failed release command stops the deploy and the old version
+      # keeps serving.
+      - name: Deploy to Fly.io
+        if: steps.pick.outputs.deploy == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl deploy --remote-only --ha=false --config apps/backend/fly.toml
+
+      - name: Check the live server and its database
+        if: steps.pick.outputs.deploy == 'true'
+        run: |
+          app="$(python3 -c 'import tomllib; print(tomllib.load(open("apps/backend/fly.toml", "rb"))["app"])')"
+          body="$(curl -sS --fail --retry 10 --retry-all-errors --retry-delay 6 "https://$app.fly.dev/health")"
+          echo "GET https://$app.fly.dev/health: $body"
+          [ "$body" = '{"status":"ok","db":"ok"}' ]
