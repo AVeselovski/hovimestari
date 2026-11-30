@@ -5,6 +5,7 @@ The web app and installable PWA: Next.js 16 with the App Router, React 19, Tailw
 ## Source structure
 
 ```text
+vercel.json                     Vercel's build command and the region its functions run in
 messages/
 └── en.json                     The message catalog: every string the app renders
 public/
@@ -214,7 +215,7 @@ src/
 │   ├── useCameraApi.ts         Whether the browser can ask for a camera, so the camera button and Scan again show
 │   ├── useFailureLine.ts       The line for a failed write, in a form or on the log sheet's status line
 │   ├── useSubmitGuard.ts       A form's in-flight guard: a submit is refused while the last one's promise is pending
-│   ├── useSheetTarget.ts       A kept-mounted sheet's open state: a fresh key per open, the control that opened it and what it opens on
+│   ├── useSheetTarget.ts       A kept-mounted sheet's open state: a key no other open in the app holds, the control that opened it and what it opens on
 │   ├── useRetainedValue.ts     The last non-null value, so an overlay slides out with its content
 │   ├── useFormDirty.ts         Whether a form holds unsaved input
 │   ├── useConfirmedDelete.tsx  A confirmation in front of a write that takes a row off the page, and the write
@@ -382,6 +383,17 @@ LOCAL_PRODUCTION_RELAY=1 pnpm --filter @hovimestari/web start
 ```
 
 The production cookie is `Secure`. Browsers accept it on `http://localhost`, and on no other plain-HTTP host.
+
+Turborepo decides a build is cached from the files git tracks, and `.env*.local` files are ignored by git. After changing `NEXT_PUBLIC_API_URL` in one, build with `pnpm --filter @hovimestari/web exec next build`, which never replays a cached build.
+
+### Deploying on Vercel
+
+The Vercel project's root directory is `apps/web`. `vercel.json` sets what the build needs, so the project's own build settings stay at their defaults:
+
+- `buildCommand` is `turbo run build`. Run from `apps/web`, Turborepo builds `@hovimestari/types` first and then the app.
+- `regions` is `["fra1"]`, Frankfurt, so the route handlers that relay sign-in run near the backend.
+
+`engines.node` in this workspace's `package.json` is `22.x`, which Vercel reads as the newest Node 22. The root `package.json` says `>=22`, which Vercel would read as its newest major. Vercel's documentation does not say which of the two it reads when the root directory is a workspace, so check that the build log names Node 22.
 
 ## Tests
 
