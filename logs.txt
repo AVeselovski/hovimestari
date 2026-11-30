@@ -937,3 +937,4 @@
 [documentation-specialist STARTED] (2026-11-30T13:34:04Z) go-live docs slice: the runbooks, the feature and page docs, the open items.
 [backend-engineer DONE] (2026-11-30T13:39:16Z) slice M at 6adf18b: the dump script, the checks, the clean-up, the counts and the start-over file, with a proof that restores as a role that is not a superuser and reads every day and recipe back equal; a CI restore job.
 [reviewer STARTED] (2026-11-30T13:39:27Z) go-live slices D and M: the workflows, the image check, the move's files and their proof.
+[backend-engineer STARTED] (2026-11-30T13:40:48Z) slice M fix: the dump script's docker compose path failed on its first CI run.
