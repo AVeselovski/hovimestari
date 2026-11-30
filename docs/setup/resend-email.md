@@ -18,7 +18,7 @@ cd "$REPO"
    - **Name**: `Hovimestari live`.
    - **Permission**: **Sending access**, so the key can send mail and do nothing else.
    - **Domain**: all domains.
-3. Choose **Add**. Resend shows the key once. Copy it into a new entry in your password manager, named `Hovimestari RESEND_API_KEY`, and save the entry. Paste it nowhere else. [Part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) reads it from there into the server's secrets, with `EMAIL_FROM` set to `Hovimestari <onboarding@resend.dev>`.
+3. Choose **Add**. Resend shows the key once. Copy it into a new entry in your password manager, named `Hovimestari RESEND_API_KEY`, and save the entry. Paste it nowhere else. Then clear the clipboard with `pbcopy < /dev/null`. [Part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) reads it from there into the server's secrets, with `EMAIL_FROM` set to `Hovimestari <onboarding@resend.dev>`.
 
 If the key is lost, delete it in **API Keys**, make another the same way, and set it on Fly as [changing a secret](fly-backend.md#changing-a-secret) says.
 

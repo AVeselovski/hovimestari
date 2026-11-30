@@ -22,18 +22,26 @@ Settings shows the same address in its setup steps.
 2. **Name**: where the key goes, such as `Claude Code on my laptop` or `Claude on the web`.
 3. **Access**: **Read and write** lets Claude log, plan and change things for you, each after asking. **Read only** lets it read and change nothing.
 4. **Key expires after**: `90 days` is the longest a key that can make changes lasts. A read-only key can last `1 year`.
-5. Read **Before you connect**, tick "I understand and I want to connect.", and choose **Create key**.
+5. Read **Before you connect** and tick the box under it: "I understand it can change my data, and I want to connect." for a key that can make changes, or "I understand and I want to connect." for a read-only one. Then choose **Create key**.
 6. The sheet **Your key** shows the key, once. Choose **Copy the key** and paste it into a new entry in your password manager, named after the key's name. Under **Set up your assistant** the sheet shows the steps for Claude Code and Claude Desktop, with the live address and your key already in them.
-7. Follow the steps for your assistant below while the sheet is open. Then choose **I have copied it**. The key is never shown again, and the app keeps only a fingerprint of it.
+7. Follow the steps for your assistant below while the sheet is open. Then choose **I have copied it**. The key is never shown again, and the app keeps only a fingerprint of it. Once the key is where it goes, clear the clipboard with `pbcopy < /dev/null`.
 
 A lost key cannot be shown again. Revoke its row in Settings and make a new one.
 
 ### 2a. Claude Code
 
-Under **Claude Code** the sheet says "Run this in a terminal." and shows one command. Choose **Copy the command** and run it in a terminal on the computer where you use Claude Code. Add `--scope user` at the end to use it in every project, as the sheet's hint says. The command has this form, with your key after `Bearer`:
+Under **Claude Code** the sheet says "Run this in a terminal." and shows one command. Choose **Copy the key** again, or copy the key from your password manager, and run these three lines in a terminal on the computer where you use Claude Code, after the two lines at the top of this page. The first waits for a paste and shows nothing, so the key stays out of your shell's history:
 
 ```bash
-claude mcp add --transport http hovimestari https://<APP>.fly.dev/mcp --header "Authorization: Bearer <your key>"
+read -rs KEY
+claude mcp add --transport http --scope user hovimestari "https://$APP.fly.dev/mcp" --header "Authorization: Bearer $KEY"
+unset KEY
+```
+
+`--scope user` makes it work in every project. The sheet's own **Copy the command** gives the same command with the key written out. If you run that one instead, it stays in your shell's history. Then clear the clipboard:
+
+```bash
+pbcopy < /dev/null
 ```
 
 Check it:
@@ -46,7 +54,7 @@ The list names `hovimestari` with the live address, connected. Start Claude Code
 
 ### 2b. Claude Desktop
 
-Claude Desktop reaches the server through a small bridge it runs with Node.js, so Node.js must be on the computer. Under **Claude Desktop** the sheet says: "In Claude, open Settings, then Developer, then Edit Config. Add this to the file. If the file already has mcpServers, put the entry inside it. Save and restart Claude." Choose **Copy the entry** and do that. The entry holds your key, so the config file is as private as the key.
+Claude Desktop reaches the server through a small bridge it runs with Node.js, so Node.js must be on the computer. Under **Claude Desktop** the sheet says: "In Claude, open Settings, then Developer, then Edit Config. Add this to the file. If the file already has mcpServers, put the entry inside it. Save and restart Claude. It needs Node.js on your computer." Choose **Copy the entry** and do that. The entry holds your key, so the config file is as private as the key.
 
 After the restart, a new chat lists `hovimestari` among its tools. Ask the first question in [step 3](#3-ask-the-first-question).
 

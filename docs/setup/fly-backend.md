@@ -106,7 +106,7 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
 
    The two `INFO` lines are for the record. Fly keeps its own extensions in every database, and the restore leaves them alone.
 
-   **If any line starts `STOP`, stop and tell Claude**, with the whole output. The output then ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.". A missing `fi-x-icu` means food search cannot run on this database. A `refused` privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
+   **If any line starts `STOP`, stop and tell Claude**, with the whole output. The output then ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. A missing `fi-x-icu` means food search cannot run on this database. A `refused` privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
 
 ### Part 3: the secrets and the first deploy
 
@@ -272,7 +272,14 @@ Replace `NAME` with the secret's name. Each change restarts the machine, which i
 
 Assistant changes are on with `MCP_WRITES_ENABLED=true`. `fly secrets unset -a "$APP" MCP_WRITES_ENABLED` switches them off at once: keys made to write then only read, and their record stays readable. `fly secrets set -a "$APP" MCP_ENABLED=false` switches connected AI off altogether, and no key works until it is unset again.
 
-New JWT secrets sign everyone out, which is all a rotation of them costs. Generate them as in part 3, without `--stage`.
+New JWT secrets sign everyone out, which is all a rotation of them costs. This sets both and restarts the machine:
+
+```bash
+{
+  printf 'JWT_ACCESS_SECRET=%s\n' "$(openssl rand -hex 32)"
+  printf 'JWT_REFRESH_SECRET=%s\n' "$(openssl rand -hex 32)"
+} | fly secrets import -a "$APP"
+```
 
 ### Rotating BFF_SECRET
 
@@ -283,6 +290,8 @@ Fly and Vercel cannot change the value at the same moment, so the backend accept
    ```bash
    openssl rand -hex 32 | pbcopy
    ```
+
+   Once the entry is saved, clear the clipboard with `pbcopy < /dev/null`.
 
 2. On Fly, set the new value as `BFF_SECRET` and the old one as `BFF_SECRET_PREVIOUS`. Paste the old value at the first `read` and the new one at the second.
 
@@ -317,7 +326,7 @@ source ~/hovimestari-go-live.env
 fly mpg proxy "$CLUSTER"
 ```
 
-It listens on port `16380` of your Mac. In a second terminal, dump the database through it. `pg_dump` asks for the password. Copy it from the dashboard's **Connect** tab, the part of the URL between `fly-user:` and `@`, and paste it at the prompt, where it does not show.
+It listens on port `16380` of your Mac. In a second terminal, dump the database through it. `pg_dump` asks for the password. Copy it from the dashboard's **Connect** tab, the part of the URL between `fly-user:` and `@`, and paste it at the prompt, where it does not show. Then clear the clipboard with `pbcopy < /dev/null`.
 
 ```bash
 source ~/hovimestari-go-live.env
@@ -331,7 +340,13 @@ grep -c 'PostgreSQL database dump complete' ~/hovimestari-backups/hovimestari-$(
 
 The last command prints `1`. A `0` means the dump stopped part way: run it again. Then stop the tunnel with Ctrl+C in the first terminal.
 
-The file holds every account's password hash and every food log on the live app. Keep it in that folder, which only your user can read, and never commit, upload or attach it anywhere. A backup restores into an empty database exactly as your laptop's copy did: [start over](move-your-data.md#start-over), then restore the file as [step 5 of moving your data](move-your-data.md#5-restore-into-the-live-database) does, with this file in place of the dump.
+The file holds every account's password hash and every food log on the live app. Keep it in that folder, which only your user can read, and never commit, upload or attach it anywhere. A backup restores into an empty database exactly as your laptop's copy did. Restoring one over the live app is destructive: it replaces everything on the live app with the backup, and anything since the backup is lost. Nobody has run this path yet. To do it:
+
+1. Take a fresh backup first, as above, and keep it beside the one you restore.
+2. [Start over](move-your-data.md#start-over), which empties the live database.
+3. Restore the file as [step 5 of moving your data](move-your-data.md#5-restore-into-the-live-database) does, with this file in place of the dump.
+4. Skip the clean-up of step 6. The backup is already clean, and the clean-up would delete every other account in it and every assistant key.
+5. Restart the server with `fly apps restart "$APP"`.
 
 ### Restoring Fly's own backup
 
@@ -393,7 +408,7 @@ fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -c 'SELEC
 grep '^migrations applied:' ~/counts-local.txt
 ```
 
-The two show the same number.
+The two show the same number. A live number that is higher means `master` gained a database change after you dumped, and the release command has applied it to your data, which is right. A lower one is wrong: tell Claude, with both lines.
 
 ## Before production
 

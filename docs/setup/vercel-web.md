@@ -30,7 +30,7 @@ Vercel sets `VERCEL` and `NODE_ENV` itself.
 openssl rand -hex 32 | pbcopy
 ```
 
-This puts a new 64-character secret on the clipboard and nowhere else. **Paste it into a new entry in your password manager now**, named `Hovimestari BFF_SECRET`, and save the entry. The server needs the same value in step 8 of going live, and neither Fly nor Vercel shows a secret again. If it is ever lost, [the Fly runbook](fly-backend.md#rotating-bff_secret) makes a new one for both hosts.
+This puts a new 64-character secret on the clipboard and nowhere else. **Paste it into a new entry in your password manager now**, named `Hovimestari BFF_SECRET`, and save the entry. Then clear the clipboard with `pbcopy < /dev/null`. The server needs the same value in step 8 of going live, and neither Fly nor Vercel shows a secret again. If it is ever lost, [the Fly runbook](fly-backend.md#rotating-bff_secret) makes a new one for both hosts.
 
 ### 2. Import the repository
 

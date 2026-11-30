@@ -41,6 +41,8 @@ The last line shows your values. If `cd` answers "No such file or directory", `R
 
 You also need a password manager open, for three values that are shown once: the secret the web app and the server share, the Resend key and your assistant key.
 
+One thing may stop you early. Fly may refuse the smallest database plan, the Developer plan, which it seems to offer only to some organisations. If `fly mpg create` in step 5 turns it down, stop there and tell Claude before you pick another plan, because the next one up costs about ten times as much a month. Nothing is lost by stopping there.
+
 ### 1. Answer the choices
 
 Five minutes. The runbooks are written for these, and each can change later:
@@ -91,13 +93,13 @@ It worked when the key is saved there. The mail itself is checked in step 10.
 
 ### 8. Connect the database and set the server's secrets
 
-Ten minutes. [Part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) connects the database to the server app and sets every value the server needs. The two sign-in secrets are generated on your Mac, the shared secret and the Resend key are pasted from your password manager where they do not show, and the rest come from the file.
+Ten minutes. [Steps 1 to 3 of part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) connect the database to the server app and sets every value the server needs. The two sign-in secrets are generated on your Mac, the shared secret and the Resend key are pasted from your password manager where they do not show, and the rest come from the file.
 
 It worked when `fly secrets list -a "$APP"` names the ten that part lists.
 
 ### 9. Deploy the server
 
-Ten minutes, most of it waiting. The same part of the Fly runbook deploys the server with one command from your clone. Fly builds the image, finds every database change already applied, and starts one machine.
+Ten minutes, most of it waiting. Step 4 of the same part deploys the server with one command from your clone. Fly builds the image, applies any database change `master` gained since your dump, usually none, and starts one machine.
 
 It worked when `curl -s "https://$APP.fly.dev/health"` answers `{"status":"ok","db":"ok"}` and `fly logs -a "$APP" --no-tail | grep 'sign-up:'` shows `sign-up: 1 address listed`. A failed deploy prints the cause, and [the Fly runbook](fly-backend.md#if-the-first-deploy-fails) says what each one means.
 
@@ -113,7 +115,7 @@ If sign-in fails, [sign-in fails on the live address](#sign-in-fails-on-the-live
 
 ### 11. Put the app on your iPhone
 
-Five minutes. Open `WEB_ORIGIN` in Safari on the phone. Tap the Share button, then **Add to Home Screen**, then **Add**. Open Hovimestari from the home screen and sign in there once. The installed app keeps its own sign-in, apart from Safari's.
+Five minutes. Open `WEB_ORIGIN` in Safari on the phone. Tap **Share**, in the **...** menu if it is not in the bar, then **Add to Home Screen**, then **Add**. Open Hovimestari from the home screen and sign in there once. The installed app keeps its own sign-in, apart from Safari's.
 
 It worked when the app opens from the home screen without Safari's address bar and shows today.
 
@@ -137,7 +139,7 @@ Each case below says what you see and where its steps are. Load the file and go 
 
 **The restore fails in step 6.** The live database is still empty, because the restore runs in one transaction. Read the first line that holds `ERROR`. [If the restore is refused](move-your-data.md#if-the-restore-is-refused) lists each cause and its fix. Then run the restore again.
 
-**The restore went in, but with the wrong content.** A dump taken before the database changes were applied, the wrong address in the clean-up, or a laptop account with no password. [Start over](move-your-data.md#start-over) empties the live database so the copy can run again from its step 4.
+**The restore went in, but with the wrong content.** The wrong address in the clean-up, or a laptop account with no password. [Start over](move-your-data.md#start-over) empties the live database. Then run its steps 4 to 7 again, or steps 3 to 7 when the dump itself must change, as for an account that had no password.
 
 **A script asks for an address you gave it.** The clean-up, the counts or the start-over refuse with a sentence that starts "Give the" or "Name the database to empty", although the command named the value. The value did not reach `psql` through `fly mpg connect`. [If a value does not arrive](move-your-data.md#if-a-value-does-not-arrive) runs the same file from a database prompt, with the values typed there.
 
@@ -147,7 +149,7 @@ Each case below says what you see and where its steps are. Load the file and go 
 
 #### Sign-in fails on the live address
 
-- **"Invalid email or password."** The address or the password is not the one the copy kept. The clean-up printed the kept address in step 6 of moving your data, under `account_kept`. The password is the one your laptop's app takes.
+- **"Invalid email or password."** The address or the password is not the one the copy kept. The clean-up printed the kept address in step 6 of moving your data, under `account_kept`. The password is the one your laptop's app takes. If `account_kept` is not the address you meant, run the clean-up again with `keep_email` set to the printed address and `new_email` to the right one.
 - **"Hovimestari cannot be reached right now. Try again in a moment."** The web app cannot reach the server. Check that `curl -s "https://$APP.fly.dev/health"` answers `{"status":"ok","db":"ok"}`, then that `BACKEND_URL` on Vercel names `https://$APP.fly.dev`.
 - **"Something went wrong. Try again."** The web app's relay is missing a value or the server refuses it. Check, as [the Vercel runbook](vercel-web.md#check-it-works) says, that `BACKEND_URL` and `BFF_SECRET` are set for Production, that `BFF_SECRET` matches the one in your password manager, and that the newest deployment was made after both were set.
 - **Sign-in works but the day does not load.** The server answers the browser only from `CORS_ORIGIN`. Check that `WEB_ORIGIN` in the file is the address in the browser's bar, with `https://` and no slash at the end. If it is not, fix it in the file, load it again and set both values on Fly as [changing a secret](fly-backend.md#changing-a-secret) says.
@@ -191,3 +193,17 @@ What to try once it is live:
 - Open sign-up to anyone only once the Open Food Facts licence question in `TODO.md` is settled.
 
 These pages were checked on 2026-11-30: Fly's `fly mpg create`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg list`, `mpg restore`, `mpg backup list`, `secrets import`, `tokens create deploy`, `deploy`, `releases` and `logs` references, its Managed Postgres import, extensions, Developer plan, client configuration and secrets pages, Vercel's monorepo, build configuration, environment variable, Git, Node.js version and Instant Rollback pages, Resend's test domain page, and Claude's help article on custom connectors.
+
+### Tell us if any of these surprise you
+
+These have been checked everywhere but at your keyboard. Tell Claude what you saw for each that did not go as the runbooks say:
+
+- The dump script in step 6 ran on your Mac and printed its `wrote` line.
+- Fly accepted the Developer plan in step 5, and the Connect tab named `fly-user` and `fly-db`.
+- The checks on your real database read OK on every line.
+- The clean-up, the counts and the start-over got the addresses you gave them, with no "Give the" refusal.
+- How long the restore took.
+- The Node version Vercel's build log named.
+- The reset mail arrived in step 10.
+- Claude on the web connected with its request header, or `fly logs` showed `POST /mcp 403`.
+- The app installed on your iPhone from Safari and opened without the address bar.

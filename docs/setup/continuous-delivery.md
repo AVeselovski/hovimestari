@@ -16,7 +16,7 @@ cd "$REPO"
 The token can deploy this one app and nothing else, for one year:
 
 ```bash
-fly tokens create deploy -a "$APP" -x 8760h | pbcopy
+fly tokens create deploy -a "$APP" -x 8760h | tr -d '\n' | pbcopy
 ```
 
 The token is on the clipboard and was never shown. It starts with `FlyV1` and a space, and the whole text is the token.
@@ -91,10 +91,10 @@ The release command runs again with the old image and changes nothing, because t
 A deploy token lasts a year. Once it has expired, the deploy step fails with an authorization error and the old version keeps serving. Renew it before then:
 
 ```bash
-fly tokens create deploy -a "$APP" -x 8760h | pbcopy
+fly tokens create deploy -a "$APP" -x 8760h | tr -d '\n' | pbcopy
 ```
 
-On GitHub, open **Settings**, **Secrets and variables**, **Actions**, then `FLY_API_TOKEN`'s **Update**, paste and save. Clear the clipboard, and run **Deploy backend** by hand once, as in step 4. The old token keeps working until it expires. To end it sooner, find it with `fly tokens list -a "$APP"` and remove it with `fly tokens revoke` and its id.
+On GitHub, open **Settings**, **Secrets and variables**, **Actions**, then `FLY_API_TOKEN`'s **Update**, paste and save. Clear the clipboard with `pbcopy < /dev/null`, and run **Deploy backend** by hand once, as in step 4. The old token keeps working until it expires. To end it sooner, find it with `fly tokens list -a "$APP"` and remove it with `fly tokens revoke` and its id.
 
 ### Switching deploys off
 

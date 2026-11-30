@@ -80,7 +80,7 @@ fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f script
 
 It worked when ten lines start `OK`, two lines start `INFO`, and the last line reads "All checks read OK. The database is ready for the restore.". The lines are the ones [part 2 of the Fly runbook](fly-backend.md#part-2-the-database) shows.
 
-If a line starts `STOP`, the output ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.". When the `STOP` is on `extensions pg_trgm and unaccent`, `schema drizzle` or `objects of its own in schema public`, the database holds an earlier restore: [start over](#start-over) first. Any other `STOP`: stop and tell Claude, with the output.
+If a line starts `STOP`, the output ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. When the `STOP` is on `extensions pg_trgm and unaccent`, `schema drizzle` or `objects of its own in schema public`, the database holds an earlier restore: [start over](#start-over) first. Any other `STOP`: stop and tell Claude, with the output.
 
 ### 5. Restore into the live database
 
@@ -103,9 +103,11 @@ fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f script
 
 It keeps the account with the address `LOCAL`, deletes every other account with all of its rows, empties the tables of sessions, reset links, assistant keys, their record of changes and the undo buffer, and sets the kept account's address to `YOU` in lower case. It runs in one transaction.
 
-It worked when it prints a table of six rows, each a `what` and a `deleted` count: other accounts with all their rows, sessions, password reset links, assistant connections, recorded assistant changes and entries in the undo buffer. Then one row: `account_kept` is your live address, `has_password` is `t` and `accounts` is `1`. Then the line "To run it again, give the new address as both keep_email and new_email.".
+It worked when it prints four tables. The first repeats the two addresses you gave, under `keep_email` and `new_email`. The second has six rows, each a `what` and a `deleted` count: other accounts with all their rows, sessions, password reset links, assistant connections, recorded assistant changes and entries in the undo buffer. The third has one row: `account_kept` is your live address, `has_password` is `t` and `accounts` is `1`. The last, under `next_time`, reads "To run it again, give the new address as both keep_email and new_email.".
 
-A refusal is one `ERROR` line, ends with "Nothing was changed." and changes nothing:
+If `account_kept` is not the address you meant, run this step again with `keep_email` set to the address it printed and `new_email` set to the right one.
+
+A refusal is one `ERROR` line that says "Nothing was changed.", and changes nothing:
 
 - "No account has the address" and the address: `LOCAL` is not the address in your laptop's app. Fix it in the file, load it again and run this step again. After a run that worked, the address is `YOU`: to run it again, give `YOU` as both values.
 - "has no password, and the live app signs in with a password only": add a password in your laptop's app as [before you start](#before-you-start) says, then [start over](#start-over) and run steps 3 to 6 again, because the dump holds the account as it was.
@@ -185,7 +187,7 @@ The clean-up, the counts and the start-over each take values through `-v` after 
 fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME"
 ```
 
-At the prompt, set the values with your own addresses in place of the examples, then run the file. For the clean-up:
+At the prompt, set the values with your own addresses in place of the examples, then run the file. Type each line and press Enter before the next. If a table ends in `(END)`, press `q`. After a refusal, type `\q` and open the prompt again before you try once more, because the refused run leaves its transaction open until you quit. For the clean-up:
 
 ```text
 \set keep_email 'test@example.com'
