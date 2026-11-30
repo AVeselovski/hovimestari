@@ -108,6 +108,14 @@ await describeWithDb("signUpList", (suite) => {
     });
     expect(await usersWith(stranger)).toBe(0);
 
+    // An unlisted address that has a password account: the list answers first, so the refusal tells nothing about accounts.
+    const { email: taken } = await unlistedAccount();
+    expect(await signInWithGoogle(profile(`google-taken-${n}`, taken))).toEqual({ id: "", error: "sign_up_closed" });
+
+    // An address Google has not verified is refused as unverified before the list is read.
+    const unverified = { id: `google-unverified-${n}`, emails: [{ value: unlisted(), verified: false }] } as never;
+    expect(await signInWithGoogle(unverified)).toEqual({ id: "", error: "email_unverified" });
+
     // An account linked to Google, whose address is not listed, signs in as before.
     const linkedEmail = unlisted();
     const googleId = `google-linked-${n}`;
