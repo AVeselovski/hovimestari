@@ -16,13 +16,22 @@
 -- has keep_email, when that account has no password (the live app signs in
 -- with a password only), when new_email is not an address the app accepts,
 -- or when deleting the other accounts would take any row of the kept
--- account or any shared food. Running it a second time is harmless.
+-- account or any shared food.
+--
+-- Running it again is harmless when keep_email is then the address it set:
+-- give the new address for both. With the first run's keep_email it refuses
+-- with "No account has the address", and changes nothing either way.
+-- Everything, the statistics included, runs before the one COMMIT, so an
+-- ERROR line always means nothing was changed.
 --
 -- Everything below the marker line is plain SQL. The tests run it without
 -- psql, after setting the two go_live.* settings themselves.
 
 \set ON_ERROR_STOP on
 \set QUIET on
+-- An error names its cause and never prints the failing row, which for
+-- users would hold a password hash.
+\set VERBOSITY terse
 \if :{?keep_email}
 \else
 DO $$ BEGIN RAISE EXCEPTION 'Give the address of the account to keep: -v keep_email=<address>. Nothing was changed.'; END $$;
@@ -55,7 +64,7 @@ BEGIN
   SELECT id, password_hash IS NOT NULL INTO kept, kept_has_password
   FROM public.users WHERE email = lower(btrim(keep_raw));
   IF kept IS NULL THEN
-    RAISE EXCEPTION 'No account has the address %. Nothing was changed.', keep_raw;
+    RAISE EXCEPTION 'No account has the address %. Nothing was changed. If the clean-up already ran, give its new address as both keep_email and new_email.', keep_raw;
   END IF;
   IF NOT kept_has_password THEN
     RAISE EXCEPTION 'The account % has no password, and the live app signs in with a password only. Nothing was changed. Add a password in Settings on your laptop, then dump and restore again.', keep_raw;
@@ -66,10 +75,16 @@ BEGIN
     RAISE EXCEPTION 'The new address % is not an email address. Nothing was changed.', new_raw;
   END IF;
 
-  -- Every row of the kept account, and every shared food and portion, counted
+  -- Every row of the kept account in the app's tables (each one but users has
+  -- user_id: afterRestore.db.test.ts holds that), and every shared food and
+  -- portion, counted
   -- before and after the other accounts go. Deleting them must take neither.
-  FOR t IN SELECT table_name FROM information_schema.columns
-           WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY table_name LOOP
+  FOR t IN SELECT c.relname AS table_name FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+           WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+             AND a.attname = 'user_id' AND NOT a.attisdropped
+             AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                             WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+           ORDER BY c.relname LOOP
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = $1', t.table_name) INTO n USING kept;
     kept_rows_before := kept_rows_before + n;
   END LOOP;
@@ -80,8 +95,12 @@ BEGIN
   GET DIAGNOSTICS n = ROW_COUNT;
   PERFORM set_config('go_live.other_accounts', n::text, true);
 
-  FOR t IN SELECT table_name FROM information_schema.columns
-           WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY table_name LOOP
+  FOR t IN SELECT c.relname AS table_name FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
+           WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+             AND a.attname = 'user_id' AND NOT a.attisdropped
+             AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                             WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+           ORDER BY c.relname LOOP
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = $1', t.table_name) INTO n USING kept;
     kept_rows_after := kept_rows_after + n;
   END LOOP;
@@ -112,18 +131,8 @@ BEGIN
   PERFORM set_config('go_live.address_changed', n::text, true);
 END $$;
 
-SELECT what, rows::int AS deleted FROM (VALUES
-  (1, 'other accounts, with all their rows', current_setting('go_live.other_accounts')),
-  (2, 'sessions', current_setting('go_live.sessions')),
-  (3, 'password reset links', current_setting('go_live.reset_links')),
-  (4, 'assistant connections', current_setting('go_live.assistant_connections')),
-  (5, 'recorded assistant changes', current_setting('go_live.assistant_changes')),
-  (6, 'entries in the undo buffer', current_setting('go_live.removed_entries'))
-) AS done(pos, what, rows) ORDER BY pos;
-
-COMMIT;
-
--- Fresh planner statistics for the app's tables. A restore brings none.
+-- Fresh planner statistics for the app's tables, inside the transaction.
+-- A restore brings none.
 -- Named one by one, so a role that is not a superuser sees no warnings about
 -- the system catalogs it may not analyse.
 DO $$
@@ -135,6 +144,19 @@ BEGIN
   END LOOP;
 END $$;
 
+SELECT what, rows::int AS deleted FROM (VALUES
+  (1, 'other accounts, with all their rows', current_setting('go_live.other_accounts')),
+  (2, 'sessions', current_setting('go_live.sessions')),
+  (3, 'password reset links', current_setting('go_live.reset_links')),
+  (4, 'assistant connections', current_setting('go_live.assistant_connections')),
+  (5, 'recorded assistant changes', current_setting('go_live.assistant_changes')),
+  (6, 'entries in the undo buffer', current_setting('go_live.removed_entries'))
+) AS done(pos, what, rows) ORDER BY pos;
+
 SELECT email AS account_kept, password_hash IS NOT NULL AS has_password,
        (SELECT count(*) FROM public.users) AS accounts
 FROM public.users;
+
+SELECT 'To run it again, give the new address as both keep_email and new_email.' AS next_time;
+
+COMMIT;
