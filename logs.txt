@@ -954,3 +954,4 @@
 [documentation-specialist STARTED] (2026-11-30T14:23:37Z) the runbooks' fix batch after their review.
 [documentation-specialist DONE] (2026-11-30T14:25:50Z) the runbooks' fix batch at 94358de: no key in shell history, the app's labels quoted from the catalog, a rotation that touches two secrets only, what the scripts really print, the clipboard cleared after each secret, a checklist of what only the owner can verify.
 [ui-validator DONE] (2026-11-30T15:59:26Z) slice W: pass. Every pair of sibling sheets in Settings, the Day tab, the Library and the recipe page opens one dialog and closes three ways; the refused sign-up reads right; Activity lists changes made through the endpoint.
+[reviewer DONE] (2026-11-30T16:10:24Z) the go-live pull request is merged; two notes from its last review are filed as open items.
