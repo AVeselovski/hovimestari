@@ -1,16 +1,17 @@
 ---
 name: Go-live design choices (2026-11-30)
-description: Why fra and MPG Developer, sign-up allow list, the data move keeps own ids and matches shared rows, deploy after green CI, what only Artur can do
+description: Why fra and MPG Developer, sign-up allow list, the data move is a full pg_dump restore plus clean-up SQL (not a per-account tool), deploy only the green tip of master
 type: project
 ---
 
-Design in `docs/design/go-live.md` (branch feat/go-live). Recommendations, all owner-vetoable:
+Design in `docs/design/go-live.md` (branch feat/go-live), amended after review round 1. Recommendations, all owner-vetoable:
 
-- Region `fra` (Fly) + `fra1` (Vercel functions), because Managed Postgres is not offered in `arn` and Vercel has no ams. MPG Developer plan, PG 16, direct URL, so the pool's startup session settings keep working.
-- Sign-up gate: `SIGNUP_ALLOWED_EMAILS`, required in production, `*` = anyone, refused before the existing-account check (403 `sign_up_closed`), Google create path too. Chosen over a closing switch because a household member needs no open window; also keeps the OFF licence question closed.
-- Data move: operator CLI under `src/scripts/userData/`, export locally, sftp to the Fly machine, import there (DB password stays on Fly, same path as the Fineli runbook). **Own rows keep their UUIDs** (no remap, second run recognised by ids); shared rows matched: Fineli by fineli_id with equal values (strict stop), Fineli portions by (fineli_id, unit), OFF by barcode padded to 14 (inserted if missing). Target must be empty. Self-check compares read-service day totals and recipe figures before commit. A table guard test makes every new user-owned table declare moved or staying.
-- Deploys: backend via `workflow_run` after green CI on master, inert until repo variable `DEPLOY_BACKEND=true`; web by Vercel Git; a one-deploy compatibility rule instead of gating.
+- Region `fra` (Fly) + `fra1` (Vercel functions): Managed Postgres is not offered in `arn`, Vercel has no ams. MPG Developer, PG 16, role `fly-user`, db `fly-db`, direct URL, so the pool's startup session settings keep working.
+- Sign-up gate: `SIGNUP_ALLOWED_EMAILS`, required in production, `*` = anyone, checked before the existing-account check, Google create path too. Sign-in never consults it.
+- **Data move (orchestrator's ruling after review):** plain `pg_dump` from the compose container (PG 16, `--no-owner --no-privileges --no-comments`), restored with `fly mpg connect -f ... -- -q --single-transaction` into the empty DB **before the first deploy**, so the release command finds `drizzle.__drizzle_migrations` complete. Then committed `scripts/go-live/after-restore.sql` deletes other users, tokens, reset links, connections (changes cascade), removed_entries, and can change the address (the app has no change-of-address screen). CI job `restore` proves it byte-for-byte via read services into a DB owned by a non-superuser role.
+- My first draft's per-account export/import tool was rejected for go-live: its Fineli matching broke on foods retired locally that a fresh release import lacks (review blocker X1). Its design, with the fix, lives in the doc's appendix.
+- Deploys: `workflow_run` after green CI, no path filter, skip unless head_sha is still the tip of master, job-level concurrency.
 
-**Why:** Artur: "not a production grade app", tests live and gives feedback often; he wants Claude to operate the app (writes on, Activity-sheet bug fixed first).
+**Why:** Artur: "not a production grade app". The orchestrator applied the requirements-vs-solution rule to my own tool: when the target is empty, the simplest mechanism wins.
 
-**How to apply:** a later design touching user-owned tables must update the data move's table list. If claude.ai connections 403 on /mcp, the planned fix is an `MCP_ALLOWED_ORIGINS` list, not dropping the Origin check.
+**How to apply:** for a first move into an empty database, weigh a whole-database restore before designing a merge tool. Check mechanisms against the simplest one, including my own proposals. If claude.ai 403s on /mcp, the planned fix is an `MCP_ALLOWED_ORIGINS` list.
