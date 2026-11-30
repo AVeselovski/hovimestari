@@ -12,6 +12,7 @@
 
 \set ON_ERROR_STOP on
 \set QUIET on
+\set VERBOSITY terse
 \if :{?email}
 \else
 DO $$ BEGIN RAISE EXCEPTION 'Give the account''s address: -v email=<address>'; END $$;

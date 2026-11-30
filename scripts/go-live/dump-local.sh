@@ -29,12 +29,13 @@ say() {
 
 [ "$#" -eq 1 ] || fail "Give the file to write, outside the repository: scripts/go-live/dump-local.sh ~/hovimestari-local.sql"
 
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 JOURNAL="$ROOT/apps/backend/drizzle/migrations/meta/_journal.json"
 OUT="$1"
 OUT_DIR="$(dirname "$OUT")"
 [ -d "$OUT_DIR" ] || fail "The folder $OUT_DIR does not exist."
-OUT_DIR="$(cd "$OUT_DIR" && pwd)"
+# Physical paths on both sides, so a symlink cannot lead the dump into the repository.
+OUT_DIR="$(cd "$OUT_DIR" && pwd -P)"
 OUT="$OUT_DIR/$(basename "$OUT")"
 case "$OUT_DIR/" in
   "$ROOT"/*) fail "Write the dump outside the repository. It holds your password hash and must never be committed." ;;
@@ -101,10 +102,13 @@ fi
 umask 077
 PARTIAL="$OUT.partial"
 rm -f "$PARTIAL"
+# An interrupt leaves no partial dump behind.
+trap 'rm -f "$PARTIAL"; exit 130' INT TERM HUP
 # shellcheck disable=SC2086 # DUMP_FLAGS is a fixed list of words.
 if ! run_pg_dump $DUMP_FLAGS >"$PARTIAL"; then
   rm -f "$PARTIAL"
   fail "pg_dump failed. Nothing was written. Its message is above."
 fi
 mv "$PARTIAL" "$OUT"
+trap - INT TERM HUP
 say "wrote $OUT ($(wc -c <"$OUT" | tr -d ' ') bytes, $(wc -l <"$OUT" | tr -d ' ') lines)"

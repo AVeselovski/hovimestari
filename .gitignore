@@ -31,3 +31,8 @@ apps/backend/data/fineli/
 
 # The local HTTPS certificate and its key, made by mkcert. See docs/setup/local-https.md.
 tools/local-https/certs/
+
+# Dumps of a database for the move to production: they hold password hashes.
+# scripts/go-live/dump-local.sh refuses to write inside the repository. This is a second fence.
+*.sql.partial
+hovimestari-*.sql
