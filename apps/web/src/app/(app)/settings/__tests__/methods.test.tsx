@@ -4,7 +4,7 @@ import { addPassword, getProviders, removeSignInMethod, startGoogleLink } from "
 import { getMe } from "@/lib/api/users";
 import { queryKeys } from "@/lib/queryKeys";
 import type { Me } from "@hovimestari/types";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { TEST_USER, fakeAuth, testPassword } from "../../../../__tests__/helpers/auth";
 import { createTestQueryClient, queryWrapper } from "../../../../__tests__/helpers/queryClient";
@@ -50,6 +50,7 @@ beforeEach(() => {
 
 const methods = (): HTMLElement => screen.getByRole("region", { name: "Sign-in methods" });
 const row = (name: string): HTMLElement => within(methods()).getByRole("group", { name });
+const openDialogs = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="dialog"][data-open]')];
 
 describe("the sign-in methods", () => {
   it("shows each method's state", async () => {
@@ -149,6 +150,31 @@ describe("the sign-in methods", () => {
     fireEvent.change(within(dialog).getByLabelText("New password"), { target: { value: testPassword() } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(row("Password")).toHaveFocus());
+  });
+
+  it("after Add password, Change password opens one sheet, and Escape closes it", async () => {
+    // The two sheets are siblings. Two that shared a key would be mixed up by
+    // React, which says so and calls the result unsupported.
+    const errors = jest.spyOn(console, "error");
+    jest.mocked(addPassword).mockResolvedValue(BOTH);
+    const { rerender } = render(<SignInMethods me={GOOGLE_ONLY} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add password" }));
+    const added = await screen.findByRole("dialog", { name: "Add a password" });
+    fireEvent.change(within(added).getByLabelText("New password"), { target: { value: testPassword() } });
+    fireEvent.click(within(added).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(openDialogs()).toHaveLength(0));
+
+    // The account read again has a password: the row now offers Change password.
+    rerender(<SignInMethods me={BOTH} />);
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
+    await waitFor(() => expect(openDialogs()).toHaveLength(1));
+    await act(async () => {});
+    expect(openDialogs()).toHaveLength(1);
+    expect(openDialogs()[0]).toHaveAccessibleName("Change password");
+    fireEvent.keyDown(document.activeElement ?? openDialogs()[0]!, { key: "Escape" });
+    await waitFor(() => expect(openDialogs()).toHaveLength(0));
+    const sameKey = errors.mock.calls.filter((args) => String(args[0]).includes("two children with the same key"));
+    expect(sameKey).toEqual([]);
   });
 });
 
