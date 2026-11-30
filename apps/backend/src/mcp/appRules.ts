@@ -96,7 +96,7 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "9869463ca453059b9ae2759aba1391737ab0f358189eabc742daf1069c9947f9",
-  "connected-ai.md": "8425242e963c694bc3c8db8e188ece4e2d0adb592126c8fa04cd274d1a4abab0",
+  "connected-ai.md": "b4329913c19933602eb5715f329b158c272db4cb093f46725c18372d0e89b81e",
   "days.md": "52fc5f3d954500bdc1056cf3ec23d8504c5fcf374bd8eebe5ff2b1ca93c7eb2d",
   "foods.md": "da4b70d8377095a9ab09e45cb8a59d5fa9658bfb14748719c98bcc39a6c8a91f",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
