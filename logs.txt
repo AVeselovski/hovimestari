@@ -939,3 +939,6 @@
 [reviewer STARTED] (2026-11-30T13:39:27Z) go-live slices D and M: the workflows, the image check, the move's files and their proof.
 [backend-engineer STARTED] (2026-11-30T13:40:48Z) slice M fix: the dump script's docker compose path failed on its first CI run.
 [backend-engineer DONE] (2026-11-30T13:46:51Z) slice M fix at 384edfc: pg_dump's version is asked with nothing before it, and a test runs the dump script's docker compose path through a stand-in docker with the real tools.
+[reviewer DONE] (2026-11-30T13:48:50Z) slices B1, D and M: changes required. Two blockers in M: the dump script's docker path (already fixed) and checks that assume plpgsql is the only extension, which Fly's database is not; one major in D: an unpinned checkout in the job that holds the deploy token.
+[backend-engineer STARTED] (2026-11-30T13:48:50Z) slice M fix batch after the review: Fly's own extensions, the start-over file, the recount's guard.
+[backend-engineer STARTED] (2026-11-30T13:48:50Z) slice D fix batch after the review: pinned actions and flyctl, permissions, time-outs.
