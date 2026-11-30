@@ -930,3 +930,4 @@
 [backend-engineer DONE] (2026-11-30T13:17:13Z) slice B1 at c1b229d: sign-up limited to the addresses SIGNUP_ALLOWED_EMAILS lists, the pool recycles a connection after ten minutes; gate green (backend 1674, web 2609, smoke 79).
 [validator STARTED] (2026-11-30T13:17:13Z) go-live slice B1.
 [frontend-engineer STARTED] (2026-11-30T13:17:13Z) go-live slice W: one key counter for every sheet, the two sign-up refusals on screen, vercel.json and the Node pin.
+[backend-engineer DONE] (2026-11-30T13:26:56Z) slice D at b0f9bf0: fly.toml in Frankfurt, the CI image job and scripts/image-smoke.sh, the deploy workflow; the checks proven here against a local production build, the image itself only in CI.
