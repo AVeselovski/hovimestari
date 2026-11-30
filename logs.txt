@@ -945,3 +945,4 @@
 [documentation-specialist DONE] (2026-11-30T13:50:01Z) go-live docs, first pass at 815f00f: go-live.md with thirteen steps, move-your-data.md, connect-an-assistant.md, continuous-delivery.md, the Fly, Vercel and Resend runbooks rewritten; markers left for slices M and W. (368k tokens)
 [frontend-engineer DONE] (2026-11-30T13:50:20Z) slice W at 9e56b7d: one key counter for every sheet (the three Activity sheets in Settings and a Copy sheet on the Day tab that would not close are fixed), the refused sign-up line pinned, vercel.json and the Node pin; web 2624.
 [ui-validator STARTED] (2026-11-30T13:50:20Z) go-live slice W: the sheets in Settings and on the Day tab, the refused sign-up, in a real browser.
+[backend-engineer DONE] (2026-11-30T13:53:27Z) slice D fix batch at 50aa109: every action pinned by commit, flyctl pinned, a manual deploy needs a green CI on the commit, read-only permissions, the Postgres 16 client tools installed in the ci job.
