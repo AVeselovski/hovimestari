@@ -101,4 +101,7 @@ swap_size_mb = 512
 
 [[vm]]
   size      = "shared-cpu-1x"
-  memory_mb = 512   # change here, not with `fly scale memory`: every deploy re-applies [[vm]]
+  # The documented key (https://docs.fly.io/reference/configuration, [[vm]]
+  # memory). Change it here, not with `fly scale memory`: every deploy
+  # re-applies [[vm]].
+  memory    = "512mb"
