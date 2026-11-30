@@ -40,6 +40,10 @@ case "$OUT_DIR/" in
   "$ROOT"/*) fail "Write the dump outside the repository. It holds your password hash and must never be committed." ;;
 esac
 
+# pg_dump and psql read --version only as their first argument, so it has a
+# function of its own. Every other call puts the connection first and the
+# rest after it. Only the dump itself writes to standard output.
+#
 # The design's flags: plain SQL, objects owned by whoever restores them, no
 # grants, no comments (COMMENT ON EXTENSION needs the extension's owner).
 DUMP_FLAGS="--format=plain --no-owner --no-privileges --no-comments --encoding=UTF8"
@@ -47,27 +51,33 @@ DUMP_FLAGS="--format=plain --no-owner --no-privileges --no-comments --encoding=U
 cd "$ROOT"
 if [ -n "${GO_LIVE_SOURCE_URL:-}" ]; then
   say "source: the database GO_LIVE_SOURCE_URL names"
-  run_pg_dump() { "${GO_LIVE_PG_DUMP:-pg_dump}" "$@" --dbname="$GO_LIVE_SOURCE_URL"; }
-  run_psql() { "${GO_LIVE_PSQL:-psql}" -X -q -A -t -v ON_ERROR_STOP=1 --dbname="$GO_LIVE_SOURCE_URL" "$@"; }
+  pg_dump_version() { "${GO_LIVE_PG_DUMP:-pg_dump}" --version; }
+  run_pg_dump() { "${GO_LIVE_PG_DUMP:-pg_dump}" --dbname="$GO_LIVE_SOURCE_URL" "$@"; }
+  run_psql() { "${GO_LIVE_PSQL:-psql}" --dbname="$GO_LIVE_SOURCE_URL" -X -q -A -t -v ON_ERROR_STOP=1 "$@"; }
 else
   command -v docker >/dev/null 2>&1 || fail "Docker is not installed or not on PATH. Install Docker Desktop and run this again."
   docker info >/dev/null 2>&1 || fail "Docker is not running. Start Docker Desktop and run this again."
   docker compose ps --status running --services 2>/dev/null | grep -qx db \
     || fail "The local database is not running. Run pnpm db:up and run this again."
   say "source: database hovimestari in the compose service db"
-  run_pg_dump() { docker compose exec -T db pg_dump --username=postgres --dbname=hovimestari "$@"; }
-  run_psql() { docker compose exec -T db psql -X -q -A -t -v ON_ERROR_STOP=1 --username=postgres --dbname=hovimestari "$@"; }
+  # -T: no terminal, so the dump keeps its line ends. </dev/null: no tool
+  # reads this terminal. docker compose exec passes the tool's exit code back.
+  pg_dump_version() { docker compose exec -T db pg_dump --version </dev/null; }
+  run_pg_dump() { docker compose exec -T db pg_dump --username=postgres --dbname=hovimestari "$@" </dev/null; }
+  run_psql() {
+    docker compose exec -T db psql --username=postgres --dbname=hovimestari -X -q -A -t -v ON_ERROR_STOP=1 "$@" </dev/null
+  }
 fi
 
 # pg_dump must be Postgres 16, the server's major on both sides. A newer one
 # writes settings Postgres 16 refuses.
-DUMP_VERSION="$(run_pg_dump --version)" || fail "pg_dump did not run."
+DUMP_VERSION="$(pg_dump_version)" || fail "pg_dump did not run."
 say "pg_dump: $DUMP_VERSION"
 DUMP_MAJOR="$(printf '%s\n' "$DUMP_VERSION" | sed -E 's/^[^0-9]*([0-9]+).*/\1/')"
 [ "$DUMP_MAJOR" = "16" ] || fail "pg_dump must be version 16, the version of both databases. This one is $DUMP_MAJOR."
 
 # The migrations: the database must be exactly at this checkout's journal.
-LOCAL="$(run_psql -c "SELECT count(*) || ' ' || coalesce(max(created_at), 0) FROM drizzle.__drizzle_migrations" 2>/dev/null)" \
+LOCAL="$(run_psql -c "SELECT count(*) || ' ' || coalesce(max(created_at), 0) FROM drizzle.__drizzle_migrations")" \
   || fail "Could not read the database's migrations table. If the database has never been migrated, run pnpm --filter @hovimestari/backend db:migrate and run this again."
 LOCAL_COUNT="${LOCAL%% *}"
 LOCAL_LATEST="${LOCAL##* }"
