@@ -20,7 +20,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FLY_TOML="$ROOT/apps/backend/fly.toml"
-ENV_TS="$ROOT/apps/backend/src/lib/env.ts"
 FIXTURE="$ROOT/apps/backend/src/scripts/fineliImport/__tests__/fixtures/release-a"
 DB_NAME="hovimestari_image"
 RUN_ID="$(openssl rand -hex 4)"
@@ -245,11 +244,7 @@ check_server() {
   request POST "$BASE/mcp" -H 'Content-Type: application/json' -H 'Origin: https://example.com' --data "$mcp_body"
   expect "POST /mcp from a browser Origin is refused" 403 "forbidden"
 
-  # The sign-up list. Required: the job fails, never skips, while the setting is missing.
-  if ! grep -q 'SIGNUP_ALLOWED_EMAILS' "$ENV_TS"; then
-    fail "sign-up list" "SIGNUP_ALLOWED_EMAILS is not in apps/backend/src/lib/env.ts, so the image cannot be shown to refuse an unlisted sign-up"
-    return
-  fi
+  # The sign-up list.
   register "$LISTED_EMAIL"
   expect "sign-up of the listed address answers 201" 201 '"accessToken"'
   register "$UNLISTED_EMAIL"
