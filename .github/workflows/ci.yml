@@ -84,3 +84,34 @@ jobs:
       - name: Check docs
         run: |
           pnpm docs:check
+
+  # The backend's production image, proven the way Fly runs it: built from the
+  # repository root with no --target, so the runtime stage is the one tested,
+  # then Fly's release command read from fly.toml, a boot in production mode
+  # and the checks in scripts/image-smoke.sh. Each check prints PASS or FAIL,
+  # and a failure prints the server's log. Every secret is made at run time.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Layers are cached in GitHub's cache, so a change to the source alone
+      # reuses the dependency install.
+      - name: Build the backend image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          tags: hovimestari-backend:smoke
+          load: true
+          cache-from: type=gha,scope=backend-image
+          cache-to: type=gha,mode=max,scope=backend-image
+
+      - name: Prove the image
+        run: |
+          scripts/image-smoke.sh --image hovimestari-backend:smoke
