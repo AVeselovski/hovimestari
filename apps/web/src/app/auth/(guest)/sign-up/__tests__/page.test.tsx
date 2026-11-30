@@ -63,13 +63,29 @@ describe("SignUpPage", () => {
     ["email_taken", "An account with this email already exists."],
     ["email_taken_google", "Sign in with Google to access it."],
     ["signup_rate_limited", "Too many sign-ups from this network."],
+    ["sign_up_closed", "This address cannot sign up here."],
   ] as const)("shows the line for %s and returns focus to the field it names", async (code, text) => {
-    signUp.mockRejectedValue(new AuthRequestError(code === "signup_rate_limited" ? 429 : 409, code));
+    const status = { email_taken: 409, email_taken_google: 409, signup_rate_limited: 429, sign_up_closed: 403 }[code];
+    signUp.mockRejectedValue(new AuthRequestError(status, code));
     render(<SignUpPage />);
     submit("ada@example.com", testPassword());
     // The alert line is on the page before its text: wait for the text itself.
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(text));
     expect(screen.getByLabelText("Email")).toHaveFocus();
+  });
+
+  it("shows the refusal of an address that may not sign up under the form, above its button", async () => {
+    signUp.mockRejectedValue(new AuthRequestError(403, "sign_up_closed"));
+    render(<SignUpPage />);
+    submit("ada@example.com", testPassword());
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("This address cannot sign up here."));
+    const alert = screen.getByRole("alert");
+    const button = screen.getByRole("button", { name: "Create account" });
+    expect(alert.closest("form")).toBe(button.closest("form"));
+    expect(
+      alert.compareDocumentPosition(screen.getByLabelText("Password")) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+    expect(alert.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("carries ?redirect= to the sign-in link", () => {
