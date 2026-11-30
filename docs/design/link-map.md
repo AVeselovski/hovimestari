@@ -11,6 +11,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | Concept                                                                      | Home                                                                    | Heading                                          |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
 | signing up, signing in, account                                              | `features/authentication.md#signing-up-and-signing-in`                  | `### Signing up and signing in`                  |
+| who may sign up, the sign-up list                                            | `features/authentication.md#who-may-sign-up`                            | `### Who may sign up`                            |
+| `SIGNUP_ALLOWED_EMAILS`, the sign-up list setting, the boot line             | `features/authentication.md#the-sign-up-list`                           | `### The sign-up list`                           |
 | sign-in methods, linking Google, adding a password                           | `features/authentication.md#sign-in-methods`                            | `### Sign-in methods`                            |
 | staying signed in, session                                                   | `features/authentication.md#staying-signed-in`                          | `### Staying signed in`                          |
 | the browser session through the web server, relay                            | `features/authentication.md#the-browser-session-through-the-web-server` | `### The browser session through the web server` |
