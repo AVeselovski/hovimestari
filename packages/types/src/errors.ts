@@ -8,6 +8,8 @@ export const ERROR_CODES = [
   "password_too_long",
   "email_taken",
   "email_taken_google",
+  "sign_up_closed",
+  "google_sign_up_closed",
   "invalid_credentials",
   "session_expired",
   "google_unavailable",
