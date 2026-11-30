@@ -947,3 +947,4 @@
 [ui-validator STARTED] (2026-11-30T13:50:20Z) go-live slice W: the sheets in Settings and on the Day tab, the refused sign-up, in a real browser.
 [backend-engineer DONE] (2026-11-30T13:53:27Z) slice D fix batch at 50aa109: every action pinned by commit, flyctl pinned, a manual deploy needs a green CI on the commit, read-only permissions, the Postgres 16 client tools installed in the ci job.
 [backend-engineer DONE] (2026-11-30T13:56:19Z) slice M fix batch at 651ecfd: the checks and the start-over tolerate Fly's own extensions, proven with a stand-in extension the role does not own; the clean-up's ANALYZE inside the transaction; the dump refuses a symlinked path into the checkout.
+[documentation-specialist STARTED] (2026-11-30T13:56:59Z) finishing the go-live runbooks with the slices' confirmed commands and outputs.
