@@ -4,7 +4,9 @@ Hovimestari is a food planner and food log for people who bring their own calori
 
 ## Where the project stands
 
-Accounts, targets and the food catalogue are built in the backend, and the app's frame is built in the web app: signing up and in, the four tabs, the theme and the installable app. The tabs hold nothing yet. Fineli's foods load through an import command that Artur runs by hand, with [the Fineli import runbook](docs/setup/fineli-import.md). [The feature catalog](docs/features.md) lists what is built.
+[The feature catalog](docs/features.md) lists what is built. Fineli's foods load through an import command that Artur runs by hand, with [the Fineli import runbook](docs/setup/fineli-import.md).
+
+The backend runs on Fly.io with its database, the web app on Vercel. [The go-live runbook](docs/setup/go-live.md) takes the app live the first time, and [continuous delivery](docs/setup/continuous-delivery.md) deploys every merge to `master` after that.
 
 - [The overview](docs/overview.md) frames the product.
 - [The requirements](docs/requirements.md) say what it must do.
