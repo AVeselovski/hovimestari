@@ -45,6 +45,8 @@ describe("db pool configuration", () => {
       min: 2,
       idleTimeoutMillis: 300_000,
       connectionTimeoutMillis: 5_000,
+      // Fly's proxy closes connections on its own restarts. The pool recycles each after ten minutes.
+      maxLifetimeSeconds: 600,
       statement_timeout: 8_000,
       query_timeout: 9_000,
       lock_timeout: 3_000,
