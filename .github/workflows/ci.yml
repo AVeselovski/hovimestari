@@ -69,6 +69,35 @@ jobs:
             exit 1
           fi
 
+      # dump-local.sh runs the compose container's pg_dump 16, and its test,
+      # dumpLocal.db.test.ts, stands that in with these tools. The runner ships
+      # only the Postgres 18 client and removes the PGDG apt source after its own
+      # install, so the source is added the way postgresql.org documents it, with
+      # the signing key's fingerprint checked first. pg_dump and psql on PATH stay
+      # at 18: the wrapper picks the newest version installed.
+      - name: Install the Postgres 16 client tools
+        run: |
+          key=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sS --fail -o "$key" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          if ! gpg --show-keys --with-colons "$key" | grep -qx 'fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:'; then
+            echo "::error::The PGDG signing key does not have the expected fingerprint."
+            exit 1
+          fi
+          codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+          printf '%s\n' "Types: deb" "URIs: https://apt.postgresql.org/pub/repos/apt" \
+            "Suites: $codename-pgdg" "Components: main" "Signed-By: $key" |
+            sudo tee /etc/apt/sources.list.d/pgdg.sources
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client-16
+          version="$(/usr/lib/postgresql/16/bin/pg_dump --version)"
+          echo "$version"
+          /usr/lib/postgresql/16/bin/psql --version
+          case "$version" in
+            "pg_dump (PostgreSQL) 16."*) ;;
+            *) echo "::error::Expected pg_dump 16, got: $version"; exit 1 ;;
+          esac
+
       - name: Test
         run: |
           pnpm test
