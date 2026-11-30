@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# A stand-in `docker` for dumpLocal.db.test.ts, for machines without a Docker
+# daemon. It answers the three things dump-local.sh asks of Docker. For
+# `compose exec -T db <tool> <args...>` it runs the real local <tool> with
+# exactly those arguments, so the real pg_dump and psql parse them. The one
+# mapping: the compose service's database `hovimestari` (docker-compose.yml)
+# is the database STAND_IN_DATABASE names, on the server PGHOST and PGPORT
+# name. Its user `postgres` is the local server's own. STAND_IN_BIN names the
+# folder of the Postgres 16 tools, the container's version, when the ones on
+# PATH are another version.
+set -euo pipefail
+case "$*" in
+  info) exit 0 ;;
+  "compose ps --status running --services") echo db; exit 0 ;;
+esac
+if [ "${1:-}" = compose ] && [ "${2:-}" = exec ] && [ "${3:-}" = -T ] && [ "${4:-}" = db ]; then
+  shift 4
+  tool="$1"
+  shift
+  args=()
+  for a in "$@"; do
+    if [ "$a" = "--dbname=hovimestari" ]; then a="--dbname=${STAND_IN_DATABASE:?}"; fi
+    args+=("$a")
+  done
+  exec "${STAND_IN_BIN:+$STAND_IN_BIN/}$tool" "${args[@]}"
+fi
+echo "stand-in docker: unexpected arguments: $*" >&2
+exit 125

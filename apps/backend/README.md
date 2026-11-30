@@ -159,6 +159,7 @@ src/
 │   │   └── checks.ts           The tool names each key lists, and the tally
 │   └── goLive/__tests__/       The move of a local database to production: its tests, never in the image
 │       ├── afterRestore.db.test.ts  The clean-up's rules, and the guard that names every table moved or cleaned
+│       ├── dumpLocal.db.test.ts  dump-local.sh in compose mode, through support/docker, a stand-in that runs the real Postgres 16 tools
 │       └── proof/              The restore proof, go-live:proof, run by CI's restore job
 └── types/
     └── express.d.ts            req.user and req.relay
