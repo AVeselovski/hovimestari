@@ -14,19 +14,26 @@ import { describeWithDb, journal } from "../../../db/__tests__/support/throwaway
 const SCRIPT = path.resolve("../../scripts/go-live/dump-local.sh");
 const STAND_IN = path.resolve("src/scripts/goLive/__tests__/support");
 
-// The container runs Postgres 16. Its tools are used where the machine has
-// them in Debian's and Ubuntu's place, and else the ones on PATH.
-const PG16_BIN = existsSync("/usr/lib/postgresql/16/bin/pg_dump") ? "/usr/lib/postgresql/16/bin" : "";
-const pgDump = PG16_BIN ? path.join(PG16_BIN, "pg_dump") : "pg_dump";
-const pgDump16 = /\(PostgreSQL\) 16\./.test(spawnSync(pgDump, ["--version"], { encoding: "utf8" }).stdout ?? "");
-if (!pgDump16 && !process.env.CI) {
-  console.warn("[dumpLocal] SKIPPED: no pg_dump 16 in /usr/lib/postgresql/16/bin or on PATH.");
-}
+// The container runs Postgres 16, so the stand-in needs the Postgres 16
+// client tools: /usr/lib/postgresql/16/bin first (Debian's and Ubuntu's
+// postgresql-client-16), then a pg_dump on PATH if it is version 16.
+const PG16_DIR = "/usr/lib/postgresql/16/bin";
+const isPg16 = (pgDump: string) =>
+  /\(PostgreSQL\) 16\./.test(spawnSync(pgDump, ["--version"], { encoding: "utf8" }).stdout ?? "");
+const PG16_BIN: string | null = isPg16(path.join(PG16_DIR, "pg_dump")) ? PG16_DIR : isPg16("pg_dump") ? "" : null;
+const MISSING = `No Postgres 16 client tools: neither ${PG16_DIR}/pg_dump nor a pg_dump 16 on PATH. Install the package postgresql-client-16.`;
 
 const out = mkdtempSync(path.join(tmpdir(), "dump-local-"));
 
-if (!pgDump16 && !process.env.CI) {
-  describe.skip("goLiveDumpLocal", () => it("needs pg_dump 16", () => {}));
+if (PG16_BIN === null) {
+  // As the database suites do when no Postgres answers: skipped with a
+  // warning on a developer's machine, a failure in CI.
+  if (process.env.CI) {
+    describe("goLiveDumpLocal", () => it("finds the Postgres 16 client tools", () => expect(MISSING).toBe("")));
+  } else {
+    console.warn(`[goLiveDumpLocal] SKIPPED: ${MISSING}`);
+    describe.skip("goLiveDumpLocal", () => it("needs the Postgres 16 client tools", () => {}));
+  }
 } else {
   await describeWithDb("goLiveDumpLocal", (suite) => {
     afterAll(() => rmSync(out, { recursive: true, force: true }));
