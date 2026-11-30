@@ -297,4 +297,28 @@ The image builds from `Dockerfile` with the repository root as its context, beca
 docker build -f apps/backend/Dockerfile -t hovimestari-backend .
 ```
 
-Fly deploys it from the repository root with `flyctl deploy --remote-only --ha=false --config apps/backend/fly.toml`. The backend runs on exactly one machine, because the one-time codes, the rate limiters' budgets and the barcode lookup's budgets and memory live in process memory. `--ha=false` keeps a first deploy from creating two. On SIGTERM or SIGINT the server stops taking connections, finishes the requests in flight and ends the database pool before it exits. It gives up after ten seconds. `fly.toml` sets no `kill_signal` or `kill_timeout`, so Fly uses its defaults: SIGINT, then a hard stop after five seconds. The steps, the secrets and the `BFF_SECRET` rotation are in [the Fly runbook](../../docs/setup/fly-backend.md).
+Fly deploys it from the repository root with `flyctl deploy --remote-only --ha=false --config apps/backend/fly.toml`. The backend runs on exactly one machine in Frankfurt (`fra`), next to its Managed Postgres database, because the one-time codes, the rate limiters' budgets and the barcode lookup's budgets and memory live in process memory. `--ha=false` keeps a first deploy from creating two. The pool holds at most five connections, since the Developer plan allows twenty in all. Before a new version takes traffic, Fly runs the `release_command` in `fly.toml` on a temporary machine, which applies pending migrations. A non-zero exit stops the deploy and the old version keeps serving. On SIGTERM or SIGINT the server stops taking connections, finishes the requests in flight and ends the database pool before it exits. It gives up after ten seconds, and `kill_timeout = 15` gives it that time before Fly stops the machine. The steps, the secrets and the `BFF_SECRET` rotation are in [the Fly runbook](../../docs/setup/fly-backend.md).
+
+### The image check
+
+CI's `image` job proves the image on every pull request and every push to `master`. It builds `Dockerfile` with no `--target`, so the runtime stage is the one tested, and then runs `scripts/image-smoke.sh`. The script starts Postgres 16, runs the release command it reads from `fly.toml` against a fresh database, and boots the image with `NODE_ENV=production` and every secret generated at run time. It then checks the live server:
+
+- `/livez` and `/health` answer, and `/health` reaches the database.
+- `GET /api/v1/auth/providers` says Google is off.
+- `POST /mcp` refuses a call with no key, with an unknown key and with a browser `Origin`.
+- A relayed sign-up of the address in `SIGNUP_ALLOWED_EMAILS` answers 201, another address answers 403 `sign_up_closed`, and the boot log names one listed address.
+- Node has full ICU: the Finnish January and the Finnish sort order.
+- The Fineli import's dry run reads the test fixtures in the image.
+
+Each check prints `PASS` or `FAIL` with its name, and any failure prints the server's log. Run it by hand on a machine with Docker and Python 3.11 or later, from the repository root:
+
+```bash
+scripts/image-smoke.sh                      # builds the image first
+scripts/image-smoke.sh --image <tag>        # an image already built
+```
+
+Without Docker, `scripts/image-smoke.sh --local` runs the same checks against `node` and a local production build. Run `pnpm build` first. It makes a fresh `hovimestari_image` database on the server `SMOKE_ADMIN_DATABASE_URL` names, `postgresql://postgres@localhost:5432/postgres` by default, and listens on port 3999 or `SMOKE_LOCAL_PORT`.
+
+### Deploys after the first
+
+`.github/workflows/deploy-backend.yml` deploys the backend after CI passes on a push to `master`, and only while that commit is still the tip of `master`, so a late CI run never deploys an older commit. It runs nothing until the repository variable `DEPLOY_BACKEND` is `true`, and it reads the Fly deploy token from the repository secret `FLY_API_TOKEN`. A pull request's CI run never starts a deploy. "Run workflow" on `master` deploys the tip by hand.
