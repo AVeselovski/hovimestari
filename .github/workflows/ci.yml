@@ -84,3 +84,63 @@ jobs:
       - name: Check docs
         run: |
           pnpm docs:check
+
+  # The move of the owner's local database to production, proven with the
+  # runbook's own files in scripts/go-live. The source is the compose
+  # database, as on his Mac, dumped by dump-local.sh with the container's own
+  # pg_dump. The target is a second Postgres 16, restored into by a role that
+  # is not a superuser and owns the database, with the newest psql, as
+  # Homebrew gives him. The proof prints every step and its result.
+  restore:
+    runs-on: ubuntu-latest
+
+    services:
+      target:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The pnpm version comes from the packageManager field in package.json.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+
+      - name: Build the shared types
+        run: |
+          pnpm --filter @hovimestari/types build
+
+      # What pnpm db:up starts, waiting until it is healthy.
+      - name: Start the compose database
+        run: |
+          docker compose up -d --wait db
+
+      - name: Install the newest psql
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          /usr/lib/postgresql/18/bin/psql --version
+
+      - name: Prove the move
+        env:
+          GO_LIVE_PROOF_SOURCE_URL: postgresql://postgres@localhost:5433/hovimestari
+          GO_LIVE_PROOF_TARGET_URL: postgresql://postgres@localhost:5432/postgres
+          GO_LIVE_PROOF_PSQL: /usr/lib/postgresql/18/bin/psql
+        run: |
+          pnpm --filter @hovimestari/backend go-live:proof
