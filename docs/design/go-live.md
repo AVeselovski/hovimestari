@@ -801,3 +801,16 @@ Departures from the design in slice M:
 - `dump-local.sh` takes the output file as its argument instead of a redirect. It writes a `.partial` file and renames it on success, so a failed dump never leaves a file that looks whole. It refuses a path inside the repository and writes the file readable by its owner only, because the dump holds password hashes.
 - The proof is one script with its steps in child processes, so each step reads the database its own `DATABASE_URL` names. It seeds Fineli foods with the tests' `insertFineliFood` instead of the Fineli import.
 - The production boot compares `GET /days` with `before.json` without each day's `today` field, which names the server's real date. The seeded week lies before both clocks, so every day reads as past on both.
+
+## Code review of slice M: findings answered
+
+- B-1 (the version check through `docker compose exec`): fixed earlier. `dumpLocal.db.test.ts` runs the compose path through a stand-in `docker` in the normal suite.
+- B-2 (Fly keeps `plpgsql`, `pg_stat_monitor` and `pgaudit` in every database, docs.fly.io/mpg/extensions): check 8 now requires only `pg_trgm` and `unaccent` to be absent, and an INFO line names the other extensions. Check 10 ignores objects that belong to an extension. `start-over.sql` drops only what the restore made, never another extension or its objects, and refuses in a plain sentence when the role does not own what it would drop. The clean-up's recount reads only the app's own tables. The proof installs `pg_stat_statements` as the superuser before the checks and requires it untouched at the end.
+- m-2: `start-over.sql` refuses a database that holds objects but not `public.food_portions`.
+- m-3: the guard test requires a `user_id` column on every moved table but `users` and the migrations.
+- m-4: physical paths (`pwd -P`), and `*.sql.partial` and `hovimestari-*.sql` in `.gitignore`.
+- m-5: a trap removes the partial dump on an interrupt. m-6: the migrations query shows psql's own error.
+- m-7: the proof removes its work folder in a `finally`, unless `GO_LIVE_PROOF_KEEP_WORK=true`. m-8: it refuses a source the dump would not read, and checks the dump holds the seeded account.
+- m-11 and m-12: the README names the four refusals. A second run takes the new address twice, and the statistics run inside the one transaction, so any ERROR means nothing changed.
+- n-1: the files that touch `users` set `VERBOSITY terse`, so an error never prints a row.
+- `pgaudit` may log every statement of the restore on Fly. That costs time and log volume only. The runbook can say the restore takes longer than locally.
