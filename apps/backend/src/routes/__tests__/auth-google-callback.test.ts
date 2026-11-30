@@ -76,6 +76,15 @@ describe("GET /api/v1/auth/google/callback", () => {
     expect(res.headers.location).toBe(`${env.FRONTEND_URL}/auth/sign-in?error=google_email_unverified`);
   });
 
+  it("redirects to sign-in with error=google_sign_up_closed when the sign-up list does not name a new address", async () => {
+    passportAuthenticateMock = makePassportAuthenticateMock({ id: "", error: "sign_up_closed" });
+
+    const res = await signInCallback(browserNonce().bind);
+
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe(`${env.FRONTEND_URL}/auth/sign-in?error=google_sign_up_closed`);
+  });
+
   it("hands the web server a one-time code bound to the user, the bind and the Google account, and no token", async () => {
     const USER_ID = "user-id-abc";
     passportAuthenticateMock = makePassportAuthenticateMock({ id: USER_ID, googleId: "google-abc" });

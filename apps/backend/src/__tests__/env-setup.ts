@@ -31,6 +31,8 @@ for (const key of [
   "GOOGLE_LINK_CALLBACK_URL",
   "RESEND_API_KEY",
   "EMAIL_FROM",
+  // Unset, so anyone may sign up. A suite that tests the list sets it itself before it imports the app.
+  "SIGNUP_ALLOWED_EMAILS",
 ]) {
   delete process.env[key];
 }

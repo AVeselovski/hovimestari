@@ -89,6 +89,7 @@ describe("EnvSchema, mail", () => {
       NODE_ENV: "production",
       RESEND_API_KEY: secret(),
       EMAIL_FROM: "Hovimestari <mail@example.com>",
+      SIGNUP_ALLOWED_EMAILS: "*",
     });
     expect(env.EMAIL_FROM).toBe("Hovimestari <mail@example.com>");
   });
@@ -125,4 +126,57 @@ describe("EnvSchema, the connected AI switches", () => {
       expect(result.error?.issues[0].path).toEqual([key]);
     }
   });
+});
+
+describe("EnvSchema, the sign-up list", () => {
+  const PRODUCTION = { ...BASE, NODE_ENV: "production", RESEND_API_KEY: secret(), EMAIL_FROM: "Hovimestari <m@x.fi>" };
+
+  it("lets anyone sign up in development and test when the list is unset or empty", () => {
+    expect(EnvSchema.parse(BASE).SIGNUP_ALLOWED_EMAILS).toEqual({ anyone: true });
+    expect(EnvSchema.parse({ ...BASE, NODE_ENV: "test", SIGNUP_ALLOWED_EMAILS: "" }).SIGNUP_ALLOWED_EMAILS).toEqual({
+      anyone: true,
+    });
+  });
+
+  it.each([undefined, "", " , "])("refuses production with the list %p, naming the variable", (value) => {
+    const result = EnvSchema.safeParse({ ...PRODUCTION, SIGNUP_ALLOWED_EMAILS: value });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({
+        path: ["SIGNUP_ALLOWED_EMAILS"],
+        message:
+          "SIGNUP_ALLOWED_EMAILS is required in production. List the addresses that may sign up, or set it to *.",
+      }),
+    ]);
+  });
+
+  it("parses * as anyone, in production too", () => {
+    expect(EnvSchema.parse({ ...PRODUCTION, SIGNUP_ALLOWED_EMAILS: " * " }).SIGNUP_ALLOWED_EMAILS).toEqual({
+      anyone: true,
+    });
+  });
+
+  it("ignores case, the spaces around each entry and empty entries", () => {
+    const list = EnvSchema.parse({
+      ...PRODUCTION,
+      SIGNUP_ALLOWED_EMAILS: " Artur@Example.COM ,, second@example.com,",
+    }).SIGNUP_ALLOWED_EMAILS;
+    expect(list).toEqual({ addresses: new Set(["artur@example.com", "second@example.com"]) });
+  });
+
+  it.each(["first@example.com, not-an-address", "first@example.com; second@example.com", "*, first@example.com"])(
+    "refuses to boot on the malformed list %p, never printing an address",
+    (value) => {
+      const result = EnvSchema.safeParse({ ...BASE, SIGNUP_ALLOWED_EMAILS: value });
+      expect(result.success).toBe(false);
+      const issue = result.error!.issues[0];
+      expect(issue.path).toEqual(["SIGNUP_ALLOWED_EMAILS"]);
+      expect(issue.message).toMatch(/^SIGNUP_ALLOWED_EMAILS /);
+      // What a failed boot prints: the thrown error and its issues.
+      const printed = `${String(result.error)} ${JSON.stringify(result.error!.issues)}`;
+      for (const part of ["first@example.com", "second@example.com", "not-an-address"]) {
+        expect(printed).not.toContain(part);
+      }
+    },
+  );
 });
