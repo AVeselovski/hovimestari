@@ -4,10 +4,11 @@ This runbook switches on automatic deploys, so a merge to `master` reaches the l
 
 ## Steps
 
-The commands read `APP` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In a new terminal, load it first:
+The commands read `REPO` and `APP` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In every new terminal, load the file and go to your clone first:
 
 ```bash
 source ~/hovimestari-go-live.env
+cd "$REPO"
 ```
 
 ### 1. Make the deploy token
@@ -40,18 +41,24 @@ Until this variable reads `true`, the deploy workflow starts and does nothing.
 
 ### 4. Deploy once by hand
 
-Open the repository's **Actions** tab, then **Deploy backend** in the list of workflows. Choose **Run workflow**, keep the branch `master`, and choose **Run workflow** again. The run takes a few minutes.
+A run by hand deploys the newest commit of `master`, and only once CI has passed on a push of that commit. First open the repository's **Actions** tab and check that the newest **CI** run on `master` is green.
+
+Then open **Deploy backend** in the list of workflows. Choose **Run workflow**, keep the branch `master`, and choose **Run workflow** again. The run takes a few minutes.
 
 It worked when the run is green and its last step, "Check the live server and its database", prints `GET https://<APP>.fly.dev/health: {"status":"ok","db":"ok"}`.
+
+When the run is red at its first step with "Deploy refused" and "CI has not passed on a push of" a commit, CI has not passed on the newest commit yet. Wait for it, or rerun it from its own run page, then run this again.
 
 ### What a merge does
 
 When a pull request merges into `master`:
 
-1. Vercel builds the web app from the merge and makes it live, a few minutes later.
+1. Vercel builds the web app from the merge and makes it live, a few minutes later. A merge that changes nothing the web app is built from, such as a change to the server alone, is skipped there.
 2. GitHub runs CI on the merge.
 3. When CI passes, the workflow "Deploy backend" starts. It checks that the commit CI passed is still the newest on `master`, then deploys it to Fly. Fly runs the database changes first, on a temporary machine, and then replaces the server's one machine.
 4. The workflow checks that the live server answers `{"status":"ok","db":"ok"}`.
+
+The workflow deploys with `flyctl` 0.5.19, whatever version your Mac has.
 
 So the web app is live about five to ten minutes before the server. Every change keeps the new web app working against the server one deploy behind, because of that gap and because an installed app can run an old build for days.
 
@@ -60,18 +67,17 @@ When two merges land close together, CI may pass on them in either order. Only t
 ### What each failure looks like
 
 - **CI fails on `master`.** Nothing deploys, and the server stays as it was. GitHub emails you about the red run. The web app is live already, so fix the cause in a new pull request soon. The next green run deploys every commit since.
-- **The deploy fails at "Deploy to Fly.io".** The run is red. Its log shows `release_command failed` and the last lines the database change printed. The database change rolled back, and the old version keeps serving. Send Claude the log, and the fix goes in a new pull request.
+- **The deploy fails at "Deploy to Fly.io".** The run is red. Its log says the release command failed and shows the last lines the database change printed. The database change rolled back, and the old version keeps serving. Send Claude the log, and the fix goes in a new pull request.
 - **The deploy succeeds but the health check fails.** The run is red at "Check the live server and its database". The new version is live and not answering as it should. Read `fly logs -a "$APP" --no-tail`, and [roll back](#rolling-back) if the app is broken.
 - **The web app's build fails on Vercel.** Vercel marks the deployment **Error** and emails you. The previous web app keeps serving.
 
-"Run workflow" on **Deploy backend** deploys the newest commit of `master` whether CI passed on it or not. Use it after a red run only once the cause is understood.
+"Run workflow" on **Deploy backend** deploys the newest commit of `master` only when CI passed on it, and refuses otherwise, as step 4 says. To deploy a commit CI failed on, deploy by hand from your clone, as [the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) does in its step 4, and only once the cause is understood.
 
 ### Rolling back
 
 **The server.** List the recent releases with the image each one ran, then deploy the image of the last good one, from your clone:
 
 ```bash
-cd "$REPO"
 fly releases -a "$APP" --image
 fly deploy --config apps/backend/fly.toml --image <the image of the good release> --rollback
 ```

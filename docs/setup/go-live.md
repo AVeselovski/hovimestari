@@ -8,7 +8,7 @@ Nothing here can harm your laptop's database, which is only read. The live datab
 
 ### Your choices, once
 
-Every command in these runbooks reads its values from one file, so you type each choice once. Make the file now. Change each value after the `=` to yours: the path to your clone of the repository, the address you will sign in with on the live app, and your account's address on your laptop's app. The other values are the defaults this runbook was written for. `CLUSTER` stays empty until step 5.
+Every command in these runbooks reads its values from one file, so you type each choice once. Make the file now:
 
 ```bash
 cat > ~/hovimestari-go-live.env <<'EOF'
@@ -22,17 +22,20 @@ export CLUSTER=                                   # the database's id. Step 5 fi
 export DB_USER=fly-user                           # the database role. Step 5 confirms it
 export DB_NAME=fly-db                             # the database. Step 5 confirms it
 EOF
-open -e ~/hovimestari-go-live.env
+nano ~/hovimestari-go-live.env
 ```
 
-The file holds no secret. Save it after editing, then load it:
+The last command opens the file in the terminal. Change three values after the `=`: `REPO` to the folder of your clone, `YOU` to the address you will sign in with on the live app, and `LOCAL` to your account's address in the app on your laptop. Leave the rest. Save with **Ctrl+O** and Enter, and leave with **Ctrl+X**. Use the same command whenever a later step changes a value.
+
+The file holds no secret. Load it, then check:
 
 ```bash
 source ~/hovimestari-go-live.env
+cd "$REPO"
 echo "$APP $YOU $LOCAL $WEB_ORIGIN"
 ```
 
-The line printed shows your values. **In every new terminal, run `source ~/hovimestari-go-live.env` first.** When a step changes a value, edit the file and run the `source` line again.
+The last line shows your values. If `cd` answers "No such file or directory", `REPO` is not your clone's folder. **Every runbook starts with the same two lines, `source ~/hovimestari-go-live.env` and `cd "$REPO"`. Run them in every new terminal, and again after you change the file.**
 
 `YOU` and `LOCAL` may be the same address. When they differ, the copy changes your account's address from `LOCAL` to `YOU` on the live app. The app has no screen for changing an address.
 
@@ -52,9 +55,9 @@ Five minutes. The runbooks are written for these, and each can change later:
 
 ### 2. Get your Mac ready
 
-Fifteen minutes. [Fly backend: before you start](fly-backend.md#before-you-start) installs `flyctl` and the Postgres client and signs you in to Fly. Then bring your clone and your laptop's database up to date, as [step 1 of moving your data](move-your-data.md#1-bring-your-laptops-database-up-to-master) says. Docker Desktop must be running.
+Fifteen minutes. [Fly backend: before you start](fly-backend.md#before-you-start) installs `flyctl` and the Postgres client and signs you in to Fly. Then bring your clone and your laptop's database up to date, as [step 1 of moving your data](move-your-data.md#1-bring-your-laptops-database-up-to-master) says. Docker Desktop must be running, and `node` and `pnpm` must answer `--version`.
 
-It worked when `fly auth whoami` prints your Fly account's address, `psql --version` prints 17.6 or later, or any 18, and the migration check of that step shows the same two figures on both lines.
+It worked when `fly auth whoami` prints your Fly account's address, `psql --version` prints 17.6 or later, or any 18, `git status --short` prints nothing, and the migrate command ends with no error.
 
 ### 3. Create the server app on Fly
 
@@ -66,19 +69,19 @@ It worked when `fly apps list` lists `$APP`. If Fly says the name is taken, pick
 
 Fifteen minutes. [The Vercel runbook](vercel-web.md) generates the secret the web app and the server share, which you save in your password manager at once, then creates the Vercel project with its three values and deploys it. It ends with the address Vercel gave the web app.
 
-It worked when the address opens the sign-in page. Put the address in the file as `WEB_ORIGIN`, without a slash at the end, and run the `source` line again. Signing in answers "Hovimestari cannot be reached right now. Try again in a moment." until step 9. That is expected.
+It worked when the address opens the sign-in page. Put the address in the file as `WEB_ORIGIN`, without a slash at the end, and load the file again. Signing in fails until step 9, with "Hovimestari cannot be reached right now. Try again in a moment." or "Something went wrong. Try again.". That is expected.
 
 ### 5. Create the database and check it
 
-Ten minutes. [Part 2 of the Fly runbook](fly-backend.md#part-2-the-database) creates the database in Frankfurt, fills `CLUSTER` in the file, and runs one file of checks that only the live database can answer.
+Ten minutes. [Part 2 of the Fly runbook](fly-backend.md#part-2-the-database) creates the database in Frankfurt, has you put its id in the file as `CLUSTER`, and runs one file of checks that only the live database can answer.
 
-It worked when every line of the checks reads as that part says. **If a check fails, stop here and tell Claude**, with the output. Nothing has been copied yet, so nothing is lost.
+It worked when the checks end with "All checks read OK. The database is ready for the restore.". **If a line reads `STOP`, stop here and tell Claude**, with the whole output. Nothing has been copied yet, so nothing is lost.
 
 ### 6. Copy your laptop's data into it
 
 Twenty minutes. [Moving your data](move-your-data.md) counts what your laptop holds, dumps your laptop's database to a file, restores it into the live database in one transaction, cleans out what must not go live, and counts again.
 
-It worked when the live counts equal your laptop's for your account and for the food catalogue, the live database has one user, and the cleared tables read zero. If the restore is refused, that runbook says what each refusal means. The live database is empty again after any refusal.
+It worked when the clean-up prints your live address with `has_password` `t` and `accounts` `1`, and the comparison of the counts in its step 7 prints nothing. The live database is empty again after any failed restore.
 
 ### 7. Make the Resend key
 
@@ -88,15 +91,15 @@ It worked when the key is saved there. The mail itself is checked in step 10.
 
 ### 8. Connect the database and set the server's secrets
 
-Ten minutes. [Part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) connects the database to the server app and sets every secret the server needs. Each is generated on your Mac or read from your password manager, and none is typed where it shows.
+Ten minutes. [Part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy) connects the database to the server app and sets every value the server needs. The two sign-in secrets are generated on your Mac, the shared secret and the Resend key are pasted from your password manager where they do not show, and the rest come from the file.
 
-It worked when `fly secrets list -a "$APP"` names the ten secrets that part lists.
+It worked when `fly secrets list -a "$APP"` names the ten that part lists.
 
 ### 9. Deploy the server
 
 Ten minutes, most of it waiting. The same part of the Fly runbook deploys the server with one command from your clone. Fly builds the image, finds every database change already applied, and starts one machine.
 
-It worked when `curl -s "https://$APP.fly.dev/health"` answers `{"status":"ok","db":"ok"}` and `fly logs -a "$APP" --no-tail` shows `sign-up: 1 address listed`. A failed deploy prints the cause, and [the Fly runbook](fly-backend.md#if-the-first-deploy-fails) says what each one means.
+It worked when `curl -s "https://$APP.fly.dev/health"` answers `{"status":"ok","db":"ok"}` and `fly logs -a "$APP" --no-tail | grep 'sign-up:'` shows `sign-up: 1 address listed`. A failed deploy prints the cause, and [the Fly runbook](fly-backend.md#if-the-first-deploy-fails) says what each one means.
 
 ### 10. Sign in on your laptop
 
@@ -106,7 +109,7 @@ Ten minutes. Open `WEB_ORIGIN` in your laptop's browser. Sign in with `YOU` and 
 - If your laptop's password was a throwaway, change it now: Settings, **Change password**. The page signs you back in.
 - Sign out, choose "Forgot your password?" and ask for a reset link for `YOU`. The mail arrives within a minute or two, and its link opens **Choose a new password** on `WEB_ORIGIN`. You need not use it.
 
-When sign-in answers "Invalid email or password.", the address or the password is not the one the copy kept. Check the address the clean-up printed in step 6. When it answers "Hovimestari cannot be reached right now. Try again in a moment.", the web app cannot reach the server: check step 9's health check, then `BACKEND_URL` on Vercel. When the reset mail does not arrive, [the Resend runbook](resend-email.md#check-it-works) says where to look.
+If sign-in fails, [sign-in fails on the live address](#sign-in-fails-on-the-live-address) says what each answer means.
 
 ### 11. Put the app on your iPhone
 
@@ -128,21 +131,40 @@ It worked when "Deploy backend", run once by hand from GitHub's Actions tab, goe
 
 ### If something goes wrong
 
-**A database check fails in step 5.** Stop and tell Claude, with the output. A missing Finnish collation means the app cannot run on this database at all, and the plan comes back to Claude.
+Each case below says what you see and where its steps are. Load the file and go to your clone first, as at the top.
 
-**The restore is refused for a reason [moving your data](move-your-data.md#if-the-restore-is-refused) does not list.** You still go live today, with an empty account, and your laptop's data follows later:
+**A check reads `STOP` in step 5.** Stop. Send Claude the whole output of the checks, and say which plan and region the database was made with. Nothing has been copied, so nothing is lost. A missing Finnish collation or a refused privilege means the app cannot run on this database as it is, and the plan comes back to Claude.
 
-1. Check the live database is empty, as step 4 of moving your data does. A refused restore leaves it empty.
-2. Carry on with steps 7, 8 and 9. The first deploy builds every table in the empty database.
-3. Load the Fineli foods, as [the Fineli import runbook](fineli-import.md) says in steps 1 and 2 on your Mac, then 8 to 10 on Fly. Your laptop already has the release in its folder, so steps 1 and 2 may be done.
+**The restore fails in step 6.** The live database is still empty, because the restore runs in one transaction. Read the first line that holds `ERROR`. [If the restore is refused](move-your-data.md#if-the-restore-is-refused) lists each cause and its fix. Then run the restore again.
+
+**The restore went in, but with the wrong content.** A dump taken before the database changes were applied, the wrong address in the clean-up, or a laptop account with no password. [Start over](move-your-data.md#start-over) empties the live database so the copy can run again from its step 4.
+
+**A script asks for an address you gave it.** The clean-up, the counts or the start-over refuse with a sentence that starts "Give the" or "Name the database to empty", although the command named the value. The value did not reach `psql` through `fly mpg connect`. [If a value does not arrive](move-your-data.md#if-a-value-does-not-arrive) runs the same file from a database prompt, with the values typed there.
+
+**The first deploy fails at its release command.** Nothing serves yet and your copied data is untouched. [If the first deploy fails](fly-backend.md#if-the-first-deploy-fails) says how to read the cause.
+
+**The server will not start.** A value the server refuses stops it before it listens, and its log names the value. [If the machine will not boot](fly-backend.md#if-the-machine-will-not-boot-after-a-secrets-change) sets it again. When sign-up answers "This address cannot sign up here." for your own address, the list holds a well-formed address that is not yours: [if sign-up is refused for your own address](fly-backend.md#if-sign-up-is-refused-for-your-own-address) sets it again.
+
+#### Sign-in fails on the live address
+
+- **"Invalid email or password."** The address or the password is not the one the copy kept. The clean-up printed the kept address in step 6 of moving your data, under `account_kept`. The password is the one your laptop's app takes.
+- **"Hovimestari cannot be reached right now. Try again in a moment."** The web app cannot reach the server. Check that `curl -s "https://$APP.fly.dev/health"` answers `{"status":"ok","db":"ok"}`, then that `BACKEND_URL` on Vercel names `https://$APP.fly.dev`.
+- **"Something went wrong. Try again."** The web app's relay is missing a value or the server refuses it. Check, as [the Vercel runbook](vercel-web.md#check-it-works) says, that `BACKEND_URL` and `BFF_SECRET` are set for Production, that `BFF_SECRET` matches the one in your password manager, and that the newest deployment was made after both were set.
+- **Sign-in works but the day does not load.** The server answers the browser only from `CORS_ORIGIN`. Check that `WEB_ORIGIN` in the file is the address in the browser's bar, with `https://` and no slash at the end. If it is not, fix it in the file, load it again and set both values on Fly as [changing a secret](fly-backend.md#changing-a-secret) says.
+
+#### Going live with an empty account instead
+
+When the restore is refused for a reason [the table](move-your-data.md#if-the-restore-is-refused) does not list, after a second try, you still go live today, with an empty account. Your laptop's data follows later.
+
+1. Check the live database is empty, as step 4 of [moving your data](move-your-data.md) does. A refused restore leaves it empty.
+2. Carry on with steps 7, 8 and 9. The first deploy's release command builds every table in the empty database.
+3. Load the Fineli foods from your folder, as [the Fineli import runbook](fineli-import.md) says: its steps 1 and 2 on your Mac, then 8 to 10 on Fly, from your clone. Your laptop already has the release in `apps/backend/data/fineli/`, so steps 1 and 2 may be done.
 4. In step 10, choose **Create an account** instead of signing in, with `YOU` and a new password. The server lets `YOU` sign up, because it is on the list.
-5. Tell Claude. Your laptop's data waits for a tool that moves one account at a time, which Claude builds then. Your laptop's database stays as it is meanwhile.
+5. Tell Claude, with the first `ERROR` line. Your laptop's data waits for a tool that moves one account at a time, which Claude builds then. Your laptop's database stays as it is meanwhile.
 
-**The copy went in, but with the wrong content.** A dump taken before the database changes were applied, the wrong address in the clean-up, or a laptop account with no password. [Start over](move-your-data.md#start-over) empties the live database so the copy can run again.
+#### Rolling a deploy back
 
-**A deploy breaks the live app.** [Continuous delivery](continuous-delivery.md#rolling-back) rolls the server or the web app back to the version before.
-
-**The server will not start after you change a secret.** [The Fly runbook](fly-backend.md#if-the-machine-will-not-boot-after-a-secrets-change) reads the cause from the logs and sets the secret again.
+A deploy that breaks the live app goes back to the version before. [Rolling back](continuous-delivery.md#rolling-back) has the steps for the server and for the web app. They work before step 13 too.
 
 ## Check it works
 
@@ -157,7 +179,7 @@ What to try once it is live:
    fly logs -a "$APP" --no-tail | grep 'foods/lookup'
    ```
 
-   Each lookup is one line, such as `[req] POST /api/v1/foods/lookup 200 412ms`. Tell Claude what the screen and the two lines showed. Nobody has seen the server reach Open Food Facts from Fly yet.
+   Each lookup is one line, such as `[req] POST /api/v1/foods/lookup 200 412ms`, followed by Fly's id for the request. Tell Claude what the screen and the two lines showed. Nobody has seen the server reach Open Food Facts from Fly yet.
 
 5. Ask Claude "What did I eat yesterday?", then ask it to plan one food for tomorrow. Open tomorrow on the phone. The entry is there, and Settings shows the change under **Activity** on the key's row.
 
@@ -168,4 +190,4 @@ What to try once it is live:
 - Before someone else in your household signs up, add their address to the list as [the Fly runbook](fly-backend.md#letting-someone-else-sign-up) says, just before they sign up. Their reset mail needs a domain of your own in Resend.
 - Open sign-up to anyone only once the Open Food Facts licence question in `TODO.md` is settled.
 
-These pages were checked on 2026-11-30: Fly's `fly mpg create`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg list`, `mpg restore`, `mpg backup list`, `secrets import`, `tokens create deploy`, `deploy`, `releases` and `logs` references, its Managed Postgres import, Developer plan, client configuration and secrets pages, Vercel's monorepo, environment variable, Git, Node.js version and Instant Rollback pages, Resend's test domain page, and Claude's help article on custom connectors.
+These pages were checked on 2026-11-30: Fly's `fly mpg create`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg list`, `mpg restore`, `mpg backup list`, `secrets import`, `tokens create deploy`, `deploy`, `releases` and `logs` references, its Managed Postgres import, extensions, Developer plan, client configuration and secrets pages, Vercel's monorepo, build configuration, environment variable, Git, Node.js version and Instant Rollback pages, Resend's test domain page, and Claude's help article on custom connectors.
