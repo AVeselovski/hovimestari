@@ -5,6 +5,10 @@ on:
     branches: ["master"]
   pull_request:
 
+# Every job only reads the repository. A job that needs more asks for it.
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -28,12 +32,12 @@ jobs:
       TEST_DATABASE_URL: postgresql://postgres@localhost:5432/postgres
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # The pnpm version comes from the packageManager field in package.json.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: "pnpm"
@@ -65,6 +69,35 @@ jobs:
             exit 1
           fi
 
+      # dump-local.sh runs the compose container's pg_dump 16, and its test,
+      # dumpLocal.db.test.ts, stands that in with these tools. The runner ships
+      # only the Postgres 18 client and removes the PGDG apt source after its own
+      # install, so the source is added the way postgresql.org documents it, with
+      # the signing key's fingerprint checked first. pg_dump and psql on PATH stay
+      # at 18: the wrapper picks the newest version installed.
+      - name: Install the Postgres 16 client tools
+        run: |
+          key=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sS --fail -o "$key" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          if ! gpg --show-keys --with-colons "$key" | grep -qx 'fpr:::::::::B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8:'; then
+            echo "::error::The PGDG signing key does not have the expected fingerprint."
+            exit 1
+          fi
+          codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+          printf '%s\n' "Types: deb" "URIs: https://apt.postgresql.org/pub/repos/apt" \
+            "Suites: $codename-pgdg" "Components: main" "Signed-By: $key" |
+            sudo tee /etc/apt/sources.list.d/pgdg.sources
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client-16
+          version="$(/usr/lib/postgresql/16/bin/pg_dump --version)"
+          echo "$version"
+          /usr/lib/postgresql/16/bin/psql --version
+          case "$version" in
+            "pg_dump (PostgreSQL) 16."*) ;;
+            *) echo "::error::Expected pg_dump 16, got: $version"; exit 1 ;;
+          esac
+
       - name: Test
         run: |
           pnpm test
@@ -84,3 +117,96 @@ jobs:
       - name: Check docs
         run: |
           pnpm docs:check
+
+  # The backend's production image, proven the way Fly runs it: built from the
+  # repository root with no --target, so the runtime stage is the one tested,
+  # then Fly's release command read from fly.toml, a boot in production mode
+  # and the checks in scripts/image-smoke.sh. Each check prints PASS or FAIL,
+  # and a failure prints the server's log. Every secret is made at run time.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Layers are cached in GitHub's cache, so a change to the source alone
+      # reuses the dependency install.
+      - name: Build the backend image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/backend/Dockerfile
+          tags: hovimestari-backend:smoke
+          load: true
+          cache-from: type=gha,scope=backend-image
+          cache-to: type=gha,mode=max,scope=backend-image
+
+      - name: Prove the image
+        run: |
+          scripts/image-smoke.sh --image hovimestari-backend:smoke
+
+  # The move of the owner's local database to production, proven with the
+  # runbook's own files in scripts/go-live. The source is the compose
+  # database, as on his Mac, dumped by dump-local.sh with the container's own
+  # pg_dump. The target is a second Postgres 16, restored into by a role that
+  # is not a superuser and owns the database, with the newest psql, as
+  # Homebrew gives him. The proof prints every step and its result.
+  restore:
+    runs-on: ubuntu-latest
+    # About a minute today. A hung step stops here, not after GitHub's six hours.
+    timeout-minutes: 15
+
+    services:
+      target:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The pnpm version comes from the packageManager field in package.json.
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+
+      - name: Build the shared types
+        run: |
+          pnpm --filter @hovimestari/types build
+
+      # What pnpm db:up starts, waiting until it is healthy.
+      - name: Start the compose database
+        run: |
+          docker compose up -d --wait db
+
+      - name: Install the newest psql
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          /usr/lib/postgresql/18/bin/psql --version
+
+      - name: Prove the move
+        env:
+          GO_LIVE_PROOF_SOURCE_URL: postgresql://postgres@localhost:5433/hovimestari
+          GO_LIVE_PROOF_TARGET_URL: postgresql://postgres@localhost:5432/postgres
+          GO_LIVE_PROOF_PSQL: /usr/lib/postgresql/18/bin/psql
+        run: |
+          pnpm --filter @hovimestari/backend go-live:proof
