@@ -7,7 +7,8 @@ name: Deploy backend
 # finish in any order, so an older run finishing late never deploys over a
 # newer commit, and the run for the tip deploys every commit before it. A red
 # CI on the tip holds deploys until a green one. "Run workflow" on master
-# deploys the tip by hand.
+# deploys the tip by hand, and only when CI's run for a push of that commit
+# succeeded. It refuses, red, otherwise.
 #
 # Inert until the repository variable DEPLOY_BACKEND is "true". It needs the
 # repository secret FLY_API_TOKEN, a deploy token for the one app.
@@ -26,8 +27,11 @@ on:
     branches: [master]
   workflow_dispatch:
 
+# contents to read the tip of master and check it out, actions to read CI's
+# runs for a manual deploy. Nothing here writes to the repository.
 permissions:
   contents: read
+  actions: read
 
 jobs:
   deploy:
@@ -49,15 +53,26 @@ jobs:
       cancel-in-progress: false
 
     steps:
-      - name: Check the commit is still the tip of master
+      - name: Check the commit is the tip of master and passed CI
         id: pick
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
           CANDIDATE: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           tip="$(gh api "repos/$REPO/commits/master" --jq .sha)"
-          echo "CI passed on $CANDIDATE. master is at $tip."
+          echo "Asked to deploy $CANDIDATE. master is at $tip."
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            # The workflow_run path knows CI passed. A manual run asks.
+            passed="$(gh api "repos/$REPO/actions/runs?head_sha=$CANDIDATE&event=push&status=success" \
+              --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml")] | length')"
+            if [ "$passed" = "0" ]; then
+              echo "::error title=Deploy refused::CI has not passed on a push of $CANDIDATE. Wait for it, or rerun it, then run this again."
+              exit 1
+            fi
+            echo "CI passed on $CANDIDATE."
+          fi
           if [ "$CANDIDATE" != "$tip" ]; then
             echo "::notice title=Deploy skipped::$CANDIDATE is no longer the tip of master. The run for $tip deploys it."
             echo "deploy=false" >> "$GITHUB_OUTPUT"
@@ -66,14 +81,18 @@ jobs:
             echo "sha=$tip" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.pick.outputs.deploy == 'true'
         with:
           ref: ${{ steps.pick.outputs.sha }}
           persist-credentials: false
 
+      # flyctl itself is pinned too. To raise it, set the newest version from
+      # https://github.com/superfly/flyctl/releases, without the "v".
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         if: steps.pick.outputs.deploy == 'true'
+        with:
+          version: 0.5.19
 
       # Builds on Fly's builder from the repository root, runs the release
       # command (the migrations) on a temporary machine, then replaces the one
