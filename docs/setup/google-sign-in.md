@@ -58,4 +58,5 @@ A browser that opens `http://localhost:3001/api/v1/auth/google` without the web 
 
 - Add both production callback URLs under **Authorised redirect URIs**, on the backend's production host.
 - On **Audience**, click **Publish app**, or keep **Testing** and maintain the test user list.
-- Set the four values as Fly secrets, as [the Fly runbook](fly-backend.md) says, with the callbacks matching the URIs in the console.
+- Set the four values as Fly secrets, as [the Fly runbook](fly-backend.md#switching-google-on) says, with the callbacks matching the URIs in the console.
+- A first Google sign-in makes an account only for an address on [the sign-up list](../features/authentication.md#who-may-sign-up). Any other address ends on the sign-in page with "This Google account's address cannot sign up here." An account that exists signs in with Google whatever the list says.

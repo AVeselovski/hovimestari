@@ -1,6 +1,6 @@
 # Fineli import
 
-This runbook loads a Fineli release into the food catalogue, first on your own machine and then on Fly. Artur runs it by hand, once per new Fineli release. Fineli is the Finnish food composition database of the Finnish Institute for Health and Welfare (THL), published as open data under the Creative Commons Attribution 4.0 licence. The import is safe to repeat: a second run of the same release changes nothing. How the import treats each food is in [the foods feature doc](../features/foods.md#the-fineli-import).
+This runbook loads a Fineli release into the food catalogue, first on your own machine and then on Fly. Artur runs it by hand, once per new Fineli release. Going live needs no import, because [moving your data](move-your-data.md) brings your laptop's catalogue as it is. Fineli is the Finnish food composition database of the Finnish Institute for Health and Welfare (THL), published as open data under the Creative Commons Attribution 4.0 licence. The import is safe to repeat: a second run of the same release changes nothing. How the import treats each food is in [the foods feature doc](../features/foods.md#the-fineli-import).
 
 ## Steps
 
@@ -91,12 +91,12 @@ This runbook loads a Fineli release into the food catalogue, first on your own m
 
 7. Run the same command again. The report must show nothing added, changed or removed.
 
-8. Import on Fly. The backend image holds the built command, so the release is copied to the machine and imported there, and the database password never leaves Fly. Make a folder on the machine, then copy into it the five files the import needs and `descript.txt`, which holds the release number. Copy `contribfood.csv` too when the local folder has it. The folder on Fly must hold the same files as the local one. If only one of them has `contribfood.csv`, the two databases take their recipe counts from different sources. `flyctl ssh sftp shell` opens a prompt that takes `put` commands:
+8. Import on Fly. The Fly commands below read `APP`, `CLUSTER`, `DB_USER` and `DB_NAME` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write, so load it first with `source ~/hovimestari-go-live.env`. The backend image holds the built command, so the release is copied to the machine and imported there, and the database password never leaves Fly. Make a folder on the machine, then copy into it the five files the import needs and `descript.txt`, which holds the release number. Copy `contribfood.csv` too when the local folder has it. The folder on Fly must hold the same files as the local one. If only one of them has `contribfood.csv`, the two databases take their recipe counts from different sources. `fly ssh sftp shell` opens a prompt that takes `put` commands:
 
    ```bash
-   flyctl ssh console -a hovimestari-backend -C "mkdir -p /tmp/fineli"
+   fly ssh console -a "$APP" -C "mkdir -p /tmp/fineli"
    cd apps/backend/data/fineli
-   flyctl ssh sftp shell -a hovimestari-backend
+   fly ssh sftp shell -a "$APP"
    # At the prompt, one line each, then Ctrl+D to leave:
    # put descript.txt /tmp/fineli/descript.txt
    # put food.csv /tmp/fineli/food.csv
@@ -112,16 +112,16 @@ This runbook loads a Fineli release into the food catalogue, first on your own m
 9. Do a dry run on Fly, then the import, and read each report as in step 6:
 
    ```bash
-   flyctl ssh console -a hovimestari-backend -C "node /app/apps/backend/dist/scripts/fineliImport/index.js /tmp/fineli --dry-run"
-   flyctl ssh console -a hovimestari-backend -C "node /app/apps/backend/dist/scripts/fineliImport/index.js /tmp/fineli"
+   fly ssh console -a "$APP" -C "node /app/apps/backend/dist/scripts/fineliImport/index.js /tmp/fineli --dry-run"
+   fly ssh console -a "$APP" -C "node /app/apps/backend/dist/scripts/fineliImport/index.js /tmp/fineli"
    ```
 
-   The command reads `DATABASE_URL` from the machine's secrets. If it answers "DATABASE_URL is not set", the secret is missing on the app: see [the Fly runbook](fly-backend.md).
+   The command reads `DATABASE_URL` from the machine's secrets. If it answers "DATABASE_URL is not set", the database is not attached to the app: see [part 3 of the Fly runbook](fly-backend.md#part-3-the-secrets-and-the-first-deploy).
 
 10. Remove the copy from the machine:
 
     ```bash
-    flyctl ssh console -a hovimestari-backend -C "rm -rf /tmp/fineli"
+    fly ssh console -a "$APP" -C "rm -rf /tmp/fineli"
     ```
 
 ### If the import stops
@@ -177,7 +177,7 @@ docker compose exec db psql -U postgres -d hovimestari -c "SELECT name, fineli_r
 
 With the counts of release 18, 858 has `395` uses and no recipe of its own, so its second figure is empty. Fineli id 1561 is "Kaurapuuro, vesi, suolaton", an oat porridge made of oats and water, with `0` uses and `1` food in its recipe.
 
-On Fly, open the database with `flyctl postgres connect -a hovimestari-db --database hovimestari_backend` and type the same queries at the prompt.
+On Fly, open [a database prompt](fly-backend.md#a-database-prompt) and type the same queries there.
 
 ## Before production
 
