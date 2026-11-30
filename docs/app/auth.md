@@ -20,6 +20,8 @@ A note above the form explains how the visitor arrived:
 
 Titled "Create an account". It asks for **Email** and **Password** only, with the hint "At least 8 characters." under the password. The button reads **Create account**, then "Creating account…". "Already have an account? Sign in" leads back. Google appears here too when the deployment has it.
 
+The server may limit sign-up to [the addresses it lists](../features/authentication.md#who-may-sign-up), as the live app does. Any other address gets "This address cannot sign up here." above the button, and no account is made.
+
 ### Reset your password
 
 Titled "Reset your password". It asks for **Email** and sends a link with **Send reset link**. The answer is always the same, whether or not the address has an account: "If an account exists with that email address, you will receive a password reset link shortly." "Back to sign in" leads back.

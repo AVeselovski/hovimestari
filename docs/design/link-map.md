@@ -11,6 +11,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | Concept                                                                      | Home                                                                    | Heading                                          |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
 | signing up, signing in, account                                              | `features/authentication.md#signing-up-and-signing-in`                  | `### Signing up and signing in`                  |
+| who may sign up, the sign-up list                                            | `features/authentication.md#who-may-sign-up`                            | `### Who may sign up`                            |
+| `SIGNUP_ALLOWED_EMAILS`, the sign-up list setting, the boot line             | `features/authentication.md#the-sign-up-list`                           | `### The sign-up list`                           |
 | sign-in methods, linking Google, adding a password                           | `features/authentication.md#sign-in-methods`                            | `### Sign-in methods`                            |
 | staying signed in, session                                                   | `features/authentication.md#staying-signed-in`                          | `### Staying signed in`                          |
 | the browser session through the web server, relay                            | `features/authentication.md#the-browser-session-through-the-web-server` | `### The browser session through the web server` |
@@ -225,6 +227,25 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | app rules text, `APP_RULES_SOURCES`, the rules stamp                           | `features/connected-ai.md#the-app-rules-text`           | `### The app rules text`           |
 | the MCP smoke check, `mcp:smoke`                                               | `features/connected-ai.md#the-smoke-check`              | `### The smoke check`              |
 | the request log and tool log on `/mcp`                                         | `features/connected-ai.md#logs`                         | `### Logs`                         |
+
+## Running the live app
+
+| Concept                                                       | Home                                                        | Heading                                         |
+| ------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------- |
+| going live, the go-live runbook, `~/hovimestari-go-live.env`  | `setup/go-live.md`                                          | Doc                                             |
+| moving the local database, the restore, the clean-up          | `setup/move-your-data.md`                                   | Doc                                             |
+| starting over after a restore                                 | `setup/move-your-data.md#start-over`                        | `### Start over`                                |
+| a `psql` value that does not arrive through `fly mpg connect` | `setup/move-your-data.md#if-a-value-does-not-arrive`        | `### If a value does not arrive`                |
+| going live with an empty account, the fallback                | `setup/go-live.md#going-live-with-an-empty-account-instead` | `#### Going live with an empty account instead` |
+| sign-in failing on the live address                           | `setup/go-live.md#sign-in-fails-on-the-live-address`        | `#### Sign-in fails on the live address`        |
+| deploys, continuous delivery, the deploy token                | `setup/continuous-delivery.md`                              | Doc                                             |
+| rolling back a deploy                                         | `setup/continuous-delivery.md#rolling-back`                 | `### Rolling back`                              |
+| connecting an assistant, the claude.ai connector              | `setup/connect-an-assistant.md`                             | Doc                                             |
+| the Fly app, Managed Postgres, the first deploy               | `setup/fly-backend.md`                                      | Doc                                             |
+| changing a Fly secret                                         | `setup/fly-backend.md#changing-a-secret`                    | `### Changing a secret`                         |
+| adding an address to the sign-up list                         | `setup/fly-backend.md#letting-someone-else-sign-up`         | `### Letting someone else sign up`              |
+| a backup of the live database                                 | `setup/fly-backend.md#backing-up-to-your-laptop`            | `### Backing up to your laptop`                 |
+| the Vercel project, `BFF_SECRET` on Vercel                    | `setup/vercel-web.md`                                       | Doc                                             |
 
 ## Example area
 

@@ -193,7 +193,7 @@ The access token names its session's family, as [the tokens](authentication.md#t
 
 ### The endpoint
 
-`POST /mcp` on the backend serves the Model Context Protocol over Streamable HTTP, stateless: every request builds a fresh server for the key it carries, so a revoked or expired key fails on its next request. `GET` and `DELETE` answer 405 with a JSON-RPC error and no `Allow` header. `apps/backend/src/app.ts` mounts it after the request log and before CORS and the JSON parser, so it sends no CORS headers and parses its own body. It is mounted only while `MCP_ENABLED` is on. Off, the path answers 404.
+`POST /mcp` on the backend serves the Model Context Protocol over Streamable HTTP, stateless: every request builds a fresh server for the key it carries, so a revoked or expired key fails on its next request. `GET` and `DELETE` answer 405 with a JSON-RPC error and no `Allow` header. `apps/backend/src/app.ts` mounts it after the request log and before CORS and the JSON parser, so it sends no CORS headers and parses its own body. It is mounted only while `MCP_ENABLED` is on. Off, the path answers 404. On the live app the endpoint is the backend's address with `/mcp`, `https://hovimestari-backend.fly.dev/mcp` while the Fly app keeps that name. Settings builds the address it shows from the web app's `NEXT_PUBLIC_API_URL`. [Connecting an assistant](../setup/connect-an-assistant.md) has the steps for each Claude client.
 
 The four `@modelcontextprotocol` packages are pinned to exact versions in `apps/backend/package.json`: `server` 2.3.1, `express` 2.0.2, `node` 2.1.1, and `client` 2.3.1 for the tests. They serve the 2025 protocol revisions and 2026-07-28.
 
@@ -307,7 +307,7 @@ Two env values on the backend, read when it starts:
 - `MCP_ENABLED`: connected AI is on, and `/mcp` is mounted. `true` by default.
 - `MCP_WRITES_ENABLED`: keys that make changes are on. `false` by default. It has effect only while `MCP_ENABLED` is on too. On, a key that can make changes lists the write tools and gets the rules for making changes. Off, it reads only: it lists no write tool, its server instructions say changes are switched off, and it gets the app rules without the rules for making changes.
 
-Each takes `true` or `false`. Unset or empty takes the default, and any other value stops the server at start-up. A change takes a restart. Every list and every create reads the values the server holds at that moment.
+Each takes `true` or `false`. Unset or empty takes the default, and any other value stops the server at start-up. A change takes a restart. Every list and every create reads the values the server holds at that moment. The live app sets `MCP_WRITES_ENABLED` to `true` as a Fly secret and leaves `MCP_ENABLED` at its default, so both are on.
 
 ### API
 

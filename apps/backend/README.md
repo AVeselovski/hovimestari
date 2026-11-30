@@ -44,6 +44,7 @@ src/
 │   ├── users.ts                findUser
 │   ├── connectionKeys.ts       The connection key's format and hash, lookupConnectionKey with its four states and touchDue, touchLastUsed
 │   ├── google.ts               googleConfig and googleEnabled
+│   ├── signUpList.ts           mayCreateAccount, the one place the sign-up list's rule is written, and its boot log line
 │   ├── passport.ts             The Google sign-in and link strategies, and the consent URL builder
 │   ├── oauthStateCookie.ts     The cookie that ties a Google consent to the browser that went to Google
 │   ├── oneTimeCodes.ts         Single-use, one-minute codes that finish Google sign-in and linking, in process
@@ -151,11 +152,15 @@ src/
 │   │   ├── buildRecipeCounts.ts  Writes a committed counts module from a release's recipe file
 │   │   ├── applyRelease.ts     Writes a release in one transaction: upserts, retirement, the retire and rename guards, portions
 │   │   └── report.ts           The report a person reads after each run
-│   └── mcpSmoke/               The MCP smoke check
-│       ├── index.ts            Its own user and data through the API, every read tool against its route, the revoke and the clean-up
-│       ├── writeLeg.ts         log_food against POST /entries, the record rows, and the record read back by page
-│       ├── localOnly.ts        The guard: a local database made for the run, or one named for this run
-│       └── checks.ts           The tool names each key lists, and the tally
+│   ├── mcpSmoke/               The MCP smoke check
+│   │   ├── index.ts            Its own user and data through the API, every read tool against its route, the revoke and the clean-up
+│   │   ├── writeLeg.ts         log_food against POST /entries, the record rows, and the record read back by page
+│   │   ├── localOnly.ts        The guard: a local database made for the run, or one named for this run
+│   │   └── checks.ts           The tool names each key lists, and the tally
+│   └── goLive/__tests__/       The move of a local database to production: its tests, never in the image
+│       ├── afterRestore.db.test.ts  The clean-up's rules, and the guard that names every table moved or cleaned
+│       ├── dumpLocal.db.test.ts  dump-local.sh in compose mode, through support/docker, a stand-in that runs the real Postgres 16 tools
+│       └── proof/              The restore proof, go-live:proof, run by CI's restore job
 └── types/
     └── express.d.ts            req.user and req.relay
 ```
@@ -188,6 +193,10 @@ A tool in `src/mcp/tools/` calls the read service its REST route calls and selec
 
 `MCP_ENABLED` and `MCP_WRITES_ENABLED` are the operator's switches for connected AI, each `true` or `false`, neither a secret. `MCP_ENABLED` is `true` by default and `MCP_WRITES_ENABLED` is `false`. Unset or empty takes the default, and any other value stops the server at start-up. A change takes a restart. While `MCP_ENABLED` is off no connection key can be made and `/mcp` answers 404. While `MCP_WRITES_ENABLED` is on, a key that can make changes also lists the write tools. While it is off no key that makes changes can be made, and a key that can make changes reads only. What each does is in [the connected AI feature doc](../../docs/features/connected-ai.md#the-two-switches).
 
+### The sign-up list
+
+`SIGNUP_ALLOWED_EMAILS` names the email addresses that may make an account, separated by commas, or `*` for anyone. It is not a secret. Production refuses to start without it. Development and test let anyone sign up while it is unset. A malformed entry stops the server at start-up, naming the variable and the entry's position, never an address. A change takes a restart. At start-up the server logs `sign-up: open to anyone` or the count of listed addresses. `POST /auth/register` answers 403 `sign_up_closed` for an address the list does not name, and a first Google sign-in of one ends in `google_sign_up_closed`. Signing in and a password reset never read the list. The rule is in [the authentication feature doc](../../docs/features/authentication.md#who-may-sign-up).
+
 ### The relay secret
 
 The routes that answer a refresh token (`register`, `login`, `refresh`, `logout` and both Google exchanges) answer only the web app's route handlers. Those present `BFF_SECRET` in `X-Bff-Secret` and the browser's address in `X-Client-Ip`. `BFF_SECRET_PREVIOUS` is accepted too, during a rotation only. The rotation steps are in [the Fly runbook](../../docs/setup/fly-backend.md).
@@ -204,6 +213,7 @@ pnpm --filter @hovimestari/backend db:studio    # Drizzle Studio on DATABASE_URL
 pnpm --filter @hovimestari/backend fineli:import [dir] [--dry-run] [--allow-retire] [--allow-rename]
 pnpm --filter @hovimestari/backend fineli:recipe-counts <contribfood.csv> <food.csv> <foodname_FI.csv> <release> <source>
 pnpm --filter @hovimestari/backend mcp:smoke    # every read tool and one write against their REST routes, on a local _smoke database
+pnpm --filter @hovimestari/backend go-live:proof  # the move to production with scripts/go-live, on two throwaway databases
 ```
 
 `fineli:import` loads an unzipped Fineli release into the food catalogue. The folder defaults to `apps/backend/data/fineli/`, which git ignores, and a relative folder is read from where you run the command. Only `DATABASE_URL` is needed. The steps, local and on Fly, are in [the Fineli import runbook](../../docs/setup/fineli-import.md), and how the import treats each food in [the foods feature doc](../../docs/features/foods.md#the-fineli-import).
@@ -271,6 +281,16 @@ CI runs `db:generate` and fails when `git status --porcelain apps/backend/drizzl
 
 Every table that holds a user's data has `user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE`, or reaches `users` through a chain of cascading foreign keys. `src/db/__tests__/userCascade.db.test.ts` walks the foreign keys from `users` and fails when an edge does not cascade or a table with `user_id` is not reached. A new user-owned table also adds a row to `seedOneOfEach` in `src/db/__tests__/support/seedOneOfEach.ts`, or that test fails.
 
+`go-live:proof` runs the move of a local database to production with the files in [`scripts/go-live/`](../../scripts/go-live/README.md), the same files the owner runs. It seeds an empty source database through the write services, reads a day, a week and a recipe, dumps with `dump-local.sh`, and restores into a new database owned by a role that is not a superuser. Then it runs the checks, the clean-up and its refusals, the counts and the migrate command, reads the same day, week and recipe, which must be byte for byte the same, boots the server in production mode and signs in at the new address. Last it empties the database with `start-over.sql` and restores again. It prints each step and exits 1 at the first failure. `GO_LIVE_PROOF_SOURCE_URL` names the source, which must hold no account, and `GO_LIVE_PROOF_TARGET_URL` a superuser on the target server. `GO_LIVE_PROOF_PSQL` names the psql that restores, and `GO_LIVE_PROOF_PREFIX` the role's and database's names. Without `GO_LIVE_SOURCE_URL` the dump runs in the compose container, which is the path the owner runs, and the source must then be the compose database. CI's `restore` job is the one run of that path through real Docker. `dumpLocal.db.test.ts` runs it in the normal suite through a stand-in `docker` that calls the Postgres 16 client tools, from `/usr/lib/postgresql/16/bin` or a `pg_dump` 16 on `PATH`. Before the checks the proof installs `pg_stat_statements` in the target as the superuser, standing in for the extensions Fly keeps in every database. `GO_LIVE_PROOF_KEEP_WORK=true` keeps its work folder, which is removed otherwise. It lives under `__tests__` because it uses the tests' seeding helpers, and the image leaves those folders out of its build. To run it on one local Postgres:
+
+```bash
+createdb -h localhost -U postgres golive_source --encoding UTF8 --template template0
+export GO_LIVE_PROOF_SOURCE_URL=postgresql://postgres@localhost:5432/golive_source
+export GO_LIVE_SOURCE_URL=$GO_LIVE_PROOF_SOURCE_URL
+export GO_LIVE_PROOF_TARGET_URL=postgresql://postgres@localhost:5432/postgres
+pnpm --filter @hovimestari/backend go-live:proof
+```
+
 ## Tests
 
 Jest 29 in native ESM mode, with Supertest against the Express app. Use `jest.unstable_mockModule` and a dynamic `await import()`, and import `{ jest }` from `@jest/globals`.
@@ -287,7 +307,7 @@ Jest 29 in native ESM mode, with Supertest against the Express app. Use `jest.un
 - `src/scripts/fineliImport/__tests__/` tests the Fineli import. `readRelease.test.ts` reads the fixtures without a database, and `fineliImport.db.test.ts` imports them into one. `nameCase.test.ts` pins how a name written in capitals is stored, and `fineliImportCase.db.test.ts` imports a release in capitals over stored names. `recipeCounts.test.ts` pins the counting rule and the figures of the committed counts of release 18, `buildRecipeCounts.test.ts` the module's text, `readRecipeCounts.test.ts` the three sources of counts and the report's block, and `fineliImportRecipes.db.test.ts` the counts through an import. `support/capitalRelease.ts` makes that release as a temp copy of a fixture. The fixtures in `fixtures/` are release 18 rows in the release's own bytes, credited in the README there. Git treats them as binary, so their CRLF line ends and Windows-1252 names never change.
 - `src/routes/__tests__/connections.db.test.ts` makes, lists and revokes connection keys on the real database, with the two switches set on the parsed `env`. It holds the user's row on its own connection to show a create waits and counts the key added meanwhile, and races six creates for the tenth place. `src/routes/__tests__/connectionsRevoke.db.test.ts` changes and resets passwords, and fails their transactions at commit with a deferred trigger to show a failed change revokes no key. `src/routes/__tests__/connectionsSession.db.test.ts` shows that only a live session makes a key. `src/routes/__tests__/connectionChanges.db.test.ts` pages a connection's record by cursor, with changes that share one moment and changes that land between two reads, and refuses a cursor the route did not issue and another person's connection. `src/routes/__tests__/connectionCounts.db.test.ts` checks each connection's count and the past connections. Both insert record rows with their times written out, through `src/__tests__/support/changeRows.ts`. `src/scripts/mcpSmoke/__tests__/localOnlyAgreesWithPg.test.ts` runs the smoke guard's addresses through pg's own parser. `src/lib/__tests__/connectionKeys.test.ts` renders the lookup's and the last-use write's SQL with drizzle's own dialect.
 - `src/mcp/__tests__/` tests the endpoint. `harness.ts` makes every key at start-up, stands in for the key lookup, runs the app on a real port for the real MCP client, and freezes `Date` alone with `freezeDate`, so the limiters and the services read one fixed instant. `router.test.ts` covers the refusals, the Origin guard, the bodies, the `Host` header and the tool list in both protocol revisions. `deadKeyBrake`, `refusedKeyBrake`, `brakeAfterBody` and `rateLimit` run the limiters in order on one address, and move the frozen clock past a window to show it refill. `disabled.test.ts` starts the app with `MCP_ENABLED=false`. `server.db.test.ts` calls `get_context` with a key made through the API and compares it with `GET /targets` on a real database. `readTools.db.test.ts` does the same for every other read tool against its route on one frozen clock, and runs `look_up_barcode` against the `offStub` stand-in for Open Food Facts. `importBoundary.test.ts` reads every file under `src/mcp/` with `importsOf` from `src/__tests__/support/importsOf.ts` and `withoutComments` from `src/__tests__/support/withoutComments.ts`. `registries.test.ts` keeps every write tool out of `READ_TOOLS`, and `writesOff.test.ts` starts the endpoint with `MCP_WRITES_ENABLED=false`. `entryWrites.db.test.ts` runs every entry write tool on a real database with a key made through the API: its change, its record row and its replay. `otherWrites.db.test.ts` does the same for the food and saved-meal tools, `recipeTools.db.test.ts` for the recipe reads, the pasted shakshuka of the recipes design end to end and a recipe on a day, `recipeEditTools.db.test.ts` for the tools that create, edit, archive and mark recipes, `cookTools.db.test.ts` for the cook tools, all on the set-up in `recipeToolSupport.ts`, and `targetWrites.db.test.ts` for the targets tools, with the races a screen save and a second call run against `set_targets`, held by a pause in `setTargets`. `writeReplays.db.test.ts` holds a first call open with `serviceHolder` to race a second with the same request key, for a tool that adds, for each tool that changes what is there, and for a different call under the same key, and forces a failure after the service to show the change and its record go together. `writeBrakes.db.test.ts` runs both write limits for two keys of one person on a frozen clock, on both sides of each window. They share `writeSupport.ts`. `src/services/writes/recorded/__tests__/screenPath.test.ts` reads the recorded writes and fails on a row written there, a namespace or run-time import, or a function that calls other than one write service.
-- The other route suites mock the database. They cover who may call each route, the codes a refused body answers and the answers that must not differ between accounts. The flows run on the real database in `src/routes/__tests__/authFlow.db.test.ts`.
+- The other route suites mock the database. They cover who may call each route, the codes a refused body answers and the answers that must not differ between accounts. The flows run on the real database in `src/routes/__tests__/authFlow.db.test.ts`. `signUpList.db.test.ts` runs sign-up, sign-in, a reset and Google sign-in with a sign-up list set, and `signUpOpen.db.test.ts` with `*`.
 
 ## Deployment
 
@@ -297,4 +317,28 @@ The image builds from `Dockerfile` with the repository root as its context, beca
 docker build -f apps/backend/Dockerfile -t hovimestari-backend .
 ```
 
-Fly deploys it from the repository root with `flyctl deploy --remote-only --ha=false --config apps/backend/fly.toml`. The backend runs on exactly one machine, because the one-time codes, the rate limiters' budgets and the barcode lookup's budgets and memory live in process memory. `--ha=false` keeps a first deploy from creating two. On SIGTERM or SIGINT the server stops taking connections, finishes the requests in flight and ends the database pool before it exits. It gives up after ten seconds. `fly.toml` sets no `kill_signal` or `kill_timeout`, so Fly uses its defaults: SIGINT, then a hard stop after five seconds. The steps, the secrets and the `BFF_SECRET` rotation are in [the Fly runbook](../../docs/setup/fly-backend.md).
+Fly deploys it from the repository root with `flyctl deploy --remote-only --ha=false --config apps/backend/fly.toml`. The backend runs on exactly one machine in Frankfurt (`fra`), next to its Managed Postgres database, because the one-time codes, the rate limiters' budgets and the barcode lookup's budgets and memory live in process memory. `--ha=false` keeps a first deploy from creating two. The pool holds at most five connections, since the Developer plan allows twenty in all. Before a new version takes traffic, Fly runs the `release_command` in `fly.toml` on a temporary machine, which applies pending migrations. A non-zero exit stops the deploy and the old version keeps serving. On SIGTERM or SIGINT the server stops taking connections, finishes the requests in flight and ends the database pool before it exits. It gives up after ten seconds, and `kill_timeout = 15` gives it that time before Fly stops the machine. The steps, the secrets and the `BFF_SECRET` rotation are in [the Fly runbook](../../docs/setup/fly-backend.md), and [the go-live runbook](../../docs/setup/go-live.md) walks the whole first deploy.
+
+### The image check
+
+CI's `image` job proves the image on every pull request and every push to `master`. It builds `Dockerfile` with no `--target`, so the runtime stage is the one tested, and then runs `scripts/image-smoke.sh`. The script starts Postgres 16, runs the release command it reads from `fly.toml` against a fresh database, and boots the image with `NODE_ENV=production` and every secret generated at run time. It then checks the live server:
+
+- `/livez` and `/health` answer, and `/health` reaches the database.
+- `GET /api/v1/auth/providers` says Google is off.
+- `POST /mcp` refuses a call with no key, with an unknown key and with a browser `Origin`.
+- A relayed sign-up of the address in `SIGNUP_ALLOWED_EMAILS` answers 201, another address answers 403 `sign_up_closed`, and the boot log names one listed address.
+- Node has full ICU: the Finnish January and the Finnish sort order.
+- The Fineli import's dry run reads the test fixtures in the image.
+
+Each check prints `PASS` or `FAIL` with its name, and any failure prints the server's log. Run it by hand on a machine with Docker and Python 3.11 or later, from the repository root:
+
+```bash
+scripts/image-smoke.sh                      # builds the image first
+scripts/image-smoke.sh --image <tag>        # an image already built
+```
+
+Without Docker, `scripts/image-smoke.sh --local` runs the same checks against `node` and a local production build. Run `pnpm build` first. It makes a fresh `hovimestari_image` database on the server `SMOKE_ADMIN_DATABASE_URL` names, `postgresql://postgres@localhost:5432/postgres` by default, and listens on port 3999 or `SMOKE_LOCAL_PORT`.
+
+### Deploys after the first
+
+`.github/workflows/deploy-backend.yml` deploys the backend after CI passes on a push to `master`, and only while that commit is still the tip of `master`, so a late CI run never deploys an older commit. It runs nothing until the repository variable `DEPLOY_BACKEND` is `true`, and it reads the Fly deploy token from the repository secret `FLY_API_TOKEN`. A pull request's CI run never starts a deploy. "Run workflow" on `master` deploys the tip by hand, once CI has passed on it. Switching it on, what each failure looks like and rolling back are in [the continuous delivery runbook](../../docs/setup/continuous-delivery.md).

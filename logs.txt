@@ -916,3 +916,41 @@
 [frontend-engineer DONE] (2026-11-28T19:58:00Z) the view hold's last items at 00bce45: the three held paths pinned, the latch's comment, the page docs; web 2608.
 [frontend-engineer STARTED] (2026-11-28T20:13:42Z) carry-ins from the reviews of the view hold and the carried barcode: a doc sentence, one test, one comment.
 [frontend-engineer DONE] (2026-11-28T20:19:40Z) the reviews' carry-ins at 51a42b0: the page docs name the keyboard in a view's hold, a test pins the picker's per-open key, the carry's comment is shorter; web 2609.
+[architect STARTED] (2026-11-30T12:26:01Z) design for going live: an audit of the deploy pieces, the runbooks, a deploy workflow, and moving one account's data from a local database to production.
+[architect DONE] (2026-11-30T12:44:04Z) design at af43133, docs/design/go-live.md: Frankfurt and Fly's Managed Postgres, a sign-up list, a CI job that builds and boots the image, a deploy workflow, the tool that moves one account, four new runbooks.
+[reviewer STARTED] (2026-11-30T12:44:04Z) review of the go-live design before implementation.
+[reviewer DONE] (2026-11-30T12:55:53Z) go-live design: approve after changes. The code audit and the vendor facts hold; one blocker in the data move (a Fineli food that is retired locally and absent in production), nine majors, among them the deploy workflow's ordering and the database checks.
+[architect STARTED] (2026-11-30T12:55:53Z) amending the go-live design after its review: the data move becomes a dump and a restore into the empty production database.
+[architect DONE] (2026-11-30T13:05:40Z) go-live design amended at 3557111: the data move is a dump of the local database restored into the empty production one, with a tested clean-up; every review finding answered.
+[reviewer STARTED] (2026-11-30T13:05:41Z) round 2 on the amended go-live design.
+[backend-engineer STARTED] (2026-11-30T13:05:41Z) go-live slice B1: the sign-up list and the pool.
+[backend-engineer STARTED] (2026-11-30T13:05:41Z) go-live slice D: fly.toml, the CI image job, the deploy workflow.
+[reviewer DONE] (2026-11-30T13:10:40Z) go-live design, round 2: approve after changes, no blocker. The dump, the restore as a role that is not a superuser, the migrate check and the clean-up were run here and work; two majors: the proof must not sit in the image's source, and the runbook needs a way to start over.
+[backend-engineer STARTED] (2026-11-30T13:10:40Z) go-live slice M: the move's files and their proof, with the second review's corrections.
+[backend-engineer DONE] (2026-11-30T13:17:13Z) slice B1 at c1b229d: sign-up limited to the addresses SIGNUP_ALLOWED_EMAILS lists, the pool recycles a connection after ten minutes; gate green (backend 1674, web 2609, smoke 79).
+[validator STARTED] (2026-11-30T13:17:13Z) go-live slice B1.
+[frontend-engineer STARTED] (2026-11-30T13:17:13Z) go-live slice W: one key counter for every sheet, the two sign-up refusals on screen, vercel.json and the Node pin.
+[backend-engineer DONE] (2026-11-30T13:26:56Z) slice D at b0f9bf0: fly.toml in Frankfurt, the CI image job and scripts/image-smoke.sh, the deploy workflow; the checks proven here against a local production build, the image itself only in CI.
+[validator DONE] (2026-11-30T13:30:22Z) slice B1: pass with fixes, nothing blocks. Every set-up driven on a built server; two minors: no test pins the order of checks on the Google path, and two doc lines for the docs slice.
+[backend-engineer STARTED] (2026-11-30T13:30:22Z) slice B1 fix batch: the Google path's order pinned, a stale pool comment.
+[backend-engineer DONE] (2026-11-30T13:33:43Z) slice B1 fix batch at 5442a54: two tests pin the order of checks on the Google path.
+[documentation-specialist STARTED] (2026-11-30T13:34:04Z) go-live docs slice: the runbooks, the feature and page docs, the open items.
+[backend-engineer DONE] (2026-11-30T13:39:16Z) slice M at 6adf18b: the dump script, the checks, the clean-up, the counts and the start-over file, with a proof that restores as a role that is not a superuser and reads every day and recipe back equal; a CI restore job.
+[reviewer STARTED] (2026-11-30T13:39:27Z) go-live slices D and M: the workflows, the image check, the move's files and their proof.
+[backend-engineer STARTED] (2026-11-30T13:40:48Z) slice M fix: the dump script's docker compose path failed on its first CI run.
+[backend-engineer DONE] (2026-11-30T13:46:51Z) slice M fix at 384edfc: pg_dump's version is asked with nothing before it, and a test runs the dump script's docker compose path through a stand-in docker with the real tools.
+[reviewer DONE] (2026-11-30T13:48:50Z) slices B1, D and M: changes required. Two blockers in M: the dump script's docker path (already fixed) and checks that assume plpgsql is the only extension, which Fly's database is not; one major in D: an unpinned checkout in the job that holds the deploy token.
+[backend-engineer STARTED] (2026-11-30T13:48:50Z) slice M fix batch after the review: Fly's own extensions, the start-over file, the recount's guard.
+[backend-engineer STARTED] (2026-11-30T13:48:50Z) slice D fix batch after the review: pinned actions and flyctl, permissions, time-outs.
+[documentation-specialist DONE] (2026-11-30T13:50:01Z) go-live docs, first pass at 815f00f: go-live.md with thirteen steps, move-your-data.md, connect-an-assistant.md, continuous-delivery.md, the Fly, Vercel and Resend runbooks rewritten; markers left for slices M and W. (368k tokens)
+[frontend-engineer DONE] (2026-11-30T13:50:20Z) slice W at 9e56b7d: one key counter for every sheet (the three Activity sheets in Settings and a Copy sheet on the Day tab that would not close are fixed), the refused sign-up line pinned, vercel.json and the Node pin; web 2624.
+[ui-validator STARTED] (2026-11-30T13:50:20Z) go-live slice W: the sheets in Settings and on the Day tab, the refused sign-up, in a real browser.
+[backend-engineer DONE] (2026-11-30T13:53:27Z) slice D fix batch at 50aa109: every action pinned by commit, flyctl pinned, a manual deploy needs a green CI on the commit, read-only permissions, the Postgres 16 client tools installed in the ci job.
+[backend-engineer DONE] (2026-11-30T13:56:19Z) slice M fix batch at 651ecfd: the checks and the start-over tolerate Fly's own extensions, proven with a stand-in extension the role does not own; the clean-up's ANALYZE inside the transaction; the dump refuses a symlinked path into the checkout.
+[documentation-specialist STARTED] (2026-11-30T13:56:59Z) finishing the go-live runbooks with the slices' confirmed commands and outputs.
+[documentation-specialist DONE] (2026-11-30T14:08:24Z) go-live runbooks finished at db09bf3: every marker resolved against the code, each runbook loads the same values and stands from the repository root, the checks' real output, the fallbacks.
+[reviewer STARTED] (2026-11-30T14:08:24Z) the go-live runbooks, read as the owner will run them.
+[reviewer DONE] (2026-11-30T14:23:37Z) the go-live runbooks: ready after fixes. The whole move was run here as the runbook says and matches line for line but four places; four majors, each a sentence or a short block: a key left in shell history, a quoted label, a rotation that would blank two secrets, a count that may rightly differ.
+[documentation-specialist STARTED] (2026-11-30T14:23:37Z) the runbooks' fix batch after their review.
+[documentation-specialist DONE] (2026-11-30T14:25:50Z) the runbooks' fix batch at 94358de: no key in shell history, the app's labels quoted from the catalog, a rotation that touches two secrets only, what the scripts really print, the clipboard cleared after each secret, a checklist of what only the owner can verify.
+[ui-validator DONE] (2026-11-30T15:59:26Z) slice W: pass. Every pair of sibling sheets in Settings, the Day tab, the Library and the recipe page opens one dialog and closes three ways; the refused sign-up reads right; Activity lists changes made through the endpoint.

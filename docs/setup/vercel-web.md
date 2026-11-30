@@ -1,99 +1,137 @@
 # Vercel web app
 
-This runbook puts the web app on Vercel: one project, `hovimestari`, serving `apps/web` at `https://hovimestari.vercel.app` and deploying every push to `master`. Artur runs it by hand, once, after [the Fly runbook](fly-backend.md), because the web app relays sign-in to that backend. The end state is the production URL showing the sign-in page, and a new account reaching the Day tab.
+This runbook puts the web app on Vercel: one project, `hovimestari`, serving `apps/web` and deploying every merge to `master`. It also makes `BFF_SECRET`, the secret the web app and the server share. Artur runs it as step 4 of [the go-live runbook](go-live.md), before the server exists. The web app then shows its sign-in page, and signing in works from the server's first deploy on. The end state is the address Vercel gave the project, in `WEB_ORIGIN`.
 
 ## Steps
 
-### 1. Prepare
+The commands read `REPO`, `APP` and `WEB_ORIGIN` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In every new terminal, load the file and go to your clone first:
 
-1. Check the backend answers:
+```bash
+source ~/hovimestari-go-live.env
+cd "$REPO"
+echo "https://$APP.fly.dev"
+```
 
-   ```bash
-   curl -s https://hovimestari-backend.fly.dev/health
-   # {"status":"ok","db":"ok"}
-   ```
+The last line printed is the server's address, which two of the values below use.
 
-2. Have the `BFF_SECRET` value from the Fly runbook to hand, in your password manager. The web app must present the same value.
-3. Sign in at [vercel.com](https://vercel.com) with the GitHub account that can read the repository.
+The web app reads three values on Vercel, and nothing else of yours:
+
+| Name                  | What it is                                                     | A secret | Environments    |
+| --------------------- | -------------------------------------------------------------- | -------- | --------------- |
+| `NEXT_PUBLIC_API_URL` | where the browser calls the server, built into the page        | no       | all             |
+| `BACKEND_URL`         | where the web app's own server code relays sign-in             | no       | all             |
+| `BFF_SECRET`          | what the relay presents to the server, the same value as Fly's | yes      | Production only |
+
+Vercel sets `VERCEL` and `NODE_ENV` itself.
+
+### 1. Make the shared secret
+
+```bash
+openssl rand -hex 32 | pbcopy
+```
+
+This puts a new 64-character secret on the clipboard and nowhere else. **Paste it into a new entry in your password manager now**, named `Hovimestari BFF_SECRET`, and save the entry. Then clear the clipboard with `pbcopy < /dev/null`. The server needs the same value in step 8 of going live, and neither Fly nor Vercel shows a secret again. If it is ever lost, [the Fly runbook](fly-backend.md#rotating-bff_secret) makes a new one for both hosts.
 
 ### 2. Import the repository
 
-1. Open [vercel.com/new](https://vercel.com/new) and import the Hovimestari repository. If it is not listed, choose **Adjust GitHub App Permissions** and grant Vercel this one repository.
-2. On **Configure Project**:
-   - **Project Name**: `hovimestari`. This sets the URL `hovimestari.vercel.app`.
-   - **Framework Preset**: Next.js, detected.
-   - **Root Directory**: `apps/web`. Leave **Include files outside the root directory** on, because the app builds `packages/types` from the workspace.
-   - Leave the install and build commands as they are. Vercel finds pnpm from the lockfile.
-3. Do not deploy yet. A build without the variables below bakes a missing API address into the page.
+1. Sign in at `https://vercel.com` with the GitHub account that owns the repository. A free Hobby account is enough.
+2. Choose **Create New**, then **Project**. Under **Import Git Repository**, choose **Import** beside the Hovimestari repository. If it is not listed, choose **Adjust GitHub App Permissions** and grant Vercel this one repository.
+3. On the page that configures the project:
+   - **Project Name**: `hovimestari`. The name sets the address, `hovimestari.vercel.app`, when it is free.
+   - **Root Directory**: choose **Edit** beside it and pick `apps/web`.
+   - **Framework Preset**: Next.js, which Vercel detects.
+   - Leave the Build Command, the Output Directory and the Install Command as Vercel shows them, with no override switched on. `apps/web/vercel.json` sets the build command, `turbo run build`, which builds the shared types before the web app, and the region the app's server code runs in, `fra1`, Frankfurt.
 
-### 3. Set the environment variables
+4. Open **Environment Variables** on the same page and add two:
 
-Under **Environment Variables**, add:
+   | Key                   | Value                                         |
+   | --------------------- | --------------------------------------------- |
+   | `NEXT_PUBLIC_API_URL` | `https://<APP>.fly.dev/api/v1`, with your app |
+   | `BACKEND_URL`         | `https://<APP>.fly.dev`, with your app        |
 
-| Name                  | Value                                        | Environments                     |
-| --------------------- | -------------------------------------------- | -------------------------------- |
-| `NEXT_PUBLIC_API_URL` | `https://hovimestari-backend.fly.dev/api/v1` | Production, Preview, Development |
-| `BACKEND_URL`         | `https://hovimestari-backend.fly.dev`        | Production, Preview, Development |
-| `BFF_SECRET`          | the value from your password manager         | **Production only**              |
+   Use the address the first command printed in place of `https://<APP>.fly.dev`. `NEXT_PUBLIC_API_URL` ends in `/api/v1`. It is built into the page, so it must be right before the first build, and it is where the browser calls the server and where Settings tells an assistant to connect. `BACKEND_URL` has no `/api/v1`.
 
-Both `NEXT_PUBLIC_API_URL` and `BACKEND_URL` are required. Each one serves a different path, so the app half works when one is missing.
+5. Choose **Deploy**. The build takes a few minutes. It is done when the deployment's status reads **Ready**. A status of **Error** shows the build log, and [If the build fails](#if-the-build-fails) says what the common causes mean.
 
-- `NEXT_PUBLIC_API_URL` ends in `/api/v1`. It sends the browser to the backend to start Google sign-in, and it is built into the page. Without it, **Continue with Google** returns to the sign-in page with "Google sign-in is not available." Email sign-in still works.
-- `BACKEND_URL` has no `/api/v1`. The relay, the app's own route handlers on Vercel's servers, reads it for every sign-in, renewal and sign-out. Without it, the sign-in page shows no Google button, sign-in and sign-up answer "Something went wrong. Try again.", and a returning person sees "Something went wrong" with a retry button. The Vercel function log names `BACKEND_URL`.
-- `BFF_SECRET` is scoped to Production only, so no preview deployment ever holds it. A preview therefore cannot sign anyone in, which is expected.
-- Do not set `LOCAL_PRODUCTION_RELAY` on Vercel. It is for a production build on a developer's machine, and Vercel ignores it anyway.
-- Leave **Automatically expose System Environment Variables** on, under **Settings**, then **Environment Variables**. It provides `VERCEL`, which is what makes the app ignore `LOCAL_PRODUCTION_RELAY`.
+### 3. Read the address
 
-Then choose **Deploy**.
+Open the project's page. Under **Domains** it shows the address Vercel gave the project, such as `hovimestari.vercel.app`. If the name was taken, the address is another one, and that is fine.
 
-### 4. Set the production branch
-
-Vercel assumes `main`. This repository's branch is `master`.
-
-1. Open the project's **Settings**, then **Git**, then **Production Branch**.
-2. Change it to `master` and save.
-3. Open **Deployments**, then the latest deployment's menu, and choose **Redeploy**, without the build cache.
-
-### 5. Let the backend accept the web app
-
-The backend answers the browser only from its own origin list, and sends people back to the web app after Google and in reset mails. If the production URL differs from the `$WEB_ORIGIN` the Fly runbook used, set it on Fly:
+Put it in the file as `WEB_ORIGIN`, with `https://` and without a slash at the end, such as `https://hovimestari.vercel.app`:
 
 ```bash
-export WEB_ORIGIN=https://hovimestari.vercel.app
-flyctl secrets set -a hovimestari-backend CORS_ORIGIN=$WEB_ORIGIN FRONTEND_URL=$WEB_ORIGIN
+nano ~/hovimestari-go-live.env
 ```
 
-Google needs no change here. Its redirect addresses are the backend's, set in [the Google sign-in runbook](google-sign-in.md).
+Save with **Ctrl+O** and Enter, leave with **Ctrl+X**, then load the file again and check the value:
+
+```bash
+source ~/hovimestari-go-live.env
+echo "$WEB_ORIGIN"
+```
+
+The server sends reset links to this address and answers the browser only from it.
+
+### 4. Check the production branch
+
+Vercel deploys a project's production branch to the address above, and every other branch to a preview address of its own. For a repository without a `main` branch it picks `master`. Check it: open the project's **Settings**, then **Environments**, then **Production**, then **Branch Tracking**. It must name `master`. If it names another branch, change it to `master` and choose **Save**.
+
+### 5. Add the shared secret, for production only
+
+Open the project's **Settings**, then **Environment Variables**, and add one more:
+
+- **Type**: **Secret**, so nobody can read it back from the dashboard.
+- **Key**: `BFF_SECRET`
+- **Value**: the value from your password manager
+- **Environments**: **Production** only. Clear **Preview** and **Development**.
+
+Choose **Save**. A preview deployment then never holds the secret, so a preview cannot sign anyone in. That is expected.
+
+A change to a variable reaches only new deployments. Open **Deployments**, then the menu beside the newest one, choose **Redeploy**, and confirm. The redeploy takes a few minutes.
+
+Leave **Automatically expose System Environment Variables** on, under the same settings page. It gives the app `VERCEL`, which makes it ignore `LOCAL_PRODUCTION_RELAY`, a setting for a production build on a laptop only. Never set `LOCAL_PRODUCTION_RELAY` on Vercel.
+
+### 6. Check the Node version
+
+The web app runs on Node 22. `apps/web/package.json` asks for `22.x`. Vercel's own default is a newer major, and a `package.json` that names a version wins over the project's setting. Which `package.json` Vercel reads when the root directory is a workspace is not documented, and the repository's root one asks for `>=22`, which Vercel reads as its newest major.
+
+So set the project's own setting too: open **Settings**, then **Build and Deployment**, find **Node.js Version**, pick `22.x` and choose **Save**. Then open the newest deployment, its build log, and look near the top for the Node version.
+
+It worked when the log names Node 22. If it names Node 26, or shows a warning that quotes `>=22`, Vercel read the root `package.json`: the web app still runs, and Claude pins the root to `22.x` in a pull request. If the log names no version, tell Claude, with the log's first 30 lines.
+
+### If the build fails
+
+- **It cannot find `@hovimestari/types`.** The build ran without building the shared types first, because a build command in the dashboard overrides `vercel.json`. Open **Settings**, then **Build and Deployment**, switch the **Build Command** override off, and redeploy. Also check that **Include files outside the root directory in the Build Step**, under **Root Directory** on the same page, is on, as it is by default.
+- **The page calls the wrong address, or none.** `NEXT_PUBLIC_API_URL` was set or changed after the build. Redeploy, and clear **Use existing Build Cache** in the dialog, because the value is built into the page.
 
 ### Rotating BFF_SECRET
 
 The value lives on Fly and on Vercel, which cannot change at the same moment:
 
 1. On Fly, set the new value as `BFF_SECRET` and the old one as `BFF_SECRET_PREVIOUS`, as [the Fly runbook](fly-backend.md#rotating-bff_secret) says.
-2. On Vercel, open **Settings**, then **Environment Variables**, edit `BFF_SECRET` to the new value, still Production only, and redeploy. A variable change takes effect only with a new deployment.
+2. On Vercel, open **Settings**, then **Environment Variables**, choose **Edit** from the menu beside `BFF_SECRET`, give the new value, still Production only, and redeploy as in step 5.
 3. On Fly, remove `BFF_SECRET_PREVIOUS`.
 
 ## Check it works
 
-1. Open `https://hovimestari.vercel.app`. It sends you to the sign-in page.
-2. Choose **Create an account**, sign up, and land on the Day tab.
-3. Reload. You stay signed in.
-4. In Settings, choose **Sign out**. You are back on the sign-in page.
-5. Ask for a reset link for your address. The mail arrives through Resend, and its link opens **Choose a new password** on this site.
-6. Check the security headers:
+Before the server's first deploy:
+
+1. Open `WEB_ORIGIN`. It sends you to the sign-in page, under the Hovimestari wordmark.
+2. Sign in with any address. It answers "Hovimestari cannot be reached right now. Try again in a moment." or "Something went wrong. Try again." until the server is deployed. That is expected.
+3. Check the security headers:
 
    ```bash
-   curl -sI https://hovimestari.vercel.app/auth/sign-in | grep -iE 'referrer-policy|x-content-type-options|frame'
-   # referrer-policy: strict-origin-when-cross-origin
-   # x-content-type-options: nosniff
-   # content-security-policy: frame-ancestors 'none'
-   # x-frame-options: DENY
+   curl -sI "$WEB_ORIGIN/auth/sign-in" | grep -iE 'referrer-policy|x-content-type-options|frame'
    ```
 
-When sign-in answers "Hovimestari cannot be reached right now", the web app cannot reach the backend: check that `BACKEND_URL` names the Fly app and that the health check above answers. When it answers "Something went wrong", the relay is missing a setting or is refused: check that `BACKEND_URL` and `BFF_SECRET` are both set for Production, that `BFF_SECRET` matches Fly's, and that the deployment was made after they were set.
+   It prints four lines: `referrer-policy: strict-origin-when-cross-origin`, `x-content-type-options: nosniff`, `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`, in any order.
+
+After the server's first deploy, signing in works, as step 10 of [the go-live runbook](go-live.md) checks. When sign-in still answers "Hovimestari cannot be reached right now.", the web app cannot reach the server: check that `BACKEND_URL` names the Fly app and that `https://<APP>.fly.dev/health` answers. When it answers "Something went wrong. Try again.", the relay is missing a value or is refused: check that `BACKEND_URL` and `BFF_SECRET` are both set for Production, that `BFF_SECRET` matches the one in your password manager, and that the newest deployment was made after both were set.
 
 ## Before production
 
-- Choose a domain. On the default `vercel.app` and `fly.dev` hosts the app works, because the refresh cookie belongs to the web app's own host. A custom domain changes `CORS_ORIGIN` and `FRONTEND_URL` on Fly, and the URL above.
-- Install the app on a real iPhone and check the safe areas, the status bar and Google sign-in from the installed app.
+- A domain of your own changes `CORS_ORIGIN` and `FRONTEND_URL` on Fly and the address above. The installed app on your phone then needs installing again, from the new address.
 - Keep `BFF_SECRET` out of Preview and Development for as long as previews are open to anyone with the link.
+- On the Hobby plan, a private repository deploys only commits whose author owns the Vercel account. The repository is public. If it becomes private, commits that Claude authored may stop deploying.
+
+Checked on 2026-11-30 against Vercel's pages on monorepos, configuring a build, environment variables and their Secret type, deploying from Git and the production branch, and supported Node.js versions.

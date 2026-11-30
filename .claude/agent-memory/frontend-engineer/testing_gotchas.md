@@ -34,3 +34,10 @@ type: gotcha
 - **Measure a sheet's layout inside its scrolling body.** A submit with errors focuses the first bad field, which scrolls the body, so raw viewport y reads as a "move". Add the body's `scrollTop` for elements inside it.
 - **A sheet title that switches while the sheet is open changes its height on a phone.** "Targets from {date}" is two lines at every phone width even with a short month. Check every string a title can take, not only the one on screen.
 - **`getByText` does not match text split across child spans** (a rich-text catalog line). Query by element and compare `textContent`.
+
+## Sheet keys and local production runs (go-live slice W, 2026-11-30)
+
+- **Sibling sheets keyed by `shown.key` must never share a key.** `useSheetTarget` now uses one module-level counter. A per-instance counter let a retained closed sheet and a new sibling both hold key 1, and React then duplicated or orphaned dialogs: three Activity sheets nothing closed, a Copy sheet Escape could not close. Which orders broke was not predictable from the code (the Day tab broke only for entry then Copy), so try every order in a browser. In Jest, a passing behaviour test can still hide it: spy on `console.error` for "two children with the same key".
+- **Turborepo caches a web build on git-tracked files only.** A changed `apps/web/.env.production.local` replays a stale build with the old `NEXT_PUBLIC_API_URL` (every API call went to the web origin, 404). Build with `next build` directly for local production runs.
+- **A Playwright `storageState` holds a refresh token that rotates.** Reusing one file across scripts signs the session out. Sign in fresh in each context.
+- `npx next start` leaves a `next-server` child that a kill of the npx PID does not stop. Find the PID by `/proc/*/cmdline` and cwd.

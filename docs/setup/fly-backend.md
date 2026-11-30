@@ -1,154 +1,420 @@
 # Fly backend
 
-This runbook puts the backend on Fly.io: one app, `hovimestari-backend`, in region `arn` (Stockholm) on one `shared-cpu-1x` machine with 512 MB, and a Fly Postgres cluster, `hovimestari-db`, reached over Fly's private network. Artur runs it by hand, once, when the app is worth using on a phone. The end state is `https://hovimestari-backend.fly.dev/health` answering `{"status":"ok","db":"ok"}`.
+This runbook puts the backend on Fly.io: one app, `$APP`, on one `shared-cpu-1x` machine with 512 MB in Frankfurt, and a Managed Postgres database on the Developer plan in the same region. It has three parts, which [the go-live runbook](go-live.md) runs as its steps 3, 5, 8 and 9, then the tasks of every day after: logs, a database prompt, secrets, backups and restores. The end state is `https://$APP.fly.dev/health` answering `{"status":"ok","db":"ok"}`.
 
 The backend runs on exactly one machine. The one-time codes that finish Google sign-in and the rate limiters' budgets live in process memory, so a second machine would fail codes minted on the other and split the budgets.
 
 ## Steps
 
-### 1. Prepare
+The commands read `REPO`, `APP`, `REGION`, `CLUSTER`, `DB_USER`, `DB_NAME`, `YOU` and `WEB_ORIGIN` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In every new terminal, load the file and go to your clone first:
 
-1. Install `flyctl` from [the Fly docs](https://fly.io/docs/flyctl/install/) and sign in with `flyctl auth login`. A payment method is required.
-2. Create a Resend key and a verified sender, as [the Resend runbook](resend-email.md) says. Production refuses to start without them.
-3. Optionally create a Google OAuth client, as [the Google sign-in runbook](google-sign-in.md) says, with these redirect URIs:
+```bash
+source ~/hovimestari-go-live.env
+cd "$REPO"
+```
 
-   ```text
-   https://hovimestari-backend.fly.dev/api/v1/auth/google/callback
-   https://hovimestari-backend.fly.dev/api/v1/auth/link/google/callback
+`fly` and `flyctl` are the same program. Every command below works with either name.
+
+### Before you start
+
+1. Make a Fly account at `https://fly.io/app/sign-up` and add a payment card under **Billing**. Fly needs one even for the free allowance.
+2. Install `flyctl` and sign in. The browser opens for the sign-in.
+
+   ```bash
+   brew install flyctl
+   fly version
+   fly auth login
+   fly auth whoami
    ```
 
-4. Decide the web app's production origin, for example `https://hovimestari.vercel.app`. The commands below call it `$WEB_ORIGIN`.
+   `fly version` must print `v0.5.19` or later, the version the automatic deploys use. On an older one, run `brew upgrade flyctl`. `fly auth whoami` prints your Fly account's address.
 
-### 2. Create the app and the database
+3. Install the Postgres client. `fly mpg connect` runs `psql` from your path, and the copy of your data needs a recent one. `brew upgrade` brings an older install up to date.
 
-From the repository root:
+   ```bash
+   brew install libpq
+   brew upgrade libpq
+   echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc
+   ```
 
-```bash
-flyctl apps create hovimestari-backend --org personal
-flyctl postgres create --name hovimestari-db --region arn --vm-size shared-cpu-1x \
-  --vm-memory 256 --initial-cluster-size 1 --volume-size 1
-flyctl postgres attach hovimestari-db -a hovimestari-backend
-```
+   Open a new terminal, load the file and go to your clone again, as at the top, and check:
 
-Food search needs a UTF-8 database, the `pg_trgm` and `unaccent` extensions, and the ICU collation `fi-x-icu`, which sorts food names in Finnish order. Migration `0001` refuses any other encoding and a server without the collation, and creates both extensions. Both are trusted extensions, so the app's own role may create them, as long as it has `CREATE` on the database. The attach step names the app's database `hovimestari_backend`, and its role has the same name. Check all of it:
+   ```bash
+   psql --version
+   ```
 
-```bash
-flyctl postgres connect -a hovimestari-db --database hovimestari_backend
-# At the prompt:
-# SHOW server_encoding;
-# One row: UTF8.
-# SELECT name FROM pg_available_extensions WHERE name IN ('pg_trgm', 'unaccent');
-# Two rows.
-# SELECT has_database_privilege('hovimestari_backend', 'hovimestari_backend', 'CREATE');
-# One row: t. If it is f, run:
-# GRANT CREATE ON DATABASE hovimestari_backend TO hovimestari_backend;
-# SELECT collname FROM pg_collation WHERE collname = 'fi-x-icu';
-# One row. Quit with \q.
-```
+   It must print `psql (PostgreSQL) 17.6` or later, or any `18`. An older `psql` cannot read the first line of a recent dump, and the copy fails with `invalid command \restrict`.
 
-If the encoding is not `UTF8`, an extension row or the collation row is missing, or the role lacks `CREATE`, the migration fails at the first deploy and no machine takes traffic. A missing collation means the server was built without ICU. These checks show the same thing before the deploy does.
-
-The attach step creates a database role and a database for the app and sets `DATABASE_URL` as a secret on it. That value is never written down anywhere else. Fly prints the cluster's superuser password once when it creates it. Keep it in a password manager. Normal operation never needs it.
-
-Fly now steers new apps to Managed Postgres, which sits behind PgBouncer. PgBouncer refuses the session settings the backend's pool sends at connection time (`apps/backend/src/db/index.ts`). To use Managed Postgres instead, first move `statement_timeout`, `lock_timeout` and `idle_in_transaction_session_timeout` to `ALTER ROLE ... SET` on the database and remove them from the pool.
-
-### 3. Set the secrets
-
-Generate each secret inline, so none is pasted. `BFF_SECRET` is shared with the web app, so generate it once into a shell variable and set it here:
+### Part 1: the app
 
 ```bash
-export WEB_ORIGIN=https://hovimestari.vercel.app
-export BFF_SECRET=$(openssl rand -hex 32)
-flyctl secrets set -a hovimestari-backend \
-  JWT_ACCESS_SECRET=$(openssl rand -hex 32) \
-  JWT_REFRESH_SECRET=$(openssl rand -hex 32) \
-  BFF_SECRET=$BFF_SECRET \
-  CORS_ORIGIN=$WEB_ORIGIN \
-  FRONTEND_URL=$WEB_ORIGIN
+fly apps create "$APP" --org personal
+fly apps list
 ```
 
-Copy the value of `$BFF_SECRET` into your password manager. The web app's deployment needs the same value, and a rotation needs it as the old value. Fly never shows a secret again.
+The list shows `$APP`. Nothing runs yet and nothing is billed for it.
 
-Then the Resend values. `flyctl secrets import` reads `NAME=value` lines from standard input, so the key never lands in your shell history:
+If Fly answers that the name is taken, choose another, such as `hovimestari-api-` and a word of your own. Put it in the file as `APP` with `nano ~/hovimestari-go-live.env`, load the file again and run both commands again. Then ask Claude to change the `app` line in `apps/backend/fly.toml` to the new name, in a pull request. Merge it before the first deploy, because the deploy reads the name from that file.
+
+### Part 2: the database
+
+1. Create the database. Postgres 16 matches your laptop's, so the copy of your data restores into the same version. It takes a few minutes and waits until the database is ready.
+
+   ```bash
+   fly mpg create --name hovimestari-db --plan dev-256 --region "$REGION" --pg-major-version 16 --org personal
+   ```
+
+   It ends by printing the database's connection string, password included. Clear the terminal with **Cmd+K**. Never copy that line anywhere.
+
+   If Fly turns down the plan, your organization is not offered the Developer plan. Stop and tell Claude. The next plan up, Basic, costs about 38 dollars a month.
+
+2. Find the database's id:
+
+   ```bash
+   fly mpg list --org personal
+   ```
+
+   One row names `hovimestari-db` with its id, region `fra`, its status and plan Developer. Put its id in the file as `CLUSTER` with `nano ~/hovimestari-go-live.env`, and load the file again.
+
+3. Confirm the role and the database the app will use. In the Fly dashboard, open **Managed Postgres**, then `hovimestari-db`, then its **Connect** tab. The connection URL there reads `postgresql://fly-user:` then the password, then `@direct.` and a host, then `/fly-db`. If the name after `postgresql://` or the name after the last `/` differs, put the dashboard's names in the file as `DB_USER` and `DB_NAME`, and load it again. Copy nothing else from that page.
+
+4. Run the checks. They read the database's version, encoding, collation, extensions and privileges, as the role the app will use, and change nothing.
+
+   ```bash
+   fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f scripts/go-live/checks.sql
+   ```
+
+   A database that has had no connection for 15 minutes pauses. The first command after that waits 15 to 25 seconds while it wakes.
+
+   It worked when the output reads like this. `16.x` stands for the exact version, which starts `16.`, and your role and owner may have other names:
+
+   ```text
+   OK    server version: 16.x
+   OK    server encoding: UTF8
+   OK    collation fi-x-icu: present
+   OK    extension pg_trgm: available, trusted
+   OK    extension unaccent: available, trusted
+   OK    create in database fly-db as fly-user: allowed
+   OK    create in schema public as fly-user: allowed
+   OK    extensions pg_trgm and unaccent (not yet installed): not installed
+   OK    schema drizzle (absent): absent
+   OK    objects of its own in schema public (0): 0
+   INFO  other extensions present: pg_stat_monitor, pgaudit, plpgsql
+   INFO  owner of database fly-db: <a role name>
+   All checks read OK. The database is ready for the restore.
+   ```
+
+   The two `INFO` lines are for the record. Fly keeps its own extensions in every database, and the restore leaves them alone.
+
+   **If any line starts `STOP`, stop and tell Claude**, with the whole output. The output then ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. A missing `fi-x-icu` means food search cannot run on this database. A `refused` privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
+
+### Part 3: the secrets and the first deploy
+
+You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel runbook](vercel-web.md) and the Resend key from [the Resend runbook](resend-email.md), both in your password manager, and your data copied in and cleaned up, as [moving your data](move-your-data.md) says.
+
+The server reads nine values it cannot start without in production, and one switch you chose. All ten are Fly secrets, so they stay out of the repository:
+
+| Name                    | What it is                                           | A secret | Where it comes from                   |
+| ----------------------- | ---------------------------------------------------- | -------- | ------------------------------------- |
+| `DATABASE_URL`          | the database's address, with its password            | yes      | `fly mpg attach`, in step 1           |
+| `JWT_ACCESS_SECRET`     | signs sign-in tokens                                 | yes      | generated in step 3                   |
+| `JWT_REFRESH_SECRET`    | signs the tokens that keep you signed in             | yes      | generated in step 3                   |
+| `BFF_SECRET`            | the secret the web app presents to the server        | yes      | your password manager                 |
+| `RESEND_API_KEY`        | sends reset mail                                     | yes      | your password manager                 |
+| `EMAIL_FROM`            | the reset mail's sender                              | no       | `Hovimestari <onboarding@resend.dev>` |
+| `CORS_ORIGIN`           | the one web address the server answers browsers from | no       | `WEB_ORIGIN`                          |
+| `FRONTEND_URL`          | the address reset links open                         | no       | `WEB_ORIGIN`                          |
+| `SIGNUP_ALLOWED_EMAILS` | the addresses that may sign up                       | no       | `YOU`                                 |
+| `MCP_WRITES_ENABLED`    | lets assistant keys make changes, your choice        | no       | `true`                                |
+
+`apps/backend/fly.toml` sets the rest in its `[env]` block, in the repository: `NODE_ENV`, `PORT`, `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` and `DB_POOL_MAX`. Everything else the server reads is optional and stays unset: `MCP_ENABLED` is on by default, the Google values wait for [switching Google on](#switching-google-on), and `BFF_SECRET_PREVIOUS` is set only during [a rotation](#rotating-bff_secret).
+
+1. Connect the database to the app. This sets the app's `DATABASE_URL` secret to the role and the database that own your copied data.
+
+   ```bash
+   fly mpg attach "$CLUSTER" -a "$APP" --username "$DB_USER" --database "$DB_NAME"
+   ```
+
+   It prints the connection string with its password. Clear the terminal with **Cmd+K**. If it answers that the app already has a `DATABASE_URL`, an earlier try set it: run `fly secrets unset DATABASE_URL --stage -a "$APP"` and attach again.
+
+2. Read the two values from your password manager into the shell. Each `read` waits for a paste and shows nothing. Paste, then press Enter.
+
+   ```bash
+   read -rs BFF_SECRET
+   read -rs RESEND_API_KEY
+   echo "${#BFF_SECRET} ${#RESEND_API_KEY}"
+   ```
+
+   The last line prints two lengths, never the values. The first must be `64`. The second is the Resend key's length, more than 30. A `0` means the paste did not land: run that `read` again.
+
+3. Set the secrets. The two JWT secrets are generated here and never seen. `--stage` stores each secret for the first deploy, since no machine runs yet.
+
+   ```bash
+   {
+     printf 'JWT_ACCESS_SECRET=%s\n' "$(openssl rand -hex 32)"
+     printf 'JWT_REFRESH_SECRET=%s\n' "$(openssl rand -hex 32)"
+     printf 'BFF_SECRET=%s\n' "$BFF_SECRET"
+     printf 'RESEND_API_KEY=%s\n' "$RESEND_API_KEY"
+   } | fly secrets import --stage -a "$APP"
+   unset BFF_SECRET RESEND_API_KEY
+   fly secrets set --stage -a "$APP" \
+     CORS_ORIGIN="$WEB_ORIGIN" \
+     FRONTEND_URL="$WEB_ORIGIN" \
+     SIGNUP_ALLOWED_EMAILS="$YOU" \
+     EMAIL_FROM="Hovimestari <onboarding@resend.dev>" \
+     MCP_WRITES_ENABLED=true
+   fly secrets list -a "$APP"
+   ```
+
+   The list names exactly the ten of the table: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `EMAIL_FROM`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED`, `RESEND_API_KEY` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. A missing name means its command above did not run: run that command again.
+
+4. Deploy, from your clone on an up-to-date `master`. The image copies workspace siblings such as `packages/types`, so the deploy runs from the repository's root.
+
+   ```bash
+   cd "$REPO"
+   git switch master
+   git pull
+   git status --short
+   fly deploy --remote-only --ha=false --config apps/backend/fly.toml
+   ```
+
+   `git status --short` prints nothing on a clean clone. Fly builds the image on its own builder, which takes a few minutes. Then it runs the release command on a temporary machine, which finds every database change already applied after the copy and changes nothing, and starts one machine. `--ha=false` keeps the first deploy to one machine. Later deploys keep the count. It worked when the command ends without an error and names the app's address, `https://$APP.fly.dev/`.
+
+5. Check it, as [Check it works](#check-it-works) says.
+
+### If the first deploy fails
+
+The deploy stops and prints the cause. Nothing serves until a deploy succeeds, so nothing is lost.
+
+- **The build fails.** The output ends in a Docker build error. Send Claude the last 40 lines. The `image` check on every pull request builds the same file, so this is rare.
+- **The release command fails.** The output says the release command failed and shows its last log lines. It changed nothing in the database, and your copied data is as the clean-up left it. After the copy it has nothing to apply, so a failure means it could not reach the database or could not read its table of changes. First check that `fly secrets list -a "$APP"` names `DATABASE_URL`. If it does not, run step 1, then the deploy again. If it does, send Claude the output's last 40 lines.
+- **The machine does not start, or fails its checks.** Read the server's own log:
+
+  ```bash
+  fly logs -a "$APP" --no-tail
+  ```
+
+  A missing or malformed secret stops the server before it listens, and the log names it, such as `RESEND_API_KEY is required in production.` or `SIGNUP_ALLOWED_EMAILS entry 1 of 1 is not an email address.` Set that secret again as [the next section](#if-the-machine-will-not-boot-after-a-secrets-change) says, then run the deploy again.
+
+### If the machine will not boot after a secrets change
+
+Setting a secret restarts the machine. A value the server refuses stops it at start, and the app is down until the value is right. The log names the secret:
 
 ```bash
-flyctl secrets set -a hovimestari-backend EMAIL_FROM="Hovimestari <mail@your-verified-domain>"
-flyctl secrets import -a hovimestari-backend
-# Type RESEND_API_KEY=, paste the key after it, press Enter, then Ctrl-D.
+fly logs -a "$APP" --no-tail
 ```
 
-With Google, set all four the same way, with `flyctl secrets import` for `GOOGLE_CLIENT_SECRET`:
+For the sign-up list the log says either `SIGNUP_ALLOWED_EMAILS entry 2 of 2 is not an email address.`, with the position of the entry and never the address, or `SIGNUP_ALLOWED_EMAILS is either * alone, for anyone, or a list of addresses.` An empty list says `SIGNUP_ALLOWED_EMAILS is required in production.` Set it again with a good value. The machine restarts with it:
 
 ```bash
-flyctl secrets set -a hovimestari-backend \
-  GOOGLE_CLIENT_ID=<the client ID from the console> \
-  GOOGLE_CALLBACK_URL=https://hovimestari-backend.fly.dev/api/v1/auth/google/callback \
-  GOOGLE_LINK_CALLBACK_URL=https://hovimestari-backend.fly.dev/api/v1/auth/link/google/callback
-flyctl secrets import -a hovimestari-backend
-# Type GOOGLE_CLIENT_SECRET=, paste the secret after it, press Enter, then Ctrl-D.
+fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU"
 ```
 
-`NODE_ENV`, `PORT`, the token lifetimes and `DB_POOL_MAX` are in `apps/backend/fly.toml` and need no secret.
+Any other secret works the same way. `fly status -a "$APP"` then shows the machine `started`, and `/health` answers again.
 
-Connected AI has two switches, `MCP_ENABLED` and `MCP_WRITES_ENABLED`, each `true` or `false`. Leave both unset to keep the defaults. Connected AI is on by default. Keys that make changes are off by default. To switch connected AI off for the whole deployment:
+### If sign-up is refused for your own address
+
+The sign-up page answers "This address cannot sign up here." when the list holds a well-formed address that is not the one you typed. The server starts with such a list, so only sign-up shows it. Signing in never reads the list, so an account that exists keeps working. Set the list again:
 
 ```bash
-flyctl secrets set -a hovimestari-backend MCP_ENABLED=false
+fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU"
+fly logs -a "$APP" --no-tail | grep 'sign-up:'
 ```
 
-To let assistants make changes, which Settings then offers as **Read and write** when a key is made:
+The last line reads `sign-up: 1 address listed` once the machine has restarted. The log gives the count and never the address.
+
+### Letting someone else sign up
+
+Add the person's address beside yours, separated by a comma, **just before they sign up**. Sign-up sends no mail to confirm an address. Anyone who guessed a listed address that has no account yet could make that account first, so an address waits on the list for as short a time as you can make it.
 
 ```bash
-flyctl secrets set -a hovimestari-backend MCP_WRITES_ENABLED=true
+fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU,someone@example.com"
+fly logs -a "$APP" --no-tail | grep 'sign-up:'
 ```
 
-Setting a secret restarts the machine, which is what applies the change. `flyctl secrets unset -a hovimestari-backend MCP_ENABLED` or `flyctl secrets unset -a hovimestari-backend MCP_WRITES_ENABLED` returns that switch to its default. With writing off again, a key made to write can only read until it is back on.
+The machine restarts, and the log line reads `sign-up: 2 addresses listed`. Their account then works whatever the list says later. `SIGNUP_ALLOWED_EMAILS='*'` lets anyone sign up. With Resend's test sender a reset mail reaches only your own address, so their reset mail needs a domain of your own, as [the Resend runbook](resend-email.md#before-production) says.
 
-### 4. Deploy
-
-From the repository root, because the image copies workspace siblings such as `packages/types`:
+### Reading the logs
 
 ```bash
-flyctl deploy --remote-only --ha=false --config apps/backend/fly.toml
+fly logs -a "$APP"
 ```
 
-A first deploy without `--ha=false` creates two machines. Later deploys keep the machine count, so the flag matters only the first time and does no harm after. The `release_command` in `fly.toml` runs `drizzle-kit migrate` before the new machine takes traffic. A failed migration aborts the deploy. `flyctl logs -a hovimestari-backend` shows why.
+It streams until you press Ctrl+C. `--no-tail` prints what Fly has kept and stops. Each request is one line, such as `[req] POST /mcp 200 14ms`. No line holds a password, a key or a token.
 
-The food catalogue starts empty. Load Fineli's foods with [the Fineli import runbook](fineli-import.md): steps 1 and 2 download and unzip the release on your machine, and steps 8 to 10 import it on Fly.
+### A database prompt
+
+```bash
+fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME"
+```
+
+It opens `psql` on the live database, as the app's own role. Quit with `\q`. Everything you type there changes live data at once, so take [a backup](#backing-up-to-your-laptop) before anything that writes.
+
+### A shell on the machine
+
+```bash
+fly ssh console -a "$APP"
+```
+
+It opens a shell in the running server, where the built app lives under `/app`. [The Fineli import runbook](fineli-import.md) uses it to import a new Fineli release.
+
+### Changing a secret
+
+`fly secrets set -a "$APP" NAME=value` sets a value that is not secret, such as `SIGNUP_ALLOWED_EMAILS`. A secret value is read silently and imported, so it never shows on screen or in the shell's history:
+
+```bash
+read -rs VALUE
+printf 'NAME=%s\n' "$VALUE" | fly secrets import -a "$APP"
+unset VALUE
+```
+
+Replace `NAME` with the secret's name. Each change restarts the machine, which is what applies it. `fly secrets unset -a "$APP" NAME` removes one.
+
+Assistant changes are on with `MCP_WRITES_ENABLED=true`. `fly secrets unset -a "$APP" MCP_WRITES_ENABLED` switches them off at once: keys made to write then only read, and their record stays readable. `fly secrets set -a "$APP" MCP_ENABLED=false` switches connected AI off altogether, and no key works until it is unset again.
+
+New JWT secrets sign everyone out, which is all a rotation of them costs. This sets both and restarts the machine:
+
+```bash
+{
+  printf 'JWT_ACCESS_SECRET=%s\n' "$(openssl rand -hex 32)"
+  printf 'JWT_REFRESH_SECRET=%s\n' "$(openssl rand -hex 32)"
+} | fly secrets import -a "$APP"
+```
 
 ### Rotating BFF_SECRET
 
 Fly and Vercel cannot change the value at the same moment, so the backend accepts the old one beside the new one for the switch:
 
-1. Set the new value as `BFF_SECRET` and the old one as `BFF_SECRET_PREVIOUS` on Fly:
+1. Make the new value and save it in your password manager at once, beside the old one:
 
    ```bash
-   export OLD_BFF_SECRET=<the current value, from your password manager>
-   export BFF_SECRET=$(openssl rand -hex 32)
-   flyctl secrets set -a hovimestari-backend BFF_SECRET=$BFF_SECRET BFF_SECRET_PREVIOUS=$OLD_BFF_SECRET
+   openssl rand -hex 32 | pbcopy
    ```
 
-2. Set the new value on Vercel and redeploy the web app.
-3. Remove the old one:
+   Once the entry is saved, clear the clipboard with `pbcopy < /dev/null`.
+
+2. On Fly, set the new value as `BFF_SECRET` and the old one as `BFF_SECRET_PREVIOUS`. Paste the old value at the first `read` and the new one at the second.
 
    ```bash
-   flyctl secrets unset -a hovimestari-backend BFF_SECRET_PREVIOUS
+   read -rs OLD
+   read -rs NEW
+   printf 'BFF_SECRET=%s\nBFF_SECRET_PREVIOUS=%s\n' "$NEW" "$OLD" | fly secrets import -a "$APP"
+   unset OLD NEW
    ```
+
+3. On Vercel, set the new value and redeploy, as [the Vercel runbook](vercel-web.md#rotating-bff_secret) says.
+4. On Fly, remove the old one:
+
+   ```bash
+   fly secrets unset -a "$APP" BFF_SECRET_PREVIOUS
+   ```
+
+A lost `BFF_SECRET` is replaced the same way, with `BFF_SECRET_PREVIOUS` left out. Sign-in fails on the web app from the moment Fly has the new value until Vercel's redeploy is live.
+
+### Backing up to your laptop
+
+The Developer plan keeps one daily backup for one day. Your own copy keeps what you cannot lose. It needs a Postgres 16 `pg_dump` on your Mac, which this installs beside the client from [before you start](#before-you-start) without changing which `psql` runs:
+
+```bash
+brew install postgresql@16
+```
+
+In one terminal, open a tunnel to the database and leave it running:
+
+```bash
+source ~/hovimestari-go-live.env
+fly mpg proxy "$CLUSTER"
+```
+
+It listens on port `16380` of your Mac. In a second terminal, dump the database through it. `pg_dump` asks for the password. Copy it from the dashboard's **Connect** tab, the part of the URL between `fly-user:` and `@`, and paste it at the prompt, where it does not show. Then clear the clipboard with `pbcopy < /dev/null`.
+
+```bash
+source ~/hovimestari-go-live.env
+mkdir -p -m 700 ~/hovimestari-backups
+"$(brew --prefix postgresql@16)/bin/pg_dump" \
+  --host=127.0.0.1 --port=16380 --username="$DB_USER" --dbname="$DB_NAME" --password \
+  --format=plain --no-owner --no-privileges --no-comments --encoding=UTF8 \
+  --file="$HOME/hovimestari-backups/hovimestari-$(date +%F).sql"
+grep -c 'PostgreSQL database dump complete' ~/hovimestari-backups/hovimestari-$(date +%F).sql
+```
+
+The last command prints `1`. A `0` means the dump stopped part way: run it again. Then stop the tunnel with Ctrl+C in the first terminal.
+
+The file holds every account's password hash and every food log on the live app. Keep it in that folder, which only your user can read, and never commit, upload or attach it anywhere. A backup restores into an empty database exactly as your laptop's copy did. Restoring one over the live app is destructive: it replaces everything on the live app with the backup, and anything since the backup is lost. Nobody has run this path yet. To do it:
+
+1. Take a fresh backup first, as above, and keep it beside the one you restore.
+2. [Start over](move-your-data.md#start-over), which empties the live database.
+3. Restore the file as [step 5 of moving your data](move-your-data.md#5-restore-into-the-live-database) does, with this file in place of the dump.
+4. Skip the clean-up of step 6. The backup is already clean, and the clean-up would delete every other account in it and every assistant key.
+5. Restart the server with `fly apps restart "$APP"`.
+
+### Restoring Fly's own backup
+
+Fly's backup restores into a new database beside the old one, which stays as it is:
+
+```bash
+fly mpg backup list "$CLUSTER" --all
+fly mpg restore "$CLUSTER" --backup-id <the id from the list> --name hovimestari-db-restored
+fly mpg list --org personal
+```
+
+The restore prints the new database's id and builds it in the background. Wait until `fly mpg list` shows it ready. Check its role and database names on its **Connect** tab, as in part 2. Then point the app at it:
+
+```bash
+export NEW_CLUSTER=<the new id>
+fly secrets unset DATABASE_URL --stage -a "$APP"
+fly mpg attach "$NEW_CLUSTER" -a "$APP" --username "$DB_USER" --database "$DB_NAME"
+fly apps restart "$APP"
+```
+
+Clear the terminal with **Cmd+K** after the attach. Put the new id in the file as `CLUSTER` with `nano ~/hovimestari-go-live.env`, and load it again. Once the app serves from it, delete the old database in the dashboard, because each one is billed.
+
+### Switching Google on
+
+Google needs the client from [the Google sign-in runbook](google-sign-in.md), with these two redirect addresses in the console:
+
+```text
+https://<APP>.fly.dev/api/v1/auth/google/callback
+https://<APP>.fly.dev/api/v1/auth/link/google/callback
+```
+
+Then set all four values. Paste the client secret at the `read`:
+
+```bash
+read -rs GOOGLE_CLIENT_SECRET
+printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GOOGLE_CLIENT_SECRET" | fly secrets import --stage -a "$APP"
+unset GOOGLE_CLIENT_SECRET
+fly secrets set -a "$APP" \
+  GOOGLE_CLIENT_ID=<the client ID from the console> \
+  GOOGLE_CALLBACK_URL="https://$APP.fly.dev/api/v1/auth/google/callback" \
+  GOOGLE_LINK_CALLBACK_URL="https://$APP.fly.dev/api/v1/auth/link/google/callback"
+```
+
+The server refuses to start with some of the four set and others missing. A first Google sign-in passes [the sign-up list](../features/authentication.md#who-may-sign-up) as a password sign-up does.
 
 ## Check it works
 
 ```bash
-curl -s https://hovimestari-backend.fly.dev/health
-# {"status":"ok","db":"ok"}
-curl -s https://hovimestari-backend.fly.dev/api/v1/auth/providers
-# {"google":true} with Google configured, {"google":false} without
-flyctl status -a hovimestari-backend
+curl -s "https://$APP.fly.dev/health"; echo
+curl -s "https://$APP.fly.dev/api/v1/auth/providers"; echo
+fly logs -a "$APP" --no-tail | grep 'sign-up:'
+fly status -a "$APP"
 ```
 
-`flyctl status` lists exactly one machine.
+The first command answers `{"status":"ok","db":"ok"}`, the second `{"google":false}`, and the third shows `sign-up: 1 address listed` at the end of its line. `fly status` lists exactly one machine, in `fra`, with the state `started`. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as your laptop's, the `migrations applied` line that step 2 of [moving your data](move-your-data.md) saved:
+
+```bash
+fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -c 'SELECT count(*) FROM drizzle.__drizzle_migrations'
+grep '^migrations applied:' ~/counts-local.txt
+```
+
+The two show the same number. A live number that is higher means `master` gained a database change after you dumped, and the release command has applied it to your data, which is right. A lower one is wrong: tell Claude, with both lines.
 
 ## Before production
 
 - Keep one machine. Before a second one, the one-time codes and the rate limiters need a shared store.
-- Take a backup before any destructive change: `flyctl postgres backup create -a hovimestari-db`.
-- The two apps are billable until destroyed with `flyctl apps destroy`. Destroying `hovimestari-db` deletes its volume and every account.
+- Take [a backup](#backing-up-to-your-laptop) before any change you type at a database prompt.
+- The app and the database are billed until they are deleted. Deleting the database deletes every account on it.
+- Fly's outbound address may be shared with other apps, so Open Food Facts may count their calls against the app's budget. A static outbound address is about 3.60 dollars a month and is not bought.
+
+Checked on 2026-11-30 against Fly's references for `fly mpg create`, `mpg list`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg backup list`, `mpg restore`, `secrets import`, `deploy` and `logs`, and its pages on Managed Postgres's Developer plan, extensions, client configuration, importing data and secrets.
