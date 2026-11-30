@@ -12,7 +12,10 @@
 // after-restore.sql, counts.sql, the migrate command, the same reads into
 // after.json (which must equal before.json), a production boot with a
 // sign-in at the new address, and start-over.sql followed by a second
-// restore. Exits 1 at the first failure, naming it.
+// restore. Before the checks it installs pg_stat_statements in the target
+// as the superuser, standing in for the extensions Fly's Managed Postgres
+// keeps in every database, and requires it untouched at the end. Exits 1 at
+// the first failure, naming it.
 //
 // It lives under __tests__ because it uses the tests' seeding helpers, and
 // the backend image leaves every __tests__ folder out of its build.
@@ -24,6 +27,8 @@
 //                             restoring role and its database
 //   GO_LIVE_PROOF_PSQL        the psql that restores (default: psql on PATH)
 //   GO_LIVE_PROOF_PREFIX      names of the role and database (default golive_proof_)
+//   GO_LIVE_PROOF_KEEP_WORK   "true" keeps the work folder (the dump, the reads
+//                             and the seeded password). Removed otherwise.
 //   GO_LIVE_SOURCE_URL, GO_LIVE_PG_DUMP, GO_LIVE_PSQL pass to dump-local.sh
 //   unchanged. Without them it dumps the compose database, as the runbook does.
 // ---------------------------------------------------------------------------
@@ -61,7 +66,39 @@ const countLines = (stdout: string) => stdout.trim().split("\n");
 const withoutToday = (value: unknown): unknown =>
   JSON.parse(JSON.stringify(value), (key, v) => (key === "today" ? undefined : v));
 
+/** The extension the proof installs as the superuser, as Fly installs its own in every database. */
+const STAND_IN_EXTENSION = "pg_stat_statements";
+
 async function prove(): Promise<void> {
+  const work = mkdtempSync(path.join(tmpdir(), "go-live-proof-"));
+  try {
+    await proveIn(work);
+  } finally {
+    // The folder holds a dump with password hashes and the seeded password.
+    if (process.env.GO_LIVE_PROOF_KEEP_WORK === "true") console.log(`\nThe work folder stays at ${work}.`);
+    else rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Refuses a run that would seed one database and dump another. Without
+ * GO_LIVE_SOURCE_URL, dump-local.sh dumps the compose database, so the
+ * source must be that database. With it, the two must be the same.
+ */
+function sameSource(sourceUrl: string): void {
+  const dumped = process.env.GO_LIVE_SOURCE_URL;
+  if (dumped) {
+    expect(dumped === sourceUrl, "GO_LIVE_SOURCE_URL and GO_LIVE_PROOF_SOURCE_URL name different databases.");
+    return;
+  }
+  const url = new URL(sourceUrl);
+  expect(
+    ["localhost", "127.0.0.1"].includes(url.hostname) && url.port === "5433" && url.pathname === "/hovimestari",
+    "Without GO_LIVE_SOURCE_URL the dump reads the compose database, so GO_LIVE_PROOF_SOURCE_URL must name it: postgresql://postgres@localhost:5433/hovimestari. Or set GO_LIVE_SOURCE_URL to the source.",
+  );
+}
+
+async function proveIn(work: string): Promise<void> {
   const sourceUrl = process.env.GO_LIVE_PROOF_SOURCE_URL;
   const adminUrl = process.env.GO_LIVE_PROOF_TARGET_URL;
   expect(sourceUrl && adminUrl, "Set GO_LIVE_PROOF_SOURCE_URL and GO_LIVE_PROOF_TARGET_URL.");
@@ -70,7 +107,6 @@ async function prove(): Promise<void> {
   const role = `${prefix}app`;
   const database = `${prefix}target`;
   const targetUrl = urlFor(adminUrl, role, database);
-  const work = mkdtempSync(path.join(tmpdir(), "go-live-proof-"));
   const file = (name: string) => path.join(work, name);
   const sql = (name: string) => path.join(GO_LIVE, name);
   const asTarget = (fileArgs: string[]) => run(psql, ["-X", "--dbname", targetUrl, ...fileArgs]);
@@ -79,6 +115,7 @@ async function prove(): Promise<void> {
   const email = "artur.proof@example.com";
   const newEmail = "artur.live@example.com";
   const password = secret();
+  sameSource(sourceUrl);
 
   step("Tools");
   run(psql, ["--version"]);
@@ -127,7 +164,10 @@ async function prove(): Promise<void> {
   expect(!/^SET transaction_timeout/m.test(dump), "the dump sets transaction_timeout, which Postgres 16 refuses");
   expect(!/\bOWNER TO\b|^GRANT |^COMMENT ON /m.test(dump), "the dump names owners, grants or comments");
   ok("the dump names no owner, grant, comment or transaction_timeout");
+  expect(dump.includes(email), "the dump does not hold the seeded account: it read another database");
+  ok("the dump holds the seeded account");
 
+  let standIn = "";
   step(`The target: database ${database} owned by role ${role}, which is not a superuser`);
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
@@ -144,13 +184,21 @@ async function prove(): Promise<void> {
     await who.end();
     expect(me.rows[0].current_user === role && me.rows[0].rolsuper === false, "the target connection is a superuser");
     ok(`connected as ${role}, rolsuper false`);
+    // Fly's Managed Postgres enables extensions of its own in every
+    // database, owned by another role (docs.fly.io/mpg/extensions). This one
+    // stands in for them: views and functions in public, owned by the superuser.
+    const asAdmin = new pg.Client({ connectionString: urlFor(adminUrl, new URL(adminUrl).username, database) });
+    await asAdmin.connect();
+    await asAdmin.query(`CREATE EXTENSION ${STAND_IN_EXTENSION} SCHEMA public`);
+    await asAdmin.end();
+    standIn = await standInExtension(targetUrl);
+    ok(`stand-in for Fly's extensions: ${standIn}`);
 
     await proveTarget();
   } finally {
     await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`).catch(() => {});
     await admin.query(`DROP ROLE IF EXISTS "${role}"`).catch(() => {});
     await admin.end();
-    rmSync(work, { recursive: true, force: true });
   }
 
   async function proveTarget(): Promise<void> {
@@ -242,6 +290,28 @@ async function prove(): Promise<void> {
       "the second restore's counts differ",
     );
     ok("the second restore and clean-up give the same counts");
+    const still = await standInExtension(targetUrl);
+    expect(still === standIn, `the stand-in extension changed: ${still}`);
+    ok(`the stand-in extension is untouched after the start-over and the second restore: ${still}`);
+  }
+}
+
+/** The stand-in extension as the target sees it: its owner, its schema and how many objects it holds. */
+async function standInExtension(url: string): Promise<string> {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    const { rows } = await c.query(
+      `SELECT e.extname, pg_get_userbyid(e.extowner) AS owner, e.extnamespace::regnamespace::text AS schema,
+              (SELECT count(*)::int FROM pg_depend d WHERE d.refobjid = e.oid AND d.deptype = 'e') AS members
+       FROM pg_extension e WHERE e.extname = $1`,
+      [STAND_IN_EXTENSION],
+    );
+    expect(rows[0], `the extension ${STAND_IN_EXTENSION} is gone`);
+    const r = rows[0];
+    return `${r.extname}, owner ${r.owner}, schema ${r.schema}, ${r.members} objects`;
+  } finally {
+    await c.end();
   }
 }
 

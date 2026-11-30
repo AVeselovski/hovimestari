@@ -225,6 +225,15 @@ await describeWithDb("goLiveAfterRestore", (suite) => {
     expect([...deleted, "assistant_changes"].sort()).toEqual([...CLEANED].sort());
   });
 
+  it("gives every moved table but users and the migrations a user_id, which the clean-up's recount relies on", async () => {
+    const { rows } = await suite.client.query<{ table: string }>(
+      "SELECT table_name AS table FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id'",
+    );
+    const withUserId = new Set(rows.map((r) => r.table));
+    const without = MOVED.filter((t) => t !== "users" && t !== "__drizzle_migrations" && !withUserId.has(t));
+    expect(without).toEqual([]);
+  });
+
   it("cleans every table holding a secret, except the two that move on purpose", async () => {
     const { rows } = await suite.client.query<{ col: string; table: string }>(`
       SELECT table_name || '.' || column_name AS col, table_name AS table FROM information_schema.columns
