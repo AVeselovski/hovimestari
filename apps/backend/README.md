@@ -151,11 +151,14 @@ src/
 │   │   ├── buildRecipeCounts.ts  Writes a committed counts module from a release's recipe file
 │   │   ├── applyRelease.ts     Writes a release in one transaction: upserts, retirement, the retire and rename guards, portions
 │   │   └── report.ts           The report a person reads after each run
-│   └── mcpSmoke/               The MCP smoke check
-│       ├── index.ts            Its own user and data through the API, every read tool against its route, the revoke and the clean-up
-│       ├── writeLeg.ts         log_food against POST /entries, the record rows, and the record read back by page
-│       ├── localOnly.ts        The guard: a local database made for the run, or one named for this run
-│       └── checks.ts           The tool names each key lists, and the tally
+│   ├── mcpSmoke/               The MCP smoke check
+│   │   ├── index.ts            Its own user and data through the API, every read tool against its route, the revoke and the clean-up
+│   │   ├── writeLeg.ts         log_food against POST /entries, the record rows, and the record read back by page
+│   │   ├── localOnly.ts        The guard: a local database made for the run, or one named for this run
+│   │   └── checks.ts           The tool names each key lists, and the tally
+│   └── goLive/__tests__/       The move of a local database to production: its tests, never in the image
+│       ├── afterRestore.db.test.ts  The clean-up's rules, and the guard that names every table moved or cleaned
+│       └── proof/              The restore proof, go-live:proof, run by CI's restore job
 └── types/
     └── express.d.ts            req.user and req.relay
 ```
@@ -204,6 +207,7 @@ pnpm --filter @hovimestari/backend db:studio    # Drizzle Studio on DATABASE_URL
 pnpm --filter @hovimestari/backend fineli:import [dir] [--dry-run] [--allow-retire] [--allow-rename]
 pnpm --filter @hovimestari/backend fineli:recipe-counts <contribfood.csv> <food.csv> <foodname_FI.csv> <release> <source>
 pnpm --filter @hovimestari/backend mcp:smoke    # every read tool and one write against their REST routes, on a local _smoke database
+pnpm --filter @hovimestari/backend go-live:proof  # the move to production with scripts/go-live, on two throwaway databases
 ```
 
 `fineli:import` loads an unzipped Fineli release into the food catalogue. The folder defaults to `apps/backend/data/fineli/`, which git ignores, and a relative folder is read from where you run the command. Only `DATABASE_URL` is needed. The steps, local and on Fly, are in [the Fineli import runbook](../../docs/setup/fineli-import.md), and how the import treats each food in [the foods feature doc](../../docs/features/foods.md#the-fineli-import).
@@ -270,6 +274,16 @@ A migration that adds, renames, drops or retypes a column of `entries`, or tight
 CI runs `db:generate` and fails when `git status --porcelain apps/backend/drizzle` prints anything, so a schema change without its migration cannot merge. `generate` needs no database. Fly applies pending migrations with the `release_command` in `fly.toml` before a new machine takes traffic. Rollback is forward only: a bad migration is undone by a new one.
 
 Every table that holds a user's data has `user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE`, or reaches `users` through a chain of cascading foreign keys. `src/db/__tests__/userCascade.db.test.ts` walks the foreign keys from `users` and fails when an edge does not cascade or a table with `user_id` is not reached. A new user-owned table also adds a row to `seedOneOfEach` in `src/db/__tests__/support/seedOneOfEach.ts`, or that test fails.
+
+`go-live:proof` runs the move of a local database to production with the files in [`scripts/go-live/`](../../scripts/go-live/README.md), the same files the owner runs. It seeds an empty source database through the write services, reads a day, a week and a recipe, dumps with `dump-local.sh`, and restores into a new database owned by a role that is not a superuser. Then it runs the checks, the clean-up and its refusals, the counts and the migrate command, reads the same day, week and recipe, which must be byte for byte the same, boots the server in production mode and signs in at the new address. Last it empties the database with `start-over.sql` and restores again. It prints each step and exits 1 at the first failure. `GO_LIVE_PROOF_SOURCE_URL` names the source, which must hold no account, and `GO_LIVE_PROOF_TARGET_URL` a superuser on the target server. `GO_LIVE_PROOF_PSQL` names the psql that restores, and `GO_LIVE_PROOF_PREFIX` the role's and database's names. Without `GO_LIVE_SOURCE_URL` the dump runs in the compose container, as it does in CI's `restore` job. It lives under `__tests__` because it uses the tests' seeding helpers, and the image leaves those folders out of its build. To run it on one local Postgres:
+
+```bash
+createdb -h localhost -U postgres golive_source --encoding UTF8 --template template0
+export GO_LIVE_PROOF_SOURCE_URL=postgresql://postgres@localhost:5432/golive_source
+export GO_LIVE_SOURCE_URL=$GO_LIVE_PROOF_SOURCE_URL
+export GO_LIVE_PROOF_TARGET_URL=postgresql://postgres@localhost:5432/postgres
+pnpm --filter @hovimestari/backend go-live:proof
+```
 
 ## Tests
 
