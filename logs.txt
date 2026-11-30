@@ -935,3 +935,4 @@
 [backend-engineer STARTED] (2026-11-30T13:30:22Z) slice B1 fix batch: the Google path's order pinned, a stale pool comment.
 [backend-engineer DONE] (2026-11-30T13:33:43Z) slice B1 fix batch at 5442a54: two tests pin the order of checks on the Google path.
 [documentation-specialist STARTED] (2026-11-30T13:34:04Z) go-live docs slice: the runbooks, the feature and page docs, the open items.
+[backend-engineer DONE] (2026-11-30T13:39:16Z) slice M at 6adf18b: the dump script, the checks, the clean-up, the counts and the start-over file, with a proof that restores as a role that is not a superuser and reads every day and recipe back equal; a CI restore job.
