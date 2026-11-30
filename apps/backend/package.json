@@ -17,7 +17,8 @@
     "fineli:import": "tsx src/scripts/fineliImport/index.ts",
     "fineli:recipe-counts": "tsx src/scripts/fineliImport/buildRecipeCounts.ts",
     "search:sample": "tsx src/services/__tests__/support/buildSearchSample.ts",
-    "mcp:smoke": "tsx src/scripts/mcpSmoke/index.ts"
+    "mcp:smoke": "tsx src/scripts/mcpSmoke/index.ts",
+    "go-live:proof": "tsx src/scripts/goLive/__tests__/proof/restoreProof.ts"
   },
   "dependencies": {
     "@hovimestari/types": "workspace:*",

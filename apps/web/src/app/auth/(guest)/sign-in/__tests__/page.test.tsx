@@ -127,11 +127,24 @@ describe("SignInPage", () => {
     ["error=google_failed", "Signing in with Google did not work."],
     ["error=google_email_taken", "Sign in with your password instead."],
     ["error=google_email_unverified", "Google has not verified this email address."],
+    ["error=google_sign_up_closed", "This Google account's address cannot sign up here."],
     ["error=something_else", "Something went wrong. Try again."],
   ])("shows the line for ?%s", (query, text) => {
     mockParams = new URLSearchParams(query);
     renderPage();
     expect(screen.getByText(text, { exact: false })).toBeInTheDocument();
+  });
+
+  it("announces a Google sign-up the server refused, above the Google button and the form", () => {
+    mockParams = new URLSearchParams("error=google_sign_up_closed");
+    renderPage({ google: true });
+    const alert = screen.getByText("This Google account's address cannot sign up here.");
+    expect(alert).toHaveAttribute("role", "alert");
+    const google = screen.getByRole("link", { name: "Continue with Google" });
+    expect(alert.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      alert.compareDocumentPosition(screen.getByLabelText("Email")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("offers Google only when the deployment has it", () => {

@@ -77,8 +77,9 @@ const stateOf = (purpose: OAuthStatePurpose, query: unknown) =>
 // to the browser that started it.
 const SIGN_IN_STATE_COOKIE = "google_sign_in_oauth";
 const SIGN_IN_CALLBACK_PATH = "/api/v1/auth/google/callback";
-const signInFailed = (code: "google_failed" | "google_email_taken" | "google_email_unverified" = "google_failed") =>
-  `${env.FRONTEND_URL}/auth/sign-in?error=${code}`;
+const signInFailed = (
+  code: "google_failed" | "google_email_taken" | "google_email_unverified" | "google_sign_up_closed" = "google_failed",
+) => `${env.FRONTEND_URL}/auth/sign-in?error=${code}`;
 
 // GET /google?bind=. The web app's /api/auth/google/start sends the browser here.
 googleRouter.get("/google", requireGoogle, (req, res, next) => {
@@ -124,6 +125,10 @@ googleRouter.get(
     }
     if (outcome.error === "email_unverified") {
       res.redirect(signInFailed("google_email_unverified"));
+      return;
+    }
+    if (outcome.error === "sign_up_closed") {
+      res.redirect(signInFailed("google_sign_up_closed"));
       return;
     }
     const code = issueOneTimeCode("google-sign-in", {

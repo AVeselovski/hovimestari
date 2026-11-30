@@ -6,7 +6,15 @@
 #   flyctl deploy --remote-only --config apps/backend/fly.toml
 
 app            = "hovimestari-backend"
-primary_region = "arn"
+# Frankfurt, where the Managed Postgres cluster lives: every request makes
+# several database round trips, so the app sits next to its database.
+primary_region = "fra"
+
+# The backend drains open requests for up to 10 seconds on SIGINT or SIGTERM
+# (src/lib/shutdown.ts). Fly's default wait before it kills the process is 5
+# seconds. An integer here is seconds, up to 300
+# (https://docs.fly.io/reference/configuration).
+kill_timeout = 15
 
 # A swap safety net: a brief memory spike swaps instead of being OOM-killed.
 swap_size_mb = 512
@@ -26,11 +34,16 @@ swap_size_mb = 512
   PORT                   = "3000"
   JWT_ACCESS_EXPIRES_IN  = "15m"
   JWT_REFRESH_EXPIRES_IN = "7d"
-  # Postgres connections the backend holds: 8 for the 1GB database machine.
-  DB_POOL_MAX            = "8"
-  # All other config (DATABASE_URL, the JWT secrets, BFF_SECRET and, during a
-  # rotation, BFF_SECRET_PREVIOUS, the Google values, RESEND_API_KEY,
-  # EMAIL_FROM, CORS_ORIGIN, FRONTEND_URL) lives in Fly secrets.
+  # Postgres connections the backend holds. Managed Postgres's Developer plan
+  # allows 20 in all, shared with the release command, a Fineli import and an
+  # operator's psql (https://docs.fly.io/postgres/developer-plan).
+  DB_POOL_MAX            = "5"
+  # All other config lives in Fly secrets: DATABASE_URL (written by
+  # `fly mpg attach`), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, BFF_SECRET and,
+  # during a rotation, BFF_SECRET_PREVIOUS, CORS_ORIGIN, FRONTEND_URL,
+  # RESEND_API_KEY, EMAIL_FROM, SIGNUP_ALLOWED_EMAILS, MCP_WRITES_ENABLED,
+  # optionally OFF_USER_AGENT, and the four GOOGLE_* values once Google is on.
+  # scripts/image-smoke.sh boots the image with the same set.
 
 [deploy]
   strategy = "rolling"
@@ -88,4 +101,7 @@ swap_size_mb = 512
 
 [[vm]]
   size      = "shared-cpu-1x"
-  memory_mb = 512   # change here, not with `fly scale memory`: every deploy re-applies [[vm]]
+  # The documented key (https://docs.fly.io/reference/configuration, [[vm]]
+  # memory). Change it here, not with `fly scale memory`: every deploy
+  # re-applies [[vm]].
+  memory    = "512mb"

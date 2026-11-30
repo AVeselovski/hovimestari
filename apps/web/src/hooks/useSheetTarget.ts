@@ -1,7 +1,16 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRetainedValue } from "./useRetainedValue";
 
-/** One open of a sheet: a fresh key per open, the control that opened it, and what it opens on. */
+/**
+ * The last key any sheet's open took. One counter for the whole app, so no two
+ * opens anywhere share a key: sibling sheets each keep their last open after
+ * they close, and React mixes up siblings that share a key. Keys are taken
+ * only when a sheet opens, never while rendering, so a server render and the
+ * first client render never hold one.
+ */
+let lastKey = 0;
+
+/** One open of a sheet: a key no other open holds, the control that opened it, and what it opens on. */
 export interface SheetOpen<T = void> {
   key: number;
   /** Where focus goes when the sheet closes. WebKit never focuses a tapped button, so it is named. */
@@ -34,9 +43,8 @@ export interface SheetTarget<T = void> {
 export function useSheetTarget<T = void>(): SheetTarget<T> {
   const [target, setTarget] = useState<SheetOpen<T> | null>(null);
   const shown = useRetainedValue(target);
-  const countRef = useRef(0);
   const open = useCallback((opener: HTMLElement | null, ...value: ValueArgs<T>) => {
-    setTarget((prev) => prev ?? { key: ++countRef.current, opener, value: value[0] as T });
+    setTarget((prev) => prev ?? { key: ++lastKey, opener, value: value[0] as T });
   }, []);
   const close = useCallback(() => setTarget(null), []);
   return { isOpen: target !== null, shown, open, close };
