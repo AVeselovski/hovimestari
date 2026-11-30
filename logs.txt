@@ -916,3 +916,4 @@
 [frontend-engineer DONE] (2026-11-28T19:58:00Z) the view hold's last items at 00bce45: the three held paths pinned, the latch's comment, the page docs; web 2608.
 [frontend-engineer STARTED] (2026-11-28T20:13:42Z) carry-ins from the reviews of the view hold and the carried barcode: a doc sentence, one test, one comment.
 [frontend-engineer DONE] (2026-11-28T20:19:40Z) the reviews' carry-ins at 51a42b0: the page docs name the keyboard in a view's hold, a test pins the picker's per-open key, the carry's comment is shorter; web 2609.
+[architect STARTED] (2026-11-30T12:26:01Z) design for going live: an audit of the deploy pieces, the runbooks, a deploy workflow, and moving one account's data from a local database to production.
