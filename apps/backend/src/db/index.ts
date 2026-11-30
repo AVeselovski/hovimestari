@@ -17,11 +17,15 @@ export const pool = new pg.Pool({
   min: 2,
   idleTimeoutMillis: 300_000,
   connectionTimeoutMillis: 5_000,
+  // Recycle each connection after ten minutes, as Fly asks of node-postgres
+  // clients: its proxy closes a connection on its own restarts, and a
+  // recycled pool never holds one that old.
+  maxLifetimeSeconds: 600,
   // pg sends the four session settings below as connection startup
-  // parameters. That is fine through Fly Postgres today. PgBouncer (and so
-  // Fly Managed Postgres) refuses unknown startup parameters, so before any
-  // move behind it these must become `ALTER ROLE ... SET` on the database
-  // and be removed from here. docs/setup/fly-backend.md says so too.
+  // parameters. Fly Managed Postgres on the Developer plan connects straight
+  // to Postgres, so they work as they are. A pooled URL goes through
+  // PgBouncer, which refuses unknown startup parameters: before using one,
+  // these become `ALTER ROLE ... SET` on the database and leave this file.
   statement_timeout: 8_000,
   query_timeout: 9_000,
   lock_timeout: 3_000,
