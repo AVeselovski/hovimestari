@@ -921,3 +921,7 @@
 [reviewer STARTED] (2026-11-30T12:44:04Z) review of the go-live design before implementation.
 [reviewer DONE] (2026-11-30T12:55:53Z) go-live design: approve after changes. The code audit and the vendor facts hold; one blocker in the data move (a Fineli food that is retired locally and absent in production), nine majors, among them the deploy workflow's ordering and the database checks.
 [architect STARTED] (2026-11-30T12:55:53Z) amending the go-live design after its review: the data move becomes a dump and a restore into the empty production database.
+[architect DONE] (2026-11-30T13:05:40Z) go-live design amended at 3557111: the data move is a dump of the local database restored into the empty production one, with a tested clean-up; every review finding answered.
+[reviewer STARTED] (2026-11-30T13:05:41Z) round 2 on the amended go-live design.
+[backend-engineer STARTED] (2026-11-30T13:05:41Z) go-live slice B1: the sign-up list and the pool.
+[backend-engineer STARTED] (2026-11-30T13:05:41Z) go-live slice D: fly.toml, the CI image job, the deploy workflow.
