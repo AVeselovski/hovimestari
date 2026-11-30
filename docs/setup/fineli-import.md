@@ -91,22 +91,30 @@ This runbook loads a Fineli release into the food catalogue, first on your own m
 
 7. Run the same command again. The report must show nothing added, changed or removed.
 
-8. Import on Fly. The Fly commands below read `APP`, `CLUSTER`, `DB_USER` and `DB_NAME` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write, so load it first with `source ~/hovimestari-go-live.env`. The backend image holds the built command, so the release is copied to the machine and imported there, and the database password never leaves Fly. Make a folder on the machine, then copy into it the five files the import needs and `descript.txt`, which holds the release number. Copy `contribfood.csv` too when the local folder has it. The folder on Fly must hold the same files as the local one. If only one of them has `contribfood.csv`, the two databases take their recipe counts from different sources. `fly ssh sftp shell` opens a prompt that takes `put` commands:
+8. Import on Fly. The Fly commands below read `APP`, `CLUSTER`, `DB_USER` and `DB_NAME` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write, so load it and go to your clone first, with `source ~/hovimestari-go-live.env` and `cd "$REPO"`. The backend image holds the built command, so the release is copied to the machine and imported there, and the database password never leaves Fly. Make a folder on the machine, then copy into it the five files the import needs and `descript.txt`, which holds the release number. Copy `contribfood.csv` too when the local folder has it. The folder on Fly must hold the same files as the local one. If only one of them has `contribfood.csv`, the two databases take their recipe counts from different sources. `fly ssh sftp shell` opens a prompt that takes `put` commands:
 
    ```bash
    fly ssh console -a "$APP" -C "mkdir -p /tmp/fineli"
    cd apps/backend/data/fineli
    fly ssh sftp shell -a "$APP"
-   # At the prompt, one line each, then Ctrl+D to leave:
-   # put descript.txt /tmp/fineli/descript.txt
-   # put food.csv /tmp/fineli/food.csv
-   # put foodname_FI.csv /tmp/fineli/foodname_FI.csv
-   # put foodname_EN.csv /tmp/fineli/foodname_EN.csv
-   # put component_value.csv /tmp/fineli/component_value.csv
-   # put foodaddunit.csv /tmp/fineli/foodaddunit.csv
-   # Only when the local folder has it:
-   # put contribfood.csv /tmp/fineli/contribfood.csv
-   cd -
+   ```
+
+   At the prompt, type these one line at a time. The last one only when the local folder has `contribfood.csv`. Then press Ctrl+D to leave:
+
+   ```text
+   put descript.txt /tmp/fineli/descript.txt
+   put food.csv /tmp/fineli/food.csv
+   put foodname_FI.csv /tmp/fineli/foodname_FI.csv
+   put foodname_EN.csv /tmp/fineli/foodname_EN.csv
+   put component_value.csv /tmp/fineli/component_value.csv
+   put foodaddunit.csv /tmp/fineli/foodaddunit.csv
+   put contribfood.csv /tmp/fineli/contribfood.csv
+   ```
+
+   Back in your terminal, return to your clone:
+
+   ```bash
+   cd "$REPO"
    ```
 
 9. Do a dry run on Fly, then the import, and read each report as in step 6:

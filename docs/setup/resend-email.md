@@ -6,6 +6,13 @@ The live app sends from Resend's shared test sender, `onboarding@resend.dev`. It
 
 ## Steps
 
+The last check reads `APP` from `~/hovimestari-go-live.env`. In every new terminal, load the file and go to your clone first:
+
+```bash
+source ~/hovimestari-go-live.env
+cd "$REPO"
+```
+
 1. Sign up at `https://resend.com` with the address in `YOU`. The free plan is enough. Confirm the address from the mail Resend sends.
 2. Open **API Keys** and choose **Create API Key**.
    - **Name**: `Hovimestari live`.

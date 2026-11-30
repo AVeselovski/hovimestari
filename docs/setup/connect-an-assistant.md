@@ -10,6 +10,7 @@ The server's address for assistants is the Fly app's address with `/mcp`. With t
 
 ```bash
 source ~/hovimestari-go-live.env
+cd "$REPO"
 echo "https://$APP.fly.dev/mcp"
 ```
 

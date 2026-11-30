@@ -6,10 +6,11 @@ The backend runs on exactly one machine. The one-time codes that finish Google s
 
 ## Steps
 
-The commands read `APP`, `REGION`, `CLUSTER`, `DB_USER`, `DB_NAME`, `YOU`, `WEB_ORIGIN` and `REPO` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In a new terminal, load it first:
+The commands read `REPO`, `APP`, `REGION`, `CLUSTER`, `DB_USER`, `DB_NAME`, `YOU` and `WEB_ORIGIN` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In every new terminal, load the file and go to your clone first:
 
 ```bash
 source ~/hovimestari-go-live.env
+cd "$REPO"
 ```
 
 `fly` and `flyctl` are the same program. Every command below works with either name.
@@ -26,7 +27,7 @@ source ~/hovimestari-go-live.env
    fly auth whoami
    ```
 
-   `fly version` must print `v0.5.15` or later. On an older one, run `brew upgrade flyctl`. `fly auth whoami` prints your Fly account's address.
+   `fly version` must print `v0.5.19` or later, the version the automatic deploys use. On an older one, run `brew upgrade flyctl`. `fly auth whoami` prints your Fly account's address.
 
 3. Install the Postgres client. `fly mpg connect` runs `psql` from your path, and the copy of your data needs a recent one. `brew upgrade` brings an older install up to date.
 
@@ -36,7 +37,7 @@ source ~/hovimestari-go-live.env
    echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc
    ```
 
-   Open a new terminal, load the variables again, and check:
+   Open a new terminal, load the file and go to your clone again, as at the top, and check:
 
    ```bash
    psql --version
@@ -46,8 +47,6 @@ source ~/hovimestari-go-live.env
 
 ### Part 1: the app
 
-From any folder:
-
 ```bash
 fly apps create "$APP" --org personal
 fly apps list
@@ -55,7 +54,7 @@ fly apps list
 
 The list shows `$APP`. Nothing runs yet and nothing is billed for it.
 
-If Fly answers that the name is taken, choose another, such as `hovimestari-api-` and a word of your own. Put it in `~/hovimestari-go-live.env` as `APP`, load the file again and run both commands again. Then ask Claude to change the `app` line in `apps/backend/fly.toml` to the new name, in a pull request. Merge it before the first deploy, because the deploy reads the name from that file.
+If Fly answers that the name is taken, choose another, such as `hovimestari-api-` and a word of your own. Put it in the file as `APP` with `nano ~/hovimestari-go-live.env`, load the file again and run both commands again. Then ask Claude to change the `app` line in `apps/backend/fly.toml` to the new name, in a pull request. Merge it before the first deploy, because the deploy reads the name from that file.
 
 ### Part 2: the database
 
@@ -65,7 +64,9 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
    fly mpg create --name hovimestari-db --plan dev-256 --region "$REGION" --pg-major-version 16 --org personal
    ```
 
-   It ends by printing the database's connection string, password included. Clear the terminal with **Cmd+K** once you have read the next step. Never copy that line anywhere.
+   It ends by printing the database's connection string, password included. Clear the terminal with **Cmd+K**. Never copy that line anywhere.
+
+   If Fly turns down the plan, your organization is not offered the Developer plan. Stop and tell Claude. The next plan up, Basic, costs about 38 dollars a month.
 
 2. Find the database's id:
 
@@ -73,39 +74,60 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
    fly mpg list --org personal
    ```
 
-   One row names `hovimestari-db`, region `fra`, plan Developer and its state. Copy its id into `~/hovimestari-go-live.env` as `CLUSTER`, and load the file again.
+   One row names `hovimestari-db` with its id, region `fra`, its status and plan Developer. Put its id in the file as `CLUSTER` with `nano ~/hovimestari-go-live.env`, and load the file again.
 
 3. Confirm the role and the database the app will use. In the Fly dashboard, open **Managed Postgres**, then `hovimestari-db`, then its **Connect** tab. The connection URL there reads `postgresql://fly-user:` then the password, then `@direct.` and a host, then `/fly-db`. If the name after `postgresql://` or the name after the last `/` differs, put the dashboard's names in the file as `DB_USER` and `DB_NAME`, and load it again. Copy nothing else from that page.
 
-4. Run the checks, from your clone. They read the database's version, encoding, collation, extensions and privileges, as the role the app will use, and change nothing.
-
-   <!-- CONFIRM: slice M -->
+4. Run the checks. They read the database's version, encoding, collation, extensions and privileges, as the role the app will use, and change nothing.
 
    ```bash
-   cd "$REPO"
    fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f scripts/go-live/checks.sql
    ```
 
    A database that has had no connection for 15 minutes pauses. The first command after that waits 15 to 25 seconds while it wakes.
 
-   <!-- CONFIRM: slice M -->
+   It worked when the output reads like this. `16.x` stands for the exact version, which starts `16.`, and your role and owner may have other names:
 
-   Every result must read as follows:
+   ```text
+   OK    server version: 16.x
+   OK    server encoding: UTF8
+   OK    collation fi-x-icu: present
+   OK    extension pg_trgm: available, trusted
+   OK    extension unaccent: available, trusted
+   OK    create in database fly-db as fly-user: allowed
+   OK    create in schema public as fly-user: allowed
+   OK    extensions pg_trgm and unaccent (not yet installed): not installed
+   OK    schema drizzle (absent): absent
+   OK    objects of its own in schema public (0): 0
+   INFO  other extensions present: pg_stat_monitor, pgaudit, plpgsql
+   INFO  owner of database fly-db: <a role name>
+   All checks read OK. The database is ready for the restore.
+   ```
 
-   - `server_version`: a version starting with `16.`
-   - `server_encoding`: `UTF8`
-   - `collname`: one row, `fi-x-icu`
-   - `pg_trgm` and `unaccent`: one row each, both with `trusted` `t`
-   - `current_user` is `$DB_USER`, and `create_in_database` and `create_in_public` are both `t`
-   - the database's owner is `$DB_USER`
-   - the extensions already present: `plpgsql` alone
-   - `tables`: `0`
+   The two `INFO` lines are for the record. Fly keeps its own extensions in every database, and the restore leaves them alone.
 
-   **If any result differs, stop and tell Claude**, with the whole output. A missing `fi-x-icu` means food search cannot run on this database. A `f` for a privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
+   **If any line starts `STOP`, stop and tell Claude**, with the whole output. The output then ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.". A missing `fi-x-icu` means food search cannot run on this database. A `refused` privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
 
 ### Part 3: the secrets and the first deploy
 
-You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel runbook](vercel-web.md) and the Resend key from [the Resend runbook](resend-email.md), both in your password manager, and your data copied in, as [moving your data](move-your-data.md) says.
+You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel runbook](vercel-web.md) and the Resend key from [the Resend runbook](resend-email.md), both in your password manager, and your data copied in and cleaned up, as [moving your data](move-your-data.md) says.
+
+The server reads nine values it cannot start without in production, and one switch you chose. All ten are Fly secrets, so they stay out of the repository:
+
+| Name                    | What it is                                           | A secret | Where it comes from                   |
+| ----------------------- | ---------------------------------------------------- | -------- | ------------------------------------- |
+| `DATABASE_URL`          | the database's address, with its password            | yes      | `fly mpg attach`, in step 1           |
+| `JWT_ACCESS_SECRET`     | signs sign-in tokens                                 | yes      | generated in step 3                   |
+| `JWT_REFRESH_SECRET`    | signs the tokens that keep you signed in             | yes      | generated in step 3                   |
+| `BFF_SECRET`            | the secret the web app presents to the server        | yes      | your password manager                 |
+| `RESEND_API_KEY`        | sends reset mail                                     | yes      | your password manager                 |
+| `EMAIL_FROM`            | the reset mail's sender                              | no       | `Hovimestari <onboarding@resend.dev>` |
+| `CORS_ORIGIN`           | the one web address the server answers browsers from | no       | `WEB_ORIGIN`                          |
+| `FRONTEND_URL`          | the address reset links open                         | no       | `WEB_ORIGIN`                          |
+| `SIGNUP_ALLOWED_EMAILS` | the addresses that may sign up                       | no       | `YOU`                                 |
+| `MCP_WRITES_ENABLED`    | lets assistant keys make changes, your choice        | no       | `true`                                |
+
+`apps/backend/fly.toml` sets the rest in its `[env]` block, in the repository: `NODE_ENV`, `PORT`, `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` and `DB_POOL_MAX`. Everything else the server reads is optional and stays unset: `MCP_ENABLED` is on by default, the Google values wait for [switching Google on](#switching-google-on), and `BFF_SECRET_PREVIOUS` is set only during [a rotation](#rotating-bff_secret).
 
 1. Connect the database to the app. This sets the app's `DATABASE_URL` secret to the role and the database that own your copied data.
 
@@ -144,7 +166,7 @@ You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel r
    fly secrets list -a "$APP"
    ```
 
-   The list names ten secrets: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `EMAIL_FROM`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED`, `RESEND_API_KEY` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. `NODE_ENV`, `PORT`, the token lifetimes and the pool size are in `apps/backend/fly.toml` and need no secret.
+   The list names exactly the ten of the table: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `EMAIL_FROM`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED`, `RESEND_API_KEY` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. A missing name means its command above did not run: run that command again.
 
 4. Deploy, from your clone on an up-to-date `master`. The image copies workspace siblings such as `packages/types`, so the deploy runs from the repository's root.
 
@@ -156,7 +178,7 @@ You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel r
    fly deploy --remote-only --ha=false --config apps/backend/fly.toml
    ```
 
-   `git status --short` prints nothing on a clean clone. Fly builds the image on its own builder, which takes a few minutes. Then it runs the release command, which applies database changes on a temporary machine, and starts one machine. `--ha=false` keeps the first deploy to one machine. Later deploys keep the count.
+   `git status --short` prints nothing on a clean clone. Fly builds the image on its own builder, which takes a few minutes. Then it runs the release command on a temporary machine, which finds every database change already applied after the copy and changes nothing, and starts one machine. `--ha=false` keeps the first deploy to one machine. Later deploys keep the count. It worked when the command ends without an error and names the app's address, `https://$APP.fly.dev/`.
 
 5. Check it, as [Check it works](#check-it-works) says.
 
@@ -165,7 +187,7 @@ You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel r
 The deploy stops and prints the cause. Nothing serves until a deploy succeeds, so nothing is lost.
 
 - **The build fails.** The output ends in a Docker build error. Send Claude the last 40 lines. The `image` check on every pull request builds the same file, so this is rare.
-- **The release command fails.** The output says `release_command failed` and shows the command's last log lines. The release command finds every database change already applied after the copy, so this means it could not reach the database or could not read its table of changes. Send Claude the lines.
+- **The release command fails.** The output says the release command failed and shows its last log lines. It changed nothing in the database, and your copied data is as the clean-up left it. After the copy it has nothing to apply, so a failure means it could not reach the database or could not read its table of changes. First check that `fly secrets list -a "$APP"` names `DATABASE_URL`. If it does not, run step 1, then the deploy again. If it does, send Claude the output's last 40 lines.
 - **The machine does not start, or fails its checks.** Read the server's own log:
 
   ```bash
@@ -295,7 +317,7 @@ source ~/hovimestari-go-live.env
 fly mpg proxy "$CLUSTER"
 ```
 
-In a second terminal, dump the database through it. `pg_dump` asks for the password. Copy it from the dashboard's **Connect** tab, the part of the URL between `fly-user:` and `@`, and paste it at the prompt, where it does not show.
+It listens on port `16380` of your Mac. In a second terminal, dump the database through it. `pg_dump` asks for the password. Copy it from the dashboard's **Connect** tab, the part of the URL between `fly-user:` and `@`, and paste it at the prompt, where it does not show.
 
 ```bash
 source ~/hovimestari-go-live.env
@@ -330,7 +352,7 @@ fly mpg attach "$NEW_CLUSTER" -a "$APP" --username "$DB_USER" --database "$DB_NA
 fly apps restart "$APP"
 ```
 
-Clear the terminal with **Cmd+K** after the attach. Put the new id in `~/hovimestari-go-live.env` as `CLUSTER`. Once the app serves from it, delete the old database in the dashboard, because each one is billed.
+Clear the terminal with **Cmd+K** after the attach. Put the new id in the file as `CLUSTER` with `nano ~/hovimestari-go-live.env`, and load it again. Once the app serves from it, delete the old database in the dashboard, because each one is billed.
 
 ### Switching Google on
 
@@ -358,20 +380,20 @@ The server refuses to start with some of the four set and others missing. A firs
 ## Check it works
 
 ```bash
-curl -s "https://$APP.fly.dev/health"
-# {"status":"ok","db":"ok"}
-curl -s "https://$APP.fly.dev/api/v1/auth/providers"
-# {"google":false}
+curl -s "https://$APP.fly.dev/health"; echo
+curl -s "https://$APP.fly.dev/api/v1/auth/providers"; echo
 fly logs -a "$APP" --no-tail | grep 'sign-up:'
-# sign-up: 1 address listed
 fly status -a "$APP"
 ```
 
-`fly status` lists exactly one machine, in `fra`, with the state `started`. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as it did before the deploy, the count step 1 of [moving your data](move-your-data.md#1-bring-your-laptops-database-up-to-master) printed:
+The first command answers `{"status":"ok","db":"ok"}`, the second `{"google":false}`, and the third shows `sign-up: 1 address listed` at the end of its line. `fly status` lists exactly one machine, in `fra`, with the state `started`. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as your laptop's, the `migrations applied` line that step 2 of [moving your data](move-your-data.md) saved:
 
 ```bash
 fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -c 'SELECT count(*) FROM drizzle.__drizzle_migrations'
+grep '^migrations applied:' ~/counts-local.txt
 ```
+
+The two show the same number.
 
 ## Before production
 
@@ -380,4 +402,4 @@ fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -c 'SELEC
 - The app and the database are billed until they are deleted. Deleting the database deletes every account on it.
 - Fly's outbound address may be shared with other apps, so Open Food Facts may count their calls against the app's budget. A static outbound address is about 3.60 dollars a month and is not bought.
 
-Checked on 2026-11-30 against Fly's references for `fly mpg create`, `mpg list`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg backup list`, `mpg restore`, `secrets import`, `deploy` and `logs`, and its pages on Managed Postgres's Developer plan, client configuration, importing data and secrets.
+Checked on 2026-11-30 against Fly's references for `fly mpg create`, `mpg list`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg backup list`, `mpg restore`, `secrets import`, `deploy` and `logs`, and its pages on Managed Postgres's Developer plan, extensions, client configuration, importing data and secrets.
