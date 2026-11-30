@@ -21,6 +21,7 @@ import { parseBody } from "../lib/parseBody.js";
 import { hashPassword, passwordMatches } from "../lib/passwords.js";
 import { isCheckViolation, isUniqueViolation } from "../lib/pgErrors.js";
 import { endAllSessions, endSession, issueSession, meOf, renewSession } from "../lib/sessions.js";
+import { mayCreateAccount } from "../lib/signUpList.js";
 import { findUser } from "../lib/users.js";
 import { authenticate } from "../middleware/authenticate.js";
 import {
@@ -43,6 +44,8 @@ const FORGOT_PASSWORD_ANSWER = { message: "If an account exists, a reset email h
 // POST /register. Relayed by the web server only: it answers a refresh token.
 authRouter.post("/register", requireBff, registerRateLimit, async (req, res) => {
   const { email, password } = parseBody(RegisterBodySchema, req.body);
+  // Before the existing-account check, so an unlisted address learns nothing about which accounts exist.
+  if (!mayCreateAccount(email)) throw appError("sign_up_closed", 403);
 
   const existing = await db
     .select({ googleId: users.googleId, passwordHash: users.passwordHash })

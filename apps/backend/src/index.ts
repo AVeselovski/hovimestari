@@ -5,8 +5,11 @@ import { env } from "./lib/env.js";
 import { installLastResortHandlers } from "./lib/lastResort.js";
 import { startRuntimeStatsLog } from "./lib/runtimeStats.js";
 import { installGracefulShutdown } from "./lib/shutdown.js";
+import { signUpListLine } from "./lib/signUpList.js";
 
 installLastResortHandlers();
+
+console.log(signUpListLine());
 
 const server = app.listen(env.PORT, () => {
   console.log(`Backend running on port ${env.PORT}`);

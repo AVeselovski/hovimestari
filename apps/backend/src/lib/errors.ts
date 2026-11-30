@@ -51,6 +51,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   password_too_long: "The password must be at most 72 bytes.",
   email_taken: "An account with this email already exists.",
   email_taken_google: "An account with this email already exists. Sign in with Google to access it.",
+  sign_up_closed: "This address cannot sign up here.",
+  google_sign_up_closed: "This Google account's address cannot sign up here.",
   invalid_credentials: "Invalid email or password.",
   session_expired: "Your session has ended. Sign in again.",
   google_unavailable: "Google sign-in is not available.",

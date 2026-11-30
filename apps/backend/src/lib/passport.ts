@@ -5,6 +5,7 @@ import { Strategy as GoogleStrategy, type Profile } from "passport-google-oauth2
 import { db } from "../db/index.js";
 import { users } from "../db/schema/index.js";
 import type { GoogleConfig } from "./google.js";
+import { mayCreateAccount } from "./signUpList.js";
 
 /**
  * What the Google strategies hand the callback routes in `req.user`. Passport's
@@ -15,7 +16,7 @@ export interface GoogleOutcome {
   id: string;
   /** The Google account the consent returned. A sign-in carries it into its one-time code, as the proof the session is issued on. */
   googleId?: string;
-  error?: "email_taken" | "email_unverified";
+  error?: "email_taken" | "email_unverified" | "sign_up_closed";
 }
 
 /**
@@ -35,7 +36,7 @@ export const GOOGLE_SCOPE = ["profile", "email"];
 /**
  * Sign-in: finds the account by Google id, refuses an email that belongs to
  * an account Google is not linked to, and otherwise creates a Google-only
- * account. It never links Google to an existing account: that would let
+ * account, for an address the sign-up list allows. It never links Google to an existing account: that would let
  * whoever controls a Google login with the same address take over a password
  * account without its owner's consent.
  */
@@ -49,6 +50,8 @@ export async function signInWithGoogle(profile: Profile): Promise<GoogleOutcome>
   if (!email) throw new Error("No email from Google");
   // Only the paths that match or create an account by address read it, so only they need it verified.
   if (!googleEmailVerified(profile)) return { id: "", error: "email_unverified" };
+  // The sign-up list, as POST /auth/register runs it: before the address lookup, so an unlisted address learns nothing.
+  if (!mayCreateAccount(email)) return { id: "", error: "sign_up_closed" };
 
   const byEmail = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
   if (byEmail.length > 0) return { id: "", error: "email_taken" };
