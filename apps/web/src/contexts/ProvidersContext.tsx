@@ -12,12 +12,11 @@ const ProvidersContext = createContext<OfferedProviders>({ google: false, passwo
 
 export function ProvidersProvider({
   google,
-  passwordReset = true,
+  passwordReset,
   children,
 }: {
   google: boolean;
-  /** Left out, as an older server leaves it out: reset is on. */
-  passwordReset?: boolean;
+  passwordReset: boolean;
   children: ReactNode;
 }): ReactElement {
   const value = useMemo(() => ({ google, passwordReset }), [google, passwordReset]);

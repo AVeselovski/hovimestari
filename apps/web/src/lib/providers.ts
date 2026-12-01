@@ -1,4 +1,3 @@
-import type { ProvidersAnswer } from "@/lib/api/auth";
 import { BackendConfigError, backendUrl } from "@/lib/backend";
 import { AuthProvidersSchema } from "@hovimestari/types";
 import { connection } from "next/server";
@@ -19,8 +18,8 @@ export interface OfferedProviders {
  */
 const WITHOUT_ANSWER: OfferedProviders = { google: false, passwordReset: true };
 
-/** Only Google is checked by the shared schema, so the answer of a server older or newer than this app still reads. */
-const GoogleSchema = AuthProvidersSchema.pick({ google: true });
+/** An older server sends no `passwordReset`, and always had reset on. */
+const AnswerSchema = AuthProvidersSchema.partial({ passwordReset: true });
 
 /**
  * Which sign-in providers the backend offers, read on the server at request
@@ -38,11 +37,9 @@ export async function readProviders(): Promise<OfferedProviders> {
       signal: AbortSignal.timeout(PROVIDERS_TIMEOUT_MS),
     });
     if (!res.ok) return WITHOUT_ANSWER;
-    const body = (await res.json()) as unknown;
-    const parsed = GoogleSchema.safeParse(body);
+    const parsed = AnswerSchema.safeParse(await res.json());
     if (!parsed.success) return WITHOUT_ANSWER;
-    const { passwordReset } = body as ProvidersAnswer;
-    return { google: parsed.data.google, passwordReset: passwordReset !== false };
+    return { google: parsed.data.google, passwordReset: parsed.data.passwordReset ?? true };
   } catch (err) {
     if (err instanceof BackendConfigError) console.error("[providers] BACKEND_URL is not set");
     return WITHOUT_ANSWER;

@@ -14,8 +14,7 @@ const request = jest.mocked(requestPasswordReset);
 const ANSWER = "If an account exists with that email address, you will receive a password reset link shortly.";
 const UNAVAILABLE = "Password reset by email is not available here.";
 
-// `passwordReset` left out stands for a server that does not send the switch.
-function renderWith(passwordReset: boolean | undefined): void {
+function renderWith(passwordReset: boolean): void {
   render(<ForgotPasswordPage />, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <ProvidersProvider google={false} passwordReset={passwordReset}>
@@ -78,11 +77,8 @@ describe("ForgotPasswordPage", () => {
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/auth/sign-in");
   });
 
-  it.each([
-    ["has reset on", true],
-    ["does not say, as an older server always had reset on", undefined],
-  ])("shows the form when the server %s", (_, passwordReset) => {
-    renderWith(passwordReset);
+  it("shows the form when the server has reset on", () => {
+    renderWith(true);
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send reset link" })).toBeInTheDocument();
     expect(screen.queryByText(UNAVAILABLE)).not.toBeInTheDocument();

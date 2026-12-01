@@ -18,8 +18,10 @@ beforeEach(() => {
   jest.mocked(useAuth).mockReturnValue(fakeAuth("unauthenticated", { signIn }));
 });
 
-// `passwordReset` left out stands for a server that does not send the switch.
-function renderPage({ google = false, passwordReset }: { google?: boolean; passwordReset?: boolean } = {}): void {
+function renderPage({
+  google = false,
+  passwordReset = true,
+}: { google?: boolean; passwordReset?: boolean } = {}): void {
   render(<SignInPage />, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <ProvidersProvider google={google} passwordReset={passwordReset}>
@@ -187,10 +189,5 @@ describe("SignInPage", () => {
       "href",
       "/auth/forgot-password",
     );
-  });
-
-  it("offers the reset link when the server does not say, as an older server always had it", () => {
-    renderPage({ passwordReset: undefined });
-    expect(screen.getByRole("link", { name: "Forgot your password?" })).toBeInTheDocument();
   });
 });
