@@ -30,7 +30,7 @@ Vercel sets `VERCEL` and `NODE_ENV` itself.
 openssl rand -hex 32 | pbcopy
 ```
 
-This puts a new 64-character secret on the clipboard and nowhere else. **Paste it into a new entry in your password manager now**, named `Hovimestari BFF_SECRET`, and save the entry. Then clear the clipboard with `pbcopy < /dev/null`. The server needs the same value in step 8 of going live, and neither Fly nor Vercel shows a secret again. If it is ever lost, [the Fly runbook](fly-backend.md#rotating-bff_secret) makes a new one for both hosts.
+This puts a new 64-character secret on the clipboard and nowhere else. **Paste it into a new entry in your password manager now**, named `Hovimestari BFF_SECRET`, and save the entry. Then clear the clipboard with `pbcopy < /dev/null`. The server needs the same value in step 7 of going live, and neither Fly nor Vercel shows a secret again. If it is ever lost, [the Fly runbook](fly-backend.md#rotating-bff_secret) makes a new one for both hosts.
 
 ### 2. Import the repository
 
@@ -126,7 +126,7 @@ Before the server's first deploy:
 
    It prints four lines: `referrer-policy: strict-origin-when-cross-origin`, `x-content-type-options: nosniff`, `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`, in any order.
 
-After the server's first deploy, signing in works, as step 10 of [the go-live runbook](go-live.md) checks. When sign-in still answers "Hovimestari cannot be reached right now.", the web app cannot reach the server: check that `BACKEND_URL` names the Fly app and that `https://<APP>.fly.dev/health` answers. When it answers "Something went wrong. Try again.", the relay is missing a value or is refused: check that `BACKEND_URL` and `BFF_SECRET` are both set for Production, that `BFF_SECRET` matches the one in your password manager, and that the newest deployment was made after both were set.
+After the server's first deploy, signing in works, as step 9 of [the go-live runbook](go-live.md) checks. When sign-in still answers "Hovimestari cannot be reached right now.", the web app cannot reach the server: check that `BACKEND_URL` names the Fly app and that `https://<APP>.fly.dev/health` answers. When it answers "Something went wrong. Try again.", the relay is missing a value or is refused: check that `BACKEND_URL` and `BFF_SECRET` are both set for Production, that `BFF_SECRET` matches the one in your password manager, and that the newest deployment was made after both were set.
 
 ## Before production
 
