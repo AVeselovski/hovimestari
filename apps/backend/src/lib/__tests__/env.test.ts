@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@jest/globals";
 import { randomBytes } from "node:crypto";
-import { EnvSchema, GOOGLE_KEYS } from "../env.js";
+import { EnvSchema, GOOGLE_KEYS, passwordResetEnabled } from "../env.js";
 import { googleConfig, googleEnabled } from "../google.js";
 
 // Google and Resend are optional per deployment. Google needs all four of its
-// values or none, and production needs Resend, so a half-configured server
-// fails at boot rather than on the first sign-in or the first reset mail.
+// values or none, and the Resend key needs its sender, so a half-configured
+// server fails at boot rather than on the first sign-in or the first reset mail.
 
 const secret = () => randomBytes(32).toString("hex");
 
@@ -72,15 +72,25 @@ describe("EnvSchema, the Google values", () => {
 });
 
 describe("EnvSchema, mail", () => {
-  it("requires RESEND_API_KEY in production", () => {
-    const result = EnvSchema.safeParse({ ...BASE, NODE_ENV: "production" });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual(["RESEND_API_KEY"]);
+  it("boots in production without a mail service", () => {
+    const env = EnvSchema.parse({ ...BASE, NODE_ENV: "production", SIGNUP_ALLOWED_EMAILS: "*" });
+    expect(env.RESEND_API_KEY).toBeUndefined();
   });
 
   it("requires EMAIL_FROM with the key", () => {
     const result = EnvSchema.safeParse({ ...BASE, RESEND_API_KEY: secret() });
     expect(result.error?.issues[0].path).toEqual(["EMAIL_FROM"]);
+  });
+
+  it("requires EMAIL_FROM with the key in production too", () => {
+    const result = EnvSchema.safeParse({
+      ...BASE,
+      NODE_ENV: "production",
+      RESEND_API_KEY: secret(),
+      SIGNUP_ALLOWED_EMAILS: "*",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.path.join("."))).toEqual(["EMAIL_FROM"]);
   });
 
   it("parses production with the key and the sender", () => {
@@ -92,6 +102,24 @@ describe("EnvSchema, mail", () => {
       SIGNUP_ALLOWED_EMAILS: "*",
     });
     expect(env.EMAIL_FROM).toBe("Hovimestari <mail@example.com>");
+  });
+});
+
+describe("passwordResetEnabled", () => {
+  const MAIL = { RESEND_API_KEY: secret(), EMAIL_FROM: "Hovimestari <mail@example.com>" };
+  const PRODUCTION = { ...BASE, NODE_ENV: "production", SIGNUP_ALLOWED_EMAILS: "*" };
+
+  it("is on in production with the key", () => {
+    expect(passwordResetEnabled(EnvSchema.parse({ ...PRODUCTION, ...MAIL }))).toBe(true);
+  });
+
+  it("is off in production without the key, and an empty key counts as none", () => {
+    expect(passwordResetEnabled(EnvSchema.parse(PRODUCTION))).toBe(false);
+    expect(passwordResetEnabled(EnvSchema.parse({ ...PRODUCTION, RESEND_API_KEY: "", EMAIL_FROM: "" }))).toBe(false);
+  });
+
+  it.each(["development", "test"])("is on in %s without the key, where mail goes to the console", (NODE_ENV) => {
+    expect(passwordResetEnabled(EnvSchema.parse({ ...BASE, NODE_ENV }))).toBe(true);
   });
 });
 
