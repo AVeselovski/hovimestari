@@ -60,6 +60,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   google_email_taken: "An account with this email already exists. Sign in with your password.",
   google_taken: "That Google account is already linked to another account.",
   reset_link_invalid: "This password reset link is invalid or has expired.",
+  password_reset_unavailable: "Password reset by email is not available on this server.",
   password_already_set: "This account already has a password.",
   no_password: "This account has no password to change.",
   last_sign_in_method: "You cannot remove your only way to sign in.",

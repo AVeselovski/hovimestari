@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { app } from "./app.js";
 import { pool } from "./db/index.js";
+import { passwordResetMailLine } from "./lib/email.js";
 import { env } from "./lib/env.js";
 import { installLastResortHandlers } from "./lib/lastResort.js";
 import { startRuntimeStatsLog } from "./lib/runtimeStats.js";
@@ -10,6 +11,7 @@ import { signUpListLine } from "./lib/signUpList.js";
 installLastResortHandlers();
 
 console.log(signUpListLine());
+console.log(passwordResetMailLine());
 
 const server = app.listen(env.PORT, () => {
   console.log(`Backend running on port ${env.PORT}`);

@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { env } from "./env.js";
+import { env, passwordResetEnabled, type Env } from "./env.js";
 
 /** One mail. */
 export interface Mail {
@@ -29,9 +29,11 @@ export function resendMailer(apiKey: string, from: string): Mailer {
 
 /**
  * Writes the mail to the console instead of sending it. Development and test
- * only: the env schema requires RESEND_API_KEY in production.
+ * only: it refuses to exist in a production process, because a reset link in
+ * the server's log is a secret in a log.
  */
 export function consoleMailer(log: (line: string) => void = (line) => console.log(line)): Mailer {
+  if (env.NODE_ENV === "production") throw new Error("The console mailer never runs in production.");
   return {
     async send({ to, subject, text }) {
       log(`[mail] to ${to}: ${subject}\n${text}`);
@@ -39,12 +41,25 @@ export function consoleMailer(log: (line: string) => void = (line) => console.lo
   };
 }
 
+/** The mailer for these values: Resend with a key, the console outside production, and none in production without a key. */
+function mailerFor(values: Env): Mailer | null {
+  if (values.RESEND_API_KEY) return resendMailer(values.RESEND_API_KEY, values.EMAIL_FROM!);
+  return passwordResetEnabled(values) ? consoleMailer() : null;
+}
+
 let mailer: Mailer | undefined;
 
-/** The mailer this process uses: Resend when RESEND_API_KEY is set, otherwise the console. */
+/** The mailer this process uses. It throws on a deployment where password reset mail is off. */
 export function currentMailer(): Mailer {
-  mailer ??= env.RESEND_API_KEY ? resendMailer(env.RESEND_API_KEY, env.EMAIL_FROM!) : consoleMailer();
+  mailer ??= mailerFor(env) ?? undefined;
+  if (!mailer) throw new Error("Password reset mail is off on this server.");
   return mailer;
+}
+
+/** The boot log line. It says whether reset mail is on and never prints the key or the sender. */
+export function passwordResetMailLine(values: Env = env): string {
+  if (values.RESEND_API_KEY) return "password reset mail: on";
+  return passwordResetEnabled(values) ? "password reset mail: on, written to the console" : "password reset mail: off";
 }
 
 function escapeHtml(text: string): string {
