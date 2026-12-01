@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   "google_email_taken",
   "google_taken",
   "reset_link_invalid",
+  "password_reset_unavailable",
   "password_already_set",
   "no_password",
   "last_sign_in_method",

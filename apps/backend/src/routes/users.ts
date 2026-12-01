@@ -7,11 +7,11 @@ import { appError } from "../lib/errors.js";
 import { parseBody } from "../lib/parseBody.js";
 import { hashPassword, passwordMatches } from "../lib/passwords.js";
 import { contextFor } from "../lib/requestContext.js";
-import { endAllSessions, meOf } from "../lib/sessions.js";
+import { meOf } from "../lib/sessions.js";
 import { findUser } from "../lib/users.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { changePasswordRateLimit, deleteAccountRateLimit } from "../middleware/authRateLimits.js";
-import { revokeAllConnections } from "../services/writes/connections.js";
+import { replacePassword } from "../services/writes/password.js";
 import { finishFirstRun, updateSettings } from "../services/writes/settings.js";
 
 export const usersRouter: IRouter = Router();
@@ -47,12 +47,7 @@ usersRouter.put("/me/password", authenticate, changePasswordRateLimit, async (re
   if (!(await passwordMatches(currentPassword, user.passwordHash))) throw appError("current_password_wrong", 401);
 
   const passwordHash = await hashPassword(newPassword);
-  await db.transaction(async (tx) => {
-    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, userId));
-    // A stolen refresh token or connection key cannot outlive the password it was issued under.
-    await endAllSessions(tx, userId);
-    await revokeAllConnections(tx, userId);
-  });
+  await db.transaction((tx) => replacePassword(tx, userId, passwordHash));
 
   res.status(204).send();
 });
