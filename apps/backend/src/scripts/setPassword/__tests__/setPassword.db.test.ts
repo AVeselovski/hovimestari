@@ -78,6 +78,40 @@ await describeWithDb("setPassword", (suite) => {
     expect((await s.login(user.email, next)).status).toBe(200);
   });
 
+  it("ends a reset link mailed before, so it cannot undo the password set by hand", async () => {
+    const user = await withKeys();
+    const token = await s.mailedResetToken(user.email);
+    const next = testPassword();
+    const { io } = terminal([next, next]);
+
+    expect(await setPasswordByHand(suite.db, [user.email], io)).toBe(0);
+
+    const { rows } = await suite.client.query(
+      "SELECT count(*)::int AS n FROM password_reset_tokens WHERE user_id = $1",
+      [user.user.id],
+    );
+    expect(rows[0].n).toBe(0);
+    const reset = await s.api().post("/api/v1/auth/reset-password").send({ token, newPassword: testPassword() });
+    expect(reset.status).toBe(400);
+    expect(reset.body.code).toBe("reset_link_invalid");
+    expect((await s.login(user.email, next)).status).toBe(200);
+  });
+
+  it("gives a Google-only account a password, as a second way in", async () => {
+    const { rows } = await suite.client.query(
+      "INSERT INTO users (email, google_id) VALUES ($1, $2) RETURNING id, email",
+      [`google-only-${Date.now()}@example.com`, `google-${Date.now()}`],
+    );
+    const next = testPassword();
+    const { io } = terminal([next, next]);
+
+    expect(await setPasswordByHand(suite.db, [rows[0].email as string], io)).toBe(0);
+
+    expect((await s.login(rows[0].email as string, next)).status).toBe(200);
+    const after = await suite.client.query("SELECT google_id FROM users WHERE id = $1", [rows[0].id]);
+    expect(after.rows[0].google_id).not.toBeNull();
+  });
+
   it("refuses an address no account has, before it asks for a password", async () => {
     const { io, printed } = terminal([]);
 

@@ -178,7 +178,7 @@ authRouter.post("/reset-password", async (req, res) => {
       .where(eq(passwordResetTokens.tokenHash, tokenHash))
       .returning({ id: passwordResetTokens.id });
     if (spent.length === 0) throw appError("reset_link_invalid", 400);
-    await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, found.userId));
+    // Deletes every other reset link of the user too.
     await replacePassword(tx, found.userId, passwordHash);
   });
 
