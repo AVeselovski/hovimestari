@@ -10,7 +10,7 @@ import { firstIssues } from "@/components/form/issues";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { btnPrimary, errorNoticeClass, formStack, noticeClass, standaloneLinkClass } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
-import { useGoogleAvailable } from "@/contexts/ProvidersContext";
+import { useGoogleAvailable, usePasswordResetAvailable } from "@/contexts/ProvidersContext";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { getErrorCode } from "@/lib/errors";
 import { safeRedirectHere } from "@/lib/redirect";
@@ -26,6 +26,7 @@ function SignInForm(): ReactElement {
   const errors = useErrorCopy();
   const { signIn } = useAuth();
   const google = useGoogleAvailable();
+  const passwordReset = usePasswordResetAvailable();
   const params = useSearchParams();
 
   const redirect = params.get("redirect");
@@ -128,9 +129,11 @@ function SignInForm(): ReactElement {
       </form>
 
       <div className="mt-8 flex flex-col items-start gap-1 text-base">
-        <Link href="/auth/forgot-password" className={standaloneLinkClass}>
-          {t("forgotPassword")}
-        </Link>
+        {passwordReset && (
+          <Link href="/auth/forgot-password" className={standaloneLinkClass}>
+            {t("forgotPassword")}
+          </Link>
+        )}
         <Link href={signUpHref} className={standaloneLinkClass}>
           {t("createAccount")}
         </Link>

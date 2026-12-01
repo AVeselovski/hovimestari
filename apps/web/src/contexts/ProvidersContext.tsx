@@ -1,17 +1,33 @@
 "use client";
 
-import { createContext, useContext, type ReactElement, type ReactNode } from "react";
+import type { OfferedProviders } from "@/lib/providers";
+import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from "react";
 
-// Whether this deployment offers Google sign-in. The guest layout reads it
-// from the backend on the server (`GET /auth/providers`) and hands it to the
-// guest pages through this context, so the button and the backend agree.
+// What this deployment offers a signed-out visitor: Google sign-in, and a
+// password reset by mail. The guest layout reads it from the backend on the
+// server (`GET /auth/providers`) and hands it to the guest pages through this
+// context, so the first paint already matches the backend.
 
-const GoogleAvailableContext = createContext(false);
+const ProvidersContext = createContext<OfferedProviders>({ google: false, passwordReset: true });
 
-export function ProvidersProvider({ google, children }: { google: boolean; children: ReactNode }): ReactElement {
-  return <GoogleAvailableContext.Provider value={google}>{children}</GoogleAvailableContext.Provider>;
+export function ProvidersProvider({
+  google,
+  passwordReset,
+  children,
+}: {
+  google: boolean;
+  passwordReset: boolean;
+  children: ReactNode;
+}): ReactElement {
+  const value = useMemo(() => ({ google, passwordReset }), [google, passwordReset]);
+  return <ProvidersContext.Provider value={value}>{children}</ProvidersContext.Provider>;
 }
 
 export function useGoogleAvailable(): boolean {
-  return useContext(GoogleAvailableContext);
+  return useContext(ProvidersContext).google;
+}
+
+/** Whether the server can send a password reset link by mail. */
+export function usePasswordResetAvailable(): boolean {
+  return useContext(ProvidersContext).passwordReset;
 }
