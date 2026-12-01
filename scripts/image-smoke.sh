@@ -11,8 +11,8 @@
 #
 # The release command and the [env] values are read from apps/backend/fly.toml,
 # never copied here, so the two cannot drift. Every secret is generated at run
-# time. The Resend key is a stand-in that boots the server and sends nothing:
-# no check asks for mail. Barcode lookups point at a closed local port.
+# time. No mail service is set, as production runs without one, so password
+# reset by mail is off. Barcode lookups point at a closed local port.
 #
 # Exits 0 when every check passed, 1 when any failed. Each check prints PASS or
 # FAIL with its name. On any failure the server's log is printed.
@@ -153,9 +153,6 @@ ENV_PAIRS=(
   "BFF_SECRET=$BFF_SECRET"
   "CORS_ORIGIN=https://hovimestari-smoke.example.com"
   "FRONTEND_URL=https://hovimestari-smoke.example.com"
-  # A stand-in, never a real key. The server builds its Resend client on the first mail, and no check sends one.
-  "RESEND_API_KEY=re_smoke_$(openssl rand -hex 16)"
-  "EMAIL_FROM=Hovimestari <onboarding@resend.dev>"
   "SIGNUP_ALLOWED_EMAILS=$LISTED_EMAIL"
   "MCP_WRITES_ENABLED=true"
   "OFF_BASE_URL=http://127.0.0.1:9"
@@ -231,7 +228,15 @@ check_server() {
   expect "GET /health reaches the database" 200 '{"status":"ok","db":"ok"}'
 
   request GET "$BASE/api/v1/auth/providers"
-  expect "GET /api/v1/auth/providers says Google is off" 200 '{"google":false}'
+  expect "GET /api/v1/auth/providers says Google and password reset are off" 200 '{"google":false,"passwordReset":false}'
+
+  request POST "$BASE/api/v1/auth/forgot-password" -H 'Content-Type: application/json' --data "{\"email\":\"$LISTED_EMAIL\"}"
+  expect "POST /api/v1/auth/forgot-password answers 404 password_reset_unavailable" 404 '"code":"password_reset_unavailable"'
+  if grep -q 'password reset mail: off' < <(server_log); then
+    pass "the boot log says 'password reset mail: off'"
+  else
+    fail "the boot log says 'password reset mail: off'" "no such line in the server's log"
+  fi
 
   local mcp_body='{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
   request POST "$BASE/mcp" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' --data "$mcp_body"
@@ -350,6 +355,16 @@ if out="$(in_target -v "$FIXTURE:/fineli-fixture:ro" -- \
   printf '%s\n' "$out" | sed 's/^/      /'
 else
   fail "Fineli import dry run on the test fixtures" "$out"
+fi
+
+# Without a terminal the command refuses before it reads anything. This proves
+# the built command is in the image and loads with production's environment.
+if out="$(in_target -- node apps/backend/dist/scripts/setPassword/index.js "$LISTED_EMAIL" </dev/null 2>&1)"; then
+  fail "set-password refuses without a terminal" "it exited 0: $out"
+elif [[ "$out" == *"Run this in a terminal"* ]]; then
+  pass "set-password refuses without a terminal"
+else
+  fail "set-password refuses without a terminal" "$out"
 fi
 
 finish
