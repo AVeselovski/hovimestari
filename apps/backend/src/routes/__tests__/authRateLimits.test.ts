@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { randomBytes } from "node:crypto";
 import request from "supertest";
 import { testPassword } from "../../__tests__/support/credentials.js";
 import { relayHeaders } from "../../__tests__/support/relay.js";
@@ -46,6 +47,7 @@ const forgot = (headers: Record<string, string> = {}) =>
 
 beforeEach(async () => {
   env.NODE_ENV = "test";
+  env.RESEND_API_KEY = undefined;
   mockDbSelect.mockReset();
   noUsers();
   await resetAuthRateLimits();
@@ -128,6 +130,20 @@ describe("auth rate limits", () => {
     });
   });
 
+  it("limits reset requests on a server without reset mail too, before it answers that reset is off", async () => {
+    env.NODE_ENV = "production";
+    try {
+      for (let i = 0; i < 5; i++) {
+        const res = await forgot();
+        expect(res.status).toBe(404);
+        expect(res.body.code).toBe("password_reset_unavailable");
+      }
+      expect((await forgot()).body.code).toBe("reset_rate_limited");
+    } finally {
+      env.NODE_ENV = "test";
+    }
+  });
+
   it("keeps a budget per endpoint", async () => {
     for (let i = 0; i < 10; i++) await login();
     expect((await login()).status).toBe(429);
@@ -148,6 +164,8 @@ describe("auth rate limits", () => {
 
   it("keys on Fly-Client-IP in production for a call that is not relayed", async () => {
     env.NODE_ENV = "production";
+    // Reset mail on, as on a production server with a mail service. The mailer is mocked above.
+    env.RESEND_API_KEY = `re_${randomBytes(16).toString("hex")}`;
     for (let i = 0; i < 5; i++) await forgot({ "Fly-Client-IP": "203.0.113.1" });
     expect((await forgot({ "Fly-Client-IP": "203.0.113.1" })).status).toBe(429);
     expect((await forgot({ "Fly-Client-IP": "203.0.113.2" })).status).toBe(200);

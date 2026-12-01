@@ -206,6 +206,26 @@ await describeWithDb("authFlow", (suite) => {
     expect((await login(email, newPassword)).status).toBe(200);
   });
 
+  it("ends a reset link mailed before a password change, so it cannot undo the change", async () => {
+    const { email, password, accessToken } = await signedUp();
+    const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
+    await api().post("/api/v1/auth/forgot-password").send({ email });
+    const token = await mailedToken(log);
+    log.mockRestore();
+    const newPassword = testPassword();
+
+    const change = await api()
+      .put("/api/v1/users/me/password")
+      .set(bearer(accessToken))
+      .send({ currentPassword: password, newPassword });
+    expect(change.status).toBe(204);
+
+    const reset = await api().post("/api/v1/auth/reset-password").send({ token, newPassword: testPassword() });
+    expect(reset.status).toBe(400);
+    expect(reset.body.code).toBe("reset_link_invalid");
+    expect((await login(email, newPassword)).status).toBe(200);
+  });
+
   it("answers 403 no_password to a password change on a Google-only account", async () => {
     const { signAccessToken } = await import("../../lib/jwt.js");
     const google = await googleOnlyUser();

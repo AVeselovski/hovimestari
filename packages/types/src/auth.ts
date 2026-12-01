@@ -57,7 +57,8 @@ export const SettingsBodySchema = z
 export const SessionGrantSchema = z.object({ accessToken: z.string(), refreshToken: z.string(), user: MeSchema });
 /** What a web route handler hands the browser: never the refresh token. */
 export const BrowserSessionSchema = z.object({ accessToken: z.string(), user: MeSchema });
-export const AuthProvidersSchema = z.object({ google: z.boolean() });
+/** What this deployment offers: sign-in with Google, and password reset by mail. */
+export const AuthProvidersSchema = z.object({ google: z.boolean(), passwordReset: z.boolean() });
 /** The SHA-256 of the web app's nonce, in hex. */
 export const GoogleLinkStartBodySchema = z.object({ bind: z.string().regex(/^[0-9a-f]{64}$/) });
 export const GoogleLinkStartSchema = z.object({ url: z.url() });

@@ -1,6 +1,6 @@
 # Connect an assistant
 
-This runbook connects Claude to the live app: Claude Code in a terminal, Claude Desktop, or Claude on the web together with its phone apps. Each connection uses a key made in the app's Settings, as [connected AI](../features/connected-ai.md) describes. Artur runs it as step 12 of [the go-live runbook](go-live.md), once the app is live, and again for each new place he wants Claude in.
+This runbook connects Claude to the live app: Claude Code in a terminal, Claude Desktop, or Claude on the web together with its phone apps. Each connection uses a key made in the app's Settings, as [connected AI](../features/connected-ai.md) describes. Artur runs it as step 11 of [the go-live runbook](go-live.md), once the app is live, and again for each new place he wants Claude in.
 
 Make one key for each place, such as one for Claude Code and one for Claude on the web. Revoking a key then stops that place alone. A connection added on Claude's website also reaches Claude Desktop and the phone apps signed in to the same Claude account, so one key covers those three.
 

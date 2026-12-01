@@ -56,7 +56,7 @@ A cook is one batch made from a recipe, logged as made: its own lines and the se
 
 ## 10. What this connection cannot see or do
 *(Sources: connected-ai.md, authentication.md, appearance.md, installable-app.md)*
-This connection reaches one person's targets, days, foods, saved meals and recipes. It cannot reach their account, settings, sign-in, other connections or the record of changes. The grocery list is not in the app yet. Theme and installing the app are screen choices with no figures. A read-only connection changes none of the person's data. The key expires on the date get_context gives, and the person can revoke it in Settings at any time. A password change revokes it too.
+This connection reaches one person's targets, days, foods, saved meals and recipes. It cannot reach their account, settings, sign-in, other connections or the record of changes. The grocery list is not in the app yet. Theme and installing the app are screen choices with no figures. A read-only connection changes none of the person's data. The key expires on the date get_context gives, and the person can revoke it in Settings at any time. A password change or reset revokes it too.
 `;
 
 /**
@@ -95,7 +95,7 @@ export function appRulesFor(canWrite: boolean): string {
  */
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
-  "authentication.md": "9869463ca453059b9ae2759aba1391737ab0f358189eabc742daf1069c9947f9",
+  "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
   "connected-ai.md": "b4329913c19933602eb5715f329b158c272db4cb093f46725c18372d0e89b81e",
   "days.md": "52fc5f3d954500bdc1056cf3ec23d8504c5fcf374bd8eebe5ff2b1ca93c7eb2d",
   "foods.md": "da4b70d8377095a9ab09e45cb8a59d5fa9658bfb14748719c98bcc39a6c8a91f",

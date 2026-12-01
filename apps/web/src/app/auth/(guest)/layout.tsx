@@ -5,12 +5,13 @@ import type { ReactElement, ReactNode } from "react";
 
 /**
  * Every page a signed-out visitor uses. It reads on the server whether this
- * deployment offers Google, so the button is right in the first paint.
+ * deployment offers Google and reset by mail, so the Google button and the
+ * reset link are right in the first paint.
  */
 export default async function GuestLayout({ children }: { children: ReactNode }): Promise<ReactElement> {
-  const { google } = await readProviders();
+  const { google, passwordReset } = await readProviders();
   return (
-    <ProvidersProvider google={google}>
+    <ProvidersProvider google={google} passwordReset={passwordReset}>
       <GuestGuard>{children}</GuestGuard>
     </ProvidersProvider>
   );

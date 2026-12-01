@@ -7,6 +7,7 @@ import { focusField } from "@/components/form/focus";
 import { firstIssues } from "@/components/form/issues";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { btnPrimary, formStack, noticeClass, standaloneLinkClass } from "@/components/ui/styles";
+import { usePasswordResetAvailable } from "@/contexts/ProvidersContext";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { requestPasswordReset } from "@/lib/api/auth";
 import { getErrorStatus } from "@/lib/errors";
@@ -19,6 +20,7 @@ export default function ForgotPasswordPage(): ReactElement {
   const t = useTranslations("auth.forgotPassword");
   const tFields = useTranslations("auth.fields");
   const errors = useErrorCopy();
+  const available = usePasswordResetAvailable();
 
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -54,7 +56,9 @@ export default function ForgotPasswordPage(): ReactElement {
 
   return (
     <AuthPage title={t("title")}>
-      {sent ? (
+      {!available ? (
+        <p className={noticeClass}>{t("unavailable")}</p>
+      ) : sent ? (
         <p role="status" className={noticeClass}>
           {t("sent")}
         </p>

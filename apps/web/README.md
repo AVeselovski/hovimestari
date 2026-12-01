@@ -203,7 +203,7 @@ src/
 ├── contexts/
 │   ├── AuthContext.tsx         The session: status, user, signIn, signUp, signOut, renewal and its retries, all under one lock
 │   ├── ThemeContext.tsx        The theme choice, data-theme and the browser chrome colour
-│   └── ProvidersContext.tsx    Whether the guest pages show Google
+│   └── ProvidersContext.tsx    Whether the guest pages show Google and the reset link
 ├── hooks/                      useErrorCopy, useOnlineStatus, useRovingChoice, useMediaQuery, useIsMobile, useDebouncedValue, useFoodNameLanguage, and:
 │   ├── useToday.ts             The app's today and the state of the check that keeps it current
 │   ├── useDocumentTitle.ts     Names the browser's title after what a page shows, such as a recipe

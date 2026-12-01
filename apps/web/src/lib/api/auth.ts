@@ -28,7 +28,7 @@ export async function endAllSessions(): Promise<void> {
   await api.post("/auth/logout-all");
 }
 
-/** `GET /auth/providers`: whether this deployment offers Google. */
+/** `GET /auth/providers`: whether this deployment offers Google, and reset by mail. */
 export async function getProviders(req?: RequestOptions): Promise<AuthProviders> {
   const res = await api.get<AuthProviders>("/auth/providers", { signal: req?.signal });
   return res.data;

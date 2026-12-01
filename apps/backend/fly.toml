@@ -41,9 +41,11 @@ swap_size_mb = 512
   # All other config lives in Fly secrets: DATABASE_URL (written by
   # `fly mpg attach`), JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, BFF_SECRET and,
   # during a rotation, BFF_SECRET_PREVIOUS, CORS_ORIGIN, FRONTEND_URL,
-  # RESEND_API_KEY, EMAIL_FROM, SIGNUP_ALLOWED_EMAILS, MCP_WRITES_ENABLED,
-  # optionally OFF_USER_AGENT, and the four GOOGLE_* values once Google is on.
-  # scripts/image-smoke.sh boots the image with the same set.
+  # SIGNUP_ALLOWED_EMAILS, MCP_WRITES_ENABLED, optionally OFF_USER_AGENT, and
+  # the four GOOGLE_* values once Google is on. RESEND_API_KEY and EMAIL_FROM
+  # are optional and go together: without them, password reset by mail is off
+  # and `user:set-password` sets a password by hand.
+  # scripts/image-smoke.sh boots the image with the same set, without mail.
 
 [deploy]
   strategy = "rolling"

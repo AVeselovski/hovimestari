@@ -23,6 +23,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | access token, refresh token, rotation, token family, superseded token, reuse | `features/authentication.md#tokens`                                     | `### Tokens`                                     |
 | Google sign-in, Continue with Google                                         | `features/authentication.md#google-sign-in`                             | `### Google sign-in`                             |
 | password hashing, the 72-byte rule                                           | `features/authentication.md#passwords-and-reset-links`                  | `### Passwords and reset links`                  |
+| setting a password by hand, `user:set-password`                              | `features/authentication.md#setting-a-password-by-hand`                 | `### Setting a password by hand`                 |
 | error codes, the error body                                                  | `features/authentication.md#errors`                                     | `### Errors`                                     |
 | redirect after sign-in, `?redirect=`                                         | `features/authentication.md#the-redirect-after-sign-in`                 | `### The redirect after sign-in`                 |
 | the same-origin guard                                                        | `features/authentication.md#the-same-origin-guard`                      | `### The same-origin guard`                      |
@@ -245,6 +246,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | changing a Fly secret                                         | `setup/fly-backend.md#changing-a-secret`                    | `### Changing a secret`                         |
 | adding an address to the sign-up list                         | `setup/fly-backend.md#letting-someone-else-sign-up`         | `### Letting someone else sign up`              |
 | a backup of the live database                                 | `setup/fly-backend.md#backing-up-to-your-laptop`            | `### Backing up to your laptop`                 |
+| setting a password on the live server                         | `setup/fly-backend.md#set-a-password-by-hand`               | `### Set a password by hand`                    |
+| switching reset mail on, Resend                               | `setup/resend-email.md`                                     | Doc                                             |
 | the Vercel project, `BFF_SECRET` on Vercel                    | `setup/vercel-web.md`                                       | Doc                                             |
 
 ## Example area

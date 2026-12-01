@@ -159,10 +159,11 @@ There is no shared space between users and no administrator role in the app.
 - **FR-AUTH-01**: The system shall let a person sign up and sign in with an email address and a password.
 - **FR-AUTH-02**: The system shall let a person sign up and sign in with a Google account, on a deployment that has Google configured.
 - **FR-AUTH-03**: The system shall keep a user signed in across visits and let them sign out, on one device or on all.
-- **FR-AUTH-04**: The system shall let a user reset a forgotten password through a link sent by email, without revealing whether an address has an account.
+- **FR-AUTH-04**: The system shall let a user reset a forgotten password through a link sent by email, on a deployment that has email configured, without revealing whether an address has an account.
 - **FR-AUTH-05**: The system shall let a signed-in user link and unlink Google and add or remove a password, and shall never remove their last way in.
 - **FR-AUTH-06**: The system shall rate limit sign-in, sign-up and password reset.
 - **FR-AUTH-07**: The system shall let a user delete their account and everything in it.
+- **FR-AUTH-08**: The system shall let the operator limit sign-up to a list of email addresses, or open it to anyone. A sign-up from an address not on the list is refused, by password and by Google alike. Signing in is never limited by the list.
 
 ### 3.12 Settings
 
