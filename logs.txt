@@ -958,3 +958,6 @@
 [backend-engineer STARTED] (2026-12-01T17:13:45Z) go-live without mail: production boots without Resend, password reset switches off and says so, an operator script sets a password.
 [frontend-engineer STARTED] (2026-12-01T17:13:45Z) go-live without mail: the sign-in page hides the reset link and the reset page says it is off when the server has no mail.
 [frontend-engineer DONE] (2026-12-01T17:31:05Z) the reset switch on the web at 44975a7: the sign-in page reads passwordReset from the providers answer the guest layout already reads, the forgot page says reset is off; one test waits on the backend's error code.
+[backend-engineer DONE] (2026-12-01T17:34:22Z) production without mail at 7873aea: boots without Resend and never logs mail, providers say passwordReset, forgot-password answers 404 when off, user:set-password for a lock-out, the image smoke boots without mail.
+[reviewer STARTED] (2026-12-01T17:34:22Z) the reset switch and the set-password command, read and driven.
+[documentation-specialist STARTED] (2026-12-01T17:34:22Z) the go-live runbooks for Artur's choices: no Resend, two addresses on the sign-up list, the lock-out command.
