@@ -94,8 +94,12 @@ export const EnvSchema = z
     GOOGLE_CLIENT_SECRET: optional(z.string()),
     GOOGLE_CALLBACK_URL: optional(z.url()),
     GOOGLE_LINK_CALLBACK_URL: optional(z.url()),
-    /** Sends mail through Resend. Without it, development and test write mail to the console. */
+    /**
+     * Sends mail through Resend. Optional. Without it, development and test
+     * write mail to the console, and production has no password reset by mail.
+     */
     RESEND_API_KEY: optional(z.string()),
+    /** The sender of every mail. Required with RESEND_API_KEY. */
     EMAIL_FROM: optional(z.string()),
     /** Where barcode lookups go. Defaults to https://world.openfoodfacts.org. */
     OFF_BASE_URL: optional(z.url()),
@@ -115,9 +119,6 @@ export const EnvSchema = z
         ctx.addIssue({ code: "custom", path: [key], message: `${key} is required when any Google value is set.` });
       }
     }
-    if (env.NODE_ENV === "production" && !env.RESEND_API_KEY) {
-      ctx.addIssue({ code: "custom", path: ["RESEND_API_KEY"], message: "RESEND_API_KEY is required in production." });
-    }
     if (env.RESEND_API_KEY && !env.EMAIL_FROM) {
       ctx.addIssue({ code: "custom", path: ["EMAIL_FROM"], message: "EMAIL_FROM is required with RESEND_API_KEY." });
     }
@@ -136,3 +137,13 @@ export const EnvSchema = z
 export const env = EnvSchema.parse(process.env);
 
 export type Env = z.infer<typeof EnvSchema>;
+
+/**
+ * Whether this deployment mails password reset links: with a Resend key, or
+ * outside production, where the mail goes to the console. Production without
+ * a key has no reset by mail, because a reset link in the server's log is a
+ * secret in a log.
+ */
+export function passwordResetEnabled(values: Env = env): boolean {
+  return values.RESEND_API_KEY !== undefined || values.NODE_ENV !== "production";
+}
