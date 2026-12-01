@@ -28,9 +28,15 @@ export async function endAllSessions(): Promise<void> {
   await api.post("/auth/logout-all");
 }
 
-/** `GET /auth/providers`: whether this deployment offers Google. */
-export async function getProviders(req?: RequestOptions): Promise<AuthProviders> {
-  const res = await api.get<AuthProviders>("/auth/providers", { signal: req?.signal });
+/**
+ * The `GET /auth/providers` answer. `passwordReset` says whether the server
+ * can send reset mail. An older server leaves it out, and always had reset on.
+ */
+export type ProvidersAnswer = AuthProviders & { passwordReset?: boolean };
+
+/** `GET /auth/providers`: whether this deployment offers Google, and reset by mail. */
+export async function getProviders(req?: RequestOptions): Promise<ProvidersAnswer> {
+  const res = await api.get<ProvidersAnswer>("/auth/providers", { signal: req?.signal });
   return res.data;
 }
 
