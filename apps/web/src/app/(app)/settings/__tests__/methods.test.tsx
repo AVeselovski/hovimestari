@@ -42,7 +42,7 @@ beforeEach(() => {
   assign.mockReset();
   mockReplace.mockReset();
   jest.mocked(useAuth).mockReturnValue(fakeAuth("authenticated"));
-  jest.mocked(getProviders).mockReset().mockResolvedValue({ google: true });
+  jest.mocked(getProviders).mockReset().mockResolvedValue({ google: true, passwordReset: true });
   jest.mocked(getMe).mockReset().mockResolvedValue(TEST_USER);
   jest.mocked(removeSignInMethod).mockReset();
   jest.mocked(startGoogleLink).mockReset();
@@ -85,7 +85,7 @@ describe("the sign-in methods", () => {
   });
 
   it("leaves Google out while this deployment does not offer it and the account has none", async () => {
-    jest.mocked(getProviders).mockResolvedValue({ google: false });
+    jest.mocked(getProviders).mockResolvedValue({ google: false, passwordReset: true });
     render(<SignInMethods me={PASSWORD_ONLY} />);
     await waitFor(() => expect(getProviders).toHaveBeenCalled());
     expect(within(methods()).queryByRole("group", { name: "Google" })).not.toBeInTheDocument();

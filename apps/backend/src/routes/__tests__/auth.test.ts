@@ -267,7 +267,7 @@ describe("Google, switched off", () => {
   it("GET /auth/providers says google: false", async () => {
     const res = await request(app).get("/api/v1/auth/providers");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ google: false });
+    expect(res.body).toEqual({ google: false, passwordReset: true });
   });
 
   it.each(["/api/v1/auth/google", "/api/v1/auth/google/callback", "/api/v1/auth/link/google/callback"])(
@@ -347,5 +347,60 @@ describe("POST /api/v1/auth/forgot-password", () => {
     const res = await forgot("bad");
     expect(res.status).toBe(400);
     expect(res.body.code).toBe("invalid_email");
+  });
+});
+
+// Password reset by mail is a switch, as Google is: on with a mail service,
+// on outside production where mail goes to the console, and off in production
+// without one.
+describe("password reset mail, per deployment", () => {
+  const was = { NODE_ENV: env.NODE_ENV, RESEND_API_KEY: env.RESEND_API_KEY, EMAIL_FROM: env.EMAIL_FROM };
+  afterEach(() => {
+    Object.assign(env, was);
+  });
+
+  function deployment(nodeEnv: "production" | "development", withMail: boolean) {
+    env.NODE_ENV = nodeEnv;
+    env.RESEND_API_KEY = withMail ? `re_${randomBytes(16).toString("hex")}` : undefined;
+    env.EMAIL_FROM = withMail ? "Hovimestari <mail@example.com>" : undefined;
+  }
+
+  it.each<[string, "production" | "development", boolean, boolean]>([
+    ["production with a mail service", "production", true, true],
+    ["production without one", "production", false, false],
+    ["development without one", "development", false, true],
+  ])("GET /auth/providers says whether reset mail is on, in %s", async (_label, nodeEnv, withMail, on) => {
+    deployment(nodeEnv, withMail);
+    const res = await request(app).get("/api/v1/auth/providers");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ google: false, passwordReset: on });
+  });
+
+  it("POST /auth/forgot-password answers 404 password_reset_unavailable when it is off, and reads no address", async () => {
+    deployment("production", false);
+    for (const email of [USER.email, "bad"]) {
+      const res = await request(app).post("/api/v1/auth/forgot-password").send({ email });
+      expect(res.status).toBe(404);
+      expect(res.body).toEqual({
+        message: "Password reset by email is not available on this server.",
+        code: "password_reset_unavailable",
+      });
+    }
+    expect(mockDbSelect).not.toHaveBeenCalled();
+    expect(mockDbTransaction).not.toHaveBeenCalled();
+    expect(mockSendResetEmail).not.toHaveBeenCalled();
+  });
+
+  it("POST /auth/forgot-password mails the link as before in production with a mail service", async () => {
+    deployment("production", true);
+    selectReturns([USER]);
+    resetLinkStored();
+
+    const res = await request(app).post("/api/v1/auth/forgot-password").send({ email: USER.email });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ message: "If an account exists, a reset email has been sent." });
+    await eventually(() => mockSendResetEmail.mock.calls.length === 1);
+    expect(mockSendResetEmail.mock.calls[0][0]).toBe(USER.email);
   });
 });
