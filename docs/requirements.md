@@ -163,6 +163,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-AUTH-05**: The system shall let a signed-in user link and unlink Google and add or remove a password, and shall never remove their last way in.
 - **FR-AUTH-06**: The system shall rate limit sign-in, sign-up and password reset.
 - **FR-AUTH-07**: The system shall let a user delete their account and everything in it.
+- **FR-AUTH-08**: The system shall let the operator limit sign-up to a list of email addresses, or open it to anyone. A sign-up from an address not on the list is refused, by password and by Google alike. Signing in is never limited by the list.
 
 ### 3.12 Settings
 
