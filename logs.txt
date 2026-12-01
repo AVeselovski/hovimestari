@@ -962,3 +962,5 @@
 [reviewer STARTED] (2026-12-01T17:34:22Z) the reset switch and the set-password command, read and driven.
 [documentation-specialist STARTED] (2026-12-01T17:34:22Z) the go-live runbooks for Artur's choices: no Resend, two addresses on the sign-up list, the lock-out command.
 [documentation-specialist DONE] (2026-12-01T17:40:18Z) the go-live runbooks for Artur's choices at 28a36d8: twelve steps without Resend, eight secrets, two addresses on the sign-up list, setting a password by hand, Resend as a later runbook.
+[reviewer DONE] (2026-12-01T17:45:43Z) the reset switch and the set-password command: pass, no blockers; driven on a built server. Minors: Ctrl-D and a pasted pair hang the command, older reset links outlive a new password, make passwordReset required.
+[backend-engineer STARTED] (2026-12-01T17:45:43Z) the review's fixes for the reset switch and the set-password command.
