@@ -5,6 +5,7 @@ import {
   RefreshBodySchema,
   RegisterBodySchema,
   ResetPasswordBodySchema,
+  type AuthProviders,
 } from "@hovimestari/types";
 import { randomBytes } from "crypto";
 import { and, eq, isNull, lt } from "drizzle-orm";
@@ -12,7 +13,7 @@ import { Router, type Router as IRouter } from "express";
 import { db } from "../db/index.js";
 import { passwordResetTokens, users } from "../db/schema/index.js";
 import { sendPasswordResetEmail } from "../lib/email.js";
-import { env } from "../lib/env.js";
+import { env, passwordResetEnabled } from "../lib/env.js";
 import { appError } from "../lib/errors.js";
 import { failureOf } from "../lib/failureOf.js";
 import { googleEnabled } from "../lib/google.js";
@@ -31,7 +32,7 @@ import {
   registerRateLimit,
 } from "../middleware/authRateLimits.js";
 import { requireBff } from "../middleware/requireBff.js";
-import { revokeAllConnections } from "../services/writes/connections.js";
+import { replacePassword } from "../services/writes/password.js";
 import { googleRouter } from "./authGoogle.js";
 
 export const authRouter: IRouter = Router();
@@ -100,15 +101,18 @@ authRouter.post("/logout-all", authenticate, async (req, res) => {
   res.status(204).send();
 });
 
-// GET /providers. Whether the web app shows "Continue with Google".
+// GET /providers. Whether the web app shows "Continue with Google" and "Forgot your password?".
 authRouter.get("/providers", (_req, res) => {
-  res.status(200).json({ google: googleEnabled() });
+  const providers: AuthProviders = { google: googleEnabled(), passwordReset: passwordResetEnabled() };
+  res.status(200).json(providers);
 });
 
 authRouter.use(googleRouter);
 
 // POST /forgot-password. The answer is the same whether or not the address has an account.
+// Without reset mail it answers 404 before it reads the body, so it tells nothing about any address.
 authRouter.post("/forgot-password", forgotPasswordRateLimit, async (req, res) => {
+  if (!passwordResetEnabled()) throw appError("password_reset_unavailable", 404);
   const { email } = parseBody(ForgotPasswordBodySchema, req.body);
 
   const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
@@ -175,9 +179,7 @@ authRouter.post("/reset-password", async (req, res) => {
       .returning({ id: passwordResetTokens.id });
     if (spent.length === 0) throw appError("reset_link_invalid", 400);
     await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, found.userId));
-    await tx.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, found.userId));
-    await endAllSessions(tx, found.userId);
-    await revokeAllConnections(tx, found.userId);
+    await replacePassword(tx, found.userId, passwordHash);
   });
 
   res.status(204).send();
