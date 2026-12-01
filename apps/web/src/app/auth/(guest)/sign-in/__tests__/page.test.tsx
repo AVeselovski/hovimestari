@@ -18,10 +18,13 @@ beforeEach(() => {
   jest.mocked(useAuth).mockReturnValue(fakeAuth("unauthenticated", { signIn }));
 });
 
-function renderPage({ google = false }: { google?: boolean } = {}): void {
+// `passwordReset` left out stands for a server that does not send the switch.
+function renderPage({ google = false, passwordReset }: { google?: boolean; passwordReset?: boolean } = {}): void {
   render(<SignInPage />, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <ProvidersProvider google={google}>{children}</ProvidersProvider>
+      <ProvidersProvider google={google} passwordReset={passwordReset}>
+        {children}
+      </ProvidersProvider>
     ),
   });
 }
@@ -169,5 +172,25 @@ describe("SignInPage", () => {
     link.addEventListener("click", (e) => e.preventDefault());
     fireEvent.click(link);
     expect(sessionStorage.getItem("postLoginRedirect")).toBeNull();
+  });
+
+  it("offers the reset link only when the server can send reset mail", () => {
+    renderPage({ passwordReset: false });
+    expect(screen.queryByRole("link", { name: "Forgot your password?" })).not.toBeInTheDocument();
+    // Everything else under the form stays.
+    expect(screen.getByRole("link", { name: "Create an account" })).toBeInTheDocument();
+  });
+
+  it("offers the reset link when the server has reset on", () => {
+    renderPage({ passwordReset: true });
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toHaveAttribute(
+      "href",
+      "/auth/forgot-password",
+    );
+  });
+
+  it("offers the reset link when the server does not say, as an older server always had it", () => {
+    renderPage({ passwordReset: undefined });
+    expect(screen.getByRole("link", { name: "Forgot your password?" })).toBeInTheDocument();
   });
 });
