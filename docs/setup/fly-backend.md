@@ -1,12 +1,12 @@
 # Fly backend
 
-This runbook puts the backend on Fly.io: one app, `$APP`, on one `shared-cpu-1x` machine with 512 MB in Frankfurt, and a Managed Postgres database on the Developer plan in the same region. It has three parts, which [the go-live runbook](go-live.md) runs as its steps 3, 5, 8 and 9, then the tasks of every day after: logs, a database prompt, secrets, backups and restores. The end state is `https://$APP.fly.dev/health` answering `{"status":"ok","db":"ok"}`.
+This runbook puts the backend on Fly.io: one app, `$APP`, on one `shared-cpu-1x` machine with 512 MB in Frankfurt, and a Managed Postgres database on the Developer plan in the same region. It has three parts, which [the go-live runbook](go-live.md) runs as its steps 3, 5, 7 and 8, then the tasks of every day after: logs, a database prompt, secrets, setting a password, backups and restores. The end state is `https://$APP.fly.dev/health` answering `{"status":"ok","db":"ok"}`.
 
 The backend runs on exactly one machine. The one-time codes that finish Google sign-in and the rate limiters' budgets live in process memory, so a second machine would fail codes minted on the other and split the budgets.
 
 ## Steps
 
-The commands read `REPO`, `APP`, `REGION`, `CLUSTER`, `DB_USER`, `DB_NAME`, `YOU` and `WEB_ORIGIN` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In every new terminal, load the file and go to your clone first:
+The commands read `REPO`, `APP`, `REGION`, `CLUSTER`, `DB_USER`, `DB_NAME`, `YOU`, `TESTER` and `WEB_ORIGIN` from `~/hovimestari-go-live.env`, which [the go-live runbook](go-live.md#your-choices-once) has you write. In every new terminal, load the file and go to your clone first:
 
 ```bash
 source ~/hovimestari-go-live.env
@@ -110,24 +110,22 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
 
 ### Part 3: the secrets and the first deploy
 
-You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel runbook](vercel-web.md) and the Resend key from [the Resend runbook](resend-email.md), both in your password manager, and your data copied in and cleaned up, as [moving your data](move-your-data.md) says.
+You need `CLUSTER` and `WEB_ORIGIN` in the file, `BFF_SECRET` from [the Vercel runbook](vercel-web.md) in your password manager, and your data copied in and cleaned up, as [moving your data](move-your-data.md) says.
 
-The server reads nine values it cannot start without in production, and one switch you chose. All ten are Fly secrets, so they stay out of the repository:
+The server reads seven values it cannot start without in production, and one switch you chose. All eight are Fly secrets, so they stay out of the repository:
 
-| Name                    | What it is                                           | A secret | Where it comes from                   |
-| ----------------------- | ---------------------------------------------------- | -------- | ------------------------------------- |
-| `DATABASE_URL`          | the database's address, with its password            | yes      | `fly mpg attach`, in step 1           |
-| `JWT_ACCESS_SECRET`     | signs sign-in tokens                                 | yes      | generated in step 3                   |
-| `JWT_REFRESH_SECRET`    | signs the tokens that keep you signed in             | yes      | generated in step 3                   |
-| `BFF_SECRET`            | the secret the web app presents to the server        | yes      | your password manager                 |
-| `RESEND_API_KEY`        | sends reset mail                                     | yes      | your password manager                 |
-| `EMAIL_FROM`            | the reset mail's sender                              | no       | `Hovimestari <onboarding@resend.dev>` |
-| `CORS_ORIGIN`           | the one web address the server answers browsers from | no       | `WEB_ORIGIN`                          |
-| `FRONTEND_URL`          | the address reset links open                         | no       | `WEB_ORIGIN`                          |
-| `SIGNUP_ALLOWED_EMAILS` | the addresses that may sign up                       | no       | `YOU`                                 |
-| `MCP_WRITES_ENABLED`    | lets assistant keys make changes, your choice        | no       | `true`                                |
+| Name                    | What it is                                           | A secret | Where it comes from         |
+| ----------------------- | ---------------------------------------------------- | -------- | --------------------------- |
+| `DATABASE_URL`          | the database's address, with its password            | yes      | `fly mpg attach`, in step 1 |
+| `JWT_ACCESS_SECRET`     | signs sign-in tokens                                 | yes      | generated in step 3         |
+| `JWT_REFRESH_SECRET`    | signs the tokens that keep you signed in             | yes      | generated in step 3         |
+| `BFF_SECRET`            | the secret the web app presents to the server        | yes      | your password manager       |
+| `CORS_ORIGIN`           | the one web address the server answers browsers from | no       | `WEB_ORIGIN`                |
+| `FRONTEND_URL`          | the web app's address, where Google sign-in returns  | no       | `WEB_ORIGIN`                |
+| `SIGNUP_ALLOWED_EMAILS` | the addresses that may sign up                       | no       | `YOU` and `TESTER`          |
+| `MCP_WRITES_ENABLED`    | lets assistant keys make changes, your choice        | no       | `true`                      |
 
-`apps/backend/fly.toml` sets the rest in its `[env]` block, in the repository: `NODE_ENV`, `PORT`, `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` and `DB_POOL_MAX`. Everything else the server reads is optional and stays unset: `MCP_ENABLED` is on by default, the Google values wait for [switching Google on](#switching-google-on), and `BFF_SECRET_PREVIOUS` is set only during [a rotation](#rotating-bff_secret).
+`apps/backend/fly.toml` sets the rest in its `[env]` block, in the repository: `NODE_ENV`, `PORT`, `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` and `DB_POOL_MAX`. Everything else the server reads is optional and stays unset: `MCP_ENABLED` is on by default, the Google values wait for [switching Google on](#switching-google-on), and `BFF_SECRET_PREVIOUS` is set only during [a rotation](#rotating-bff_secret). `RESEND_API_KEY` and `EMAIL_FROM` stay unset, so the server sends no mail and has no password reset by mail. Mail needs both set together, as [the Resend runbook](resend-email.md) says.
 
 1. Connect the database to the app. This sets the app's `DATABASE_URL` secret to the role and the database that own your copied data.
 
@@ -137,15 +135,14 @@ The server reads nine values it cannot start without in production, and one swit
 
    It prints the connection string with its password. Clear the terminal with **Cmd+K**. If it answers that the app already has a `DATABASE_URL`, an earlier try set it: run `fly secrets unset DATABASE_URL --stage -a "$APP"` and attach again.
 
-2. Read the two values from your password manager into the shell. Each `read` waits for a paste and shows nothing. Paste, then press Enter.
+2. Read the shared secret from your password manager into the shell. The `read` waits for a paste and shows nothing. Paste, then press Enter.
 
    ```bash
    read -rs BFF_SECRET
-   read -rs RESEND_API_KEY
-   echo "${#BFF_SECRET} ${#RESEND_API_KEY}"
+   echo "${#BFF_SECRET}"
    ```
 
-   The last line prints two lengths, never the values. The first must be `64`. The second is the Resend key's length, more than 30. A `0` means the paste did not land: run that `read` again.
+   The last line prints the length, never the value. It must be `64`. A `0` means the paste did not land: run the `read` again.
 
 3. Set the secrets. The two JWT secrets are generated here and never seen. `--stage` stores each secret for the first deploy, since no machine runs yet.
 
@@ -154,19 +151,17 @@ The server reads nine values it cannot start without in production, and one swit
      printf 'JWT_ACCESS_SECRET=%s\n' "$(openssl rand -hex 32)"
      printf 'JWT_REFRESH_SECRET=%s\n' "$(openssl rand -hex 32)"
      printf 'BFF_SECRET=%s\n' "$BFF_SECRET"
-     printf 'RESEND_API_KEY=%s\n' "$RESEND_API_KEY"
    } | fly secrets import --stage -a "$APP"
-   unset BFF_SECRET RESEND_API_KEY
+   unset BFF_SECRET
    fly secrets set --stage -a "$APP" \
      CORS_ORIGIN="$WEB_ORIGIN" \
      FRONTEND_URL="$WEB_ORIGIN" \
-     SIGNUP_ALLOWED_EMAILS="$YOU" \
-     EMAIL_FROM="Hovimestari <onboarding@resend.dev>" \
+     SIGNUP_ALLOWED_EMAILS="$YOU,$TESTER" \
      MCP_WRITES_ENABLED=true
    fly secrets list -a "$APP"
    ```
 
-   The list names exactly the ten of the table: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `EMAIL_FROM`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED`, `RESEND_API_KEY` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. A missing name means its command above did not run: run that command again.
+   The list names exactly the eight of the table: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. A missing name means its command above did not run: run that command again.
 
 4. Deploy, from your clone on an up-to-date `master`. The image copies workspace siblings such as `packages/types`, so the deploy runs from the repository's root.
 
@@ -194,7 +189,7 @@ The deploy stops and prints the cause. Nothing serves until a deploy succeeds, s
   fly logs -a "$APP" --no-tail
   ```
 
-  A missing or malformed secret stops the server before it listens, and the log names it, such as `RESEND_API_KEY is required in production.` or `SIGNUP_ALLOWED_EMAILS entry 1 of 1 is not an email address.` Set that secret again as [the next section](#if-the-machine-will-not-boot-after-a-secrets-change) says, then run the deploy again.
+  A missing or malformed secret stops the server before it listens, and the log names it, such as `SIGNUP_ALLOWED_EMAILS is required in production.` or `SIGNUP_ALLOWED_EMAILS entry 2 of 2 is not an email address.` Set that secret again as [the next section](#if-the-machine-will-not-boot-after-a-secrets-change) says, then run the deploy again.
 
 ### If the machine will not boot after a secrets change
 
@@ -207,7 +202,7 @@ fly logs -a "$APP" --no-tail
 For the sign-up list the log says either `SIGNUP_ALLOWED_EMAILS entry 2 of 2 is not an email address.`, with the position of the entry and never the address, or `SIGNUP_ALLOWED_EMAILS is either * alone, for anyone, or a list of addresses.` An empty list says `SIGNUP_ALLOWED_EMAILS is required in production.` Set it again with a good value. The machine restarts with it:
 
 ```bash
-fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU"
+fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU,$TESTER"
 ```
 
 Any other secret works the same way. `fly status -a "$APP"` then shows the machine `started`, and `/health` answers again.
@@ -217,22 +212,22 @@ Any other secret works the same way. `fly status -a "$APP"` then shows the machi
 The sign-up page answers "This address cannot sign up here." when the list holds a well-formed address that is not the one you typed. The server starts with such a list, so only sign-up shows it. Signing in never reads the list, so an account that exists keeps working. Set the list again:
 
 ```bash
-fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU"
+fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU,$TESTER"
 fly logs -a "$APP" --no-tail | grep 'sign-up:'
 ```
 
-The last line reads `sign-up: 1 address listed` once the machine has restarted. The log gives the count and never the address.
+The last line reads `sign-up: 2 addresses listed` once the machine has restarted. The log gives the count and never the address.
 
 ### Letting someone else sign up
 
-Add the person's address beside yours, separated by a comma, **just before they sign up**. Sign-up sends no mail to confirm an address. Anyone who guessed a listed address that has no account yet could make that account first, so an address waits on the list for as short a time as you can make it.
+Add the person's address to the two listed, separated by a comma, **just before they sign up**. Sign-up sends no mail to confirm an address. Anyone who guessed a listed address that has no account yet could make that account first, so an address waits on the list for as short a time as you can make it.
 
 ```bash
-fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU,someone@example.com"
+fly secrets set -a "$APP" SIGNUP_ALLOWED_EMAILS="$YOU,$TESTER,someone@example.com"
 fly logs -a "$APP" --no-tail | grep 'sign-up:'
 ```
 
-The machine restarts, and the log line reads `sign-up: 2 addresses listed`. Their account then works whatever the list says later. `SIGNUP_ALLOWED_EMAILS='*'` lets anyone sign up. With Resend's test sender a reset mail reaches only your own address, so their reset mail needs a domain of your own, as [the Resend runbook](resend-email.md#before-production) says.
+The machine restarts, and the log line reads `sign-up: 3 addresses listed`. Their account then works whatever the list says later. `SIGNUP_ALLOWED_EMAILS='*'` lets anyone sign up. The live app sends no mail, so a password they forget is [set by hand](#set-a-password-by-hand), as yours is.
 
 ### Reading the logs
 
@@ -256,7 +251,33 @@ It opens `psql` on the live database, as the app's own role. Quit with `\q`. Eve
 fly ssh console -a "$APP"
 ```
 
-It opens a shell in the running server, where the built app lives under `/app`. [The Fineli import runbook](fineli-import.md) uses it to import a new Fineli release.
+It opens a shell in the running server, where the built app lives under `/app`. [The Fineli import runbook](fineli-import.md) uses it to import a new Fineli release, and [setting a password by hand](#set-a-password-by-hand) runs one command there.
+
+### Set a password by hand
+
+The live app sends no reset mail. A person who forgets a password gets a new one from this command, which runs on the server in a terminal. Put the account's address in place of `you@example.com`:
+
+```bash
+fly ssh console -a "$APP" --pty -C "node /app/apps/backend/dist/scripts/setPassword/index.js you@example.com"
+```
+
+It asks `New password: `, then `Type it again: `, and shows nothing as you type. The password follows the sign-up rules: at least 8 characters, and at most 72 bytes. On success it prints:
+
+```text
+Set the password of you@example.com. Every session and assistant connection has ended, so sign in again with the new password.
+```
+
+The account's every session has ended, so every device signs in again with the new password. Every assistant key of the account is revoked, so make a new key and connect each assistant again, as [connecting an assistant](connect-an-assistant.md) says.
+
+Every refusal is one sentence that ends "Nothing changed.", and the password stays as it was:
+
+- `Run this in a terminal, so the password is typed and never piped. Nothing changed.` The command ran without `--pty`. Run it as above.
+- `No account has the address x@example.com. Nothing changed.` No account has that address. Check it for a typing error.
+- `The two passwords differ. Nothing changed.` Run the command again.
+- `The password must be at least 8 characters. Nothing changed.` Run it again with a longer password.
+- `x is not an email address. Nothing changed.` The address has a typing error.
+
+Ctrl+C at either question ends the command with "Nothing changed." too.
 
 ### Changing a secret
 
@@ -397,11 +418,11 @@ The server refuses to start with some of the four set and others missing. A firs
 ```bash
 curl -s "https://$APP.fly.dev/health"; echo
 curl -s "https://$APP.fly.dev/api/v1/auth/providers"; echo
-fly logs -a "$APP" --no-tail | grep 'sign-up:'
+fly logs -a "$APP" --no-tail | grep -E 'sign-up:|password reset mail:'
 fly status -a "$APP"
 ```
 
-The first command answers `{"status":"ok","db":"ok"}`, the second `{"google":false}`, and the third shows `sign-up: 1 address listed` at the end of its line. `fly status` lists exactly one machine, in `fra`, with the state `started`. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as your laptop's, the `migrations applied` line that step 2 of [moving your data](move-your-data.md) saved:
+The first command answers `{"status":"ok","db":"ok"}`, the second `{"google":false,"passwordReset":false}`, and the third shows `sign-up: 2 addresses listed` and `password reset mail: off` at the ends of its lines. `fly status` lists exactly one machine, in `fra`, with the state `started`. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as your laptop's, the `migrations applied` line that step 2 of [moving your data](move-your-data.md) saved:
 
 ```bash
 fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -c 'SELECT count(*) FROM drizzle.__drizzle_migrations'
