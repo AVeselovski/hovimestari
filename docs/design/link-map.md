@@ -246,6 +246,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | changing a Fly secret                                         | `setup/fly-backend.md#changing-a-secret`                    | `### Changing a secret`                         |
 | adding an address to the sign-up list                         | `setup/fly-backend.md#letting-someone-else-sign-up`         | `### Letting someone else sign up`              |
 | a backup of the live database                                 | `setup/fly-backend.md#backing-up-to-your-laptop`            | `### Backing up to your laptop`                 |
+| setting a password on the live server                         | `setup/fly-backend.md#set-a-password-by-hand`               | `### Set a password by hand`                    |
+| switching reset mail on, Resend                               | `setup/resend-email.md`                                     | Doc                                             |
 | the Vercel project, `BFF_SECRET` on Vercel                    | `setup/vercel-web.md`                                       | Doc                                             |
 
 ## Example area

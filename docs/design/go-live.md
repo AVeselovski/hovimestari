@@ -2,6 +2,12 @@
 
 Status: built, on `feat/go-live`, and proven in CI (the `image` and `restore` jobs). The runbooks in `docs/setup/` are finished and walked through; only Artur's run of `go-live.md` remains. The findings of both design reviews are answered in [Review round 1](#review-round-1-findings-answered) and [Review round 2](#review-round-2-findings-answered).
 
+The owner's answers, 2026-12-01:
+
+- The owner chose no mail. The live app runs without Resend: reset by mail is off, and a forgotten password is set with the `user:set-password` command on the server (`docs/setup/fly-backend.md`, "Set a password by hand"). The go-live has twelve steps and sets eight Fly secrets.
+- The owner chose Frankfurt for both the server and the database.
+- The owner chose two addresses on the sign-up list, his own (`YOU`) and a test user's (`TESTER`), who signs up on the live app after go-live.
+
 What departed from this design as built:
 
 - The data move is the dump and restore of section F, as designed. The reviews after it changed three things. Fly's Managed Postgres keeps `plpgsql`, `pg_stat_monitor` and `pgaudit` in every database, so `checks.sql` requires only `pg_trgm` and `unaccent` to be absent and ignores objects an extension owns, and `start-over.sql` drops only what the restore made. `dump-local.sh` takes its output file as an argument, writes a `.partial` file first and refuses a database behind or ahead of the checkout, so the runbook's own migration comparison went.
