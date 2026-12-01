@@ -6,7 +6,7 @@ The pages a signed-out visitor uses: sign in, create an account, ask for a passw
 
 ### Sign in
 
-The page is titled "Sign in", under the Hovimestari wordmark and the dashed rule. It asks for **Email** and **Password**, with a full-width **Sign in** button that reads "Signing in…" while it works. Under the form, "Forgot your password?" leads to the reset page and "Create an account" to sign-up.
+The page is titled "Sign in", under the Hovimestari wordmark and the dashed rule. It asks for **Email** and **Password**, with a full-width **Sign in** button that reads "Signing in…" while it works. Under the form, "Forgot your password?" leads to the reset page and "Create an account" to sign-up. The reset link shows only when the server can [send mail](../features/authentication.md#forgotten-password).
 
 When the deployment has Google, a **Continue with Google** button sits above the form, with a quiet "or" between the two.
 
@@ -25,6 +25,8 @@ The server may limit sign-up to [the addresses it lists](../features/authenticat
 ### Reset your password
 
 Titled "Reset your password". It asks for **Email** and sends a link with **Send reset link**. The answer is always the same, whether or not the address has an account: "If an account exists with that email address, you will receive a password reset link shortly." "Back to sign in" leads back.
+
+When the server cannot send mail, the page shows "Password reset by email is not available here." in place of the form, with "Back to sign in" under it. A request the server turns away for that reason gets its line above the button, like any other refusal.
 
 ### Choose a new password
 
@@ -46,7 +48,7 @@ No field takes focus as a page opens, so the keyboard comes up only on a tap. Em
 
 ### Route and entry
 
-The pages are `/auth/sign-in`, `/auth/sign-up` and `/auth/forgot-password` under `apps/web/src/app/auth/(guest)/`, and `/auth/reset-password?token=` in `apps/web/src/app/auth/reset-password/`, outside the group. The group's layout reads on the server whether the backend offers Google, at request time, and passes it to the pages, so the button is right in the first paint. When the backend cannot be reached the pages render without Google.
+The pages are `/auth/sign-in`, `/auth/sign-up` and `/auth/forgot-password` under `apps/web/src/app/auth/(guest)/`, and `/auth/reset-password?token=` in `apps/web/src/app/auth/reset-password/`, outside the group. The group's layout reads on the server whether the backend offers Google and reset by mail, at request time, and passes both to the pages. The Google button and the reset link are right in the first paint, so nothing appears or moves once the page is up. A server that does not say whether it has reset by mail has it. When the backend cannot be reached the pages render without Google and with the reset link.
 
 `GuestGuard` wraps the three pages in the group. A visitor whose session is being restored sees a spinner. A signed-in visitor goes on to [the redirect target](../features/authentication.md#the-redirect-after-sign-in), which is a path on this site or the Day tab.
 

@@ -1,6 +1,6 @@
 # Continuous delivery
 
-This runbook switches on automatic deploys, so a merge to `master` reaches the live app without anyone at a keyboard. Vercel deploys the web app from every merge on its own. GitHub deploys the server once CI has passed on the newest commit of `master`, with a Fly deploy token it holds as a secret. Artur runs it once, as step 13 of [the go-live runbook](go-live.md), after the first deploy worked. It also says what each failure looks like, how to roll back, and how to renew the token each year.
+This runbook switches on automatic deploys, so a merge to `master` reaches the live app without anyone at a keyboard. Vercel deploys the web app from every merge on its own. GitHub deploys the server once CI has passed on the newest commit of `master`, with a Fly deploy token it holds as a secret. Artur runs it once, as step 12 of [the go-live runbook](go-live.md), after the first deploy worked. It also says what each failure looks like, how to roll back, and how to renew the token each year.
 
 ## Steps
 

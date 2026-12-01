@@ -234,7 +234,7 @@ Refused for a reason not in this table, after a second try: go live without your
 
 ## Check it works
 
-After the server's first deploy, step 10 of [the go-live runbook](go-live.md) is the proof. You sign in on the live app with `YOU` and the password you use on your laptop, and last week reads as it does in your laptop's app.
+After the server's first deploy, step 9 of [the go-live runbook](go-live.md) is the proof. You sign in on the live app with `YOU` and the password you use on your laptop, and last week reads as it does in your laptop's app.
 
 ## Before production
 
