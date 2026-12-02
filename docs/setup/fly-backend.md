@@ -17,7 +17,7 @@ cd "$REPO"
 
 ### Before you start
 
-1. Make a Fly account at `https://fly.io/app/sign-up` and add a payment card under **Billing**. Fly needs one even for the free allowance.
+1. Make a Fly account at `https://fly.io/app/sign-up` and add a payment card under **Billing**. The runbooks are written for an account on Pay As You Go, Fly's billing for an account with a card. Fly's Free plan is a billing plan for the whole account, and these runbooks do not use it.
 2. Install `flyctl` and sign in. The browser opens for the sign-in.
 
    ```bash
@@ -66,7 +66,7 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
 
    It ends by printing the database's connection string, password included. Clear the terminal with **Cmd+K**. Never copy that line anywhere.
 
-   If Fly turns down the plan, your organization is not offered the Developer plan. Stop and tell Claude. The next plan up, Basic, costs about 38 dollars a month.
+   `dev-256` is the Developer plan, Fly's smallest database plan, at 4 dollars a month. It is a choice for this one database, made by this command, and every account on Pay As You Go can pick it. The dashboard offers the same plan under **Developer** when a Managed Postgres database is created there. If Fly turns the plan down, stop and tell Claude. The next plan up, Basic, costs about 38 dollars a month.
 
 2. Find the database's id:
 

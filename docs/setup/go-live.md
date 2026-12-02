@@ -42,7 +42,7 @@ The last line shows your values. If `cd` answers "No such file or directory", `R
 
 You also need a password manager open, for two values that are shown once: the secret the web app and the server share, and your assistant key.
 
-One thing may stop you early. Fly may refuse the smallest database plan, the Developer plan, which it seems to offer only to some organisations. If `fly mpg create` in step 5 turns it down, stop there and tell Claude before you pick another plan, because the next one up costs about ten times as much a month. Nothing is lost by stopping there.
+Your Fly account stays on Pay As You Go. Leave its billing plan as it is. The database's own plan is chosen in step 5, by the command that creates it, and is the Developer plan at 4 dollars a month. If `fly mpg create` in step 5 turns it down, stop there and tell Claude before you pick another plan, because the next one up costs about ten times as much a month. Nothing is lost by stopping there.
 
 ### 1. Read your choices
 
@@ -50,7 +50,7 @@ Five minutes. These are the choices the runbooks are written for. Each can chang
 
 - Sign-up is limited to two addresses, `YOU` and `TESTER`. You never sign up yourself, because your account arrives with your data. The test user signs up on the live app once it is live, as anyone on the list does.
 - The hosts' own names, `hovimestari.vercel.app` and `hovimestari-backend.fly.dev`. No domain to buy.
-- Frankfurt, one small server machine and the smallest Managed Postgres plan, about 3.30 dollars a month after Fly's free allowance.
+- Frankfurt, one small server machine and the smallest Managed Postgres plan, the Developer plan. About 4.30 dollars a month for the server and 4 dollars for the database, about 8.30 dollars a month in all. Pay As You Go bills it from the first cent, on top of what the account already runs.
 - Assistant changes switched on, so Claude can log and plan for you.
 - No mail. The sign-in page shows no "Forgot your password?", and a forgotten password is set again on the server, as [set a password by hand](fly-backend.md#set-a-password-by-hand) says. [The Resend runbook](resend-email.md) switches mail on later, once you have a domain of your own.
 - Fly's daily backup, plus a copy of the live database to your laptop whenever you want one.
