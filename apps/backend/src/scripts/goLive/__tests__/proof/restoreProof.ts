@@ -7,9 +7,11 @@
 // It seeds an empty, migrated source database through the app's write
 // services, reads a day, a week and a recipe through the read services into
 // before.json, dumps with scripts/go-live/dump-local.sh, and restores with
-// psql into a new database owned by a role that is not a superuser,
-// connected as that role. Then checks.sql, the clean-up's refusals,
-// after-restore.sql, counts.sql, the migrate command, the same reads into
+// psql into a new database, connected as a login role that acts as another
+// role, as Fly's fly-user acts as schema_admin. Neither is a superuser, and
+// the superuser owns the database, as on Fly. Then checks.sql, the
+// clean-up's refusals, after-restore.sql, counts.sql, the migrate command,
+// the same reads into
 // after.json (which must equal before.json), a production boot with a
 // sign-in at the new address, and start-over.sql followed by a second
 // restore. Before the checks it installs pg_stat_statements in the target
@@ -24,9 +26,9 @@
 //   GO_LIVE_PROOF_SOURCE_URL  the source database: migrated here, and it must
 //                             hold no account (the proof refuses real data)
 //   GO_LIVE_PROOF_TARGET_URL  a superuser on the target server, to make the
-//                             restoring role and its database
+//                             restoring roles and their database
 //   GO_LIVE_PROOF_PSQL        the psql that restores (default: psql on PATH)
-//   GO_LIVE_PROOF_PREFIX      names of the role and database (default golive_proof_)
+//   GO_LIVE_PROOF_PREFIX      names of the roles and database (default golive_proof_)
 //   GO_LIVE_PROOF_KEEP_WORK   "true" keeps the work folder (the dump, the reads
 //                             and the seeded password). Removed otherwise.
 //   GO_LIVE_SOURCE_URL, GO_LIVE_PG_DUMP, GO_LIVE_PSQL pass to dump-local.sh
@@ -105,6 +107,7 @@ async function proveIn(work: string): Promise<void> {
   const psql = process.env.GO_LIVE_PROOF_PSQL || "psql";
   const prefix = process.env.GO_LIVE_PROOF_PREFIX || "golive_proof_";
   const role = `${prefix}app`;
+  const acting = `${prefix}admin`;
   const database = `${prefix}target`;
   const targetUrl = urlFor(adminUrl, role, database);
   const file = (name: string) => path.join(work, name);
@@ -168,36 +171,57 @@ async function proveIn(work: string): Promise<void> {
   ok("the dump holds the seeded account");
 
   let standIn = "";
-  step(`The target: database ${database} owned by role ${role}, which is not a superuser`);
+  step(`The target: database ${database}, and role ${role} that logs in and acts as role ${acting}`);
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
-  try {
+  const dropAll = async () => {
     await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
     await admin.query(`DROP ROLE IF EXISTS "${role}"`);
-    await admin.query(`CREATE ROLE "${role}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`);
-    await admin.query(
-      `CREATE DATABASE "${database}" OWNER "${role}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'`,
-    );
-    const who = new pg.Client({ connectionString: targetUrl });
-    await who.connect();
-    const me = await who.query("SELECT current_user, rolsuper FROM pg_roles WHERE rolname = current_user");
-    await who.end();
-    expect(me.rows[0].current_user === role && me.rows[0].rolsuper === false, "the target connection is a superuser");
-    ok(`connected as ${role}, rolsuper false`);
-    // Fly's Managed Postgres enables extensions of its own in every
-    // database, owned by another role (docs.fly.io/mpg/extensions). This one
-    // stands in for them: views and functions in public, owned by the superuser.
+    await admin.query(`DROP ROLE IF EXISTS "${acting}"`);
+  };
+  try {
+    await dropAll();
+    // Fly's setup: fly-user logs in, is a member of schema_admin, which
+    // cannot log in and reads and writes all data, and every fly-user session
+    // acts as schema_admin. The superuser owns the database.
+    await admin.query(`CREATE ROLE "${acting}" NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE`);
+    await admin.query(`GRANT pg_read_all_data, pg_write_all_data TO "${acting}"`);
+    await admin.query(`CREATE ROLE "${role}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE IN ROLE "${acting}"`);
+    await admin.query(`ALTER ROLE "${role}" SET role = "${acting}"`);
+    await admin.query(`CREATE DATABASE "${database}" TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'`);
+    await admin.query(`GRANT CREATE ON DATABASE "${database}" TO "${acting}"`);
+    // Ended before anything can fail, so the drop in `finally` never ends
+    // an open session, which pg would throw with no one to catch it.
     const asAdmin = new pg.Client({ connectionString: urlFor(adminUrl, new URL(adminUrl).username, database) });
     await asAdmin.connect();
-    await asAdmin.query(`CREATE EXTENSION ${STAND_IN_EXTENSION} SCHEMA public`);
-    await asAdmin.end();
+    try {
+      await asAdmin.query(`GRANT CREATE ON SCHEMA public TO "${acting}"`);
+      // Fly's Managed Postgres enables extensions of its own in every
+      // database, owned by another role (docs.fly.io/mpg/extensions). This one
+      // stands in for them: views and functions in public, owned by the superuser.
+      await asAdmin.query(`CREATE EXTENSION ${STAND_IN_EXTENSION} SCHEMA public`);
+    } finally {
+      await asAdmin.end().catch(() => {});
+    }
+    const who = new pg.Client({ connectionString: targetUrl });
+    await who.connect();
+    const me = await who
+      .query(
+        "SELECT session_user, current_user, bool_or(rolsuper) AS super FROM pg_roles WHERE rolname IN (session_user, current_user)",
+      )
+      .finally(() => who.end().catch(() => {}));
+    expect(
+      me.rows[0].session_user === role && me.rows[0].current_user === acting,
+      `the target connection is ${me.rows[0].session_user} acting as ${me.rows[0].current_user}`,
+    );
+    expect(me.rows[0].super === false, "the target connection is a superuser");
+    ok(`connected as ${role}, acting as ${acting}, neither a superuser`);
     standIn = await standInExtension(targetUrl);
     ok(`stand-in for Fly's extensions: ${standIn}`);
 
     await proveTarget();
   } finally {
-    await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`).catch(() => {});
-    await admin.query(`DROP ROLE IF EXISTS "${role}"`).catch(() => {});
+    await dropAll().catch(() => {});
     await admin.end();
   }
 
@@ -211,6 +235,9 @@ async function proveIn(work: string): Promise<void> {
 
     step("Restore: psql -X -v ON_ERROR_STOP=1 -q --single-transaction -f dump.sql");
     mustPass("restore", restore());
+    const owners = await restoredOwners(targetUrl);
+    expect(owners === acting, `the restored objects are owned by ${owners}, not ${acting}`);
+    ok(`every restored schema, table, sequence, function, type and extension is owned by ${acting}`);
 
     step("checks.sql on the restored target reads STOP");
     mustRefuse("checks.sql", asTarget(["-f", sql("checks.sql")]), "A check above reads STOP");
@@ -293,6 +320,34 @@ async function proveIn(work: string): Promise<void> {
     const still = await standInExtension(targetUrl);
     expect(still === standIn, `the stand-in extension changed: ${still}`);
     ok(`the stand-in extension is untouched after the start-over and the second restore: ${still}`);
+  }
+}
+
+/** The owners of what the restore made, as a sorted list: schema drizzle and what is in it and in public, and pg_trgm and unaccent. */
+async function restoredOwners(url: string): Promise<string> {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    const { rows } = await c.query(
+      `SELECT string_agg(DISTINCT pg_get_userbyid(owner), ', ' ORDER BY pg_get_userbyid(owner)) AS owners FROM (
+         SELECT nspowner AS owner FROM pg_namespace WHERE nspname = 'drizzle'
+         UNION ALL
+         SELECT c.relowner FROM pg_class c WHERE c.relnamespace IN ('public'::regnamespace, 'drizzle'::regnamespace)
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e')
+         UNION ALL
+         SELECT p.proowner FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
+         UNION ALL
+         SELECT t.typowner FROM pg_type t WHERE t.typnamespace = 'public'::regnamespace AND t.typrelid = 0
+           AND NOT EXISTS (SELECT 1 FROM pg_type a WHERE a.typarray = t.oid)
+           AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_type'::regclass AND d.objid = t.oid AND d.deptype = 'e')
+         UNION ALL
+         SELECT extowner FROM pg_extension WHERE extname IN ('pg_trgm', 'unaccent')
+       ) made`,
+    );
+    return rows[0].owners as string;
+  } finally {
+    await c.end();
   }
 }
 
