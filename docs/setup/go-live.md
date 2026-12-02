@@ -1,6 +1,6 @@
 # Go live
 
-This runbook takes Hovimestari live, start to finish: the server and its database on Fly.io in Frankfurt, the web app on Vercel, your laptop's data copied into the live database, the app on your iPhone and Claude connected to it. Artur runs it by hand, once, in about two and a quarter hours. Keep this page open. Each step says what it does, links the runbook that holds its commands, and says how you know it worked before you go on.
+This runbook takes Hovimestari live, start to finish: the server and its database on Fly.io in Frankfurt, the web app on Vercel, your laptop's data copied into the live database, the app on your iPhone and Claude connected to it. Artur runs it by hand, in about two and a quarter hours. Keep this page open. Each step says what it does, links the runbook that holds its commands, and says how you know it worked before you go on.
 
 Nothing here can harm your laptop's database, which is only read. The live database is empty until step 6, and a failed copy leaves it empty again. The first time anything serves real traffic is step 8.
 
@@ -60,7 +60,7 @@ Five minutes. These are the choices the runbooks are written for. Each can chang
 
 Fifteen minutes. [Fly backend: before you start](fly-backend.md#before-you-start) installs `flyctl` and the Postgres client and signs you in to Fly. Then bring your clone and your laptop's database up to date, as [step 1 of moving your data](move-your-data.md#1-bring-your-laptops-database-up-to-master) says. Docker Desktop must be running, and `node` and `pnpm` must answer `--version`.
 
-It worked when `fly auth whoami` prints your Fly account's address, `psql --version` prints 17.6 or later, or any 18, `git status --short` prints nothing, and the migrate command ends with no error.
+It worked when `fly version` prints 0.5.15 or later, `fly auth whoami` prints your Fly account's address, `psql --version` prints 17.6 or later, `git status --short` prints nothing, and the migrate command ends with no error. Check `psql --version` in the same shell that runs the later steps, as [the Fly runbook](fly-backend.md#before-you-start) says.
 
 ### 3. Create the server app on Fly
 
@@ -72,13 +72,13 @@ It worked when `fly apps list` lists `$APP`. If Fly says the name is taken, pick
 
 Fifteen minutes. [The Vercel runbook](vercel-web.md) generates the secret the web app and the server share, which you save in your password manager at once, then creates the Vercel project with its three values and deploys it. It ends with the address Vercel gave the web app.
 
-It worked when the address opens the sign-in page. Put the address in the file as `WEB_ORIGIN`, without a slash at the end, and load the file again. Signing in fails until step 8, with "Hovimestari cannot be reached right now. Try again in a moment." or "Something went wrong. Try again.". That is expected.
+It worked when the address opens the sign-in page. Put the address in the file as `WEB_ORIGIN`, without a slash at the end, and load the file again. Signing in fails until step 8, with "Hovimestari cannot be reached right now. Try again in a moment." or "Something went wrong. Try again.". That is expected. Until step 8 the page may also offer "Forgot your password?", which goes once the server answers. The build log's warnings are normal, as [step 6 of the Vercel runbook](vercel-web.md#6-check-the-node-version-and-the-build-log) says.
 
 ### 5. Create the database and check it
 
 Ten minutes. [Part 2 of the Fly runbook](fly-backend.md#part-2-the-database) creates the database in Frankfurt, has you put its id in the file as `CLUSTER`, and runs one file of checks that only the live database can answer.
 
-It worked when the checks end with "All checks read OK. The database is ready for the restore.". **If a line reads `STOP`, stop here and tell Claude**, with the whole output. Nothing has been copied yet, so nothing is lost.
+It worked when the checks end with "All checks read OK. The database is ready for the restore.". A first line of `STOP  psql version:` means your `psql` is too old. Fix it as [the Fly runbook](fly-backend.md#before-you-start) says, then run the checks again. **If any other line reads `STOP`, stop here and tell Claude**, with the whole output. Nothing has been copied yet, so nothing is lost.
 
 ### 6. Copy your laptop's data into it
 
@@ -102,7 +102,7 @@ It worked when `curl -s "https://$APP.fly.dev/health"` answers `{"status":"ok","
 fly logs -a "$APP" --no-tail | grep -E 'sign-up:|password reset mail:'
 ```
 
-A failed deploy prints the cause, and [the Fly runbook](fly-backend.md#if-the-first-deploy-fails) says what each one means.
+A failed deploy prints the cause, and [the Fly runbook](fly-backend.md#if-the-first-deploy-fails) says what each one means. The log also shows each health check failing once at boot, which is normal, as [reading the logs](fly-backend.md#reading-the-logs) says.
 
 ### 9. Sign in on your laptop
 
@@ -127,7 +127,7 @@ It worked when Claude answers "What did I eat yesterday?" with what the Day tab 
 
 ### 12. Switch on automatic deploys
 
-Five minutes. [Continuous delivery](continuous-delivery.md) makes a deploy token for the server app and puts it in GitHub, with the switch that turns deploys on.
+Five minutes. [Continuous delivery](continuous-delivery.md) makes a deploy token for the server app and puts it in GitHub, with the switch that turns deploys on. It does it in the browser or with the `gh` command.
 
 It worked when "Deploy backend", run once by hand from GitHub's Actions tab, goes green. From then on a merge to `master` reaches the live app on its own: the web app in a few minutes, the server once its checks pass.
 
@@ -135,9 +135,9 @@ It worked when "Deploy backend", run once by hand from GitHub's Actions tab, goe
 
 Each case below says what you see and where its steps are. Load the file and go to your clone first, as at the top.
 
-**A check reads `STOP` in step 5.** Stop. Send Claude the whole output of the checks, and say which plan and region the database was made with. Nothing has been copied, so nothing is lost. A missing Finnish collation or a refused privilege means the app cannot run on this database as it is, and the plan comes back to Claude.
+**A check reads `STOP` in step 5.** When it is `psql version`, put libpq's `psql` first on your path, as [the Fly runbook's first steps](fly-backend.md#before-you-start) say, and run the checks again. Any other `STOP`: stop. Send Claude the whole output of the checks, and say which plan and region the database was made with. Nothing has been copied, so nothing is lost. A missing Finnish collation or a refused privilege means the app cannot run on this database as it is, and the plan comes back to Claude.
 
-**The restore fails in step 6.** The live database is still empty, because the restore runs in one transaction. Read the first line that holds `ERROR`. [If the restore is refused](move-your-data.md#if-the-restore-is-refused) lists each cause and its fix. Then run the restore again.
+**The restore fails in step 6.** The live database is still empty, because the restore runs in one transaction. Read the first line that holds `error`, in capitals or small letters. [If the restore is refused](move-your-data.md#if-the-restore-is-refused) lists each cause and its fix. Then run the restore again.
 
 **The restore went in, but with the wrong content.** The wrong address in the clean-up, or a laptop account with no password. [Start over](move-your-data.md#start-over) empties the live database. Then run its steps 4 to 7 again, or steps 3 to 7 when the dump itself must change, as for an account that had no password.
 
@@ -170,7 +170,7 @@ When the restore is refused for a reason [the table](move-your-data.md#if-the-re
 2. Carry on with steps 7 and 8. The first deploy's release command builds every table in the empty database.
 3. Load the Fineli foods from your folder, as [the Fineli import runbook](fineli-import.md) says: its steps 1 and 2 on your Mac, then 8 to 10 on Fly, from your clone. Your laptop already has the release in `apps/backend/data/fineli/`, so steps 1 and 2 may be done.
 4. In step 9, choose **Create an account** instead of signing in, with `YOU` and a new password. The server lets `YOU` sign up, because it is on the list.
-5. Tell Claude, with the first `ERROR` line. Your laptop's data waits for a tool that moves one account at a time, which Claude builds then. Your laptop's database stays as it is meanwhile.
+5. Tell Claude, with the first line that holds `error`. Your laptop's data waits for a tool that moves one account at a time, which Claude builds then. Your laptop's database stays as it is meanwhile.
 
 #### Rolling a deploy back
 
@@ -189,7 +189,7 @@ What to try once it is live:
    fly logs -a "$APP" --no-tail | grep 'foods/lookup'
    ```
 
-   Each lookup is one line, such as `[req] POST /api/v1/foods/lookup 200 412ms`, followed by Fly's id for the request. Tell Claude what the screen and the two lines showed. Nobody has seen the server reach Open Food Facts from Fly yet.
+   Each lookup is one line, such as `[req] POST /api/v1/foods/lookup 200 192ms`, followed by Fly's id for the request. A lookup from Fly takes about 200 ms. If either line shows a status other than `200`, tell Claude what the screen and the two lines showed.
 
 5. Ask Claude "What did I eat yesterday?", then ask it to plan one food for tomorrow. Open tomorrow on the phone. The entry is there, and Settings shows the change under **Activity** on the key's row.
 6. Let the test user sign up. In a private browser window, open `WEB_ORIGIN`, choose **Create an account**, and sign up with `TESTER` and a new password. The new account opens on a page that asks for its targets, or lets it go on without them. Any other address gets "This address cannot sign up here.".
@@ -201,17 +201,4 @@ What to try once it is live:
 - Before someone else in your household signs up, add their address to the list as [the Fly runbook](fly-backend.md#letting-someone-else-sign-up) says, just before they sign up.
 - Open sign-up to anyone only once the Open Food Facts licence question in `TODO.md` is settled.
 
-These pages were checked on 2026-11-30: Fly's `fly mpg create`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg list`, `mpg restore`, `mpg backup list`, `secrets import`, `tokens create deploy`, `deploy`, `releases` and `logs` references, its Managed Postgres import, extensions, Developer plan, client configuration and secrets pages, Vercel's monorepo, build configuration, environment variable, Git, Node.js version and Instant Rollback pages, and Claude's help article on custom connectors.
-
-### Tell us if any of these surprise you
-
-These have been checked everywhere but at your keyboard. Tell Claude what you saw for each that did not go as the runbooks say:
-
-- The dump script in step 6 ran on your Mac and printed its `wrote` line.
-- Fly accepted the Developer plan in step 5, and the Connect tab named `fly-user` and `fly-db`.
-- The checks on your real database read OK on every line.
-- The clean-up, the counts and the start-over got the addresses you gave them, with no "Give the" refusal.
-- How long the restore took.
-- The Node version Vercel's build log named.
-- Claude on the web connected with its request header, or `fly logs` showed `POST /mcp 403`.
-- The app installed on your iPhone from Safari and opened without the address bar.
+These pages were checked on 2026-11-30: Fly's `fly mpg create`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg list`, `mpg restore`, `mpg backup list`, `secrets import`, `tokens create deploy`, `deploy`, `releases` and `logs` references, its Managed Postgres import, extensions, Developer plan, client configuration and secrets pages, Vercel's monorepo, build configuration, environment variable, Git, Node.js version and Instant Rollback pages, and Claude's help article on custom connectors. Fly's `fly auth login` and `tokens create deploy` references, its Developer plan page, Vercel's Node.js version page and Claude's help article on custom connectors were read again on 2026-12-02.

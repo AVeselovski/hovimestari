@@ -62,12 +62,12 @@ A connection added on Claude's website, as in step 2c, reaches Claude Desktop to
 
 ### 2c. Claude on the web and the phone apps
 
-Add the connection on Claude's website, in a browser. The phone apps then use it as it is.
+Add the connection on Claude's website, `https://claude.ai`, in a browser. **Add custom connector** is on that website, under **Customize**. Claude Desktop and the phone apps then use the connection as it is.
 
 1. On `https://claude.ai`, open **Customize**, then **Connectors**.
 2. Choose **+ Add**, then **Add custom connector**.
 3. Name it `Hovimestari`, and give the address the first command printed, `https://<APP>.fly.dev/mcp`. Choose **Continue**.
-4. Claude shows the sign-in settings it detected. Choose **Continue**.
+4. Claude shows the sign-in settings it detected. Choose **Continue**. The server's log shows a `401` and three `404` answers from this probe, which are normal, as [if it does not connect](#if-it-does-not-connect) says.
 5. Under **Authentication**, choose **No sign in**.
 6. Under **Request headers**, add one header. Its name is `Authorization`. Its value is `Bearer`, a space, and your key from the password manager.
 7. Choose **Add**.
@@ -93,10 +93,11 @@ Claude says what it will change and waits for your yes. After your yes, tomorrow
 Read the server's log for the calls while you try again:
 
 ```bash
-fly logs -a "$APP" | grep '/mcp'
+fly logs -a "$APP" | grep -E '/mcp|/\.well-known/'
 ```
 
-- **`POST /mcp 401`**: the key is not reaching the server as it should. Check that the header's value is `Bearer`, one space and the whole key, with nothing after it. A revoked or expired key gets 401 too, and Claude shows the server's answer: "This key was revoked." or "This key has expired. Create a new one in Settings."
+- **`POST /mcp 401` while the connector is being added on Claude's website**: this one is normal. Before Claude uses the header, it probes the address for a sign-in method. The log shows one `POST /mcp 401`, and a `404` on each of `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`. Once the connector is added, Claude's calls carry the header and answer `200`.
+- **`POST /mcp 401` once the connection is in use**: the key is not reaching the server as it should. Check that the header's value is `Bearer`, one space and the whole key, with nothing after it. A revoked or expired key gets 401 too, and Claude shows the server's answer: "This key was revoked." or "This key has expired. Create a new one in Settings."
 - **`POST /mcp 403`**: the server refuses any request that names a web page as its origin. If this happens with Claude on the web, Anthropic's servers send such a header. Claude Code and Claude Desktop work meanwhile. Tell Claude, with the log line, because the server then needs a small change.
 - **`POST /mcp 404`**: connected AI is switched off on the server. [Changing a secret](fly-backend.md#changing-a-secret) says how to switch it on.
 - **No line at all**: the request never reached the server. Check the address ends in `/mcp` and names the live app.
@@ -115,4 +116,4 @@ In Settings, under **Connected AI**, the key's row says when it was last used, w
 - A key that can make changes expires after at most 90 days. Claude then answers that the key has expired. Make a new key and replace the old one where it was used.
 - Revoke a key at once if it may have been seen by anyone. The assistant loses access on its next request.
 
-Checked on 2026-11-30 against Claude's help article "Getting started with custom connectors using remote MCP".
+Checked on 2026-12-02 against Claude's help article "Getting started with custom connectors using remote MCP".
