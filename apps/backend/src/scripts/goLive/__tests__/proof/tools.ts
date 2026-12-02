@@ -48,12 +48,16 @@ export function run(command: string, args: string[], env: NodeJS.ProcessEnv = pr
   return out;
 }
 
-/** A run that must succeed: exit 0 and no ERROR or WARNING line. */
+/**
+ * A run that must succeed: exit 0, no line holding "error" in any case, as
+ * the runbooks judge a step (the server's errors read ERROR:, psql's own
+ * read error:), and no WARNING or FATAL line.
+ */
 export function mustPass(what: string, r: Run): Run {
   expect(r.status === 0, `${what} exited ${r.status}`);
-  const noise = `${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /\b(ERROR|WARNING|FATAL):/.test(l));
+  const noise = `${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /error/i.test(l) || /\b(WARNING|FATAL):/.test(l));
   expect(noise.length === 0, `${what} printed: ${noise.join(" / ")}`);
-  ok(`${what}: exit 0, no ERROR or WARNING line`);
+  ok(`${what}: exit 0, no line with error in any case, no WARNING or FATAL line`);
   return r;
 }
 

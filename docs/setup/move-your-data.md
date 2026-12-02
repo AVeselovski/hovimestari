@@ -13,13 +13,13 @@ source ~/hovimestari-go-live.env
 cd "$REPO"
 ```
 
-Every SQL file below stops at its first error. **Any line that holds `ERROR` means the step failed, and the first such line names the cause.**
+Every SQL file below stops at its first error. **Any line that holds the word `error`, in capitals or in small letters, means the step failed, and the first such line names the cause.** Errors from the database read `ERROR:`. Errors from `psql` itself read `error:`.
 
 ### Before you start
 
 - The live database has passed every check in [part 2 of the Fly runbook](fly-backend.md#part-2-the-database), and `CLUSTER` in the file holds its id.
 - Docker Desktop is running, with your laptop's database in it.
-- `psql --version` prints 17.6 or later, or any 18, as [the Fly runbook's first steps](fly-backend.md#before-you-start) set up. The dump's first lines need it.
+- `psql --version` prints 17.6 or later, in the same shell that runs the steps below, as [the Fly runbook's first steps](fly-backend.md#before-you-start) say. The dump's first lines need it.
 - Your laptop's account has a password. The live app has no Google sign-in, so an account without one could not sign in. In your laptop's app, open Settings: **Password** reads "Set". If it reads "Not set", choose **Add password** there first.
 
 ### 1. Bring your laptop's database up to master
@@ -36,7 +36,7 @@ pnpm db:up
 pnpm --filter @hovimestari/backend db:migrate
 ```
 
-`git status --short` prints nothing on a clean clone. The migrate command ends with no error. The dump in step 3 compares the database with this checkout once more and refuses one that is behind it or ahead of it.
+`git status --short` prints nothing on a clean clone. `pnpm db:up` may warn of orphan containers, such as `hovimestari-web-1`, that the repository's compose file does not define. The warning is harmless. The migrate command ends with no error. The dump in step 3 compares the database with this checkout once more and refuses one that is behind it or ahead of it.
 
 ### 2. Count what your laptop holds
 
@@ -78,9 +78,11 @@ Run the checks once more. They change nothing.
 fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f scripts/go-live/checks.sql
 ```
 
-It worked when ten lines start `OK`, two lines start `INFO`, and the last line reads "All checks read OK. The database is ready for the restore.". The lines are the ones [part 2 of the Fly runbook](fly-backend.md#part-2-the-database) shows.
+It worked when eleven lines start `OK`, two lines start `INFO`, and the last line reads "All checks read OK. The database is ready for the restore.". The lines are the ones [part 2 of the Fly runbook](fly-backend.md#part-2-the-database) shows. The first names the version of your `psql`, the one step 5 restores with when it runs in this same terminal.
 
-If a line starts `STOP`, the output ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. When the `STOP` is on `extensions pg_trgm and unaccent`, `schema drizzle` or `objects of its own in schema public`, the database holds an earlier restore: [start over](#start-over) first. Any other `STOP`: stop and tell Claude, with the output.
+When the first line reads `STOP  psql version:`, your `psql` is too old to read the dump, and no other check runs. Put the `psql` from Homebrew's `libpq` first on your path, as [the Fly runbook's first steps](fly-backend.md#before-you-start) do, check it with `psql --version`, and run this step again in that terminal.
+
+If another line starts `STOP`, the output ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. When the `STOP` is on `extensions pg_trgm and unaccent`, `schema drizzle` or `objects of its own in schema public`, the database holds an earlier restore: [start over](#start-over) first. Any other `STOP`: stop and tell Claude, with the output.
 
 ### 5. Restore into the live database
 
@@ -89,11 +91,11 @@ fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f ~/hovi
 echo "exit $?"
 ```
 
-`fly mpg connect` runs your `psql` through a tunnel to the database and stops at the first error. `--single-transaction` makes the whole restore one transaction. It takes a few minutes, longer than on your laptop, because Fly's database may log every statement.
+`fly mpg connect` runs your `psql` through a tunnel to the database and stops at the first error. `--single-transaction` makes the whole restore one transaction. A dump of a few megabytes takes under a minute, the tunnel included.
 
-It worked when the last line reads `exit 0` and **no line contains `ERROR`**. A few result rows are normal and harmless: a `set_config` column with an empty row, and `setval` rows with numbers.
+It worked when the last line reads `exit 0` and **no line holds the word `error`**, in capitals or in small letters. A few result rows are normal and harmless: a `set_config` column with an empty row, and `setval` rows with numbers.
 
-It failed when any line contains `ERROR`, or the last line reads an exit other than `0`. **The first `ERROR` line is the cause.** The transaction rolled back, so the live database is empty again. Find the cause in [If the restore is refused](#if-the-restore-is-refused), fix it, and run this step again.
+It failed when the last line reads an exit other than `0`, or any line holds `error`. On a failure Fly also prints an exit status, such as `Error: exit status 3`. **The first line that holds `error` is the cause.** It reads `ERROR:` when the database refused, and `error:` when `psql` itself did, such as `invalid command \restrict`. The transaction rolled back, so the live database is empty again. Find the cause in [If the restore is refused](#if-the-restore-is-refused), fix it, and run this step again.
 
 ### 6. Clean up
 
@@ -218,19 +220,19 @@ Each prints what its step says. Then go on with the next step as written.
 
 ### If the restore is refused
 
-The first `ERROR` line names the cause. Each of these leaves the live database empty.
+The first line that holds `error`, in any case, names the cause. Each of these leaves the live database empty.
 
-| The first error says                                                                         | Why                                                      | What to do                                                                          |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `invalid command \restrict`                                                                  | `psql` is older than 17.6                                | `brew upgrade libpq`, open a new terminal, check `psql --version`, run step 5 again |
-| `unrecognized configuration parameter "transaction_timeout"`                                 | the dump was made by a `pg_dump` newer than 16           | make the dump with step 3's script, which uses the container's own `pg_dump`        |
-| `already exists`                                                                             | the live database is not empty                           | [start over](#start-over), then step 4                                              |
-| `permission denied to create extension`, `permission denied for database` or `schema public` | the role lacks a privilege the checks should have caught | stop and tell Claude, with the output of step 4                                     |
-| `must be owner of extension`                                                                 | the dump holds a comment on an extension                 | make the dump with step 3's script, then stop and tell Claude if it repeats         |
-| `role "postgres" does not exist`                                                             | the dump names owners                                    | make the dump with step 3's script                                                  |
-| `could not translate host name`, a timeout, or `connection refused`                          | the tunnel to Fly did not open                           | check `fly auth whoami`, wait a minute, run step 5 again                            |
+| The first error says                                                                         | Why                                                      | What to do                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invalid command \restrict`                                                                  | the `psql` this shell runs is older than 17.6            | put libpq's `psql` first on this shell's path, as [the Fly runbook's first steps](fly-backend.md#before-you-start) do, check `psql --version`, run step 5 again |
+| `unrecognized configuration parameter "transaction_timeout"`                                 | the dump was made by a `pg_dump` newer than 16           | make the dump with step 3's script, which uses the container's own `pg_dump`                                                                                    |
+| `already exists`                                                                             | the live database is not empty                           | [start over](#start-over), then step 4                                                                                                                          |
+| `permission denied to create extension`, `permission denied for database` or `schema public` | the role lacks a privilege the checks should have caught | stop and tell Claude, with the output of step 4                                                                                                                 |
+| `must be owner of extension`                                                                 | the dump holds a comment on an extension                 | make the dump with step 3's script, then stop and tell Claude if it repeats                                                                                     |
+| `role "postgres" does not exist`                                                             | the dump names owners                                    | make the dump with step 3's script                                                                                                                              |
+| `could not translate host name`, a timeout, or `connection refused`                          | the tunnel to Fly did not open                           | check `fly auth whoami`, wait a minute, run step 5 again                                                                                                        |
 
-Refused for a reason not in this table, after a second try: go live without your data for now, as [going live with an empty account](go-live.md#going-live-with-an-empty-account-instead) says, and tell Claude, with the first `ERROR` line.
+Refused for a reason not in this table, after a second try: go live without your data for now, as [going live with an empty account](go-live.md#going-live-with-an-empty-account-instead) says, and tell Claude, with the first line that holds `error`.
 
 ## Check it works
 

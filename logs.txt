@@ -965,3 +965,17 @@
 [reviewer DONE] (2026-12-01T17:45:43Z) the reset switch and the set-password command: pass, no blockers; driven on a built server. Minors: Ctrl-D and a pasted pair hang the command, older reset links outlive a new password, make passwordReset required.
 [backend-engineer STARTED] (2026-12-01T17:45:43Z) the review's fixes for the reset switch and the set-password command.
 [backend-engineer DONE] (2026-12-01T17:57:08Z) the review's fixes at abf827b: the command's prompt neither hangs nor loses a pasted line, every password change clears older reset links, passwordReset is required; backend 1726, web 2635.
+[backend-engineer STARTED] (2026-12-02T20:23:09Z) checks.sql: psql client version check and the role it acts as, from the owner's go-live notes.
+[documentation-specialist STARTED] (2026-12-02T20:23:09Z) runbook fixes and TODO.md from the owner's go-live notes.
+[documentation-specialist DONE] (2026-12-02T20:29:51Z) Go-live notes folded into six runbooks, the link map and TODO.md. docs:check 0 findings
+[backend-engineer STARTED] (2026-12-02T20:26:31Z) go-live checks: psql client version check, login and acting role in the role lines, restore judged by exit and a case-insensitive error search
+[backend-engineer DONE] (2026-12-02T20:32:59Z) go-live checks: psql client check (STOP before any other line), login and acting role in the role lines, restore proof under Fly's role switch, runbooks judge the restore by its exit and a case-insensitive error search; backend 1744 tests
+[validator STARTED] (2026-12-02T20:33:51Z) go-live notes: runbooks, TODO, checks.sql psql check and role lines, at 6b5a38b.
+[validator DONE] (2026-12-02T20:39:17Z) go-live notes at 6b5a38b: FAIL, 1 major (turbo.json TODO premise false), 4 minor (refusal table fix, go-live psql STOP, proof's case-insensitive error, example version); code and tests pass.
+[documentation-specialist DONE] (2026-12-02T20:40:17Z) Validator fixes: turbo.json TODO item, the \restrict row, STOP psql in go-live, the psql version example
+[validator STARTED] (2026-12-02T20:40:55Z) go-live notes, second round: the five findings at 2d56c5d.
+[validator DONE] (2026-12-02T20:42:12Z) go-live notes, second round: PASS, all five fixed; proof passed, 39 tests, docs:check 0.
+[reviewer STARTED] (2026-12-02T20:42:12Z) go-live notes: runbooks, TODO, checks.sql and the proof.
+[reviewer DONE] (2026-12-02T20:47:56Z) go-live notes at fdaa59d: PASS; 4 minors (backup-restore psql check, /mcp grep text, proof asAdmin cleanup, role TODO owner), 7 nits.
+[documentation-specialist DONE] (2026-12-02T20:48:57Z) Review fixes: psql check before a backup restore, the /mcp log grep, the DATABASE_URL role item, links and the psql wording
+[backend-engineer DONE] (2026-12-02T20:50:04Z) review fixes at dcf71d9: proof's admin client ends before any check; failure path prints its own line.

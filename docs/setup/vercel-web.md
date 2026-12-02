@@ -91,13 +91,17 @@ A change to a variable reaches only new deployments. Open **Deployments**, then 
 
 Leave **Automatically expose System Environment Variables** on, under the same settings page. It gives the app `VERCEL`, which makes it ignore `LOCAL_PRODUCTION_RELAY`, a setting for a production build on a laptop only. Never set `LOCAL_PRODUCTION_RELAY` on Vercel.
 
-### 6. Check the Node version
+### 6. Check the Node version and the build log
 
 The web app runs on Node 22. `apps/web/package.json` asks for `22.x`. Vercel's own default is a newer major, and a `package.json` that names a version wins over the project's setting. Which `package.json` Vercel reads when the root directory is a workspace is not documented, and the repository's root one asks for `>=22`, which Vercel reads as its newest major.
 
-So set the project's own setting too: open **Settings**, then **Build and Deployment**, find **Node.js Version**, pick `22.x` and choose **Save**. Then open the newest deployment, its build log, and look near the top for the Node version.
+So set the project's own setting too: open **Settings**, then **Build and Deployment**, find **Node.js Version**, pick `22.x` and choose **Save**. It worked when the setting reads `22.x`. The build log names no Node version. If the log shows a warning that quotes `>=22`, Vercel read the root `package.json`: the web app still runs, and Claude pins the root to `22.x` in a pull request.
 
-It worked when the log names Node 22. If it names Node 26, or shows a warning that quotes `>=22`, Vercel read the root `package.json`: the web app still runs, and Claude pins the root to `22.x` in a pull request. If the log names no version, tell Claude, with the log's first 30 lines.
+Open the newest deployment and its build log. These lines in it are normal:
+
+- `Running build in Washington, D.C., USA (East) – iad1`. The build may run in a region other than the app's. The app's server code still runs in `fra1`, as [Check it works](#check-it-works) shows.
+- A warning from Turborepo that `BACKEND_URL` and `BFF_SECRET` are set on the Vercel project but missing from `turbo.json`, and so `WILL NOT be available` to the build. The web app reads both when a request comes in, never while it builds, so the build needs neither.
+- `Ignored build scripts:` and two packages, such as `@parcel/watcher` and `@swc/core`. pnpm runs install scripts only for the packages the root `package.json` lists under `onlyBuiltDependencies`, and the build needs none of the others.
 
 ### If the build fails
 
@@ -116,7 +120,7 @@ The value lives on Fly and on Vercel, which cannot change at the same moment:
 
 Before the server's first deploy:
 
-1. Open `WEB_ORIGIN`. It sends you to the sign-in page, under the Hovimestari wordmark.
+1. Open `WEB_ORIGIN`. It sends you to the sign-in page, under the Hovimestari wordmark. Until the server answers, the page may offer "Forgot your password?". The link goes once the server is deployed, because the live server sends no mail.
 2. Sign in with any address. It answers "Hovimestari cannot be reached right now. Try again in a moment." or "Something went wrong. Try again." until the server is deployed. That is expected.
 3. Check the security headers:
 
@@ -126,6 +130,14 @@ Before the server's first deploy:
 
    It prints four lines: `referrer-policy: strict-origin-when-cross-origin`, `x-content-type-options: nosniff`, `content-security-policy: frame-ancestors 'none'` and `x-frame-options: DENY`, in any order.
 
+4. Check where the app's server code runs:
+
+   ```bash
+   curl -sI "$WEB_ORIGIN/auth/sign-in" | grep -i 'x-vercel-id'
+   ```
+
+   The value holds `::fra1::`, Frankfurt, wherever the build ran.
+
 After the server's first deploy, signing in works, as step 9 of [the go-live runbook](go-live.md) checks. When sign-in still answers "Hovimestari cannot be reached right now.", the web app cannot reach the server: check that `BACKEND_URL` names the Fly app and that `https://<APP>.fly.dev/health` answers. When it answers "Something went wrong. Try again.", the relay is missing a value or is refused: check that `BACKEND_URL` and `BFF_SECRET` are both set for Production, that `BFF_SECRET` matches the one in your password manager, and that the newest deployment was made after both were set.
 
 ## Before production
@@ -134,4 +146,4 @@ After the server's first deploy, signing in works, as step 9 of [the go-live run
 - Keep `BFF_SECRET` out of Preview and Development for as long as previews are open to anyone with the link.
 - On the Hobby plan, a private repository deploys only commits whose author owns the Vercel account. The repository is public. If it becomes private, commits that Claude authored may stop deploying.
 
-Checked on 2026-11-30 against Vercel's pages on monorepos, configuring a build, environment variables and their Secret type, deploying from Git and the production branch, and supported Node.js versions.
+Checked on 2026-11-30 against Vercel's pages on monorepos, configuring a build, environment variables and their Secret type, deploying from Git and the production branch, and supported Node.js versions. The page on supported Node.js versions was read again on 2026-12-02.

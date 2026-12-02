@@ -1,11 +1,23 @@
 -- scripts/go-live/checks.sql
 --
 -- Run on the production database before the restore, as the role that will
--- restore into it. Each check prints one line: OK or STOP, the check's
--- name, and what it found. Any STOP ends the file with an error and a
--- non-zero exit, and the restore must not run until the cause is fixed.
--- Two INFO lines follow, for the record: the other extensions present and
--- the database's owner.
+-- restore into it, with the psql that will restore. Each check prints one
+-- line: OK or STOP, the check's name, and what it found. Any STOP ends the
+-- file with an error and a non-zero exit, and the restore must not run until
+-- the cause is fixed. Two INFO lines follow, for the record: the other
+-- extensions present and the database's owner.
+--
+-- The first check is the psql client itself. pg_dump writes \restrict and
+-- \unrestrict into every dump since the August 2025 minor releases
+-- (CVE-2025-8714), and a psql older than 13.22, 14.19, 15.14, 16.10 or 17.6
+-- in its major stops at the dump's first lines with "invalid command
+-- \restrict". Every 18 and later reads them. A client that fails this check
+-- stops here, before the database's checks print anything. It needs \if and
+-- \gset, which every psql from 10 on has.
+--
+-- The role lines name the login role, and the role it acts as when the two
+-- differ: Fly's fly-user logs in and acts as schema_admin, which then owns
+-- everything the restore creates.
 --
 -- Fly's Managed Postgres enables plpgsql, pg_stat_monitor and pgaudit in
 -- every database, and they cannot be disabled (docs.fly.io/mpg/extensions).
@@ -18,7 +30,32 @@
 \set ON_ERROR_STOP on
 \set QUIET on
 
-WITH ext AS (
+-- The first release with \restrict in each major that has one. Every major
+-- from 18 on has it from its first release, and none before 13 has it.
+WITH client(ok, version) AS (
+  SELECT coalesce((SELECT :VERSION_NUM >= first_num
+                   FROM (VALUES (13, 130022), (14, 140019), (15, 150014), (16, 160010), (17, 170006)) m(major, first_num)
+                   WHERE major = :VERSION_NUM / 10000),
+                  :VERSION_NUM >= 180000),
+         (:VERSION_NUM / 10000) || '.' || (:VERSION_NUM % 10000)
+)
+SELECT ok AS client_ok,
+       CASE WHEN ok THEN 'OK    ' ELSE 'STOP  ' END || 'psql version: ' || version
+       || CASE WHEN ok THEN '' ELSE ', which cannot read the dump' END AS client_line
+FROM client
+\gset
+\echo :client_line
+\if :client_ok
+\else
+\echo 'Put the psql from Homebrew''s libpq first on PATH, check it with psql --version, and run the checks again.'
+DO $$ BEGIN RAISE EXCEPTION 'A check above reads STOP. Do not restore until it reads OK.'; END $$;
+\endif
+
+WITH role(label) AS (
+  SELECT CASE WHEN session_user = current_user THEN current_user::text
+              ELSE session_user || ' (acting as ' || current_user || ')' END
+),
+ext AS (
   SELECT a.name, coalesce(v.trusted, false) AS trusted
   FROM pg_available_extensions a
   LEFT JOIN pg_available_extension_versions v ON v.name = a.name AND v.version = a.default_version
@@ -66,10 +103,10 @@ checks(pos, name, found, ok) AS (
         coalesce((SELECT CASE WHEN trusted THEN 'available, trusted' ELSE 'available, not trusted' END
                   FROM ext WHERE name = 'unaccent'), 'not available'),
         coalesce((SELECT trusted FROM ext WHERE name = 'unaccent'), false)),
-    (6, 'create in database ' || current_database() || ' as ' || current_user,
+    (6, 'create in database ' || current_database() || ' as ' || (SELECT label FROM role),
         CASE WHEN has_database_privilege(current_database(), 'CREATE') THEN 'allowed' ELSE 'refused' END,
         has_database_privilege(current_database(), 'CREATE')),
-    (7, 'create in schema public as ' || current_user,
+    (7, 'create in schema public as ' || (SELECT label FROM role),
         CASE WHEN has_schema_privilege('public', 'CREATE') THEN 'allowed' ELSE 'refused' END,
         has_schema_privilege('public', 'CREATE')),
     (8, 'extensions pg_trgm and unaccent (not yet installed)',

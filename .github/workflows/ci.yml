@@ -152,9 +152,10 @@ jobs:
   # The move of the owner's local database to production, proven with the
   # runbook's own files in scripts/go-live. The source is the compose
   # database, as on his Mac, dumped by dump-local.sh with the container's own
-  # pg_dump. The target is a second Postgres 16, restored into by a role that
-  # is not a superuser and owns the database, with the newest psql, as
-  # Homebrew gives him. The proof prints every step and its result.
+  # pg_dump. The target is a second Postgres 16, restored into by a login role
+  # that acts as another role, as Fly's fly-user acts as schema_admin, with
+  # the newest psql, as Homebrew gives him. Neither role is a superuser.
+  # The proof prints every step and its result.
   restore:
     runs-on: ubuntu-latest
     # About a minute today. A hung step stops here, not after GitHub's six hours.

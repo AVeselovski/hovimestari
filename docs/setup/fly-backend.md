@@ -27,7 +27,9 @@ cd "$REPO"
    fly auth whoami
    ```
 
-   `fly version` must print `v0.5.19` or later, the version the automatic deploys use. On an older one, run `brew upgrade flyctl`. `fly auth whoami` prints your Fly account's address.
+   `fly version` must print `v0.5.15` or later, the first version that creates a database on the Developer plan. On an older one, run `brew upgrade flyctl`. The automatic deploys use 0.5.19, and any later version works here too.
+
+   `fly auth login` waits while you approve the sign-in in the browser. If the command stops before you approve it, finish the sign-in with `fly auth login --code` and the one-time code the approval page shows. `fly auth whoami` prints your Fly account's address.
 
 3. Install the Postgres client. `fly mpg connect` runs `psql` from your path, and the copy of your data needs a recent one. `brew upgrade` brings an older install up to date.
 
@@ -43,7 +45,14 @@ cd "$REPO"
    psql --version
    ```
 
-   It must print `psql (PostgreSQL) 17.6` or later, or any `18`. An older `psql` cannot read the first line of a recent dump, and the copy fails with `invalid command \restrict`.
+   It must print `psql (PostgreSQL)` and a version of 17.6 or later, which libpq installs. An older `psql` cannot read the first line of a recent dump, and the copy fails with `invalid command \restrict`.
+
+   `fly mpg connect` runs the first `psql` on the path of the shell it runs in. A shell that does not read `~/.zshrc`, such as a script or an assistant running commands for you, can still find an older Homebrew `psql` first, such as the one from `postgresql@14`. So check `psql --version` in the same shell that runs the copy. If it shows an older version there, put libpq first on that shell's path and check again:
+
+   ```bash
+   export PATH="$(brew --prefix libpq)/bin:$PATH"
+   psql --version
+   ```
 
 ### Part 1: the app
 
@@ -52,7 +61,7 @@ fly apps create "$APP" --org personal
 fly apps list
 ```
 
-The list shows `$APP`. Nothing runs yet and nothing is billed for it.
+The list shows `$APP` with the status `pending`. Nothing runs yet and nothing is billed for it.
 
 If Fly answers that the name is taken, choose another, such as `hovimestari-api-` and a word of your own. Put it in the file as `APP` with `nano ~/hovimestari-go-live.env`, load the file again and run both commands again. Then ask Claude to change the `app` line in `apps/backend/fly.toml` to the new name, in a pull request. Merge it before the first deploy, because the deploy reads the name from that file.
 
@@ -64,7 +73,7 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
    fly mpg create --name hovimestari-db --plan dev-256 --region "$REGION" --pg-major-version 16 --org personal
    ```
 
-   It ends by printing the database's connection string, password included. Clear the terminal with **Cmd+K**. Never copy that line anywhere.
+   It prints the plan it chose, `Selected Plan: Developer`, and the organization by its slug, the short name Fly gave your personal organization, in place of the word `personal`. It ends by printing the database's connection string, password included. Clear the terminal with **Cmd+K**. Never copy that line anywhere.
 
    `dev-256` is the Developer plan, Fly's smallest database plan, at 4 dollars a month. It is a choice for this one database, made by this command, and every account on Pay As You Go can pick it. The dashboard offers the same plan under **Developer** when a Managed Postgres database is created there. If Fly turns the plan down, stop and tell Claude. The next plan up, Basic, costs about 38 dollars a month.
 
@@ -74,11 +83,11 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
    fly mpg list --org personal
    ```
 
-   One row names `hovimestari-db` with its id, region `fra`, its status and plan Developer. Put its id in the file as `CLUSTER` with `nano ~/hovimestari-go-live.env`, and load the file again.
+   One row names `hovimestari-db` with its id, region `fra`, the status `ready` and the plan `dev-256`. Other databases in the organization have rows of their own. Put its id in the file as `CLUSTER` with `nano ~/hovimestari-go-live.env`, and load the file again.
 
 3. Confirm the role and the database the app will use. In the Fly dashboard, open **Managed Postgres**, then `hovimestari-db`, then its **Connect** tab. The connection URL there reads `postgresql://fly-user:` then the password, then `@direct.` and a host, then `/fly-db`. If the name after `postgresql://` or the name after the last `/` differs, put the dashboard's names in the file as `DB_USER` and `DB_NAME`, and load it again. Copy nothing else from that page.
 
-4. Run the checks. They read the database's version, encoding, collation, extensions and privileges, as the role the app will use, and change nothing.
+4. Run the checks. They read the version of your `psql`, then the database's version, encoding, collation, extensions and privileges, as the role the app will use, and change nothing.
 
    ```bash
    fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -f scripts/go-live/checks.sql
@@ -86,16 +95,17 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
 
    A database that has had no connection for 15 minutes pauses. The first command after that waits 15 to 25 seconds while it wakes.
 
-   It worked when the output reads like this. `16.x` stands for the exact version, which starts `16.`, and your role and owner may have other names:
+   It worked when the output reads like this. `<your psql's version>` stands for the version `psql --version` prints, 17.6 or later. `16.x` stands for the database's exact version, which starts `16.`. Your role and owner may have other names:
 
    ```text
+   OK    psql version: <your psql's version>
    OK    server version: 16.x
    OK    server encoding: UTF8
    OK    collation fi-x-icu: present
    OK    extension pg_trgm: available, trusted
    OK    extension unaccent: available, trusted
-   OK    create in database fly-db as fly-user: allowed
-   OK    create in schema public as fly-user: allowed
+   OK    create in database fly-db as fly-user (acting as schema_admin): allowed
+   OK    create in schema public as fly-user (acting as schema_admin): allowed
    OK    extensions pg_trgm and unaccent (not yet installed): not installed
    OK    schema drizzle (absent): absent
    OK    objects of its own in schema public (0): 0
@@ -104,9 +114,11 @@ If Fly answers that the name is taken, choose another, such as `hovimestari-api-
    All checks read OK. The database is ready for the restore.
    ```
 
-   The two `INFO` lines are for the record. Fly keeps its own extensions in every database, and the restore leaves them alone.
+   The first line names the `psql` that `fly mpg connect` ran, which is the one the copy of your data uses when it runs in the same terminal. Fly signs `fly-user` in and then acts as the role `schema_admin`, so everything the copy creates belongs to `schema_admin`. That is expected. The two `INFO` lines are for the record. Fly keeps its own extensions in every database, and the restore leaves them alone.
 
-   **If any line starts `STOP`, stop and tell Claude**, with the whole output. The output then ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. A missing `fi-x-icu` means food search cannot run on this database. A `refused` privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
+   **If the first line reads `STOP  psql version:`**, the `psql` is too old to read your data's dump, and no other check runs. The next line says what to do: put the `psql` from Homebrew's `libpq` first on your path, as step 3 of [before you start](#before-you-start) does, and check it with `psql --version`. Then run the checks again in that terminal.
+
+   **If any other line starts `STOP`, stop and tell Claude**, with the whole output. The output then ends with an `ERROR` line, "A check above reads STOP. Do not restore until it reads OK.", and a `CONTEXT` line after it. A missing `fi-x-icu` means food search cannot run on this database. A `refused` privilege may be fixable in the dashboard. Nothing has been written, so stopping costs nothing.
 
 ### Part 3: the secrets and the first deploy
 
@@ -161,7 +173,7 @@ The server reads seven values it cannot start without in production, and one swi
    fly secrets list -a "$APP"
    ```
 
-   The list names exactly the eight of the table: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. A missing name means its command above did not run: run that command again.
+   The list names exactly the eight of the table: `BFF_SECRET`, `CORS_ORIGIN`, `DATABASE_URL`, `FRONTEND_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `MCP_WRITES_ENABLED` and `SIGNUP_ALLOWED_EMAILS`. It shows a digest for each, never a value. Until the first deploy, each one reads `Staged`. A missing name means its command above did not run: run that command again.
 
 4. Deploy, from your clone on an up-to-date `master`. The image copies workspace siblings such as `packages/types`, so the deploy runs from the repository's root.
 
@@ -173,7 +185,7 @@ The server reads seven values it cannot start without in production, and one swi
    fly deploy --remote-only --ha=false --config apps/backend/fly.toml
    ```
 
-   `git status --short` prints nothing on a clean clone. Fly builds the image on its own builder, which takes a few minutes. Then it runs the release command on a temporary machine, which finds every database change already applied after the copy and changes nothing, and starts one machine. `--ha=false` keeps the first deploy to one machine. Later deploys keep the count. It worked when the command ends without an error and names the app's address, `https://$APP.fly.dev/`.
+   `git status --short` prints nothing on a clean clone. Fly builds the image on its own builder, which takes a few minutes. Then it runs the release command on a temporary machine, which finds every database change already applied after the copy and changes nothing, and starts one machine. `--ha=false` keeps the first deploy to one machine. Later deploys keep the count. It worked when the output says the release command `completed successfully`, and the command ends without an error and names the app's address, `https://$APP.fly.dev/`.
 
 5. Check it, as [Check it works](#check-it-works) says.
 
@@ -189,7 +201,7 @@ The deploy stops and prints the cause. Nothing serves until a deploy succeeds, s
   fly logs -a "$APP" --no-tail
   ```
 
-  A missing or malformed secret stops the server before it listens, and the log names it, such as `SIGNUP_ALLOWED_EMAILS is required in production.` or `SIGNUP_ALLOWED_EMAILS entry 2 of 2 is not an email address.` Set that secret again as [the next section](#if-the-machine-will-not-boot-after-a-secrets-change) says, then run the deploy again.
+  A missing or malformed secret stops the server before it listens, and the log names it, such as `SIGNUP_ALLOWED_EMAILS is required in production.` or `SIGNUP_ALLOWED_EMAILS entry 2 of 2 is not an email address.` Set that secret again as [the next section](#if-the-machine-will-not-boot-after-a-secrets-change) says, then run the deploy again. Each health check failing once at boot is normal, as [reading the logs](#reading-the-logs) says.
 
 ### If the machine will not boot after a secrets change
 
@@ -236,6 +248,11 @@ fly logs -a "$APP"
 ```
 
 It streams until you press Ctrl+C. `--no-tail` prints what Fly has kept and stops. Each request is one line, such as `[req] POST /mcp 200 14ms`. No line holds a password, a key or a token.
+
+Fly writes lines of its own into the same log. Two of them come with every start of a machine and are normal:
+
+- Each of the two health checks fails once, a few seconds before the server's first lines: `Health check 'servicecheck-00-http-3000' on port 3000 has failed`, and the same for `'db'`. Both pass from then on, and `fly status` counts them as passing.
+- A `WARN` that says `could not enable checksum offload` and ends in `EOPNOTSUPP`.
 
 ### A database prompt
 
@@ -364,10 +381,11 @@ The last command prints `1`. A `0` means the dump stopped part way: run it again
 The file holds every account's password hash and every food log on the live app. Keep it in that folder, which only your user can read, and never commit, upload or attach it anywhere. A backup restores into an empty database exactly as your laptop's copy did. Restoring one over the live app is destructive: it replaces everything on the live app with the backup, and anything since the backup is lost. Nobody has run this path yet. To do it:
 
 1. Take a fresh backup first, as above, and keep it beside the one you restore.
-2. [Start over](move-your-data.md#start-over), which empties the live database.
-3. Restore the file as [step 5 of moving your data](move-your-data.md#5-restore-into-the-live-database) does, with this file in place of the dump.
-4. Skip the clean-up of step 6. The backup is already clean, and the clean-up would delete every other account in it and every assistant key.
-5. Restart the server with `fly apps restart "$APP"`.
+2. In the terminal that will restore, check that `psql --version` prints 17.6 or later, as [before you start](#before-you-start) says. An older `psql` fails the restore after the next step has emptied the live database.
+3. [Start over](move-your-data.md#start-over), which empties the live database.
+4. Restore the file as [step 5 of moving your data](move-your-data.md#5-restore-into-the-live-database) does, with this file in place of the dump.
+5. Skip the clean-up of step 6. The backup is already clean, and the clean-up would delete every other account in it and every assistant key.
+6. Restart the server with `fly apps restart "$APP"`.
 
 ### Restoring Fly's own backup
 
@@ -422,7 +440,7 @@ fly logs -a "$APP" --no-tail | grep -E 'sign-up:|password reset mail:'
 fly status -a "$APP"
 ```
 
-The first command answers `{"status":"ok","db":"ok"}`, the second `{"google":false,"passwordReset":false}`, and the third shows `sign-up: 2 addresses listed` and `password reset mail: off` at the ends of its lines. `fly status` lists exactly one machine, in `fra`, with the state `started`. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as your laptop's, the `migrations applied` line that step 2 of [moving your data](move-your-data.md) saved:
+The first command answers `{"status":"ok","db":"ok"}`, the second `{"google":false,"passwordReset":false}`, and the third shows `sign-up: 2 addresses listed` and `password reset mail: off` at the ends of its lines. `fly status` lists exactly one machine, in `fra`, with the state `started` and both health checks passing. After the first deploy, the release command has applied nothing to your copied data. The table of applied database changes holds as many rows as your laptop's, the `migrations applied` line that step 2 of [moving your data](move-your-data.md) saved:
 
 ```bash
 fly mpg connect "$CLUSTER" --username "$DB_USER" --database "$DB_NAME" -c 'SELECT count(*) FROM drizzle.__drizzle_migrations'
@@ -438,4 +456,4 @@ The two show the same number. A live number that is higher means `master` gained
 - The app and the database are billed until they are deleted. Deleting the database deletes every account on it.
 - Fly's outbound address may be shared with other apps, so Open Food Facts may count their calls against the app's budget. A static outbound address is about 3.60 dollars a month and is not bought.
 
-Checked on 2026-11-30 against Fly's references for `fly mpg create`, `mpg list`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg backup list`, `mpg restore`, `secrets import`, `deploy` and `logs`, and its pages on Managed Postgres's Developer plan, extensions, client configuration, importing data and secrets.
+Checked on 2026-11-30 against Fly's references for `fly mpg create`, `mpg list`, `mpg connect`, `mpg attach`, `mpg proxy`, `mpg backup list`, `mpg restore`, `secrets import`, `deploy` and `logs`, and its pages on Managed Postgres's Developer plan, extensions, client configuration, importing data and secrets. Fly's reference for `fly auth login` and its page on the Developer plan were read again on 2026-12-02.

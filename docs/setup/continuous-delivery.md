@@ -49,6 +49,24 @@ It worked when the run is green and its last step, "Check the live server and it
 
 When the run is red at its first step with "Deploy refused" and "CI has not passed on a push of" a commit, CI has not passed on the newest commit yet. Wait for it, or rerun it from its own run page, then run this again.
 
+### Steps 1 to 4 with the gh command
+
+The `gh` command does steps 1 to 4 from your clone, once it is signed in to GitHub with `gh auth login`. The token never shows and never touches the clipboard. First check that the newest CI run on `master` is green, as step 4 says:
+
+```bash
+gh run list --workflow ci.yml --branch master --limit 1
+```
+
+Then make the token and save it, switch deploys on and deploy once:
+
+```bash
+fly tokens create deploy -a "$APP" -x 8760h | tr -d '\n' | gh secret set FLY_API_TOKEN
+gh variable set DEPLOY_BACKEND --body true
+gh workflow run "Deploy backend" --ref master
+```
+
+`gh run watch` follows the run, or open it on the **Actions** tab. It worked as step 4 says. Note the renewal date in your calendar, as step 2 says.
+
 ### What a merge does
 
 When a pull request merges into `master`:
@@ -68,6 +86,7 @@ When two merges land close together, CI may pass on them in either order. Only t
 
 - **CI fails on `master`.** Nothing deploys, and the server stays as it was. GitHub emails you about the red run. The web app is live already, so fix the cause in a new pull request soon. The next green run deploys every commit since.
 - **The deploy fails at "Deploy to Fly.io".** The run is red. Its log says the release command failed and shows the last lines the database change printed. The database change rolled back, and the old version keeps serving. Send Claude the log, and the fix goes in a new pull request.
+- **Fly's builder drops the build.** The run is red at "Deploy to Fly.io" with `error building: failed to receive status: rpc error: code = Unavailable` and a message that ends in `EOF`. The image was never built, so the live server is untouched. Run the workflow again: **Re-run jobs** on the run's page, or `gh run rerun` and the run's id, which `gh run list --workflow "Deploy backend"` shows.
 - **The deploy succeeds but the health check fails.** The run is red at "Check the live server and its database". The new version is live and not answering as it should. Read `fly logs -a "$APP" --no-tail`, and [roll back](#rolling-back) if the app is broken.
 - **The web app's build fails on Vercel.** Vercel marks the deployment **Error** and emails you. The previous web app keeps serving.
 
@@ -94,7 +113,14 @@ A deploy token lasts a year. Once it has expired, the deploy step fails with an 
 fly tokens create deploy -a "$APP" -x 8760h | tr -d '\n' | pbcopy
 ```
 
-On GitHub, open **Settings**, **Secrets and variables**, **Actions**, then `FLY_API_TOKEN`'s **Update**, paste and save. Clear the clipboard with `pbcopy < /dev/null`, and run **Deploy backend** by hand once, as in step 4. The old token keeps working until it expires. To end it sooner, find it with `fly tokens list -a "$APP"` and remove it with `fly tokens revoke` and its id.
+On GitHub, open **Settings**, **Secrets and variables**, **Actions**, then `FLY_API_TOKEN`'s **Update**, paste and save. Clear the clipboard with `pbcopy < /dev/null`, and run **Deploy backend** by hand once, as in step 4. With `gh`, the token goes straight to GitHub instead:
+
+```bash
+fly tokens create deploy -a "$APP" -x 8760h | tr -d '\n' | gh secret set FLY_API_TOKEN
+gh workflow run "Deploy backend" --ref master
+```
+
+The old token keeps working until it expires. To end it sooner, find it with `fly tokens list -a "$APP"` and remove it with `fly tokens revoke` and its id.
 
 ### Switching deploys off
 
@@ -109,4 +135,4 @@ After the next merge to `master`, open the **Actions** tab. A green **CI** run f
 - Keep the token's renewal date in your calendar.
 - A pull request never deploys and never reads the token. Only a push to `master`, which needs write access to the repository, starts a deploy.
 
-Checked on 2026-11-30 against Fly's references for `fly tokens create deploy`, `fly tokens list`, `fly tokens revoke`, `fly releases` and `fly deploy`, and Vercel's page on Instant Rollback. GitHub's page names are as GitHub shows them in a repository's settings.
+Checked on 2026-11-30 against Fly's references for `fly tokens create deploy`, `fly tokens list`, `fly tokens revoke`, `fly releases` and `fly deploy`, and Vercel's page on Instant Rollback. GitHub's page names are as GitHub shows them in a repository's settings. Fly's reference for `fly tokens create deploy` was read again on 2026-12-02.
