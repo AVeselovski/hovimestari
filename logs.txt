@@ -1031,3 +1031,5 @@
 [frontend-engineer DONE] (2026-12-05T16:02:28Z) gap slice (b) PR #103 review: answered-add count in the press-guard key, Try again guarded while another add is out, onLogged comment, suggestions gcTime item in TODO.md
 [frontend-engineer STARTED] (2026-12-05T16:09:43Z) UI feedback slice 5: un-eat from the check, on feat/uneat-from-check
 [frontend-engineer DONE] (2026-12-05T16:28:07Z) UI feedback slice 5: un-eat from the check (StateMark, setIds, toast with Undo), not marked eaten wording, docs and app rules re-stamped, measured at 375 and 320 in both themes
+[validator STARTED] (2026-12-05T16:29:09Z) Slice 5 un-eat at a8387eb: requirements, design, gates and a browser pass, in a pinned worktree
+[reviewer STARTED] (2026-12-05T16:29:09Z) Slice 5 un-eat at a8387eb: diff and docs review, in a pinned worktree
