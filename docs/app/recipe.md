@@ -28,7 +28,7 @@ Then a table, a row per figure with its dot: calories, protein, carbohydrates an
 
 ### Ingredients, method and notes
 
-**Ingredients**: the lines as [the editor](recipes.md#the-recipe-editor) shows them, scaled with the stepper, so 4 eggs at 2 servings are 8 at 4. A line not counted reads "Not counted". A line whose food is gone says "This food was deleted.", "No longer in Fineli." or "No longer on Open Food Facts." under its name. **Method** lists the steps by number. **Notes** shows the notes as typed, their line breaks kept. A heading shows only when it has something under it.
+**Ingredients**: the lines as [the editor](recipes.md#the-recipe-editor) shows them, scaled with the stepper, so 4 eggs at 2 servings are 8 at 4. A line not counted reads "Not counted". A line whose food is gone says "This food was deleted.", "No longer in Fineli." or "No longer on Open Food Facts." under its name. **Method** lists the steps by number. **Notes** shows the notes as typed, their line breaks kept. A heading shows only when it has something under it. The ingredients are [rows](shell.md#rows).
 
 ### Archive and delete
 

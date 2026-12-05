@@ -320,6 +320,33 @@ The catalog tests check that the catalog works: no empty entry, no code word suc
 
 Style only through the tokens in `src/app/globals.css` and the recipes in `src/components/ui/styles.ts`. Tailwind's own palette is switched off, and a raw palette class is a lint error. [The colour reference](../../docs/app/colors.md) says what each token is for. Light and dark both have to look right. The four macro hues are drawn by `MacroDot` and `Gauge` only, and a test fails when any other file names one. The safe-area insets are read in `globals.css` only, as `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`. A page's side gutter is `--page-pad-left` and `--page-pad-right`, which `PageContainer` pads by and a page's chip row (`pageChipRow`) bleeds through.
 
+## Rows
+
+Every list of rows takes one form, so a divider runs to the screen's edge, or to a sheet's or card's edge, and a press washes the whole row. The recipes are in `styles.ts`. [The row primitives](../../docs/app/shell.md#the-row-primitives) name each one and say how they fit together.
+
+A row with a main button and a second control at its end:
+
+```tsx
+<ul className={`${rowList} border-t border-rule`}>
+  <li className={`${listRow} border-b border-rule`}>
+    <button data-row-main="" className={`${rowMain} ${rowMainEdges(true)} flex min-h-14 flex-1 items-center`}>
+      {name}
+    </button>
+    <button {...rowControlProps(`${rowEdgeEnd} flex pl-2`)} aria-label={label}>
+      <span className={`${rowControlShape} rounded-pill bg-surface-raised`}>+</span>
+    </button>
+  </li>
+</ul>
+```
+
+The rules that bind you:
+
+- `rowList` goes on the outermost list only. A list nested in it takes nothing.
+- A second control spreads `rowControlProps`, so its attribute and its class come together. Its press, its focus and any busy ring draw on the shape inside it: `rowControlShape` for a round icon control, `rowControlButtonShape` for an outlined text button. Its send never marks the main control busy.
+- The `<li>` has no gap. The second control pads its own side towards the main control, so every point of the row presses one of the two.
+- `data-row-main` is a marker tests find the main control by. No style reads it.
+- Never put a background on a row or on its main control. The wash is `--row-wash`.
+
 ## Sheets and dialogs
 
 Every overlay is `BottomSheet`, `ConfirmDialog` or `FormSheet` from `src/components/ui/`, never a hand-built one. Below `md` it is a bottom sheet with a drag handle, and from `md` a centred dialog. [The sheet primitives](../../docs/app/shell.md#the-sheet-primitives) state every convention they keep, and `docs/design/mobile-ui-lessons.md` says why.
