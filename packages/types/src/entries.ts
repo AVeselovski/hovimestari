@@ -104,7 +104,7 @@ export const AddEntryBodySchema = z.discriminatedUnion("kind", [
     kind: z.literal("recipe"),
     recipeId: z.uuid(),
     servings: EntryCountSchema,
-    /** Servings from a batch logged as made: the entry takes the cook's figures. */
+    /** Servings from a logged batch: the entry takes the cook's figures. */
     cookId: z.uuid().optional(),
     ...common,
   }),
@@ -182,7 +182,7 @@ export const EntrySchema = z.object({
   /** A recipe entry's recipe. A deleted one still opens by its id. */
   recipe: z.object({ id: z.uuid(), archived: z.boolean(), deleted: z.boolean() }).nullable(),
   /**
-   * The batch a recipe entry came from, when it was logged as made: the day
+   * The batch a recipe entry came from, when it came from one: the day
    * it was made, what it gave, and whether it differs from its recipe as the
    * recipe is now. Null on a plain recipe entry and every other kind.
    */

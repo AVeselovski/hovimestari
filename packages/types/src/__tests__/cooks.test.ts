@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { AssistantEntryLineSchema } from "../assistantChanges.js";
 import { CookBodySchema, cookDiff, cookDiffers, type DiffLine } from "../cooks.js";
 
-// What a batch changed from its recipe, and the body of a batch logged as
-// made. A note is not a change, the order of the lines is not a change, and
+// What a batch changed from its recipe, and the body of a logged batch.
+// A note is not a change, the order of the lines is not a change, and
 // a line naming a recipe line the recipe no longer holds was added.
 
 const line = (over: Partial<DiffLine> = {}): DiffLine => ({
@@ -111,7 +111,7 @@ describe("AssistantEntryLineSchema, a recipe's servings", () => {
   const entry = { name: "Shakshuka", date: "2026-11-21", status: "eaten", kind: "recipe", figures: {} };
   const figures = { energyKcal: 365, proteinG: 21.8, carbsG: 9.9, fatG: 25.7 };
 
-  it("reads a row recorded before cooks, with no asMade, and one logged as made", () => {
+  it("reads a row recorded before cooks, with no asMade, and one from a logged batch", () => {
     const old = AssistantEntryLineSchema.parse({ ...entry, figures, amount: { servings: 1 } });
     expect(old.amount).toEqual({ servings: 1 });
     const made = AssistantEntryLineSchema.parse({ ...entry, figures, amount: { servings: 1, asMade: true } });

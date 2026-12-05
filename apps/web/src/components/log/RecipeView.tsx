@@ -19,7 +19,7 @@ import type { LogForm } from "./useLogForm";
 // recipe, which leaves the sheet for the recipe's page. Log is in the
 // footer. It logs the recipe as written. The actions under the figures are
 // one column: Open recipe, and Log a batch, which stacks the batch sheet on
-// the log sheet for a batch made another way than written.
+// the log sheet for one batch, changed or as written.
 //
 // The figures for the amount are `entryFigures` on the recipe's basis, the
 // values the server writes into the entry (`useLogForm`), so one serving
@@ -32,12 +32,12 @@ export interface RecipeViewProps {
   /** A plain press on Open recipe is leaving for the recipe's page: the sheet closes. */
   onLeave: () => void;
   /** Log a batch: opens the batch sheet, stacked on the log sheet. */
-  onLogAsMade: (opener: HTMLElement) => void;
+  onLogBatch: (opener: HTMLElement) => void;
   /** The recipe is being read for a press on Log a batch. */
   readingForBatch: boolean;
 }
 
-export function RecipeView({ recipe, form, onLeave, onLogAsMade, readingForBatch }: RecipeViewProps): ReactElement {
+export function RecipeView({ recipe, form, onLeave, onLogBatch, readingForBatch }: RecipeViewProps): ReactElement {
   const t = useTranslations("log.recipe");
   const meta = useRecipeMeta();
   const headingId = `${useId()}-per-serving`;
@@ -69,10 +69,10 @@ export function RecipeView({ recipe, form, onLeave, onLogAsMade, readingForBatch
           </Link>
           <button
             type="button"
-            data-log-as-made=""
+            data-log-batch=""
             aria-haspopup="dialog"
             aria-busy={readingForBatch || undefined}
-            onClick={(e) => onLogAsMade(e.currentTarget)}
+            onClick={(e) => onLogBatch(e.currentTarget)}
             className={`${btnSecondary} w-full`}
           >
             {t("logBatch")}

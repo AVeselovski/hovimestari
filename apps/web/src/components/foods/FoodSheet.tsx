@@ -439,7 +439,7 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
                   recipe={view.recipe}
                   form={form}
                   readingForBatch={cook.reading}
-                  onLogAsMade={(opener) =>
+                  onLogBatch={(opener) =>
                     // The batch starts with the servings and the state the log block holds.
                     cook.open(opener, { recipeId: view.recipe.id, day: date, start: batchStartOf(form) })
                   }

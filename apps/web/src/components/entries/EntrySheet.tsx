@@ -356,7 +356,7 @@ export function EntrySheet({
                   ) : entry.recipe.deleted ? null : (
                     <button
                       type="button"
-                      data-log-as-made=""
+                      data-log-batch=""
                       aria-haspopup="dialog"
                       aria-busy={cook.reading || undefined}
                       aria-disabled={dirty || undefined}

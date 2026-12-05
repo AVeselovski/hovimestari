@@ -73,7 +73,7 @@ export const entries = pgTable(
     // kind = recipe. Servings with two decimals, above 0 and at most 100.
     recipeId: uuid("recipe_id"),
     servings: numeric("servings", { precision: 5, scale: 2, mode: "number" }),
-    // The batch the servings came from, when the recipe was logged as made.
+    // The batch the servings came from, when they came from one.
     // Null on a plain recipe entry. Its basis is then the cook's.
     cookId: uuid("cook_id"),
 

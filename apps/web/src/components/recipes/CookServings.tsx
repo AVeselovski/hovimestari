@@ -24,8 +24,8 @@ import type { ReactElement } from "react";
 import { isFuture, statusOn, type AddRow } from "./cookDraft";
 
 // ---------------------------------------------------------------------------
-// CookServings: "Servings from this batch", the last section of the "log as
-// made" sheet, which says which days the batch's servings are on. Top to
+// CookServings: "Servings from this batch", the last section of the batch
+// sheet, which says which days the batch's servings are on. Top to
 // bottom:
 //
 // - The entry the sheet opened from, as its day and servings, with Eaten or

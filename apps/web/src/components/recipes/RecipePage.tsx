@@ -313,7 +313,7 @@ export function RecipePage({ id }: { id: string }): ReactElement {
             {/* A batch made another way than written: its own ingredients and servings, on one or several days. */}
             <button
               type="button"
-              data-log-as-made=""
+              data-log-batch=""
               aria-haspopup="dialog"
               aria-busy={cook.reading || undefined}
               // The batch starts on today, so the button waits until the app knows it, as the star and Archive do.

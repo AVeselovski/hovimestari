@@ -65,7 +65,7 @@ const cookLines = linesOf(CookLineBodySchema)
   .refine(distinctFromLines, { error: "invalid_request" });
 
 /**
- * `POST /cooks`: a batch as made, and the entries it feeds. `attach` names
+ * `POST /cooks`: a batch, and the entries it feeds. `attach` names
  * the person's plain entries of this recipe that came from it, `add` puts
  * new servings of it on days, and `attachStatus` marks an attached entry in
  * the same transaction. At least one entry, attached or added.

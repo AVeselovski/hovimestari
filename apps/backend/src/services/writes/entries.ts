@@ -80,7 +80,7 @@ async function valuesFor(tx: Tx, ctx: WriteContext, body: AddEntryBody): Promise
       return { ...common, savedMealId: body.savedMealId, mealCount: body.count, ...basisColumnsOf(basis) };
     }
     case "recipe": {
-      // Servings from a batch logged as made take the cook's basis, which every entry from it shares.
+      // Servings from a logged batch take the cook's basis, which every entry from it shares.
       const cookId = body.cookId ?? null;
       const basis =
         cookId === null
