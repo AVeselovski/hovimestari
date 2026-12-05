@@ -25,6 +25,7 @@ import {
   newRow,
   nextRowDate,
   readCook,
+  resetLine,
   rowHasServings,
   sameBatch,
   type AddRow,
@@ -234,6 +235,13 @@ export function CookSheet(props: CookSheetProps): ReactElement {
     focusRow(lineId);
   }
 
+  /** A changed line goes back to the recipe's. Focus goes to its row's body, since Reset is gone once the line is back. */
+  function reset(index: number): void {
+    const lineId = state.lines[index].id;
+    setLines((lines) => lines.map((l) => (l.id === lineId ? resetLine(recipe, l) : l)));
+    focusRow(lineId);
+  }
+
   function failed(err: unknown, sent: readonly CookDraftLine[]): void {
     const code = getErrorCode(err);
     if (ID_TAKEN.includes(code)) {
@@ -408,6 +416,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
             error={errors.lines ?? null}
             onOpen={openLine}
             onPutBack={putBack}
+            onReset={reset}
             onAdd={(opener) => {
               setAfterRemove(null);
               picker.open(opener, null);

@@ -11,6 +11,8 @@ import {
   rowList,
   rowMain,
   rowMainEdges,
+  rowMainSlotGap,
+  rowMainSlotPad,
   rowTrailSlotEdge,
 } from "@/components/ui/styles";
 import type { FoodSource } from "@hovimestari/types";
@@ -43,11 +45,15 @@ import { useLineAmount, type LineAmountParts } from "./lineAmount";
 // place, struck through and muted, and shows every line it showed before,
 // so the row keeps its height and no row above or under it moves. It is not
 // a button: Put back stands where the chevron stood, and carries the row's
-// attribute, so focus finds the row's one control in either state. Where
+// attribute, so focus finds the row's one control in either state. A line
+// that differs from the recipe's (`resettable`) keeps its body button, which
+// still opens it and carries the attribute, and Reset stands where the
+// chevron stood, drawn as Put back is. Where
 // lines can be left out, every row ends in one slot of one width
-// (`rowTrailSlotEdge`, reaching the row's edge), which holds the chevron or
-// Put back, so a name takes
-// the same lines in both states however long it is.
+// (`rowTrailSlotEdge`, reaching the row's edge), which holds the chevron,
+// Put back or Reset, so a name takes the same lines in every form however
+// long it is. The slot carries `data-row-trail=""`, a marker tests and
+// measurements find it by. No style reads it.
 // ---------------------------------------------------------------------------
 
 /** A line as the rows show it. */
@@ -62,6 +68,8 @@ export interface IngredientRowLine extends LineAmountParts {
   mark?: string | null;
   /** The line is left out: struck through and muted, with Put back in the chevron's place. */
   leftOut?: boolean;
+  /** The line differs from the recipe's: Reset stands in the chevron's place, given `onReset`. */
+  resettable?: boolean;
 }
 
 export interface IngredientRowsProps {
@@ -74,12 +82,21 @@ export interface IngredientRowsProps {
   idPrefix: string;
   /** Puts a left-out line back. Given with lines that can be left out. */
   onPutBack?: (index: number) => void;
+  /** Puts a changed line back to the recipe's. Given with `onPutBack`, since Reset takes the same slot. */
+  onReset?: (index: number) => void;
 }
 
 /** The attribute each row's element carries, with the line's id, so focus can find it again. */
 export const INGREDIENT_ROW_ATTRIBUTE = "data-ingredient-row";
 
-export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: IngredientRowsProps): ReactElement {
+export function IngredientRows({
+  lines,
+  onOpen,
+  refused,
+  idPrefix,
+  onPutBack,
+  onReset,
+}: IngredientRowsProps): ReactElement {
   const t = useTranslations("recipes.page");
   const tEditor = useTranslations("recipes.editor");
   const amountOf = useLineAmount();
@@ -131,6 +148,17 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
         // A line nothing can open, on the recipe page, is a static row: the row
         // itself pads its content by the row's edges and takes no wash.
         const still = !leftOut && onOpen === undefined;
+        // Rows whose lines can be left out end in one slot of one width, whatever it holds.
+        const slotted = onPutBack !== undefined;
+        const resettable = !leftOut && slotted && line.resettable === true && onReset !== undefined;
+        // The end of an open row's body: nothing when Reset stands beside it, else the chevron, in the slot when there is one.
+        const trail = resettable ? null : slotted ? (
+          <span data-row-trail="" className={`flex items-center ${rowTrailSlotEdge}`}>
+            {chevron}
+          </span>
+        ) : (
+          chevron
+        );
         return (
           <li
             key={line.id}
@@ -144,6 +172,7 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
                   type="button"
                   {...{ [INGREDIENT_ROW_ATTRIBUTE]: line.id }}
                   aria-label={tEditor("putBackNamed", { name: lineName })}
+                  data-row-trail=""
                   onClick={() => onPutBack?.(index)}
                   className={`${btnText} ${rowTrailSlotEdge} -my-1.5 whitespace-nowrap`}
                 >
@@ -151,19 +180,36 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
                 </button>
               </div>
             ) : onOpen ? (
-              <button
-                type="button"
-                {...{ [INGREDIENT_ROW_ATTRIBUTE]: line.id }}
-                aria-description={tEditor("lineOpens")}
-                aria-describedby={refusal !== null ? refusalId : undefined}
-                aria-invalid={refusal !== null || undefined}
-                data-row-main=""
-                onClick={(e) => onOpen(index, e.currentTarget)}
-                className={`${rowMain} ${rowMainEdges(onPutBack !== undefined)} flex min-h-14 w-full items-center gap-2 py-2.5 text-left`}
-              >
-                {body}
-                {onPutBack ? <span className={`flex items-center ${rowTrailSlotEdge}`}>{chevron}</span> : chevron}
-              </button>
+              // One wrapper in both forms, so the body stays the same button when
+              // Reset comes or goes, and a sheet it opened returns focus to it. The
+              // wrapper stays unpositioned, so `rowMain`'s ::before fills the <li>.
+              <div className="flex w-full items-center">
+                <button
+                  type="button"
+                  {...{ [INGREDIENT_ROW_ATTRIBUTE]: line.id }}
+                  aria-description={tEditor("lineOpens")}
+                  aria-describedby={refusal !== null ? refusalId : undefined}
+                  aria-invalid={refusal !== null || undefined}
+                  data-row-main=""
+                  onClick={(e) => onOpen(index, e.currentTarget)}
+                  className={`${rowMain} ${rowMainEdges(slotted)} flex min-h-14 min-w-0 flex-1 items-center ${rowMainSlotGap} py-2.5 text-left ${resettable ? rowMainSlotPad : ""}`}
+                >
+                  {body}
+                  {trail}
+                </button>
+                {resettable && (
+                  // Drawn as Put back is, in the same slot, so the name wraps the same in every form.
+                  <button
+                    type="button"
+                    aria-label={tEditor("resetNamed", { name: lineName })}
+                    data-row-trail=""
+                    onClick={() => onReset?.(index)}
+                    className={`${btnText} ${rowTrailSlotEdge} whitespace-nowrap`}
+                  >
+                    {tEditor("reset")}
+                  </button>
+                )}
+              </div>
             ) : (
               <div {...{ [INGREDIENT_ROW_ATTRIBUTE]: line.id }} className="flex min-h-12 items-center py-2.5">
                 {body}
