@@ -169,7 +169,7 @@ async function main(): Promise<void> {
       ...entry("recipe", { recipeId: recipe.id, servings: 0.5, status: "eaten" }),
       date: yesterday,
     });
-    // A batch of it logged as made, more of its second line, its one serving planned for tomorrow.
+    // A batch of it, more of its second line, its one serving planned for tomorrow.
     const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     const cook = await rest("POST", "/cooks", {
       id: randomUUID(),

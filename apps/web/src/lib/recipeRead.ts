@@ -4,7 +4,7 @@ import { isFreshRead } from "./queryClient";
 import { recipeQuery } from "./queryOptions";
 
 // A recipe as the server holds it, for a form that starts from it: the
-// editor, which sends the whole recipe back, and the "log as made" sheet,
+// editor, which sends the whole recipe back, and the batch sheet,
 // which starts a batch from its lines. A form opened on an older copy would
 // write over, or differ from, a change made elsewhere, such as by a
 // connected assistant.

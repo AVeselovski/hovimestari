@@ -142,7 +142,7 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
   // The lists follow their data only while they cannot be pressed: the sheet
   // slides in, or a sheet stacked on it is open (heldList.tsx). While that
   // sheet slides away its backdrop swallows every press.
-  // The batch sheet, from the recipe view's Log as made. Logged, it and this sheet close in one update.
+  // The batch sheet, from the recipe view's Log a batch. Logged, it and this sheet close in one update.
   const cook = useCookSheet(actions, {
     mayOpen: (asked) => open && view.kind === "recipe" && view.recipe.id === asked.recipeId,
     onReadFailed: (line) => status.say(line, "failure"),
@@ -439,7 +439,7 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
                   recipe={view.recipe}
                   form={form}
                   readingForBatch={cook.reading}
-                  onLogAsMade={(opener) =>
+                  onLogBatch={(opener) =>
                     // The batch starts with the servings and the state the log block holds.
                     cook.open(opener, { recipeId: view.recipe.id, day: date, start: batchStartOf(form) })
                   }

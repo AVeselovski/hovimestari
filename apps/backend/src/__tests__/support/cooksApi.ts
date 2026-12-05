@@ -3,7 +3,7 @@ import type { ApiUser } from "./apiUser.js";
 import type { daysApi } from "./daysApi.js";
 
 // The cook routes as the real-database suites drive them, and the body a
-// batch logged as made is built from.
+// logged batch is built from.
 
 type Days = ReturnType<typeof daysApi>;
 
@@ -48,7 +48,7 @@ export function cooksApi(d: Days) {
       .set(user.auth)
       .send(body);
 
-  /** Logs a batch as made and answers the write, failing loudly on anything but 201. */
+  /** Logs a batch and answers the write, failing loudly on anything but 201. */
   async function created(user: ApiUser, body: object) {
     const res = await create(user, body);
     if (res.status !== 201) throw new Error(`cook create answered ${res.status} ${JSON.stringify(res.body)}`);

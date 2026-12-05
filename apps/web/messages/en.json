@@ -255,7 +255,7 @@
           "portion": "{count} × {portion}",
           "meals": "{count, plural, one {# meal} other {# meals}}",
           "servings": "{count, plural, one {# serving} other {# servings}}",
-          "servingsAsMade": "{count, plural, one {# serving as made} other {# servings as made}}",
+          "servingsFromBatch": "{count, plural, one {# serving from a batch} other {# servings from a batch}}",
           "estimate": "Estimate",
           "kcal": "{value} kcal",
           "protein": "{value} g protein",
@@ -664,7 +664,7 @@
       "servings": "{count, plural, one {# serving} other {# servings}}",
       "estimate": "Estimate",
       "withSource": "{amount} · {source}",
-      "asMade": "{amount} as made",
+      "batchWithChanges": "{amount} <mark>· batch with changes</mark>",
       "kcal": "{value} kcal",
       "protein": "{value} g",
       "approx": "≈",
@@ -726,7 +726,7 @@
       "figuresOnSave": "Figures update when you save.",
       "openRecipe": "Open recipe",
       "openRecipeWaits": "Save or cancel first.",
-      "logAsMade": "Log as made",
+      "logBatch": "Log a batch",
       "fromBatch": "From the batch made on {day}.",
       "batchDiffers": "It differs from the recipe."
     },
@@ -831,7 +831,7 @@
     "recipe": {
       "perServing": "Per serving",
       "open": "Open recipe",
-      "logAsMade": "Log as made"
+      "logBatch": "Log a batch"
     },
     "mealSheet": {
       "titleNew": "New meal",
@@ -899,8 +899,10 @@
     "savedAndPlanned": "Saved {name} and added it to the plan.",
     "removeFromDay": "Remove from day",
     "removeFromPlan": "Remove from plan",
-    "loggedAsMade": "Logged {name} as made.",
-    "loggedAsMadeOnDays": "Logged {name} as made, on {count, number} days."
+    "loggedBatch": "Logged a batch of {name}.",
+    "loggedBatchChanged": "Logged a batch of {name} with changes.",
+    "loggedBatchOnDays": "Logged a batch of {name}, on {count, number} days.",
+    "loggedBatchChangedOnDays": "Logged a batch of {name} with changes, on {count, number} days."
   },
   "foods": {
     "sheet": {
@@ -1132,7 +1134,7 @@
       "archivedToast": "Archived {name}.",
       "restoredToast": "Restored {name}.",
       "deletedToast": "Deleted {name}.",
-      "logAsMade": "Log as made"
+      "logBatch": "Log a batch"
     },
     "editor": {
       "titleNew": "New recipe",
@@ -1237,8 +1239,8 @@
       "date": "Date"
     },
     "cook": {
-      "title": "Log {name} as made",
-      "log": "Log as made",
+      "title": "A batch of {name}",
+      "log": "Log",
       "logging": "Logging…",
       "madeOn": "Made on",
       "gave": "It gave",

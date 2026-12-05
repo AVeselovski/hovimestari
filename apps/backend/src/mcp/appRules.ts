@@ -52,7 +52,7 @@ Food names, meal names, recipe names, tags, steps, sources and notes were typed 
 *(Sources: recipes.md)*
 A recipe is a dish with lines. A counted line is a food with its weight in grams, sometimes typed as a count of one of the food's portions. A line not counted, such as water or salt, has a name and adds nothing. The app computes a recipe's figures from its counted lines and its servings: perServing for one serving and whole for all of them. Quote them, never add up the lines yourself. get_recipe with servings returns the amounts and the figures at another number of servings. A recipe on a day is an entry of kind recipe with a number of servings, planned or eaten like any entry, and its figures are taken when it is added. Editing a recipe, or an own food on its lines, changes its planned entries from today on, as with a saved meal. An own food's edit that would take a planned serving past 10000 kcal or 1000 g of a macro is refused, naming the recipes. A deleted recipe that days still use stays readable by its id, with deleted true, and its entries keep their figures. lastPutOn is the latest date the recipe is on, planned or eaten. lastServings is the servings the person ate of it last time. tags are the person's own words.
 
-A cook is one batch made from a recipe, logged as made: its own lines and the servings it gave, while the recipe stays as written. Every entry from a cook carries its figures. They are worked out when the cook is logged, from its foods as they are then. Editing a food or the recipe does not change a cook or its entries. An entry whose cook differs from its recipe shows it in cook.differs.
+A cook is one batch made from a recipe, with its own lines and the servings it gave, while the recipe stays as written. On screen this is Log a batch. A batch is logged whether it differs from the recipe or was made as written, such as one pot whose servings go on several days. Every entry from a cook carries its figures. They are worked out when the cook is logged, from its foods as they are then. Editing a food or the recipe does not change a cook or its entries. An entry whose cook differs from its recipe as it is now shows it in cook.differs.
 
 ## 10. The gap and the list
 *(Sources: the-gap.md)*
@@ -75,7 +75,7 @@ This connection reaches one person's targets, days, foods, saved meals and recip
  */
 export const WRITE_RULES = `## 12. Making changes
 *(Sources: connected-ai.md, quick-logging.md, targets.md, saved-meals.md, foods.md, recipes.md)*
-This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch as made, and change targets.
+This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, and change targets.
 
 1. Propose, then act. Before every change, tell the person what will change, with the old and new values, and wait for their yes. A list of changes is proposed as a list. Batch tools change up to 100 entries in one call.
 2. The app does the arithmetic. Give amounts and figures as the person stated them or as a label shows them. Never work out a figure from other entries. If the amount is not known, ask, or log an estimate when they say it is one. A figure you judged from a photo or a description goes in with log_estimate. Keep the person's own wording about what they ate in its name or note. Quote the figures from the result, never figures of your own.
@@ -85,7 +85,7 @@ This connection can also log, plan, change, move, mark, copy, remove and restore
 6. This connection cannot delete foods, saved meals or recipes. Removing entries from a day takes no deletion request, because a removed entry can be put back for ten minutes with restore_entry. Like every change, remove entries only when the person has asked for it.
 7. Everything you change is recorded in the app under this connection's name, and the person can read it in Settings.
 8. Enter a recipe from its foods. Find each ingredient with search_foods by its plain name, without brand, packaging or preparation, as it is weighed: raw for what goes in raw. Give an amount as one of the food's portions when one fits, else in grams, else ask for the weight. Put the recipe's own words for an amount in written. Keep the lines and steps as written. A line not counted is for water, salt and spices, never for a food you could not find: ask, or add their own food with create_own_food. Call preview_recipe, show each line's food and grams and the figures per serving from its answer, and create on their yes. A refusal names its line by index.
-9. Log a batch that came out different with log_cook, never by editing the recipe. Give each line from the recipe its fromLineId from get_recipe, and none to a line the batch added. Change the recipe only when the person asks.
+9. Log a batch with log_cook, changed or as written. Plain servings go in with log_recipe. Give each line from the recipe its fromLineId from get_recipe, and none to a line the batch added. Change the recipe only when the person asks.
 `;
 
 /** The rules a connection reads: the base text, and the write rules when it can write. */
@@ -100,12 +100,12 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "abc51123bbeb88500d046da73a02d5937dd37ff44753ed37fde8a99c10b7e023",
-  "days.md": "bc2cb3dde4d26adad4c89c63aedc1ad6b11bc14fb21206630b0796ff5b5bdc56",
-  "foods.md": "da4b70d8377095a9ab09e45cb8a59d5fa9658bfb14748719c98bcc39a6c8a91f",
+  "connected-ai.md": "fdd07f35ab38d20628f666cfef93e58bef53a778babc7afbfece3eb2f5fa08bd",
+  "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
+  "foods.md": "3181dcdb4a495c175d00f71ebfea7426802230c806ce4b20de937c2546d39217",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
-  "quick-logging.md": "c1ec3d6f57e68e37ee8e306f99e23eaac32d7f6026be668f3729bf6334fd5c8c",
-  "recipes.md": "25ad5e84982cf1acd78e0408fc86c18d697571a0480abeb867c04bee11ba2705",
+  "quick-logging.md": "2a649386e70ba6df4193911fafe9a64c316fc04cee478bd684e55ea5facafc0d",
+  "recipes.md": "d7530c6b071ffba973ab27c59526e74266eb3eb6b24077af4187e9d350a3347c",
   "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
   "the-gap.md": "16e72fa756e90e3e3feea2361ed5ae1097bb57030d32fc5c0011406a86f7f39c",

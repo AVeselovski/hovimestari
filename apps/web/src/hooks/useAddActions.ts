@@ -8,7 +8,7 @@ import { getErrorCode } from "@/lib/errors";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { afterAddUnconfirmed, afterCookUnconfirmed } from "@/lib/invalidation";
 import { UNCONFIRMED_HOLD_MS, holdPending, settlePending } from "@/lib/pendingIds";
-import type { Day } from "@hovimestari/types";
+import { cookDiffers, type Day } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
 import type { useTranslations } from "next-intl";
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
@@ -45,7 +45,7 @@ import type {
 // - `withdrawAdd` takes back an add that may have landed, with no toast, so a
 //   "Save and log" pressed again with other figures logs those, not the old
 //   ones (components/log/mealSends.ts). It answers whether it removed one.
-// - `logCook` logs a batch as made. It is counted against every day one of
+// - `logCook` logs a batch. It is counted against every day one of
 //   its servings is on. The batch keeps its id across a resend, so a second
 //   send after a lost answer writes nothing and answers `replayed`, which
 //   the sheet compares with what it sent. One that could not confirm reads
@@ -210,12 +210,14 @@ export function useAddActions({
         if (!(err instanceof OfflineError) && unconfirmed(err)) void afterCookUnconfirmed(client, request.dates);
         throw err;
       }
-      // The toast names the days when the batch fed more than one.
+      // The toast names the days when the batch fed more than one, and says "with changes" only when
+      // the answer's batch differs from its recipe: a batch made as written is logged as just a batch.
       const days = new Set(request.dates).size;
+      const changed = cookDiffers(result.cook.diff);
       const message =
         days > 1
-          ? t("loggedAsMadeOnDays", { name: request.name, count: days })
-          : t("loggedAsMade", { name: request.name });
+          ? t(changed ? "loggedBatchChangedOnDays" : "loggedBatchOnDays", { name: request.name, count: days })
+          : t(changed ? "loggedBatchChanged" : "loggedBatch", { name: request.name });
       return { result, announce: () => toast.show({ message }) };
     },
     [apply, client, counted, ready, t, toast],

@@ -21,7 +21,7 @@ import { users } from "./users.js";
 const listOf = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(", "));
 
 /**
- * One batch made from a recipe on one occasion, logged as made: its own lines
+ * One batch made from a recipe on one occasion, logged as a batch: its own lines
  * and the servings it gave. The recipe stays as written. Its basis, one
  * serving at the precision an entry stores, is computed from its lines and
  * their foods when the cook is made, and every entry from it carries the same

@@ -23,7 +23,7 @@ import { shakshuka } from "./recipeFixtures";
 import { FakeRecipes, refusedAt, serveRecipes } from "./recipeServer";
 
 // ---------------------------------------------------------------------------
-// The three ways into the "log as made" sheet, each on the real screen that
+// The three ways into the batch sheet, each on the real screen that
 // holds it: an entry's sheet on the Day tab, the log sheet's recipe view, and
 // the recipe's page. And what a batch's serving reads on the Day tab after.
 // The fake days, recipe and batch servers answer. The app's today is Monday
@@ -147,15 +147,15 @@ async function openEntry(name: string): Promise<HTMLElement> {
   return screen.findByRole("dialog", { name });
 }
 
-async function pressLogAsMade(within_: HTMLElement): Promise<HTMLElement> {
-  fireEvent.click(within(within_).getByRole("button", { name: "Log as made" }));
+async function pressLogBatch(within_: HTMLElement): Promise<HTMLElement> {
+  fireEvent.click(within(within_).getByRole("button", { name: "Log a batch" }));
   await waitFor(() => expect(cookSheet()).not.toBeNull());
   // The days it reads for the other planned servings land a task later.
   await act(() => new Promise((r) => setTimeout(r, 30)));
   return cookSheet()!;
 }
 
-describe("Log as made from an entry on the Day tab", () => {
+describe("Log a batch from an entry on the Day tab", () => {
   it("stacks the batch sheet on the entry's sheet, logs in one request, closes both and shows the batch's serving on both days", async () => {
     const saturday = serving(TODAY);
     const sunday = serving(TOMORROW);
@@ -163,16 +163,16 @@ describe("Log as made from an entry on the Day tab", () => {
     const { client } = renderDay();
     const entrySheet = await openEntry("Shakshuka");
     const reads = jest.mocked(getRecipe).mock.calls.length;
-    const sheet = await pressLogAsMade(entrySheet);
+    const sheet = await pressLogBatch(entrySheet);
     // The recipe is read for the batch's lines, once, and the sheet opens on it.
     expect(getRecipe).toHaveBeenCalledTimes(reads + 1);
-    expect(sheet).toHaveAccessibleName("Log Shakshuka as made");
+    expect(sheet).toHaveAccessibleName("A batch of Shakshuka");
     expect(dialogs()).toHaveLength(2);
     expect(within(sheet).getByLabelText("Made on")).toHaveValue(TODAY);
 
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("checkbox", { name: "Tue 17 Nov · 1 serving" }));
-    fireEvent.click(within(sheet).getByRole("button", { name: "Log as made" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     expect(createCook).toHaveBeenCalledTimes(1);
     expect(cooks.created[0]).toMatchObject({
@@ -183,13 +183,13 @@ describe("Log as made from an entry on the Day tab", () => {
     });
     // The toast names the days, since the batch fed two.
     const toast = liveToast();
-    expect(toast).toHaveTextContent("Logged Shakshuka as made, on 2 days.");
+    expect(toast).toHaveTextContent("Logged a batch of Shakshuka with changes, on 2 days.");
     expect(within(toast).queryByRole("button")).toBeNull();
 
-    // The row is the server's entry: marked eaten, the batch's figures, and "as made" once.
+    // The row is the server's entry: marked eaten, the batch's figures, and "batch with changes" once.
     const held = days.entries.find((e) => e.id === saturday.id)!;
     expect(held.figures).not.toEqual(saturday.figures);
-    await waitFor(() => expect(rowShows("Shakshuka")).toEqual(rowOfServer(held, "1 serving as made")));
+    await waitFor(() => expect(rowShows("Shakshuka")).toEqual(rowOfServer(held, "1 serving · batch with changes")));
     expect(within(rowOf("Shakshuka")).queryByRole("button", { name: "Mark Shakshuka eaten" })).toBeNull();
     // The other day is in the cache from the same answer, both readings as the server holds them.
     const cached = client.getQueryData<Day>(queryKeys.day(TOMORROW))!;
@@ -203,16 +203,16 @@ describe("Log as made from an entry on the Day tab", () => {
     expect(again.querySelector("[data-entry-batch]")).toHaveTextContent(
       "From the batch made on Mon 16 Nov. It differs from the recipe.",
     );
-    expect(within(again).queryByRole("button", { name: "Log as made" })).toBeNull();
+    expect(within(again).queryByRole("button", { name: "Log a batch" })).toBeNull();
     expect(within(again).getByRole("link", { name: "Open recipe" })).toBeInTheDocument();
   });
 
-  it("says as made on the row only while the batch differs: a batch made as written reads as the recipe", async () => {
+  it("says batch with changes on the row only while the batch differs: a batch made as written reads as the recipe", async () => {
     const entry = serving(TODAY);
     world([entry]);
     renderDay();
-    const sheet = await pressLogAsMade(await openEntry("Shakshuka"));
-    fireEvent.click(within(sheet).getByRole("button", { name: "Log as made" }));
+    const sheet = await pressLogBatch(await openEntry("Shakshuka"));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     const held = days.entries[0];
     expect(held.cook).toMatchObject({ differs: false });
@@ -221,14 +221,14 @@ describe("Log as made from an entry on the Day tab", () => {
     expect(again.querySelector("[data-entry-batch]")!.textContent).toBe("From the batch made on Mon 16 Nov.");
   });
 
-  it("goes back to the entry's sheet on Cancel, with focus on Log as made, and to the row when that closes", async () => {
+  it("goes back to the entry's sheet on Cancel, with focus on Log a batch, and to the row when that closes", async () => {
     world([serving(TODAY)]);
     renderDay();
     const entrySheet = await openEntry("Shakshuka");
-    const sheet = await pressLogAsMade(entrySheet);
+    const sheet = await pressLogBatch(entrySheet);
     fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(cookSheet()).toBeNull());
-    expect(within(entrySheet).getByRole("button", { name: "Log as made" })).toHaveFocus();
+    expect(within(entrySheet).getByRole("button", { name: "Log a batch" })).toHaveFocus();
     expect(createCook).not.toHaveBeenCalled();
     fireEvent.click(within(entrySheet).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
@@ -241,7 +241,7 @@ describe("Log as made from an entry on the Day tab", () => {
     const entrySheet = await openEntry("Shakshuka");
     const reads = jest.mocked(getRecipe).mock.calls.length;
     fireEvent.change(within(entrySheet).getByLabelText("Servings", { selector: "input" }), { target: { value: "2" } });
-    const button = within(entrySheet).getByRole("button", { name: "Log as made" });
+    const button = within(entrySheet).getByRole("button", { name: "Log a batch" });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription("Save or cancel first.");
     fireEvent.click(button);
@@ -256,7 +256,7 @@ describe("Log as made from an entry on the Day tab", () => {
     const entrySheet = await openEntry("Shakshuka");
     const held = deferred<Recipe>();
     jest.mocked(getRecipe).mockReturnValueOnce(held.promise);
-    const button = within(entrySheet).getByRole("button", { name: "Log as made" });
+    const button = within(entrySheet).getByRole("button", { name: "Log a batch" });
     const reads = jest.mocked(getRecipe).mock.calls.length;
     fireEvent.click(button);
     fireEvent.click(button);
@@ -269,11 +269,11 @@ describe("Log as made from an entry on the Day tab", () => {
   });
 
   describe("a recipe read that answers after the entry's sheet has moved on", () => {
-    /** Presses Log as made with the recipe's read held, and answers how to let it go. */
+    /** Presses Log a batch with the recipe's read held, and answers how to let it go. */
     async function pressWithReadHeld(entrySheet: HTMLElement): Promise<() => Promise<void>> {
       const held = deferred<Recipe>();
       jest.mocked(getRecipe).mockReturnValueOnce(held.promise);
-      const button = within(entrySheet).getByRole("button", { name: "Log as made" });
+      const button = within(entrySheet).getByRole("button", { name: "Log a batch" });
       fireEvent.click(button);
       await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
       return async () => {
@@ -293,10 +293,10 @@ describe("Log as made from an entry on the Day tab", () => {
       expect(cookSheet()).toBeNull();
       expect(dialogs()).toHaveLength(1);
       expect(field).toHaveValue("2");
-      expect(within(entrySheet).getByRole("button", { name: "Log as made" })).not.toHaveAttribute("aria-busy");
+      expect(within(entrySheet).getByRole("button", { name: "Log a batch" })).not.toHaveAttribute("aria-busy");
     });
 
-    it("opens once the changes are undone and Log as made is pressed again", async () => {
+    it("opens once the changes are undone and Log a batch is pressed again", async () => {
       world([serving(TODAY)]);
       renderDay();
       const entrySheet = await openEntry("Shakshuka");
@@ -305,7 +305,7 @@ describe("Log as made from an entry on the Day tab", () => {
       fireEvent.change(field, { target: { value: "2" } });
       await release();
       fireEvent.change(field, { target: { value: "1" } });
-      await pressLogAsMade(entrySheet);
+      await pressLogBatch(entrySheet);
       expect(dialogs()).toHaveLength(2);
     });
 
@@ -327,17 +327,17 @@ describe("Log as made from an entry on the Day tab", () => {
     const entry = serving(TODAY);
     world([entry]);
     renderDay();
-    const sheet = await pressLogAsMade(await openEntry("Shakshuka"));
+    const sheet = await pressLogBatch(await openEntry("Shakshuka"));
     // The first request lands and its answer is lost. The second, changed, is answered with the first batch.
     jest.mocked(createCook).mockImplementationOnce(async (body) => {
       cooks.create(body);
       throw refusedAt(500, "internal");
     });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Log as made" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log" }));
     await waitFor(() => expect(createCook).toHaveBeenCalledTimes(1));
     await act(() => new Promise((r) => setTimeout(r, 50)));
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "4" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Log as made" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log" }));
     await waitFor(() =>
       expect(sheet.querySelector("[data-sheet-footer]")).toHaveTextContent(
         "This batch was already logged as it was first sent. Press Cancel to see it on the day.",
@@ -353,12 +353,12 @@ describe("Log as made from an entry on the Day tab", () => {
     await waitFor(() => expect(rowShows("Shakshuka")).toEqual(rowOfServer(held, "1 serving")));
   });
 
-  it("puts Open recipe and Log as made in one row, and dims both with one line while the sheet has changes", async () => {
+  it("puts Open recipe and Log a batch in one row, and dims both with one line while the sheet has changes", async () => {
     world([serving(TODAY)]);
     renderDay();
     const entrySheet = await openEntry("Shakshuka");
     const row = entrySheet.querySelector<HTMLElement>("[data-recipe-actions]")!;
-    expect([...row.children].map((c) => c.textContent)).toEqual(["Open recipe", "Log as made"]);
+    expect([...row.children].map((c) => c.textContent)).toEqual(["Open recipe", "Log a batch"]);
     const why = entrySheet.querySelector<HTMLElement>("[data-open-recipe-why]")!;
     // Under the row, not in it: the line showing moves neither action.
     expect(row.contains(why)).toBe(false);
@@ -367,7 +367,7 @@ describe("Log as made from an entry on the Day tab", () => {
     expect(why).toHaveTextContent("Save or cancel first.");
     for (const control of [
       within(entrySheet).getByRole("link", { name: "Open recipe" }),
-      within(entrySheet).getByRole("button", { name: "Log as made" }),
+      within(entrySheet).getByRole("button", { name: "Log a batch" }),
     ]) {
       expect(control).toHaveAttribute("aria-disabled", "true");
       expect(control).toHaveAccessibleDescription("Save or cancel first.");
@@ -379,12 +379,12 @@ describe("Log as made from an entry on the Day tab", () => {
     renderDay();
     const entrySheet = await openEntry("Shakshuka");
     expect(within(entrySheet).getByRole("link", { name: "Open recipe" })).toBeInTheDocument();
-    expect(within(entrySheet).queryByRole("button", { name: "Log as made" })).toBeNull();
+    expect(within(entrySheet).queryByRole("button", { name: "Log a batch" })).toBeNull();
     expect(entrySheet.querySelector("[data-entry-batch]")).toBeNull();
   });
 });
 
-describe("Log as made from the log sheet's recipe view", () => {
+describe("Log a batch from the log sheet's recipe view", () => {
   beforeEach(() => {
     world([foodEntry("Quark", 250)]);
     days.recipeSummaries = [recipeSummaryOf(recipe)];
@@ -399,10 +399,10 @@ describe("Log as made from the log sheet's recipe view", () => {
     await within(logSheet).findByRole("button", { name: "Back" });
     await viewHoldPassed();
     const actions = logSheet.querySelector<HTMLElement>("[data-recipe-actions]")!;
-    expect([...actions.children].map((c) => c.textContent)).toEqual(["Open recipe", "Log as made"]);
+    expect([...actions.children].map((c) => c.textContent)).toEqual(["Open recipe", "Log a batch"]);
     fireEvent.change(within(logSheet).getByRole("textbox", { name: "Servings" }), { target: { value: "1.5" } });
 
-    const sheet = await pressLogAsMade(actions);
+    const sheet = await pressLogBatch(actions);
     expect(dialogs()).toHaveLength(2);
     expect(within(sheet).getByLabelText("Made on")).toHaveValue(TODAY);
     const first = within(sheet).getByRole("group", { name: "New servings 1" });
@@ -410,13 +410,15 @@ describe("Log as made from the log sheet's recipe view", () => {
     expect(within(first).getByLabelText("Servings", { selector: "input" })).toHaveValue("1.5");
     expect(within(first).getByRole("radio", { name: "Eaten" })).toBeChecked();
 
-    fireEvent.click(within(sheet).getByRole("button", { name: "Log as made" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     expect(cooks.created[0]).toMatchObject({
       attach: [],
       add: [{ date: TODAY, status: "eaten", servings: 1.5 }],
     });
-    expect(liveToast()).toHaveTextContent("Logged Shakshuka as made.");
+    // Nothing differs from the recipe: the toast names a batch and no change.
+    expect(liveToast()).toHaveTextContent("Logged a batch of Shakshuka.");
+    expect(liveToast()).not.toHaveTextContent(/changes/);
     const held = days.entries.find((e) => e.kind === "recipe")!;
     await waitFor(() => expect(rowShows("Shakshuka")).toEqual(rowOfServer(held, "1.5 servings")));
   });
@@ -431,7 +433,7 @@ describe("Log as made from the log sheet's recipe view", () => {
     await viewHoldPassed();
     const held = deferred<Recipe>();
     jest.mocked(getRecipe).mockReturnValueOnce(held.promise);
-    const button = within(logSheet).getByRole("button", { name: "Log as made" });
+    const button = within(logSheet).getByRole("button", { name: "Log a batch" });
     fireEvent.click(button);
     await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
     fireEvent.click(within(logSheet).getByRole("button", { name: "Back" }));
@@ -451,13 +453,13 @@ describe("Log as made from the log sheet's recipe view", () => {
     await within(logSheet).findByRole("button", { name: "Back" });
     await viewHoldPassed();
     fireEvent.change(within(logSheet).getByRole("textbox", { name: "Servings" }), { target: { value: "" } });
-    const sheet = await pressLogAsMade(logSheet.querySelector<HTMLElement>("[data-recipe-actions]")!);
+    const sheet = await pressLogBatch(logSheet.querySelector<HTMLElement>("[data-recipe-actions]")!);
     const first = within(sheet).getByRole("group", { name: "New servings 1" });
     expect(within(first).getByLabelText("Servings", { selector: "input" })).toHaveValue("1");
   });
 });
 
-describe("Log as made from the recipe's page", () => {
+describe("Log a batch from the recipe's page", () => {
   function renderPage(client = seededClient()): void {
     render(
       <TodayProvider>
@@ -488,7 +490,7 @@ describe("Log as made from the recipe's page", () => {
       </TodayContext.Provider>
     );
     const view = render(page(unknown), { wrapper: queryWrapper(seededClient()) });
-    const button = await screen.findByRole("button", { name: "Log as made" });
+    const button = await screen.findByRole("button", { name: "Log a batch" });
     await screen.findByRole("heading", { name: "Ingredients" });
     expect(button).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(button);
@@ -504,11 +506,11 @@ describe("Log as made from the recipe's page", () => {
     ).toHaveValue(TODAY);
   });
 
-  it("opens the editor alone when Edit is pressed while the recipe is read for Log as made", async () => {
+  it("opens the editor alone when Edit is pressed while the recipe is read for Log a batch", async () => {
     world([]);
     const client = seededClient();
     renderPage(client);
-    const button = await screen.findByRole("button", { name: "Log as made" });
+    const button = await screen.findByRole("button", { name: "Log a batch" });
     await screen.findByRole("heading", { name: "Ingredients" });
     // The page's copy is marked stale and its read does not answer yet, so both presses wait on one read.
     const held = deferred<Recipe>();
@@ -529,7 +531,7 @@ describe("Log as made from the recipe's page", () => {
     world([]);
     recipes.putOn = (id) => days.entries.find((e) => e.recipe?.id === id)?.date ?? null;
     renderPage();
-    const button = await screen.findByRole("button", { name: "Log as made" });
+    const button = await screen.findByRole("button", { name: "Log a batch" });
     await screen.findByRole("heading", { name: "Ingredients" });
     fireEvent.click(button);
     await waitFor(() => expect(cookSheet()).not.toBeNull());
@@ -544,10 +546,10 @@ describe("Log as made from the recipe's page", () => {
     expect(within(first).getByRole("radio", { name: "Eaten" })).toBeChecked();
 
     const reads = jest.mocked(getRecipe).mock.calls.length;
-    fireEvent.click(within(sheet).getByRole("button", { name: "Log as made" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Log" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     expect(cooks.created[0].add).toEqual([expect.objectContaining({ date: TODAY, status: "eaten", servings: 1 })]);
-    await waitFor(() => expect(liveToast()).toHaveTextContent("Logged Shakshuka as made."));
+    await waitFor(() => expect(liveToast()).toHaveTextContent("Logged a batch of Shakshuka."));
     expect(button).toHaveFocus();
     // The page reads the recipe again, so it holds the day it is now on.
     await waitFor(() => expect(getRecipe).toHaveBeenCalledTimes(reads + 1));

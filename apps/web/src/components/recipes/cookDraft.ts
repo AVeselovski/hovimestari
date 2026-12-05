@@ -18,7 +18,7 @@ import {
 import { draftLineOf, lineBodyOf, liveFigures, servingsOf, type DraftLine } from "./recipeDraft";
 
 // ---------------------------------------------------------------------------
-// A batch as the "log as made" sheet holds it while it is typed: the
+// A batch as the batch sheet holds it while it is typed: the
 // recipe's lines as the batch had them, the servings it gave, the day it was
 // made and the servings it puts on days. Nothing here computes a figure of
 // its own. The figures come from `liveFigures`, which runs the shared
@@ -132,7 +132,7 @@ export interface CookErrors {
   form?: ErrorCode;
 }
 
-/** What the sheet holds when Log as made is pressed. */
+/** What the sheet holds when Log a batch is pressed. */
 export interface CookDraft {
   /** The batch's id, made when the sheet opens. */
   id: string;

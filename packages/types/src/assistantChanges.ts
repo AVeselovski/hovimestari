@@ -48,8 +48,8 @@ export const DELETION_STATUSES = ["pending", "approved", "declined", "gone", "wi
  * An entry in a change's summary, with the values the answer had. A food's
  * amount is its grams, or a count of a portion with the portion's label and
  * the grams it came to. A saved meal's is its count, a recipe's its
- * servings, with `asMade` true when the servings come from a batch logged as
- * made. Rows recorded before cooks existed have no `asMade`. An estimate has
+ * servings, with `asMade` true when the servings come from a logged batch.
+ * Rows recorded before cooks existed have no `asMade`. An estimate has
  * none.
  * The portion form is listed first, because a union takes the first form
  * that fits and would read a portion amount as grams alone.
@@ -154,7 +154,7 @@ export const RecipeFieldChangeSchema = z.discriminatedUnion("field", [
 ]);
 
 /**
- * What a batch logged as made changed from its recipe, as `cookDiff` counts
+ * What a logged batch changed from its recipe, as `cookDiff` counts
  * a change: the servings it gave beside the recipe's, and its lines, a recipe
  * line it left out under `removed`. A line is changed only in its food, its
  * grams, its amount as written or its name. Its parts read as a recipe

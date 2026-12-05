@@ -200,7 +200,7 @@ export interface CookRecord {
 }
 
 /**
- * What a batch logged as made changed from its recipe as the recipe was
+ * What a logged batch changed from its recipe as the recipe was
  * then, as the batch's `diff` counts a change, so the record and the day's
  * `differs` say the same thing: its servings when they differ, the lines it
  * added, the recipe lines it left out (under `removed`), and each line

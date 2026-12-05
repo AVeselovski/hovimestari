@@ -53,7 +53,7 @@ export interface LogSavedMealArgs {
 export interface LogRecipeArgs {
   recipeId: string;
   servings: number;
-  /** Servings from a batch logged as made, which then carry its figures. */
+  /** Servings from a logged batch, which then carry its figures. */
   cookId?: string;
   date: string;
   status: EntryStatus;
@@ -80,7 +80,7 @@ export function lineOf(entry: Entry): AssistantEntryLine {
 
 /**
  * A food's grams or portion count, a saved meal's count, a recipe's servings,
- * marked `asMade` when they come from a batch logged as made. An estimate has
+ * marked `asMade` when they come from a logged batch. An estimate has
  * no amount.
  */
 function amountOf(entry: Entry): AssistantEntryLine["amount"] {

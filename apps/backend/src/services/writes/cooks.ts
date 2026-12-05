@@ -22,7 +22,7 @@ import { basisLine, cappedServingBasis, checkLine, readLineFoods, type CheckedLi
 import { lockUserForWrite } from "../sourceValues.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
 
-// A cook is a batch logged as made. Making one writes the cook, its lines,
+// A cook is a logged batch. Making one writes the cook, its lines,
 // and the entries it feeds, in one transaction: the person's plain entries
 // of the recipe it attaches, and the new servings it adds. Every entry from
 // it takes its basis, computed once here from its lines and their foods as
@@ -156,7 +156,7 @@ async function answerOf(ctx: WriteContext, body: CookBody): Promise<Omit<CookWri
 }
 
 /**
- * Logs a batch of the user's recipe as made: the cook with the id the caller
+ * Logs a batch of the user's recipe: the cook with the id the caller
  * chose, its lines and the servings it gave, the plain entries it attaches
  * and the new servings it adds, in one transaction. Its basis is one serving
  * of its lines from their foods now, and every entry it attaches or adds

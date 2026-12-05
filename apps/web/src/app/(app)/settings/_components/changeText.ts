@@ -98,7 +98,7 @@ function amountPortionName(amount: Record<string, unknown>, units: PortionUnitNa
 
 /**
  * An entry's amount: "150 g", "2 × Medium piece" and "110 g", "1 meal",
- * "1.5 servings", or "1 serving as made" for servings from a batch logged as made.
+ * "1.5 servings", or "1 serving from a batch" for servings from a batch.
  * A portion with no name this app can give reads as its grams alone.
  */
 function amountParts(amount: unknown, { t, units }: ChangeWords): string[] | null {
@@ -111,7 +111,7 @@ function amountParts(amount: unknown, { t, units }: ChangeWords): string[] | nul
   }
   if (typeof amount.servings === "number") {
     const count = amount.servings;
-    return [amount.asMade === true ? t("part.servingsAsMade", { count }) : t("part.servings", { count })];
+    return [amount.asMade === true ? t("part.servingsFromBatch", { count }) : t("part.servings", { count })];
   }
   if (typeof amount.count === "number") return [t("part.meals", { count: amount.count })];
   return null;
@@ -192,7 +192,7 @@ function entryLine(entry: AssistantEntryLine, words: ChangeWords): ChangeLine {
  * The line of an entry a batch fed: whether it is eaten or planned and the
  * day, that it was already on the day when the batch took it, its servings,
  * its energy and its protein. The headline names the batch, so the servings
- * do not say again that they are as made.
+ * do not say again that they come from a batch.
  */
 function cookEntryLine(entry: CookEntryLine, words: ChangeWords): ChangeLine {
   const { t } = words;

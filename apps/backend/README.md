@@ -20,7 +20,7 @@ src/
 │       ├── foods.ts            foods, food_portions, food_favourites and food_lookups, with the generated search columns
 │       ├── savedMeals.ts       saved_meals: a user's meal with its figures for one meal, archived or hidden
 │       ├── recipes.ts          recipes, recipe_ingredients and recipe_tags: a user's recipe, its lines on foods or not counted, and its tags
-│       ├── cooks.ts            cooks and cook_ingredients: a batch of a recipe logged as made, its stored basis, and its lines with the recipe line each started as
+│       ├── cooks.ts            cooks and cook_ingredients: a batch of a recipe, its stored basis, and its lines with the recipe line each started as
 │       ├── entries.ts          entries: one row per entry on a day (a food, a saved meal, a recipe or an estimate), its basis and amount, the batch a recipe entry came from, with the CHECKs per kind
 │       ├── removedEntries.ts   removed_entries: a removed entry's whole row, kept ten minutes for a restore
 │       ├── refresh-tokens.ts   One row per token, grouped by sign-in into families, stored as a hash
@@ -96,7 +96,7 @@ src/
 │   ├── entries.ts              Add, change, mark, copy, remove one or several, and restore entries
 │   ├── savedMeals.ts           Saved meals: list, read, create, save and log, edit, archive, delete
 │   ├── recipes.ts              Recipes: list with a filter, read at any servings, preview a draft, create, edit, archive, mark as a favourite, delete
-│   ├── cooks.ts                Cooks: log a batch as made, read one, save one as a new recipe
+│   ├── cooks.ts                Cooks: log a batch, read one, save one as a new recipe
 │   ├── log.ts                  Recent items
 │   ├── connections.ts          Connection keys: list with their change counts and past connections, create, revoke, and one connection's record of changes by page
 │   ├── auth.ts                 Sign-up, sign-in, refresh, sign-out, password reset, password link, unlink
