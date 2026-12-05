@@ -193,12 +193,12 @@ describe("DaySummary", () => {
     }
   });
 
-  it("says how many planned entries a past day never had marked eaten, in a line whose room is kept", () => {
+  it("says how many planned entries on a past day were not marked eaten, in a line whose room is kept", () => {
     const yesterday = "2026-11-15";
     const planned = [foodEntry("A", 100, { status: "planned" }), foodEntry("B", 100, { status: "planned" })];
     render(<DaySummary date={yesterday} day={dayOf(planned, yesterday)} past />);
     expect(document.querySelector('[data-note="unmarked"]')).toHaveTextContent(
-      "2 planned entries were never marked eaten.",
+      "2 planned entries were not marked eaten.",
     );
   });
 
@@ -340,7 +340,7 @@ describe("DaySummary", () => {
       expect(cells("energy")).toEqual(["0 kcalNothing marked eaten", "118 kcal1782 kcal below the range"]);
       expect(spokenCells("protein")).toEqual(["Eaten0 gNothing marked eaten", "Planned24.8 g115.2 g below the floor"]);
       expect(document.querySelector('[data-note="unmarked"]')).toHaveTextContent(
-        "2 planned entries were never marked eaten.",
+        "2 planned entries were not marked eaten.",
       );
     });
 

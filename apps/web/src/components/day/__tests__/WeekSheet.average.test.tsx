@@ -25,7 +25,7 @@ jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn
 // `GET /days` that answers every day through `summarizeDay` and the average
 // through `averageOfDays`, as the server does. The clock is pinned to Friday
 // 20 November 2026, the design's worked example: Monday empty, Tuesday to
-// Thursday eaten (Wednesday an estimate, Thursday with a plan never marked
+// Thursday eaten (Wednesday an estimate, Thursday with a plan not marked
 // eaten), today eaten and planned, Saturday planned, Sunday empty. Targets
 // from 1 November: 1900 to 2200 kcal and 130 to 170 g protein.
 // ---------------------------------------------------------------------------
@@ -286,7 +286,7 @@ describe("WeekSheet, the counted line", () => {
 
   it("says one day and no days in plain words", async () => {
     const server = new FakeDays([
-      // Last week: one past day holding only a plan never marked eaten.
+      // Last week: one past day holding only a plan not marked eaten.
       meal("2026-11-10", 2000, 140, "planned"),
       // This week: only today, planned.
       meal(TODAY, 2000, 140, "planned"),

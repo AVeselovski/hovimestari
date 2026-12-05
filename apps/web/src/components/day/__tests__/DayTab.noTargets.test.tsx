@@ -115,7 +115,9 @@ describe("DayTab, a day without targets", () => {
     expect(rows()).toEqual(frame);
 
     fireEvent.click(screen.getByRole("button", { name: "Mark Quark eaten" }));
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
     expect(rows()).toEqual(frame);
 
     // An add lands as the log sheet's does: its answered day goes into the cache.

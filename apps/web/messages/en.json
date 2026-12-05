@@ -624,7 +624,7 @@
       "proteinAbove": "{distance} g above the range",
       "estimateBoth": "These totals include an estimate.",
       "estimateWithPlan": "Planned entries include an estimate.",
-      "unmarked": "{count, plural, one {# planned entry was} other {# planned entries were}} never marked eaten.",
+      "unmarked": "{count, plural, one {# planned entry was} other {# planned entries were}} not marked eaten.",
       "targetsFrom": "Targets apply from {date}.",
       "setTargets": "Set targets"
     },
@@ -656,7 +656,7 @@
     },
     "row": {
       "mark": "Mark {name} eaten",
-      "eaten": "Eaten",
+      "unmark": "Mark {name} planned",
       "planned": "Planned",
       "grams": "{grams} g",
       "portion": "{count} × {portion} · {grams} g",

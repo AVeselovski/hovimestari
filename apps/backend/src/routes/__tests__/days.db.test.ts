@@ -86,7 +86,7 @@ await describeWithDb("days", (suite) => {
       });
     });
 
-    it("counts a past day's planned entries as never marked, and today's as not yet", async () => {
+    it("counts a past day's planned entries as not marked eaten, and today's as not yet", async () => {
       const user = await signUp(suite.client);
       const food = await d.fineliFood();
       const yesterday = addDays(today(), -1);

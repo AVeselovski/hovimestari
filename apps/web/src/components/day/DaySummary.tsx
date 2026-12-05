@@ -24,7 +24,7 @@ import type { NoTargets } from "./noTargets";
 // eaten" under Eaten on a day holding only planned entries. Carbohydrates
 // and fat as a two-row table in the same columns. Then
 // two notes: whether a reading includes an estimate, and how many planned
-// entries a past day never had marked eaten.
+// entries on a past day were not marked eaten.
 //
 // It is sized for the first screen of a phone: the entries start under it,
 // so every gap is what the type needs and no more.
@@ -317,7 +317,7 @@ export interface DaySummaryProps {
   date: string;
   /** The day, or null for the frame: labels, empty tracks and empty figure slots of the same height. */
   day: Day | null;
-  /** The date is before today, so the line for planned entries never marked eaten keeps its room. */
+  /** The date is before today, so the line for planned entries not marked eaten keeps its room. */
   past: boolean;
   /** A state line in the summary's frame while there is no day, such as "This day did not load." */
   notice?: ReactNode;

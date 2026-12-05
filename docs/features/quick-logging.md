@@ -1,6 +1,6 @@
 # Quick logging
 
-Quick logging is how entries reach a [day](days.md#a-day-and-its-entries) and change there: adding, editing, moving, marking eaten, copying, removing and restoring, each with an undo. Recent items offer the foods, saved meals and recipes the user ate lately, with the amount of the last time, to log again in one action.
+Quick logging is how entries reach a [day](days.md#a-day-and-its-entries) and change there: adding, editing, moving, marking eaten or planned, copying, removing and restoring, each with an undo. Recent items offer the foods, saved meals and recipes the user ate lately, with the amount of the last time, to log again in one action.
 
 ## In detail
 
@@ -12,19 +12,21 @@ An entry's amount can be changed later: the grams or portion count of a food ent
 
 Moving an entry changes its date and keeps its place in the order. Moving an eaten entry to a future date makes it planned, unless the move says eaten, which a future date refuses. A move can also mark the entry eaten or planned.
 
-### Marking eaten
+### Marking eaten or planned
 
-[Planned and eaten](days.md#planned-and-eaten) entries can be marked either way, one at a time or up to 100 at once, such as everything planned on a day. Marking several entries changes the ones that are still there and skips the rest, so an entry removed on another device never blocks the others. Marking eaten skips an entry dated in the future. Each mark eaten records the time of that mark.
+[Planned and eaten](days.md#planned-and-eaten) entries can be marked either way, one at a time or up to 100 at once, such as everything planned on a day. Marking several entries changes the ones that are still there and skips the rest, so an entry removed on another device never blocks the others. Marking eaten skips an entry dated in the future. Marking planned works on any date. Each mark eaten records the time of that mark.
+
+On the Day tab, one tap marks an entry either way: the circle of a planned entry marks it eaten, and the check of an eaten entry marks it planned again. An entry from a batch and an estimate are marked like any entry. Only eaten entries count toward [recent items and the last amount](#recent-items-and-the-last-amount), so marking an entry planned stops it counting. When it was the latest eaten entry of its food, saved meal or recipe, that item's place in recent items and its last amount come from its next latest eaten entry. With no other eaten entry, it leaves recent items.
 
 ### Copying entries
 
-Copying entries to another day adds them there as planned, with the figures of the entries they copy, in their original order, after what that day already holds. A copy is planned on every date, today and past days included, so a copy onto a past day counts among its planned entries never marked eaten until it is marked. Up to 100 entries copy at once. A day whose saved meal was deleted since copies too. A copy of an entry from a batch [logged as made](recipes.md#logging-as-made) plans its recipe again: it is a plain entry of the recipe with the recipe's figures at the moment of the copy and no batch, also when the recipe was deleted since. Each copy carries its own new id, and no two ids in a request may match. A source may repeat, so one request can add the same entry to the day several times.
+Copying entries to another day adds them there as planned, with the figures of the entries they copy, in their original order, after what that day already holds. A copy is planned on every date, today and past days included, so a copy onto a past day counts among its planned entries not marked eaten until it is marked. Up to 100 entries copy at once. A day whose saved meal was deleted since copies too. A copy of an entry from a batch [logged as made](recipes.md#logging-as-made) plans its recipe again: it is a plain entry of the recipe with the recipe's figures at the moment of the copy and no batch, also when the recipe was deleted since. Each copy carries its own new id, and no two ids in a request may match. A source may repeat, so one request can add the same entry to the day several times.
 
 On screen, the copy sheet copies the ticked entries of the day shown to one date. Each pair of a date and an entry gets one id for as long as the sheet is open, so pressing Copy again after it could not confirm sends the same ids and adds each copy once. A copy sent to a date or for an entry that the person then changes or unticks takes new ids for the new pairs. Once that send succeeds, every copy sent earlier from the same sheet and not sent now is removed, before the line that says the copy is done. Cancel after a copy that could not confirm reads the day it went to again, so whatever landed shows there. Nothing ticked sends nothing.
 
 ### Recent items and the last amount
 
-Recent items are the foods, saved meals and recipes the user ate most recently, newest first, each once. The three kinds share one order, by when each was last eaten. Twelve by default and 30 at most. Only eaten entries count: what the user planned and never ate is not recent. An estimate is never a recent item.
+Recent items are the foods, saved meals and recipes the user ate most recently, newest first, each once. The three kinds share one order, by when each was last eaten. Twelve by default and 30 at most. Only eaten entries count, so a planned entry is not recent. An estimate is never a recent item.
 
 Each recent item carries the amount of its latest eaten entry: the grams of a food, and the portion and count when it was typed as a portion, the count of a saved meal, or the servings of a recipe. An amount changed while marking an entry eaten is the one remembered. A food's detail and each [favourite](foods.md#favourites) carry the same last amount, or none for a food the user never ate. A saved meal carries the count of its latest eaten entry, and a recipe carries [its last servings](recipes.md#a-recipe-on-a-day).
 
@@ -58,11 +60,12 @@ Every logging action has an inverse:
 
 - An add is undone by removing the entry.
 - Marking entries eaten is undone by marking exactly the entries it changed as planned.
+- Marking an entry planned is undone by marking it eaten again.
 - A remove is undone by a restore, within ten minutes. The entry comes back exactly as it was, with its place in the day and its figures, even when its food or meal was deleted since.
 - A move is undone by moving back, eaten again when the move made it planned.
 - A copy is undone by removing its copies, up to 100 in one request. Each copy goes whatever happened to it since, edited, marked eaten or moved. Ids that are gone or not the user's are skipped, and each removed copy can be restored for ten minutes like any removal. On screen, Undo removes every copy the sheet sent, also those of an earlier send to another date.
 
-A restore is exact. The other inverses bring back the entry's date, status, amount and figures, but not when it was eaten. Marking an entry eaten again, after it was eaten and then planned, records the time of that mark. The entry then counts as eaten most recently, so it moves to the front of recent items, and its amount becomes the last amount.
+A restore is exact. The other inverses bring back the entry's date, status, amount and figures, but not when it was eaten. Marking an entry eaten again, after it was eaten and then planned, records the time of that mark. The entry then counts as eaten most recently, so it moves to the front of recent items, and its amount becomes the last amount. The Undo of a mark planned is such a mark, so its entry moves to the front of recent items even when it sits on a day long past.
 
 After an add was undone, sending the same add again adds nothing, so a late retry cannot bring back an entry the user undid.
 
@@ -151,5 +154,5 @@ Requirements: FR-DAY-05, FR-DAY-10, FR-DAY-11, FR-DAY-12, FR-LOG-01, FR-LOG-02, 
 
 ## Where it appears
 
-- [The Day tab](../app/day.md): marking one entry or all of a day's planned entries eaten, editing, moving and removing an entry in the entry sheet, and copying entries to another day in [the copy sheet](../app/day.md#the-copy-sheet), each with Undo.
+- [The Day tab](../app/day.md): marking one entry eaten or planned, marking all of a day's planned entries eaten, editing, moving and removing an entry in the entry sheet, and copying entries to another day in [the copy sheet](../app/day.md#the-copy-sheet), each with Undo.
 - [The log sheet](../app/log-sheet.md): adding a food, a saved meal, a recipe or an estimate to a day, saving a new meal and logging it in one action, the recent items, and logging an item again in one press, each with Undo.
