@@ -167,3 +167,26 @@ describe("ToastRegion", () => {
     expect(undo.closest(TOAST_REGION_SELECTOR)).toBe(screen.getByRole("region"));
   });
 });
+
+describe("ToastRegion, a long message", () => {
+  // A line clamp cuts at the element's padding box, so padding on the clamped
+  // line shows the top of a fourth line through it. jsdom lays nothing out,
+  // so this pins that the clamped line has no vertical padding and keeps its
+  // room as margin, which leaves the box and the text where they were. The
+  // browser run measures one to four lines.
+  it("clamps its line at three with no padding on the clamped box", async () => {
+    render(
+      <ToastProvider>
+        <Caller name="One" />
+        <ToastRegion />
+      </ToastProvider>,
+    );
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "One" })));
+    const title = document.querySelector("[data-toast] h2")!;
+    const classes = title.className.split(/\s+/);
+    expect(title).toHaveTextContent("From One.");
+    expect(classes).toContain("line-clamp-3");
+    expect(classes.filter((c) => /^(p|py|pt|pb)-/.test(c))).toEqual([]);
+    expect(classes).toContain("my-2.5");
+  });
+});
