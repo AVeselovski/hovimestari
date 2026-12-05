@@ -414,3 +414,29 @@ describe("spokenText: one sentence for a screen reader", () => {
     );
   });
 });
+
+describe("changeText: an action this build does not know", () => {
+  // A newer server can record an action an installed build has no case for.
+  // The record keeps the action as the server wrote it, so the cast stands in
+  // for that row. The sheet must stay whole and read it as a change.
+  const unknown = () =>
+    change(
+      "entries.planned" as AssistantChange["action"],
+      {
+        entity: "entries",
+        entries: [porridge],
+        toDate: null,
+      } as unknown as AssistantChangeSummary,
+    );
+
+  it("reads as a change, with no lines", () => {
+    expect(read(unknown())).toEqual(["Made a change"]);
+  });
+
+  it("reads as one sentence for a screen reader, without throwing", () => {
+    const w = words();
+    expect(spokenText(changeText(unknown(), w), "19 November 2026 at 14:32", w.t)).toBe(
+      "Made a change. 19 November 2026 at 14:32.",
+    );
+  });
+});

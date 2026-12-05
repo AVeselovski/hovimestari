@@ -100,7 +100,7 @@ describe("MCP_WRITES_ENABLED=false", () => {
   it("lists only the read tools to a read-and-write key", async () => {
     const names = (await writer.listTools()).tools.map((t) => t.name);
     expect(names).toEqual(READ_TOOLS.map((t) => t.name));
-    expect(names).toHaveLength(16);
+    expect(names).toHaveLength(17);
   });
 
   it("refuses a direct call of every write tool, and never reaches a recorded write or the record", async () => {

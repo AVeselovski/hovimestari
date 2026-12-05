@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IsoDateSchema } from "./dates.js";
+import { DayGapSchema, gapOf } from "./dayGap.js";
 import { EntrySchema, type Entry } from "./entries.js";
 import { averageOf, FiguresSchema, positionOf, RangePositionSchema, totalOf } from "./figures.js";
 import { sameTargets, TargetRangesSchema, type TargetRanges } from "./targets.js";
@@ -35,6 +36,8 @@ export const DaySummarySchema = z.object({
   plannedCount: z.number().int(),
   /** Planned entries on a past day: never marked eaten. 0 on today and future days. */
   unmarkedCount: z.number().int(),
+  /** What the planned reading still lacks to reach the protein floor and the calorie range. Null on a past day and on a day without targets. */
+  gap: DayGapSchema.nullable(),
 });
 
 export const DaySchema = DaySummarySchema.extend({ entries: z.array(EntrySchema) });
@@ -133,6 +136,7 @@ export function summarizeDay(
 ): DaySummary {
   const relation: DayRelation = date < today ? "past" : date === today ? "today" : "future";
   const planned = rows.filter((r) => r.status === "planned").length;
+  const withPlan = readingFrom(rows, targets, relation);
   return {
     date,
     today,
@@ -143,10 +147,11 @@ export function summarizeDay(
       targets,
       relation,
     ),
-    withPlan: readingFrom(rows, targets, relation),
+    withPlan,
     entryCount: rows.length,
     plannedCount: planned,
     unmarkedCount: relation === "past" ? planned : 0,
+    gap: gapOf(relation, targets, withPlan),
   };
 }
 

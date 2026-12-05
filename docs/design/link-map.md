@@ -198,6 +198,17 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | cook, logging as made, attaching, differs, a batch  | `features/recipes.md#logging-as-made`            | `### Logging as made`            |
 | a cook's locks, the orphan purge, the differs query | `features/recipes.md#cooks-in-code`              | `### Cooks in code`              |
 
+## The gap
+
+| Concept                                  | Home                                                | Heading                             |
+| ---------------------------------------- | --------------------------------------------------- | ----------------------------------- |
+| the gap, closed, a day's distances       | `features/the-gap.md#what-the-gap-is`               | `### What the gap is`               |
+| the ranked list, suggestions, candidates | `features/the-gap.md#the-list`                      | `### The list`                      |
+| the rule, bands, quarters, recency       | `features/the-gap.md#how-the-list-is-ordered`       | `### How the list is ordered`       |
+| `gapOf`, the gap in code                 | `features/the-gap.md#the-gap-in-code`               | `### The gap in code`               |
+| `candidatesOf`, `usesOf`, last amounts   | `features/the-gap.md#the-candidates-and-their-uses` | `### The candidates and their uses` |
+| `rankCandidates`, the rule in code       | `features/the-gap.md#the-rule-in-code`              | `### The rule in code`              |
+
 ## Connected AI
 
 | Concept                                                                        | Home                                                    | Heading                            |

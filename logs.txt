@@ -979,3 +979,26 @@
 [reviewer DONE] (2026-12-02T20:47:56Z) go-live notes at fdaa59d: PASS; 4 minors (backup-restore psql check, /mcp grep text, proof asAdmin cleanup, role TODO owner), 7 nits.
 [documentation-specialist DONE] (2026-12-02T20:48:57Z) Review fixes: psql check before a backup restore, the /mcp log grep, the DATABASE_URL role item, links and the psql wording
 [backend-engineer DONE] (2026-12-02T20:50:04Z) review fixes at dcf71d9: proof's admin client ends before any check; failure path prints its own line.
+[architect STARTED] (2026-12-05T10:59:05Z) the gap (FR-GAP-01 to 11): design doc docs/design/the-gap.md.
+[architect STARTED] (2026-12-05T10:59:42Z) design the gap (FR-GAP-01..11)
+[architect DONE] (2026-12-05T11:15:54Z) wrote docs/design/the-gap.md: shared rule in packages/types, no migration, slices a-d
+[reviewer STARTED] (2026-12-05T11:16:31Z) design review of docs/design/the-gap.md at 32b1d91.
+[reviewer DONE] (2026-12-05T11:24:49Z) design review 1 of the gap: approve after changes; 8 majors (import cycle, unlabelled Planned gap line, include-over checkbox, FillDay inputs, assistant batch tool, scroll correction, FoodSheet size, Fill days placement), 9 minors.
+[architect STARTED] (2026-12-05T11:24:49Z) amend docs/design/the-gap.md for design review 1.
+[architect DONE] (2026-12-05T11:29:55Z) amended docs/design/the-gap.md for design review round 1
+[architect DONE] (2026-12-05T11:30:35Z) the gap design amended at 7ee1a8d for review 1: plan_entries with migration 0013 in slice (c), changeText guard in (a), no scroll correction, Fill days in the section heading.
+[reviewer STARTED] (2026-12-05T11:30:35Z) design review 2 of the gap, the amendment at 7ee1a8d.
+[reviewer DONE] (2026-12-05T11:33:48Z) design review 2 of the gap: approve; A1 (food amount with its portion) and A2 for slice (a); N1 (the disarm hook) for slice (b); N2 to N7 minor.
+[backend-engineer STARTED] (2026-12-05T11:33:48Z) the gap, slice (a): dayGap, the rule, the suggestions route, get_suggestions, app rules, the changeText guard.
+[backend-engineer DONE] (2026-12-05T11:59:58Z) the-gap slice (a): gap on every day, rankCandidates, GET /days/:date/suggestions, get_suggestions, app rules section 10, changeText guard, docs; all gates green
+[validator STARTED] (2026-12-05T12:00:36Z) the gap slice (a) at 7e01f02.
+[reviewer STARTED] (2026-12-05T12:00:45Z) the gap slice (a) at 7e01f02.
+[reviewer DONE] (2026-12-05T12:12:49Z) the gap slice (a) at 7e01f02: PASS; 4 minors (a window test that cannot fail, app-rules wording of the upper-bound figures, the recipe cap's layer, three doc gaps), 4 nits.
+[validator DONE] (2026-12-05T12:12:49Z) the gap slice (a) at 7e01f02: FAIL on docs and tests, code right; 2 majors (a false sentence on closed, no TODO item for three requirement wordings), 4 minors; all gates green, 11 of 11 rule mutations caught.
+[backend-engineer STARTED] (2026-12-05T12:12:49Z) the gap slice (a): one fix batch for the validator and the reviewer.
+[backend-engineer DONE] (2026-12-05T12:21:57Z) the gap slice (a) fix batch: recipe cap in recipeGapItem, byNameThenId by code unit, two tests that can now fail, app rules wording, the-gap.md fixes, TODO wordings; all gates green
+[validator STARTED] (2026-12-05T12:22:25Z) the gap slice (a), second round at acfde82.
+[documentation-specialist STARTED] (2026-12-05T12:22:25Z) the gap slice (a): the docs in the diff against the standard.
+[documentation-specialist STARTED] (2026-12-05T12:22:53Z) review and finish the gap slice (a) docs
+[documentation-specialist DONE] (2026-12-05T12:25:10Z) the gap slice (a) docs reviewed: feature doc made predictable, catalog line, TODO items, app rules re-stamped
+[validator DONE] (2026-12-05T12:30:55Z) the gap slice (a), second round: PASS at acfde82, all gates green; two TODO wording nits fixed by the orchestrator (234k tokens)

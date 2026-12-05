@@ -23,3 +23,4 @@
 - [Barcode after a miss](project_barcode_after_miss.md): own food copy carries the barcode, no tie table; carried lifetime; Artur ranked 3 cases
 - [Hosting facts, 2026-11](reference_hosting_facts_2026_11.md): MPG not in arn, Developer plan limits, Vercel iad1 default, Resend test sender, docs as .md
 - [Go-live design](project_go_live_design.md): fra + MPG Developer, sign-up allow list, move = pg_dump restore + clean-up SQL, deploy green tip only
+- [The gap design](project_the_gap_design.md): quarters, recency either way, measured; plan_entries + CHECK migration; review-1 gotchas (TDZ cycle, changeText)

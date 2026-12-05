@@ -28,15 +28,17 @@ barcode.ts     The barcode lookup's body with its optional scan format, and its 
 connections.ts A connection key's access, lifetimes, limit and prefix, the create body, a connection, a connection with its count of changes, a past connection, the list with what the server offers, and the one answer that holds the key
 cooks.ts       A cook's line, add and body, saving it as a recipe, a cook, its write result, cookDiff and cookDiffers, what a batch changed from its recipe
 dates.ts       IsoDateSchema, a calendar date that exists, TimeZoneSchema with isKnownTimeZone, addDays, and weekOf with WEEK_START and WEEK_LENGTH, the Monday to Sunday week
+dayGap.ts      The gap of a day: DayGapSchema and gapOf, the distances its plan still lacks against its targets
 days.ts        A day, its readings and summary, the day and range queries, summarizeDay, the one day summary that sets each reading's position, DayRow, the fields it reads of an entry, and averageOfDays, a range's average day in both readings
 entries.ts     Entry kinds and statuses, the limits, the add, patch, status, copy and remove bodies, and an entry
 errors.ts      ERROR_CODES, ErrorCode, ApiError with the line a recipe refusal names and a refusal's details, ErrorDetails, and isErrorCode
 figures.ts     Figures, positions, and the one figure computation: entryFigures, with a scale per 100 g, meal, serving or whole, totalOf, averageOf, positionOf, gramsForPortion, and the integer helpers scaled and divRound
 foods.ts       Food sources, Fineli portion units, food-name languages, the food, portion, list and last amount shapes, favourites, the search query and its answer of two lists (`FoodSearchResultSchema`), the own food and portion bodies (a new own food's barcode must be well formed), BarcodeSchema, macroSumWithinLimit and hasSearchableWord
+gap.ts         The suggestion list: its query and limits, the item and suggestion shapes, recipeGapItem, mealGapItem and foodGapItem, and rankCandidates, the rule that orders it
 gtin.ts        A barcode's digits: checkDigitOf, hasValidCheckDigit, expandUpcE for a UPC-E, isWellFormedBarcode, whether digits can be a barcode at all, and sameBarcode, whether two barcodes are one code
 log.ts         A recent item, a food, a saved meal or a recipe with its last amount, and the recents query
 recipeFigures.ts  recipeBasis, one serving of a recipe from its counted lines, and scaleRecipe, its lines at another number of servings
-recipeFilter.ts   filterRecipes and sortRecipes, the one way recipes are found, and fold, which lowers the case and takes off accents
+recipeFilter.ts   filterRecipes and sortRecipes, the one way recipes are found, byNameThenId, the name order they share, and fold, which lowers the case and takes off accents
 recipes.ts     Ingredient units and the recipe limits, distinctLineIds, the line, recipe, edit and preview bodies, a recipe, its summary, its line, a scaled recipe, a preview, the filter as JSON and the list's query
 results.ts     What each entry write and save-and-log answers: the entry or entries, the days they changed, and the outcome
 savedMeals.ts  A saved meal, its bodies, the list query and the save-and-log body
@@ -45,4 +47,4 @@ targets.ts     The target ranges, the set-targets body, a dated change, the targ
 
 ## Tests
 
-`src/__tests__/` holds the schema, date, figure, day summary and recipe tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`.
+`src/__tests__/` holds the schema, date, figure, day summary, gap and recipe tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`.

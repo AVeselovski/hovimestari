@@ -1,4 +1,4 @@
-import { averageOfDays, type Day, type DaySummaryList } from "@hovimestari/types";
+import { averageOfDays, type Day, type DaySummaryList, type SuggestionList } from "@hovimestari/types";
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import type { Client } from "@modelcontextprotocol/client";
 import { randomUUID } from "node:crypto";
@@ -7,6 +7,7 @@ import { daysApi } from "../../__tests__/support/daysApi.js";
 import { fakeClock, newEan13, offBody, offStub, stubDeps, type OffStub } from "../../__tests__/support/offStub.js";
 import { describeWithDb } from "../../db/__tests__/support/throwawayDb.js";
 import { connect, freezeDate, listen, quietConsole } from "./harness.js";
+import { FOOD_GONE, MEAL_GONE, numbersIn, READ_TOOL_NAMES, withKey, type ToolResult } from "./readToolSupport.js";
 
 // Every read tool against the REST route that calls the same service, on a
 // real, migrated Postgres, through a real MCP client and a key made by
@@ -27,37 +28,6 @@ const SECOND_CHANGE = "2026-11-21";
 const FIRST_RANGES = { energy: [1777, 2333], protein: [133, 177] } as const;
 const SECOND_RANGES = { energy: [1888, 2444], protein: [144, 188] } as const;
 
-const READ_TOOL_NAMES = [
-  "get_context",
-  "get_targets",
-  "get_day",
-  "get_days",
-  "search_foods",
-  "get_food",
-  "list_favourite_foods",
-  "list_own_foods",
-  "list_recent_items",
-  "list_saved_meals",
-  "get_saved_meal",
-  "list_recipes",
-  "get_recipe",
-  "preview_recipe",
-  "get_cook",
-  "look_up_barcode",
-];
-
-const FOOD_GONE = "This food is no longer available. (food_not_found)";
-const MEAL_GONE = "This saved meal is no longer available. (saved_meal_not_found)";
-
-type ToolResult = { isError?: boolean; content: { type: string; text: string }[] };
-
-/** Every number anywhere in `value`. */
-function numbersIn(value: unknown): number[] {
-  if (typeof value === "number") return [value];
-  if (value && typeof value === "object") return Object.values(value).flatMap(numbersIn);
-  return [];
-}
-
 await describeWithDb("mcp read tools", (suite) => {
   const d = daysApi(suite);
   const api = d.api;
@@ -68,19 +38,10 @@ await describeWithDb("mcp read tools", (suite) => {
     let client: Client;
     const ids = {} as { fineli: string; own: string; meal: string; archivedMeal: string };
 
-    /** A signed-in user in Helsinki with a read key made through the API. */
-    async function userWithKey(): Promise<{ user: ApiUser; key: string }> {
-      const u = await signUp(suite.client);
-      await suite.client.query("UPDATE users SET time_zone = 'Europe/Helsinki' WHERE id = $1", [u.id]);
-      const res = await api().post("/api/v1/connections").set(u.auth).send({ name: "Claude on my laptop" });
-      expect(res.status).toBe(201);
-      return { user: u, key: res.body.key as string };
-    }
-
     beforeAll(async () => {
       freezeDate(NOW);
       server = await listen(suite.app);
-      const made = await userWithKey();
+      const made = await withKey(suite);
       user = made.user;
       await d.targets(user, FIRST_CHANGE, [...FIRST_RANGES.energy], [...FIRST_RANGES.protein]);
       await d.targets(user, SECOND_CHANGE, [...SECOND_RANGES.energy], [...SECOND_RANGES.protein]);
@@ -129,7 +90,7 @@ await describeWithDb("mcp read tools", (suite) => {
 
     describe("the list", () => {
       // Their annotations are pinned in router.test.ts, which needs no database.
-      it("is exactly the 16 read tools", async () => {
+      it("is exactly the 17 read tools", async () => {
         const { READ_TOOLS } = await import("../tools/index.js");
         const { tools } = await client.listTools();
         expect(tools.map((t) => t.name).sort()).toEqual([...READ_TOOL_NAMES].sort());
@@ -218,8 +179,24 @@ await describeWithDb("mcp read tools", (suite) => {
         };
         expect(days).toEqual(await route("/days", { from: BEFORE_TARGETS, to: "2026-11-22" }));
         expect(days.days).toHaveLength(8);
-        for (const day of days.days) expect(day).toEqual(expect.objectContaining({ eaten: expect.anything() }));
-        for (const day of days.days) expect(day).toEqual(expect.objectContaining({ withPlan: expect.anything() }));
+        const both = expect.objectContaining({ eaten: expect.anything(), withPlan: expect.anything() });
+        for (const day of days.days) expect(day).toEqual(both);
+      });
+
+      it("get_suggestions answers GET /days/:date/suggestions, with the gap get_day answers", async () => {
+        for (const date of ["today", YESTERDAY]) {
+          expect(await data("get_suggestions", { date })).toEqual(await route(`/days/${date}/suggestions`));
+        }
+        const full = { energyKcal: 2000, proteinG: 100, carbsG: 200, fatG: 60 }; // 444 kcal below the upper bound
+        await d.added(user, d.estimateBody(full, { date: "2026-12-10", status: "planned" }));
+        const over = (await route("/days/2026-12-10/suggestions", { includeOver: "true" })) as SuggestionList;
+        expect(over.suggestions.map((s) => s.fits)).toContain(false);
+        expect(await data("get_suggestions", { date: "2026-12-10", includeOver: true })).toEqual(over);
+        const list = (await data("get_suggestions", { date: TODAY, includeOver: true })) as SuggestionList;
+        expect(list.gap).toEqual(((await data("get_day", { date: TODAY })) as Day).gap);
+        // The favourite eaten and the active meal: not the archived meal, nor the own food that is no favourite.
+        expect(list.suggestions.map((s) => s.kind).sort()).toEqual(["food", "saved_meal"]);
+        expect((await call("get_suggestions", { date: TODAY, limit: 0 })).isError).toBe(true);
       });
 
       it("get_days { weekOf } reads Monday to Sunday of that week, today included", async () => {
@@ -406,7 +383,7 @@ await describeWithDb("mcp read tools", (suite) => {
       it("answers as POST /foods/lookup, through the stand-in for Open Food Facts", async () => {
         const code = await newEan13();
         stub.answers.set(code, { body: offBody(code, "Kauramaito") });
-        const looker = await userWithKey();
+        const looker = await withKey(suite);
         const other = await signUp(suite.client);
         const onLooker = await connect(server.url, looker.key);
         try {
@@ -441,7 +418,7 @@ await describeWithDb("mcp read tools", (suite) => {
 
       it("spends the person's own lookup budget, the one their scans in the app spend", async () => {
         const { sharedLookupDeps } = await import("../../services/writes/barcode.js");
-        const looker = await userWithKey();
+        const looker = await withKey(suite);
         const onLooker = await connect(server.url, looker.key);
         try {
           for (let i = 0; i < 29; i++) sharedLookupDeps().userBudget.take(looker.user.id);

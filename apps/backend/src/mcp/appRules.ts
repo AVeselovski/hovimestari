@@ -54,7 +54,11 @@ A recipe is a dish with lines. A counted line is a food with its weight in grams
 
 A cook is one batch made from a recipe, logged as made: its own lines and the servings it gave, while the recipe stays as written. Every entry from a cook carries its figures. They are worked out when the cook is logged, from its foods as they are then. Editing a food or the recipe does not change a cook or its entries. An entry whose cook differs from its recipe shows it in cook.differs.
 
-## 10. What this connection cannot see or do
+## 10. The gap and the list
+*(Sources: the-gap.md)*
+gap is what a day with targets, today or later, still lacks with everything on it eaten: proteinToFloorG and energyToLowerKcal. energyToUpperKcal is the room left below the upper bound, and energyPastUpperKcal how far past it the plan is. All four are withPlan figures, so say they are the planned reading. closed means protein is at the floor and energy at the lower bound, or past them. A past day and a day without targets have gap null. get_suggestions lists the person's own recipes, saved meals and the favourite foods they have eaten, for a day, in the app's fixed order. First comes how much of the protein to the floor each one covers, in quarters, or of the calories to the lower bound once the floor is reached. Then the one used furthest from that day, before or after it, then calories, then the name. Each comes with the amount the person had last time, its figures, and after: the day's planned reading with it added. Items past the upper calorie bound are left out unless includeOver, and overCount counts them. The order is the person's library ranked by a rule. Quote it as "the app lists", never as the app's view of what to eat.
+
+## 11. What this connection cannot see or do
 *(Sources: connected-ai.md, authentication.md, appearance.md, installable-app.md)*
 This connection reaches one person's targets, days, foods, saved meals and recipes. It cannot reach their account, settings, sign-in, other connections or the record of changes. The grocery list is not in the app yet. Theme and installing the app are screen choices with no figures. A read-only connection changes none of the person's data. The key expires on the date get_context gives, and the person can revoke it in Settings at any time. A password change or reset revokes it too.
 `;
@@ -69,7 +73,7 @@ This connection reaches one person's targets, days, foods, saved meals and recip
  * where the person reads the record: Settings, under the connection's
  * Activity.
  */
-export const WRITE_RULES = `## 11. Making changes
+export const WRITE_RULES = `## 12. Making changes
 *(Sources: connected-ai.md, quick-logging.md, targets.md, saved-meals.md, foods.md, recipes.md)*
 This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch as made, and change targets.
 
@@ -96,12 +100,13 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "b4329913c19933602eb5715f329b158c272db4cb093f46725c18372d0e89b81e",
-  "days.md": "52fc5f3d954500bdc1056cf3ec23d8504c5fcf374bd8eebe5ff2b1ca93c7eb2d",
+  "connected-ai.md": "abc51123bbeb88500d046da73a02d5937dd37ff44753ed37fde8a99c10b7e023",
+  "days.md": "879b08b8daef705391c836d48132450630146f1991b50245e62852f5be5ed932",
   "foods.md": "da4b70d8377095a9ab09e45cb8a59d5fa9658bfb14748719c98bcc39a6c8a91f",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "df02d88b1fd7f3178c21fdfd40d5549c04cbfb81d5dc91c8b97e2fdfc43b8e5a",
   "recipes.md": "25ad5e84982cf1acd78e0408fc86c18d697571a0480abeb867c04bee11ba2705",
   "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
+  "the-gap.md": "5c48f5a54a38e65fc50bcccdbcc6bd625c7a869e6f801d7038c4a40b1868a4b1",
 };

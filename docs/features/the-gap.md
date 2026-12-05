@@ -1,0 +1,91 @@
+# The gap
+
+The gap is what a day's plan still lacks once everything on it is eaten: the protein to the floor and the calories to the range, with the room left to the upper bound. It is worked out for today and every later day that has [targets](targets.md#setting-your-targets).
+
+Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. Only a connected assistant reads them: the gap with every day it reads, and the ranked list for today or any later day.
+
+## In detail
+
+### What the gap is
+
+The gap reads [the planned total](days.md#the-two-totals), everything on the day whether eaten or still planned. It holds four distances:
+
+- the protein still needed to reach the floor, the lower bound of the protein range,
+- the calories still needed to reach the lower bound of the calorie range,
+- the calories left before the upper bound,
+- the calories past the upper bound.
+
+A distance that is already reached is 0. Each has at most one decimal and is counted as [a position's distance](days.md#where-a-day-stands) is, so 129.9 g of protein planned against a floor of 130 g still lacks 0.1 g. A day is closed when its planned protein is at the floor or past it and its planned calories are at the lower bound or past it. A day past the upper bound is closed once its protein is at the floor, and its calories past the bound show in the fourth distance. The gap says when the planned total includes an estimate.
+
+A past day has no gap: it is over, and a list of things to add to it would invite logging what was not eaten. A day without targets has no gap either. An empty today or later day with targets has a gap: the whole range is still ahead.
+
+With targets of 1900 to 2200 kcal and 150 to 200 g, a day planned at 1030 kcal and 72 g lacks 78 g of protein and 870 kcal to the lower bound, and has 1170 kcal of room to the upper bound.
+
+### The list
+
+The list holds the person's own library:
+
+- every recipe they have not archived, at the servings they last ate of it, or one serving when they have never eaten it,
+- every saved meal they have not archived, at the count they last ate, or one meal,
+- every favourite food they have eaten, at the amount they last ate, from the 200 foods most recently marked as favourites. A count of a portion stays a count, weighed at what the portion weighs now. When the portion is gone, the grams are used.
+
+A favourite never eaten has no amount of the person's, so it is not in the list. Nor is anything archived or deleted, an estimate, or an item that comes to 0 kcal and 0 g of protein at its amount. An item an entry cannot hold is left out too: a recipe whose one serving is past 10000 kcal or 1000 g of a macro, and a food amount past 5000 g.
+
+An item is listed when the day's planned calories with it added stay at the upper bound or under it. Asked for, the items that would go past the bound follow the rest, the least past first, then by the same order as the rest. The answer always says how many items go past the bound, listed or not. It holds 20 items by default and 50 at most, with as many again past the bound when those are asked for. Each item comes with its amount, its own figures as the entry would store them, and the day's planned total with it added, placed against the targets.
+
+Nothing in the list is stored, and leaving an item where it is takes no action. A past day and a day without targets have no list.
+
+### How the list is ordered
+
+One rule orders the list, with no model and nothing random. The same library and the same day always give the same order.
+
+1. **What it covers.** While the day lacks protein, the open need is the protein to the floor. Once the floor is reached, it is the calories to the lower bound. Each item covers some share of that need, counted in quarters from 0 to 4, rounded down. An item that meets the whole need is 4. With no need left, every item covers all of it. Higher comes first.
+2. **When it was last on a day.** Among items in the same quarter, the one whose nearest day, before or after this one, is furthest away comes first. A day counts whether the item was eaten or planned there, and only days within 56 days either side count. An item on no day in that window comes first in its quarter, and an item already on this day comes last. So a plan varies from day to day.
+3. **Calories.** Then the item that covers more quarters of the calories to the lower bound comes first. When no calories are left to cover, every item covers all four.
+4. **Name.** Then by name in Finnish order, and two items with the same name in a fixed order.
+
+On the day above, which lacks 78 g of protein and 870 kcal, take three items that were on no day in the last or next 56 days. A 690 kcal recipe with 45 g of protein covers 2 quarters of the protein and 3 of the calories. A 300 kcal item with 58.5 g covers 3 quarters of the protein and comes before it. A 200 kcal item with 39 g covers 2 quarters of the protein too, and comes after the recipe, because it covers no whole quarter of the calories.
+
+The rule looks only at the day's planned total and its targets, and at the days each item is on. A day planned from nothing and a day planned around fixed meals that come to the same total rank items the same way, apart from the fixed meals themselves, which are already on the day.
+
+## How it works
+
+### The gap in code
+
+`gapOf(relation, targets, withPlan)` in `packages/types/src/dayGap.ts` answers the gap, or null on a past day and on a day without targets. It subtracts in integer tenths, as `positionOf` does, so a gap never disagrees with a position. `summarizeDay` in `packages/types/src/days.ts` calls it with the planned reading it has just made, so every day the API answers carries its gap: `GET /days/:date`, every day of `GET /days`, and every day a write answers. `dayGap.ts` imports `days.ts` for types only, and `days.ts` imports it for values. `gap.ts` imports both, and neither imports it back. Three test files, `gapModules.*.test.ts`, load the modules in each order to prove it.
+
+### The candidates and their uses
+
+`candidatesOf` in `apps/backend/src/services/reads/gap.ts` reads the library through the reads the log sheet uses: `listRecipes` for the active recipes, `listSavedMeals` for the active meals, and `listFavouriteFoods` for the 200 newest favourites with their last amounts. A last amount is the latest eaten entry's. One more query reads the portions those amounts name, as they are now, through the visibility rule every portion read uses. `recipeGapItem`, `mealGapItem` and `foodGapItem` in `packages/types/src/gap.ts` turn each into an item: its add, as `POST /entries` takes it, and its figures from `entryFigures` on the basis the entry would store. A food's item also carries its amount as the entry would store it, its grams and the portion with its count. A builder answers null for what an add would refuse: a recipe whose serving is more than [an entry can hold](recipes.md#a-recipes-figures), and a food amount that weighs more than 5000 g, or nothing.
+
+`usesOf` reads every distinct pair of item and date among the person's entries within 56 days either side of the day, planned or eaten. Estimates are no item. An entry from a batch is an entry of its recipe.
+
+### The rule in code
+
+`rankCandidates` in `packages/types/src/gap.ts` is the rule. It takes the date, the planned reading, the targets, the candidates, the uses, the items to leave out, whether to include the items past the bound, and the limit. Every comparison is in integer tenths. It answers the fitting items in order, at most `limit`, then with `includeOver` the items past the bound, at most `limit` more, and `overCount`, the number past the bound either way. Each suggestion carries `after`, the planned figures with the item added by `totalOf` and placed by `positionOf`, `fits`, and `nearestUse`, the nearest date within the window that holds it, the earlier of two as near. Names compare with `byNameThenId` in `recipeFilter.ts`, the comparator the recipe sort uses. The server answers through it. `fixtures/gapLibrary.ts` next to its tests is an invented library of 18 items, on which the tests pin the order by hand.
+
+`getSuggestions` reads the day, the candidates and the uses at once, and ranks them. A past day answers at once, without a read.
+
+### API
+
+All under `/api/v1`, all Bearer. A refused request answers `{ message, code }`.
+
+| Method | Path                      | Answers                                                                                                                                                                                                                              |
+| ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/days/:date/suggestions` | 200 `{ date, gap, suggestions, overCount }`. `:date` is a date or `today`. `includeOver`, `true` or `false`, is false by default. `limit`, 1 to 50, is 20 by default. 400 `invalid_date` for a date, `invalid_request` for the query |
+
+A past day or a day without targets answers `gap` null, no suggestions and `overCount` 0.
+
+`gap` is `{ proteinToFloorG, energyToLowerKcal, energyToUpperKcal, energyPastUpperKcal, closed, includesEstimate }`, and every day of [the days API](days.md#api) carries it too. A suggestion has `kind` and its item: `recipe`, a recipe as `GET /recipes` lists it, `meal`, a saved meal, or `food`, a favourite food with its `lastAmount`. Then `add`, the fields `POST /entries` takes for it without the id, date and status, `figures`, `after`, `fits` and `nearestUse`. A food's suggestion also has `amount`, `{ grams, portion }`, where `portion` is `{ id, unit, name, count }` or null. The shapes are in `packages/types/src/dayGap.ts` and `gap.ts`.
+
+A connected assistant reads the same answer with `get_suggestions`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes.
+
+### Data
+
+The gap and the list store nothing. Both are worked out on every read from the day, the library and the entries.
+
+Requirements: FR-GAP-01 to FR-GAP-04, FR-GAP-06, FR-GAP-07, FR-AI-06 (requirements 3.8 and 3.10)
+
+## Where it appears
+
+- [Settings](../app/settings.md#connected-ai): a connection made there lets the person's assistant read the gap and the list.
