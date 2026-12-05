@@ -1039,3 +1039,5 @@
 [frontend-engineer DONE] (2026-12-05T16:51:25Z) Slice 2 fix batch: batch mark wraps whole on a narrow phone, toast clamp cut clean, review findings 1 to 12, rule 9, stamps; gates green apart from known load-sensitive suites that pass alone, smoke 83/0
 [validator STARTED] (2026-12-05T16:52:19Z) Slice 2 fix batch at 575cf63: narrow re-check of the day line, the toast and the findings, in a pinned worktree
 [documentation-specialist STARTED] (2026-12-05T16:52:19Z) Slice 2 Log a batch: docs pass against the standard
+[documentation-specialist STARTED] (2026-12-05T16:53:30Z) docs pass for slice 2, Log a batch
+[documentation-specialist DONE] (2026-12-05T16:55:34Z) docs pass for Log a batch: batch in place of cook in recipes In detail, asMade moved to How it works in connected-ai, TODO wordings in full and finished work removed, recipes and connected-ai re-stamped, docs check 0 findings in 44 files
