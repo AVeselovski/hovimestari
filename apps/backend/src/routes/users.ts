@@ -23,7 +23,7 @@ usersRouter.get("/me", authenticate, async (req, res) => {
   res.status(200).json(meOf(user));
 });
 
-// PATCH /me/settings. The food-name language, the time zone, or both.
+// PATCH /me/settings. The food-name language, the time zone, the grocery store, or any of them.
 usersRouter.patch("/me/settings", authenticate, async (req, res) => {
   const body = parseBody(SettingsBodySchema, req.body);
   const { value } = await updateSettings(await contextFor(req), body);

@@ -53,6 +53,7 @@ export function grant(): { accessToken: string; refreshToken: string; user: Reco
       hasGoogle: false,
       foodNameLanguage: "en",
       timeZone: "Europe/Helsinki",
+      groceryStore: "s_kaupat",
     },
   };
 }

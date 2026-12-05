@@ -1,3 +1,4 @@
+import { fineliAisle } from "@hovimestari/types";
 import { afterAll, describe, expect, it } from "@jest/globals";
 import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -104,6 +105,43 @@ describe("readRelease on release A", () => {
   it("marks a food whose name starts with (arc) as archived", () => {
     expect(food(572)).toMatchObject({ archived: true });
     expect(release.foods.filter((f) => f.archived)).toHaveLength(1);
+  });
+
+  it("reads each food's ingredient and use classes, and a release without the columns reads them as null", () => {
+    expect(food(858)).toMatchObject({ igClass: "EGG", fuClass: "EGGS" });
+    expect(food(31924)).toMatchObject({ igClass: "DISH", fuClass: "BRMIX" });
+    const bare = brokenCopy((dir) => {
+      const file = path.join(dir, "food.csv");
+      const rows = readFileSync(file, "latin1").split("\n");
+      writeFileSync(file, rows.map((r) => r.split(";").slice(0, 5).join(";")).join("\n"), "latin1");
+      // The recipe counts need IGCLASS, so a release without it has no recipe file.
+      unlinkSync(path.join(dir, "contribfood.csv"));
+    });
+    expect(readRelease(bare).foods.every((f) => f.igClass === null && f.fuClass === null)).toBe(true);
+  });
+
+  it("puts every food of the release in the aisle a shop keeps it in, by its classes", () => {
+    const aisles = Object.fromEntries(
+      release.foods.map((f) => [f.fineliId, fineliAisle(f.fineliType, f.fineliProcess, f.igClass, f.fuClass)]),
+    );
+    expect(aisles).toEqual({
+      1: "pantry", // Sokeri
+      153: "pantry", // Kaurahiutale
+      572: "dairy", // margariini
+      600: "dairy",
+      604: "dairy",
+      606: "dairy",
+      622: "dairy", // Rahka
+      655: "dairy", // Juusto
+      661: "frozen", // Jäätelö
+      663: "frozen",
+      664: "frozen",
+      752: "meat-fish", // Kalkkuna
+      858: "dairy", // Kananmuna
+      11049: "produce", // Banaani
+      29975: "other", // Ateriankorvike
+      31924: "bakery", // Sekaleipä
+    });
   });
 });
 

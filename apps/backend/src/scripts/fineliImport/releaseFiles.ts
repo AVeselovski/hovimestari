@@ -64,13 +64,16 @@ export function findFile(dir: string, name: string): string | null {
 
 /**
  * Reads `columns` of the semicolon-separated file at `full` into rows keyed
- * by column name. `file` is the name the errors give it.
+ * by column name. `file` is the name the errors give it. A column of
+ * `optional` is read when the file has it, and is absent from every row when
+ * it does not.
  */
 export function readColumns(
   full: string,
   file: string,
   columns: readonly string[],
   keep: (row: Row) => boolean = () => true,
+  optional: readonly string[] = [],
 ): { rows: Row[]; encoding: Encoding } {
   const { text, encoding } = decode(readFileSync(full), file);
   let index: Record<string, number> | null = null;
@@ -80,7 +83,7 @@ export function readColumns(
    */
   const rowOf = (record: string[]): Row => {
     const row: Row = {};
-    for (const column of columns) row[column] = record[(index as Record<string, number>)[column]].trim();
+    for (const column in index) row[column] = record[(index as Record<string, number>)[column]].trim();
     return row;
   };
   const rows: Row[] = [];
@@ -106,6 +109,10 @@ export function readColumns(
                 `${file} has no ${column} column. Its columns are: ${header.join(", ") || "none"}.`,
               );
             index[column] = at;
+          }
+          for (const column of optional) {
+            const at = header.indexOf(column);
+            if (at >= 0) index[column] = at;
           }
           return null;
         }

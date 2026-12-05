@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TimeZoneSchema } from "./dates.js";
 import { FOOD_NAME_LANGUAGES } from "./foods.js";
+import { GroceryStoreSchema } from "./groceries.js";
 
 /** The longest password bcrypt reads, in UTF-8 bytes. It ignores every byte past it. */
 export const MAX_PASSWORD_BYTES = 72;
@@ -46,12 +47,21 @@ export const MeSchema = z.object({
   foodNameLanguage: z.enum(FOOD_NAME_LANGUAGES),
   /** The IANA time zone the user's "today" is read in. */
   timeZone: z.string(),
+  /**
+   * The store the grocery list links to. A grant from a server that does not
+   * send it yet still parses, as the store every account starts with.
+   */
+  groceryStore: GroceryStoreSchema.default("s_kaupat"),
 });
 
-/** The account settings a user changes: either field, or both. */
+/** The account settings a user changes: any of the fields, at least one. */
 export const SettingsBodySchema = z
-  .object({ foodNameLanguage: z.enum(FOOD_NAME_LANGUAGES).optional(), timeZone: TimeZoneSchema.optional() })
-  .refine((b) => b.foodNameLanguage !== undefined || b.timeZone !== undefined);
+  .object({
+    foodNameLanguage: z.enum(FOOD_NAME_LANGUAGES).optional(),
+    timeZone: TimeZoneSchema.optional(),
+    groceryStore: GroceryStoreSchema.optional(),
+  })
+  .refine((b) => b.foodNameLanguage !== undefined || b.timeZone !== undefined || b.groceryStore !== undefined);
 
 /** What a token-issuing route answers. Only the web server ever receives it. */
 export const SessionGrantSchema = z.object({ accessToken: z.string(), refreshToken: z.string(), user: MeSchema });

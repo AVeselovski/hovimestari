@@ -40,6 +40,13 @@ export const REQUIRED = {
 } as const;
 type FileName = keyof typeof REQUIRED;
 
+/**
+ * Columns read when a file has them. food.csv's ingredient and use classes
+ * give a food its grocery aisle. A release without them still imports, and
+ * its foods have no class.
+ */
+const OPTIONAL: Partial<Record<FileName, readonly string[]>> = { "food.csv": ["IGCLASS", "FUCLASS"] };
+
 export interface FineliPortion {
   unit: FineliPortionUnit;
   grams: number;
@@ -51,6 +58,10 @@ export interface FineliFood {
   nameEn: string | null;
   fineliType: string;
   fineliProcess: string;
+  /** Fineli's ingredient class (IGCLASS), or null when the release has none for it. */
+  igClass: string | null;
+  /** Fineli's use class (FUCLASS), or null when the release has none for it. */
+  fuClass: string | null;
   energyKcal: number;
   proteinG: number;
   carbsG: number;
@@ -132,7 +143,7 @@ export function readTable(
 ): { rows: Row[]; encoding: Encoding } {
   const full = findFile(dir, file);
   if (!full) throw new ReleaseError(`${file} is missing from ${dir}.`);
-  return readColumns(full, file, REQUIRED[file], keep);
+  return readColumns(full, file, REQUIRED[file], keep, OPTIONAL[file]);
 }
 
 /** Rows grouped by FOODID. */
@@ -258,6 +269,8 @@ export function readRelease(dir: string, fallback?: RecipeCountsTable): Release 
       nameEn: english.get(id) ?? null,
       fineliType: row.FOODTYPE,
       fineliProcess: row.PROCESS,
+      igClass: row.IGCLASS || null,
+      fuClass: row.FUCLASS || null,
       energyKcal: v.kcal,
       proteinG: v.protein,
       carbsG: v.carbs,

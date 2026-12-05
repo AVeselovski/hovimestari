@@ -115,6 +115,16 @@ export const ERROR_CODES = [
   "cook_id_taken",
   "cook_entries_required",
   "cook_entry_invalid",
+  "grocery_days_invalid",
+  "grocery_list_changed",
+  "grocery_recipe_not_on_list",
+  "grocery_line_not_found",
+  "grocery_items_too_many",
+  "grocery_marks_too_many",
+  "grocery_item_id_taken",
+  "grocery_name_required",
+  "grocery_name_too_long",
+  "grocery_amount_too_long",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -8,9 +8,9 @@ import type { WriteContext, WriteOutcome } from "./context.js";
 type UserRow = typeof users.$inferSelect;
 
 /**
- * Changes the user's food-name language, time zone, or both. The time zone
- * was checked against `Intl` by the body's schema. Settings stay out of an
- * assistant's reach: only REST calls this.
+ * Changes the user's food-name language, time zone, grocery store, or any of
+ * them. The time zone was checked against `Intl` by the body's schema.
+ * Settings stay out of an assistant's reach: only REST calls this.
  */
 export async function updateSettings(ctx: WriteContext, body: SettingsBody): Promise<WriteOutcome<UserRow>> {
   const [current] = await ctx.db.select().from(users).where(eq(users.id, ctx.userId));
@@ -18,8 +18,13 @@ export async function updateSettings(ctx: WriteContext, body: SettingsBody): Pro
   const next = {
     foodNameLanguage: body.foodNameLanguage ?? current.foodNameLanguage,
     timeZone: body.timeZone ?? current.timeZone,
+    groceryStore: body.groceryStore ?? current.groceryStore,
   };
-  if (next.foodNameLanguage === current.foodNameLanguage && next.timeZone === current.timeZone) {
+  if (
+    next.foodNameLanguage === current.foodNameLanguage &&
+    next.timeZone === current.timeZone &&
+    next.groceryStore === current.groceryStore
+  ) {
     return { value: current, outcome: "unchanged" };
   }
   const [user] = await ctx.db

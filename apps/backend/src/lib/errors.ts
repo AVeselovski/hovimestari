@@ -162,6 +162,16 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   cook_entries_required: "Attach or add at least one serving from the batch.",
   cook_entry_invalid:
     "An entry to attach must be one of your plain entries of this recipe, and a status may only be set on an attached entry.",
+  grocery_days_invalid: "Choose up to 14 days, with the last on or after the first.",
+  grocery_list_changed: "The grocery list changed. Read it again.",
+  grocery_recipe_not_on_list: "That recipe is not planned on the list's days.",
+  grocery_line_not_found: "That line is not on the list.",
+  grocery_items_too_many: "A list holds up to 100 items of your own.",
+  grocery_marks_too_many: "This list holds too many ticks and changes. Clear it to start again.",
+  grocery_item_id_taken: "An item with this id already exists.",
+  grocery_name_required: "Give the line a name.",
+  grocery_name_too_long: "A name is at most 80 characters.",
+  grocery_amount_too_long: "An amount is at most 40 characters.",
 };
 
 /** An AppError for `code`, with the code's fixed message, and when to try again if that is known. */

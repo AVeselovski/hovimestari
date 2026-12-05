@@ -72,6 +72,7 @@ await describeWithDb("authFlow", (suite) => {
       hasGoogle: false,
       foodNameLanguage: "fi",
       timeZone: "Europe/Helsinki",
+      groceryStore: "s_kaupat",
     });
     expect(res.body.accessToken).toEqual(expect.any(String));
     expect(res.body.refreshToken).toEqual(expect.any(String));
@@ -262,6 +263,7 @@ await describeWithDb("authFlow", (suite) => {
       hasGoogle: true,
       foodNameLanguage: "fi",
       timeZone: "Europe/Helsinki",
+      groceryStore: "s_kaupat",
     });
     const again = await api().post("/api/v1/auth/link/password").set(auth).send({ password: testPassword() });
     expect(again.status).toBe(409);

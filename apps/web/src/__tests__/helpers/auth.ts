@@ -8,6 +8,7 @@ export const TEST_USER: Me = {
   hasGoogle: false,
   foodNameLanguage: "en",
   timeZone: "Europe/Helsinki",
+  groceryStore: "s_kaupat",
 };
 
 /** An auth context value for a component test that mocks `useAuth`. */

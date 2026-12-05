@@ -17,6 +17,8 @@ export const users = pgTable(
     // Set once the first run is behind the user: they went on without targets,
     // or removed a change. Null on a new account. Never cleared.
     firstRunDoneAt: timestamp("first_run_done_at", { withTimezone: true }),
+    // The store the grocery list links to: "s_kaupat", or "none" for no store links.
+    groceryStore: text("grocery_store").notNull().default("s_kaupat"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -26,5 +28,6 @@ export const users = pgTable(
     // Stored lower-case. A mixed-case write fails loudly instead of creating a twin.
     check("users_email_lower", sql`${t.email} = lower(${t.email})`),
     check("users_food_name_language", sql`${t.foodNameLanguage} IN ('fi', 'en')`),
+    check("users_grocery_store", sql`${t.groceryStore} IN ('s_kaupat', 'none')`),
   ],
 );

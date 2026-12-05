@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import {
+  BrowserSessionSchema,
   ChangePasswordBodySchema,
   DeleteAccountBodySchema,
   ERROR_CODES,
@@ -14,6 +15,8 @@ import {
   RefreshBodySchema,
   RegisterBodySchema,
   ResetPasswordBodySchema,
+  SessionGrantSchema,
+  SettingsBodySchema,
 } from "../index.js";
 
 /** A password made at run time, so no literal password is committed. */
@@ -151,7 +154,31 @@ describe("MeSchema", () => {
       foodNameLanguage: "fi",
       timeZone: "Europe/Helsinki",
     };
-    expect(MeSchema.parse({ ...me, displayName: "x" })).toEqual(me);
+    expect(MeSchema.parse({ ...me, displayName: "x", groceryStore: "none" })).toEqual({ ...me, groceryStore: "none" });
+  });
+
+  it("reads S-kaupat as the store when an older server's grant has no groceryStore", () => {
+    const user = {
+      id: randomUUID(),
+      email: "user@example.com",
+      hasPassword: true,
+      hasGoogle: false,
+      foodNameLanguage: "fi",
+      timeZone: "Europe/Helsinki",
+    };
+    const grant = SessionGrantSchema.parse({ accessToken: randomUUID(), refreshToken: randomUUID(), user });
+    expect(grant.user.groceryStore).toBe("s_kaupat");
+    expect(BrowserSessionSchema.parse({ accessToken: randomUUID(), user }).user.groceryStore).toBe("s_kaupat");
+    expect(MeSchema.safeParse({ ...user, groceryStore: "lidl" }).success).toBe(false);
+  });
+});
+
+describe("SettingsBodySchema", () => {
+  it("accepts a grocery store alone, and refuses one the app does not know", () => {
+    expect(SettingsBodySchema.safeParse({ groceryStore: "none" }).success).toBe(true);
+    expect(SettingsBodySchema.safeParse({ groceryStore: "s_kaupat" }).success).toBe(true);
+    expect(SettingsBodySchema.safeParse({ groceryStore: "k_ruoka" }).success).toBe(false);
+    expect(SettingsBodySchema.safeParse({}).success).toBe(false);
   });
 });
 

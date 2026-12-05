@@ -108,6 +108,8 @@ type Existing = Pick<
   | "fatG"
   | "fineliType"
   | "fineliProcess"
+  | "fineliIgClass"
+  | "fineliFuClass"
   | "fineliRecipeUses"
   | "fineliRecipeFoods"
   | "retiredAt"
@@ -145,7 +147,9 @@ const differs = (e: Existing, f: FineliFood) =>
   e.carbsG !== f.carbsG ||
   e.fatG !== f.fatG ||
   e.fineliType !== f.fineliType ||
-  e.fineliProcess !== f.fineliProcess;
+  e.fineliProcess !== f.fineliProcess ||
+  e.fineliIgClass !== f.igClass ||
+  e.fineliFuClass !== f.fuClass;
 
 function chunks<T>(items: T[]): T[][] {
   const out: T[][] = [];
@@ -184,6 +188,8 @@ export async function applyRelease(db: Db, release: Release, options: ImportOpti
           fatG: foods.fatG,
           fineliType: foods.fineliType,
           fineliProcess: foods.fineliProcess,
+          fineliIgClass: foods.fineliIgClass,
+          fineliFuClass: foods.fineliFuClass,
           fineliRecipeUses: foods.fineliRecipeUses,
           fineliRecipeFoods: foods.fineliRecipeFoods,
           retiredAt: foods.retiredAt,
@@ -246,6 +252,8 @@ export async function applyRelease(db: Db, release: Release, options: ImportOpti
           fatG: f.fatG,
           fineliType: f.fineliType,
           fineliProcess: f.fineliProcess,
+          fineliIgClass: f.igClass,
+          fineliFuClass: f.fuClass,
           ...(hasCounts && { fineliRecipeUses: f.recipeUses, fineliRecipeFoods: f.recipeFoods }),
           retiredAt,
           updatedAt: now,
@@ -267,6 +275,8 @@ export async function applyRelease(db: Db, release: Release, options: ImportOpti
               fatG: sql`excluded.fat_g`,
               fineliType: sql`excluded.fineli_type`,
               fineliProcess: sql`excluded.fineli_process`,
+              fineliIgClass: sql`excluded.fineli_ig_class`,
+              fineliFuClass: sql`excluded.fineli_fu_class`,
               ...(hasCounts && {
                 fineliRecipeUses: sql`excluded.fineli_recipe_uses`,
                 fineliRecipeFoods: sql`excluded.fineli_recipe_foods`,
