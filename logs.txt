@@ -1033,3 +1033,4 @@
 [frontend-engineer DONE] (2026-12-05T16:28:07Z) UI feedback slice 5: un-eat from the check (StateMark, setIds, toast with Undo), not marked eaten wording, docs and app rules re-stamped, measured at 375 and 320 in both themes
 [validator STARTED] (2026-12-05T16:29:09Z) Slice 5 un-eat at a8387eb: requirements, design, gates and a browser pass, in a pinned worktree
 [reviewer STARTED] (2026-12-05T16:29:09Z) Slice 5 un-eat at a8387eb: diff and docs review, in a pinned worktree
+[reviewer DONE] (2026-12-05T16:33:52Z) Slice 5 un-eat at a8387eb: PASS with findings, 4 minor and 6 nits, none blocking; fixes wait for the validator's report
