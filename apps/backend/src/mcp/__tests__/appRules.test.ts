@@ -163,13 +163,14 @@ describe("APP_RULES", () => {
 
   it("says a cook's entries keep the cook's figures, and asks for a batch through log_cook with fromLineId", () => {
     expect(APP_RULES).toContain("Editing a food or the recipe does not change a cook or its entries.");
-    expect(APP_RULES).toContain("The screen calls logging one Log a batch.");
+    expect(APP_RULES).toContain("On screen this is Log a batch.");
     expect(APP_RULES).toContain("A batch is logged whether it differs from the recipe or was made as written");
     expect(APP_RULES).toContain("A copy of an entry from a cook plans its recipe again");
     expect(WRITE_RULES).toContain(
-      "9. Log a batch with log_cook, changed or made as written, never by editing the recipe.",
+      "9. Log a batch with log_cook, changed or as written. Plain servings go in with log_recipe.",
     );
     expect(WRITE_RULES).toContain("Give each line from the recipe its fromLineId from get_recipe");
+    expect(WRITE_RULES).toContain("Change the recipe only when the person asks.");
   });
 
   it("names every Fineli portion unit in the foods section, so an assistant can name a copied portion", () => {
