@@ -19,7 +19,8 @@ export interface ArmedAfterChange {
  * and the list that follows is in a new order.
  *
  * - It disarms on `disarm()`, and whenever `key` changes. The caller's key is
- *   what the rows show: the planned reading and the order of the rows. It
+ *   what the rows show: the planned reading and the order of the rows, and
+ *   for the Day tab a count of its answered adds, so every add ends. It
  *   changes when a row moves or goes, and not when an answer only changes a
  *   row's figures or adds rows after the last one. So a read that moves
  *   nothing, such as the one when the page is shown again, takes no press

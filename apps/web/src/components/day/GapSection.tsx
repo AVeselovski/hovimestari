@@ -66,11 +66,14 @@ import { useRowFocusKeeper } from "./useRowFocusKeeper";
 //   the new plan shows, and for half a second after it shows when it moves a
 //   row (`useArmedAfterChange`). A list that keeps the row order takes
 //   presses as soon as it lands. Any change of the plan, and any read that
-//   moves a row or takes one away, holds presses the same way. A read that moves no row holds nothing.
-//   An add that ends without changing the plan, or a Try again that sends
-//   nothing, takes no press away. A section that opens with its list already
-//   read takes presses at once. A read that fails or waits for a connection
-//   shows its line in place of the rows.
+//   moves a row or takes one away, holds presses the same way. A read that
+//   moves no row holds nothing. Every answered add counts as a change, so an
+//   add that moves no figure still ends with the rows taking presses, half a
+//   second after its answer. A failed, replayed or held add takes presses
+//   again at once, and a Try again that sends nothing takes no press away. A
+//   section that opens with its list already read takes presses at once. A
+//   read that fails or waits for a connection shows its line in place of the
+//   rows.
 // - While the plan on screen is newer than the list's answer, every row's
 //   "Planned becomes" line holds nothing and keeps its room, and the list is
 //   read again.
@@ -127,9 +130,12 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
   );
   const fitting = useHeldRows(fittingAll, listReading);
   const overRows = useHeldRows(overAll, listReading);
+  // How many of this section's adds were answered. Each answer changes the key, so the rows take presses again
+  // once the wait for the list and the delay end, even when the add moved no figure and no row.
+  const [answered, setAnswered] = useState(0);
   // Rows for this plan on the first render were read before the section mounted: they take presses at once.
   const arming = useArmedAfterChange(
-    useRowOrderKey(plan, fitting, overRows),
+    `${useRowOrderKey(plan, fitting, overRows)}@${answered}`,
     waiting,
     current && fitting !== undefined,
   );
@@ -140,6 +146,7 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
       done.announce();
       // A replay changes nothing on the day, so no new list follows it.
       if (done.outcome === "replayed") release();
+      else setAnswered((n) => n + 1);
     },
     [release],
   );
@@ -160,11 +167,13 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
     },
     [client, release, tFoods, tLog, toast],
   );
-  // Whether writes wait while the app asks for today, as it is when the toast's Try again is pressed.
+  // Whether writes wait while the app asks for today, and whether another add is out, as they are when the
+  // toast's Try again is pressed. `busyRef` follows `again.busyKey` below.
   const holdingRef = useRef(actions.holding);
   useLayoutEffect(() => {
     holdingRef.current = actions.holding;
   }, [actions.holding]);
+  const busyRef = useRef(false);
   const sayFailure = useCallback(
     (_text: string, failure: LogAgainFailure) => {
       release();
@@ -172,9 +181,9 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
       if (error instanceof OfflineError) toast.show({ message: tToast("offline") });
       else if (unconfirmed(error)) {
         // Try again is a press of "+" from the toast: the rows wait for its answer as for the first.
-        // While writes wait it sends nothing, as "+" does, so it takes no press away.
+        // While writes wait or another add is out it sends nothing, as "+" does, so it takes no press away.
         const again = (): void => {
-          if (holdingRef.current) return;
+          if (holdingRef.current || busyRef.current) return;
           disarm();
           retry();
         };
@@ -194,6 +203,9 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
     staysBusy: false,
     onHeld: release,
   });
+  useLayoutEffect(() => {
+    busyRef.current = again.busyKey !== null;
+  }, [again.busyKey]);
 
   const labels = useMemo(
     () => ({ ...amounts, withSource: (amount: string, source: string) => tRow("withSource", { amount, source }) }),

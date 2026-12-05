@@ -123,6 +123,7 @@ export function useLogAgain({
         try {
           const done = await actions.add(request);
           if (done !== "held") {
+            // This runs before the busy flag clears, so `onLogged` must not call `press`: it would return unsent.
             onLogged(done);
             // Busy while the sheet slides out, showing what was pressed.
             if (staysBusy) return;
