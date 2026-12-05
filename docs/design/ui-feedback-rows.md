@@ -100,7 +100,7 @@ No new endpoint, no changed shape. Un-eat sends `POST /entries/status` with `{ e
 
 **Un-eat.** Tap on the check → `unmarkOne(entry)` → `setIds([id], "planned", name)` → `setEntriesStatus` → `apply(res.days)` → the mark becomes the circle → toast "Marked {name} planned." with Undo → Undo sends `eaten` for the ids that changed. Busy, offline, held, failure and Try again are `setIds`'s, shared with marking.
 
-**Reset.** Tap on Reset → `resetLine(lines, recipe, lineId)` replaces the draft line with `draftLineOf(recipeLine)`, keeping `id` and `fromLineId`, `leftOut: false` → `lineMarks` has no mark for it → the row reads as the recipe's line, with its chevron → the figures follow. Nothing is sent until Log.
+**Reset.** Tap on Reset → `resetLine(recipe, line)` returns the recipe line the row started as, built by the same `cookLineOf` that builds a fresh batch's lines, keeping the draft line's `id`, its `fromLineId` and its `leftOut` (Reset shows only on a line that is in, so it stays in) → the sheet puts it in the line's place → `lineMarks` has no mark for it → the row reads as the recipe's line, with its chevron → the figures follow. Nothing is sent until Log.
 
 **The batch toast.** `logCook` reads `answer.cook.diff`. `cookDiffers(diff)` → "Logged a batch of {name} with changes." Otherwise "Logged a batch of {name}.". Each with ", on {count, number} days" when the batch fed several days.
 

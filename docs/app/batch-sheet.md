@@ -20,11 +20,13 @@ Each line says what the batch did with it, in a muted line under its amount:
 - "Changed. Recipe: 60 g" on a line that differs from the recipe's. It shows the recipe's amount, and the recipe's food with it when the food changed, such as "Changed. Recipe: Feta, 60 g".
 - "Added" on a line the recipe does not have.
 
-**Leave out**, at the start of the picker's footer, takes a recipe's line out of the batch. It is drawn in ink, as a plain action, since it deletes nothing. The line stays in its place, struck through and muted, with **Put back** where its arrow stood, and its figures leave the batch. A line that was changed before it was left out reads "Left out. Recipe: 60 g". **Put back** returns the line as it was. A line the batch added has **Remove ingredient** instead, which takes it away.
+A changed line has **Reset** where its arrow stood. Reset puts the line back as the recipe has it, and its mark goes. A tap anywhere else on the line opens it. Reset is named "Reset Feta to the recipe" for a screen reader, and after it focus moves to the line itself. Only a line marked "Changed" has Reset. A line whose note alone changed carries no mark.
+
+**Leave out**, at the start of the picker's footer, takes a recipe's line out of the batch. It is drawn in ink, as a plain action, since it deletes nothing. The line stays in its place, struck through and muted, with **Put back** where its arrow stood, and its figures leave the batch. A line that was changed before it was left out reads "Left out. Recipe: 60 g" and shows **Put back** only. **Put back** returns the line as it was, its change included, so Reset shows again. A line the batch added has **Remove ingredient** instead, which takes it away.
 
 **Add ingredient**, under the lines, opens the picker to find a food and take its amount, as in the editor. Its header says "Adding to this batch of Shakshuka". A batch with every line left out is refused with "Add at least one ingredient.".
 
-What counts as changed, added and left out is in [logging a batch](../features/recipes.md#logging-a-batch).
+What counts as changed, added and left out, and what Reset puts back, is in [logging a batch](../features/recipes.md#logging-a-batch).
 
 ### Figures
 
@@ -81,11 +83,11 @@ In an entry's sheet **Log a batch** waits on unsaved changes as **Open recipe** 
 
 ### Layout
 
-The sheet holds one height, so its top edge and its buttons stay where they are while lines change. From `md` it is a dialog 576 pixels wide. Every ingredient row of the sheet is one of [the rows](shell.md#rows) and ends in one slot, which holds the row's arrow or **Put back**, so a name takes the same lines whether its line is left out or not. The slot's content is 68 pixels wide, and the slot itself reaches the sheet's edge (`rowTrailSlotEdge`). A line left out shows every line of text it showed before, so its row keeps its height and no row above or under it moves. The marks are one muted line each. A line that becomes changed grows by that line, 20 pixels, and the rows under it move down by it. The figures card keeps its box whatever **It gave** holds, and is filled on the sheet's ground whether the sheet is stacked or on its own.
+The sheet holds one height, so its top edge and its buttons stay where they are while lines change. From `md` it is a dialog 576 pixels wide. Every ingredient row of the sheet is one of [the rows](shell.md#rows) and ends in one slot, which holds the row's arrow, **Reset** or **Put back**, so a name takes the same lines in every form of its line. The slot's content is 68 pixels wide, and the slot itself reaches the sheet's edge (`rowTrailSlotEdge`). A line left out shows every line of text it showed before, so its row keeps its height and no row above or under it moves. The marks are one muted line each. A line that becomes changed grows by the mark's line, less any room its row's least height already held, and the rows under it move down by as much. The figures card keeps its box whatever **It gave** holds, and is filled on the sheet's ground whether the sheet is stacked or on its own.
 
 The other planned servings are the section's last block, and **Add servings on another day** adds its rows under itself, so neither a list that arrives nor a new row moves a control that was just pressed.
 
-Measured on a production build at 320 by 568, 390 by 844 and 1280 by 800, in both themes, through a whole batch: a line changed, one left out, put back and left out again, one added, **It gave** emptied and set to 3, and the other servings arriving 2.5 seconds late. The sheet's box and its buttons differ by 0 pixels across all of it. No row moves when a line is left out or put back: measured over every row of a recipe of 25 lines with long food names, at 320, 360, 390 and 1280 pixels wide. The figures card is 272 pixels tall on a phone, 292 at 320 where the recipe's line takes two lines, and 268 at 1280. **Put back** is 44 pixels tall in a row of 67 on a phone and 57 from `md`, and its target fills the slot, to the sheet's edge. Nothing scrolls sideways with a recipe of 25 lines, or with a name long enough to be cut at two lines. With a keyboard of 260 pixels at 320 by 568 and 390 by 844, the focused field is in view and **Log** ends 16 pixels above the keyboard.
+Measured on a production build at 320 by 568, 390 by 844 and 1280 by 800, in both themes, through a whole batch: a line changed, one left out, put back and left out again, one added, **It gave** emptied and set to 3, and the other servings arriving 2.5 seconds late. The sheet's box and its buttons differ by 0 pixels across all of it. No row moves when a line is left out or put back: measured over every row of a recipe of 25 lines with long food names, at 320, 360, 390 and 1280 pixels wide. The figures card is 272 pixels tall on a phone, 292 at 320 where the recipe's line takes two lines, and 268 at 1280. **Put back** is 44 pixels tall in a row of 67 on a phone and 57 from `md`, and its target fills the slot, to the sheet's edge. **Reset** has the same box as **Put back** on the same line, 88 pixels wide on a phone and 92 from `md`. After a line is changed and reset, every row's top and height and the figures card's box equal what they were before the change. No row above the line moves, and the rows under it move by what the mark adds to its row while it shows. For a counted line with a one-line name and no note, that is 20 pixels on a phone and 8 from `md`, where the row's least height already holds part of the mark's line. A food name of three lines at 320 wraps the same beside **Reset** as beside the arrow, and stays clear of it. Nothing scrolls sideways with a recipe of 25 lines, or with a name long enough to be cut at two lines. With a keyboard of 260 pixels at 320 by 568 and 390 by 844, the focused field is in view and **Log** ends 16 pixels above the keyboard.
 
 ### Data and refresh
 
@@ -99,7 +101,8 @@ The other planned servings are read from the days themselves, seven of them from
 - **Made on** takes any date. A batch dated after today holds planned servings on that day and later, and a row dated today or earlier can still be eaten.
 - A row's date can be earlier than **Made on**.
 - The serving the sheet opened from shows its servings as text. They change in the entry's own sheet.
-- A line that becomes changed grows its row by 20 pixels.
+- A line that becomes changed grows its row by its mark's line, and the rows under it move down.
+- In a row's end slot, a tap just above or under **Reset** or **Put back** presses nothing.
 
 ## Features on this page
 
