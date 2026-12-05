@@ -27,7 +27,8 @@ import { cookChangeLines, recipeChangeLines } from "./recipeChangeText";
 // figure is one the change's answer held.
 //
 // `changeText` switches on the action, and every action has its case, so an
-// action added to the record is a type error here until it has its words.
+// action added to the record is a type error here until it has its words. An
+// action a newer server recorded reads as "Made a change" with no lines.
 // `spokenText` reads the same words as one sentence for a screen reader.
 // ---------------------------------------------------------------------------
 
@@ -220,7 +221,7 @@ function batchLine(s: Summary<"cook">, t: T): ChangeLine {
 const entriesFor = (entries: AssistantEntryLine[], t: T): ChangeLine[] =>
   entries.length === 0 ? [] : [line(entries.map((e) => t("part.entryFor", { name: e.name, date: formatDay(e.date) })))];
 
-/** A change whose summary is not of the kind its action records. The record never holds one. */
+/** A change this build cannot read: a summary not of the kind its action records, or an action it does not know. */
 const unreadable = (t: T): ChangeText => ({ headline: t("headline.unreadable"), lines: [] });
 
 /** What one recorded change reads as, for every action an assistant can make. */
@@ -401,9 +402,12 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
       return s ? { headline: t("headline.deletionRequested", { name: s.name }), lines: [] } : unreadable(t);
     }
     default: {
-      // Every action has its case above: a new one is a type error here.
+      // Every action has its case above: a new one is a type error here. A
+      // newer server can still record an action this build has no case for,
+      // so at run time it reads as a change with no lines.
       const unhandled: never = change.action;
-      return unhandled;
+      void unhandled;
+      return unreadable(t);
     }
   }
 }
