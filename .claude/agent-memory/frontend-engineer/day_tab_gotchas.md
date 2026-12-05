@@ -52,3 +52,12 @@ type: project
 - **A worktree named `old` in the scratchpad belonged to another run** and vanished mid-check. Name scratch worktrees uniquely and build `packages/types` in them, or every suite fails on the `dist` mapping.
 - Owner preference (from his phone, 2026-11-17): the date bar and Log food stay in view, 16 px apart, with 24 px to the content (his own inspector edit measures 29 px to the legend box; 16 px read tighter). A plain solid header with a hairline was chosen over glass. From lg the summary stays under the header too, only on viewports at least 680 px tall (the `summary-stays` variant), so its end is never out of reach.
 - **A past reading with nothing recorded (PR 1 of week-average-and-unlogged-days, 2026-11-20).** The web fake `dayOf` calls the shared `summarizeDay`, so swapping it changed no web test: none asserted a distance on an empty or planned-only past day. A test of the fake's rule must run against the old `support.ts` to be seen red. The summary's words go into each slot's `Reserved` forms too, so the slot's room can never be set by the words. Seeding a browser run: register through `/auth/register` with the BFF secret read from `apps/backend/.env` at run time, then write with the access token it answers.
+
+## Un-eat from the check (slice 5, 2026-12-05)
+
+- **The circle and the check are one `<button>` in `StateMark`, on purpose.** Two branches with separate buttons would remount on a status change and drop keyboard focus. Keeping one element is what lets `focusOnEaten` go. A test pins it (`DayTab.uneat`: the mark node is the same across states).
+- **The eaten mark is now a button, so tests that took `getAllByRole("button")[0]` in a row as the main button break.** Query the main button by its name (`/^Oats/`).
+- **`git add` with a path that no longer exists (a `git mv` source) fails the whole add**, and the rename stays staged, so the next commit swallows it. Stage the new path only.
+- **A backend in `NODE_ENV=production` refuses to start without `SIGNUP_ALLOWED_EMAILS`.** For local browser runs start it in development; the web build stays production.
+- **Playwright from an `.mjs` script:** `import pw from "/opt/node22/lib/node_modules/playwright/index.js"; const { chromium } = pw;` (CommonJS, no named export).
+- **A test of a mechanism you delete still passes, so it proves nothing.** When a change removes a guard (here `focusOnEaten`), rewrite its test to the invariant that holds now and mutate to see it fail, or reviewers flag it.
