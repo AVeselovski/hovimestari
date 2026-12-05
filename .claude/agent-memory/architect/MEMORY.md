@@ -24,4 +24,5 @@
 - [Hosting facts, 2026-11](reference_hosting_facts_2026_11.md): MPG not in arn, Developer plan limits, Vercel iad1 default, Resend test sender, docs as .md
 - [Go-live design](project_go_live_design.md): fra + MPG Developer, sign-up allow list, move = pg_dump restore + clean-up SQL, deploy green tip only
 - [The gap design](project_the_gap_design.md): quarters, recency either way, measured; plan_entries + CHECK migration; review-1 gotchas (TDZ cycle, changeText)
+- [Grocery list design](project_grocery_list_design.md): holds until the plan needs more, per recipe and days seen; tick outbox; deploy and migration traps
 - [UI feedback rows](project_ui_feedback_rows.md): no swipe, kind glyphs, Log a batch, pseudo-element wash; review-1 lessons (true-without-change copy, no device gates)

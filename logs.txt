@@ -1054,3 +1054,13 @@
 [documentation-specialist STARTED] (2026-12-05T16:53:30Z) docs pass for slice 2, Log a batch
 [documentation-specialist DONE] (2026-12-05T16:55:34Z) docs pass for Log a batch: batch in place of cook in recipes In detail, asMade moved to How it works in connected-ai, TODO wordings in full and finished work removed, recipes and connected-ai re-stamped, docs check 0 findings in 44 files
 [validator DONE] (2026-12-05T17:07:46Z) Slice 2 fix batch at 575cf63, round 2: PASS; the batch mark wraps whole at every width, toasts clamp cleanly, gates and smoke pass (332k tokens)
+[architect STARTED] (2026-12-05T17:33:25Z) Step 8, the grocery list: design doc docs/design/grocery-list.md
+[architect DONE] (2026-12-05T17:52:42Z) Step 8 grocery list design at docs/design/grocery-list.md: computed list with keyed overlay, 22 vetoable defaults, slices G1 G2 G3a G3b, Fineli aisle table measured on R18
+[reviewer STARTED] (2026-12-05T17:53:21Z) Grocery list design, round 1: review of docs/design/grocery-list.md before implementation
+[reviewer DONE] (2026-12-05T18:03:46Z) Grocery list design, round 1: APPROVE WITH CHANGES; nine majors on the overlay rules (ticks, batch counts and removals compare totals), slicing against changeText, sign-in during deploy, the importer's re-run and held ticks
+[architect STARTED] (2026-12-05T18:03:46Z) Grocery list design, revision 1: the review's findings with the orchestrator's decisions
+[architect DONE] (2026-12-05T18:18:52Z) Grocery list design, revision 1: review part A applied with the orchestrator's decisions; per-recipe seen plus days seen (same recipe on added days), rounding surplus, persisted tick outbox, left-off choice, Removed deferred, actions to G2, no cap change
+[reviewer STARTED] (2026-12-05T18:19:44Z) Grocery list design, round 2: the revision at 8a05126 against round 1's findings
+[reviewer DONE] (2026-12-05T18:25:56Z) Grocery list design, round 2: APPROVE WITH CHANGES, approved for G1 to start; one major (the tick rule stated two ways on a recipe new to a line) and nine small edits
+[architect STARTED] (2026-12-05T18:25:56Z) Grocery list design, revision 2: round 2's ten findings as edits to the doc
+[architect DONE] (2026-12-05T18:28:03Z) Grocery list design, revision 2: review 2's ten findings applied; one tick rule on one principle, known false lapses, dormant marks capped at 500, outbox per line and per list, 320 px waiting line, no ask-first in tool descriptions, G3a 401 check; status approved, G1 first
