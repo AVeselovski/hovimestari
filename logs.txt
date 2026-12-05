@@ -1037,3 +1037,5 @@
 [validator DONE] (2026-12-05T16:19:22Z) Slice 2 Log a batch at aec94d7: FAIL on one major (the day line "· batch with changes" is cut below about 370 px); code, MCP text, docs and tests hold; gates pass (270k tokens)
 [frontend-engineer STARTED] (2026-12-05T16:19:22Z) Slice 2 fix batch on the branch rebased onto 9b9dfaa: wrap the day line's batch mark, reviewer findings 1 to 12, toast clamp, TODO line 86, re-stamp
 [frontend-engineer DONE] (2026-12-05T16:51:25Z) Slice 2 fix batch: batch mark wraps whole on a narrow phone, toast clamp cut clean, review findings 1 to 12, rule 9, stamps; gates green apart from known load-sensitive suites that pass alone, smoke 83/0
+[validator STARTED] (2026-12-05T16:52:19Z) Slice 2 fix batch at 575cf63: narrow re-check of the day line, the toast and the findings, in a pinned worktree
+[documentation-specialist STARTED] (2026-12-05T16:52:19Z) Slice 2 Log a batch: docs pass against the standard
