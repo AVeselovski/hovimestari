@@ -10,7 +10,7 @@ import { activeSource, mealFilter } from "@/components/log/mealFilter";
 import { RecentList } from "@/components/log/RecentList";
 import { RecipeBrowseList, RecipeRows, type RecipeBrowsing } from "@/components/log/RecipeRows";
 import { MealRows, SavedMealList } from "@/components/log/SavedMealList";
-import { btnSecondary, btnWide, fieldHintClass, sectionTitle } from "@/components/ui/styles";
+import { btnSecondary, btnWide, fieldHintClass, rowList, sectionTitle } from "@/components/ui/styles";
 import { favouriteFoodsQuery, ownFoodsQuery, recentsQuery } from "@/lib/queryOptions";
 import {
   filterRecipes,
@@ -165,7 +165,7 @@ export function FoodList<F extends FoodSummary>({
       {rows === undefined ? null : rows.length === 0 ? (
         <p className="py-3 text-base text-ink-muted">{empty}</p>
       ) : (
-        <ul>
+        <ul className={rowList}>
           {rows.map((food) => (
             <FoodRow key={food.id} food={food} onOpen={(_row, opener) => onOpen(food, opener)} {...rowExtras?.(food)} />
           ))}

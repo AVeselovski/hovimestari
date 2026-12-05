@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { busyRing, focusRing } from "@/components/ui/styles";
+import { busyRing, rowControlProps, rowControlShape, rowEdgeEnd } from "@/components/ui/styles";
 import type { ReactElement } from "react";
 
 // ---------------------------------------------------------------------------
@@ -11,6 +11,12 @@ import type { ReactElement } from "react";
 // ring turns inside the same box, and while any add runs, or the app asks
 // for today, every "+" ignores a press (`aria-disabled`, never `disabled`,
 // so focus stays on it).
+//
+// It is the last control in its row: its box grows into the gutter by the
+// row's edge (`rowEdgeEnd`), so a press there lands on it, and the 44 px
+// circle inside it (`rowControlShape`) is what a press, hover or focus draws
+// on. A press on it
+// never washes the row.
 // ---------------------------------------------------------------------------
 
 export interface LogAgainButtonProps {
@@ -22,6 +28,13 @@ export interface LogAgainButtonProps {
   unavailable: boolean;
   onPress: () => void;
 }
+
+/**
+ * The "+" circle: the row's control shape (`rowControlShape`), with its own
+ * fill. The field's edge on the raised surface, the plain surface while
+ * pressed or hovered.
+ */
+const againShape = `${rowControlShape} relative rounded-pill border border-field-rule bg-surface-raised control-press:bg-surface control-hover:bg-surface`;
 
 export function LogAgainButton({ label, busy, unavailable, onPress }: LogAgainButtonProps): ReactElement {
   const off = busy || unavailable;
@@ -35,10 +48,14 @@ export function LogAgainButton({ label, busy, unavailable, onPress }: LogAgainBu
       onClick={() => {
         if (!off) onPress();
       }}
-      className={`relative flex size-11 shrink-0 items-center justify-center rounded-pill border border-field-rule bg-surface-raised text-ink hover:bg-surface active:bg-surface aria-disabled:cursor-not-allowed ${busy ? "" : "aria-disabled:opacity-60"} ${focusRing}`}
+      {...rowControlProps(
+        `${rowEdgeEnd} flex pl-2 text-ink aria-disabled:cursor-not-allowed ${busy ? "" : "aria-disabled:opacity-60"}`,
+      )}
     >
-      <Icon name="plus" className="size-5" strokeWidth={2} />
-      {busy && <span aria-hidden="true" className={`absolute -inset-px ${busyRing}`} />}
+      <span data-again-shape="" className={againShape}>
+        <Icon name="plus" className="size-5" strokeWidth={2} />
+        {busy && <span aria-hidden="true" className={`absolute -inset-px ${busyRing}`} />}
+      </span>
     </button>
   );
 }

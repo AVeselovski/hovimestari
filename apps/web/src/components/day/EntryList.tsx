@@ -7,6 +7,7 @@ import {
   dayEntriesHead,
   dayEntriesHeadButton,
   dayEntriesHeading,
+  rowList,
 } from "@/components/ui/styles";
 import type { EntryActions } from "@/hooks/useEntryActions";
 import type { Entry } from "@hovimestari/types";
@@ -113,7 +114,7 @@ export function EntryList({ entries, when, actions, onOpen, onCopy }: EntryListP
         </p>
       )}
       {entries !== null && entries.length > 0 && (
-        <ul ref={listRef} className="border-t border-rule">
+        <ul ref={listRef} className={`${rowList} border-t border-rule`}>
           {entries.map((entry) => (
             <EntryRow
               key={entry.id}

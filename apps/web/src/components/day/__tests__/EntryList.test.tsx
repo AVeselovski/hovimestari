@@ -1,9 +1,12 @@
 import { clockFrom } from "@/__tests__/helpers/clock";
-import { dayEntriesActions } from "@/components/ui/styles";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
+import { LogAgainButton } from "@/components/log/LogAgainButton";
+import { dayEntriesActions, listRow, rowControlShape, rowControlWash, rowList } from "@/components/ui/styles";
 import type { EntryActions } from "@/hooks/useEntryActions";
 import type { Entry } from "@hovimestari/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { EntryList, type DayWhen } from "../EntryList";
+import { EntryRow } from "../EntryRow";
 import { TODAY, dayOf, fakeEntryActions, foodEntry, recipeEntry } from "./support";
 
 // ---------------------------------------------------------------------------
@@ -182,5 +185,131 @@ describe("EntryList, a recipe entry's row", () => {
     }
     // The row's button still reads the whole line as one text.
     expect(screen.getByRole("button", { name: /Shakshuka 1 serving · batch with changes/ })).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The row form. jsdom paints nothing, so this pins the structure the wash
+// rests on: one main control per row, whose layer spans the row, a list
+// that bleeds to its container's edges, and a second control that washes
+// only its own 44 px shape. The wash itself is measured in a real browser.
+// ---------------------------------------------------------------------------
+
+describe("EntryList, the row form", () => {
+  beforeEach(() => clockFrom(`${TODAY}T12:00:00Z`));
+  afterEach(() => jest.restoreAllMocks());
+  const row = (entry: ReturnType<typeof foodEntry>, props: { busy?: boolean; future?: boolean } = {}) => (
+    <ul>
+      <EntryRow
+        entry={entry}
+        future={props.future ?? false}
+        busy={props.busy ?? false}
+        held={false}
+        onMark={jest.fn().mockResolvedValue(true)}
+        onUnmark={jest.fn().mockResolvedValue(true)}
+        onOpen={jest.fn()}
+      />
+    </ul>
+  );
+
+  it("bleeds the list to its container's edges, with one main control in every row", () => {
+    render(
+      list([
+        foodEntry("Oats", 80, { status: "planned" }),
+        foodEntry("Quark", 250),
+        recipeEntry("Chicken curry", 1, { energyKcal: 365, proteinG: 22, carbsG: 10, fatG: 26 }, { status: "planned" }),
+      ]),
+    );
+    const items = [...document.querySelectorAll<HTMLElement>("li[data-entry-id]")];
+    expect(items).toHaveLength(3);
+    expect(tokens(items[0]!.parentElement!)).toEqual(expect.arrayContaining(rowList.split(" ")));
+    expectRowList(items[0]!.parentElement!);
+    for (const li of items) {
+      expect(tokens(li)).toEqual(expect.arrayContaining(listRow.split(" ")));
+      const mains = li.querySelectorAll("[data-row-main]");
+      expect(mains).toHaveLength(1);
+      // The main control is the one that opens the entry, and nothing in it is a second control.
+      expect(mains[0]).toHaveAttribute("data-row-action", "open");
+      expect(mains[0]!.querySelector("button, a, input, [data-row-control]")).toBeNull();
+    }
+  });
+
+  it("washes only the mark's 44 px shape on the circle and on the check, and its target reaches the row's start", () => {
+    for (const [entry, name] of [
+      [foodEntry("Oats", 80, { status: "planned" }), /Mark Oats eaten/],
+      [foodEntry("Quark", 250), /Mark Quark planned/],
+    ] as const) {
+      const { unmount } = render(row(entry));
+      const mark = screen.getByRole("button", { name });
+      expect(mark).toHaveAttribute("data-row-control");
+      expect(mark).not.toHaveAttribute("data-row-main");
+      expect(tokens(mark)).toContain("pl-(--row-bleed-l)");
+      // The mark's own box has no wash: the shape inside it has, so the gutter it grows into stays clear.
+      expect(tokens(mark).filter((t) => /bg-|before:/.test(t))).toEqual([]);
+      const shape = mark.querySelector<HTMLElement>("[data-mark-shape]")!;
+      expect(tokens(shape)).toEqual(
+        expect.arrayContaining([...rowControlShape.split(" "), ...rowControlWash.split(" ")]),
+      );
+      expect(tokens(shape)).toContain("size-11");
+      expect(tokens(shape)).toContain("rounded-pill");
+      // Every icon sits in the shape, so the icon, the busy ring and the wash share its box.
+      const icons = [...mark.querySelectorAll("svg")];
+      expect(icons).toHaveLength(1);
+      expect(shape.contains(icons[0]!)).toBe(true);
+      unmount();
+    }
+  });
+
+  it("keeps the row clear while its mark is sent: the mark shows its own ring, and the row's layer has nothing to wash on", () => {
+    const entry = foodEntry("Oats", 80, { status: "planned" });
+    const { rerender } = render(row(entry));
+    const main = () => document.querySelector<HTMLElement>("[data-row-main]")!;
+    const mark = () => screen.getByRole("button", { name: /Mark Oats eaten/ });
+    const rest = main();
+    const restClass = rest.className;
+    rerender(row(entry, { busy: true }));
+    // The row's layer washes on the main control's busy state only. A send from the mark sets none of it.
+    expect(main()).not.toHaveAttribute("aria-busy");
+    expect(main().className).toBe(restClass);
+    // The send shows on the mark: busy, with its ring inside its 44 px shape.
+    expect(mark()).toHaveAttribute("aria-busy", "true");
+    const shape = mark().querySelector<HTMLElement>("[data-mark-shape]")!;
+    const ring = shape.querySelector<HTMLElement>("[aria-hidden='true'].absolute");
+    expect(ring).not.toBeNull();
+    rerender(row(entry));
+    // The same node throughout, so nothing in the row is rebuilt or moves.
+    expect(main()).toBe(rest);
+    expect(mark()).not.toHaveAttribute("aria-busy");
+    expect(shape.querySelector("[aria-hidden='true'].absolute")).toBeNull();
+  });
+
+  it("keeps a future day's mark out of the row's targets, with the same start as the button", () => {
+    render(row(foodEntry("Oats", 80, { status: "planned" }), { future: true }));
+    const li = document.querySelector<HTMLElement>("li[data-entry-id]")!;
+    const indicator = li.firstElementChild as HTMLElement;
+    expect(indicator).toHaveAttribute("data-mark", "future");
+    expect(indicator.tagName).toBe("SPAN");
+    expect(indicator).not.toHaveAttribute("data-row-control");
+    expect(li.querySelectorAll("[data-row-control]")).toHaveLength(0);
+    expect(tokens(indicator)).toContain("pl-(--row-bleed-l)");
+    expect(tokens(indicator.firstElementChild!)).toContain("size-11");
+    expect(li.querySelectorAll("[data-row-main]")).toHaveLength(1);
+  });
+});
+
+describe("LogAgainButton, in a row", () => {
+  it("is a second control that washes its own 44 px circle and reaches the row's end", () => {
+    render(<LogAgainButton label="Log Oats again" busy={false} unavailable={false} onPress={jest.fn()} />);
+    const plus = screen.getByRole("button", { name: "Log Oats again" });
+    expect(plus).toHaveAttribute("data-row-control");
+    expect(plus).not.toHaveAttribute("data-row-main");
+    expect(tokens(plus)).toContain("pr-(--row-bleed-r)");
+    expect(tokens(plus).filter((t) => /bg-|before:/.test(t))).toEqual([]);
+    const shape = plus.querySelector<HTMLElement>("[data-again-shape]")!;
+    // The mark's shape, with its own fill in place of the row's wash.
+    expect(tokens(shape)).toEqual(
+      expect.arrayContaining([...rowControlShape.split(" "), "control-press:bg-surface", "control-hover:bg-surface"]),
+    );
+    expect(tokens(shape).filter((t) => t.includes("--row-wash"))).toEqual([]);
   });
 });

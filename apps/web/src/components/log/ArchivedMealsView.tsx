@@ -1,6 +1,6 @@
 "use client";
 
-import { btnSecondary, fieldHintClass } from "@/components/ui/styles";
+import { fieldHintClass, rowControlButtonShape, rowControlProps, rowEdgeEnd, rowList } from "@/components/ui/styles";
 import { savedMealsQuery } from "@/lib/queryOptions";
 import type { SavedMeal } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +13,8 @@ import { SavedMealRow } from "./SavedMealRow";
 // ArchivedMealsView: the log sheet's list of archived meals, under Back and
 // "Archived meals" in the header. It reads the archived list when it opens,
 // the only place that reads it. Each row opens its meal view, where an
-// archived meal can still be logged, and carries "Restore" at its end, which
+// archived meal can still be logged, and carries "Restore" at its end, an outlined button drawn inside a row
+// control that reaches the sheet's edge (`rowControlButtonShape`), which
 // takes it off this list and back to the saved meals. While the list loads
 // nothing shows under the header.
 // ---------------------------------------------------------------------------
@@ -52,7 +53,7 @@ export function ArchivedMealsView({
     );
   }
   return (
-    <ul data-list="archived">
+    <ul data-list="archived" className={rowList}>
       {meals.map((meal) => {
         const waits = held || busyId !== null;
         return (
@@ -72,9 +73,13 @@ export function ArchivedMealsView({
                 onClick={() => {
                   if (!waits) onRestore(meal);
                 }}
-                className={`${btnSecondary} shrink-0 px-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60`}
+                {...rowControlProps(
+                  `${rowEdgeEnd} flex items-center pl-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60`,
+                )}
               >
-                {t("restore")}
+                <span data-restore-shape="" className={rowControlButtonShape}>
+                  {t("restore")}
+                </span>
               </button>
             }
           />

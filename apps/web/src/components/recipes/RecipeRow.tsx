@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { focusRing } from "@/components/ui/styles";
+import { listRow, rowEdges, rowMain } from "@/components/ui/styles";
 import { isPlainPress, markOpenedInApp } from "@/lib/recipeNav";
 import type { RecipeSummary } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
@@ -41,7 +41,7 @@ export function RecipeRow({ recipe, onLeave, lastOn }: RecipeRowProps): ReactEle
   const t = useTranslations("recipes.list");
   const meta = useRecipeMeta();
   return (
-    <li className="border-b border-rule last:border-b-0">
+    <li className={`${listRow} border-b border-rule last:border-b-0`}>
       <Link
         href={`/recipes/${recipe.id}`}
         onClick={(e) => {
@@ -50,7 +50,8 @@ export function RecipeRow({ recipe, onLeave, lastOn }: RecipeRowProps): ReactEle
           onLeave(recipe.id);
         }}
         {...{ [RECIPE_ROW_ATTRIBUTE]: recipe.id }}
-        className={`flex min-h-14 items-center gap-3 py-3 hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+        data-row-main=""
+        className={`${rowMain} ${rowEdges} flex min-h-14 flex-1 items-center gap-3 py-3`}
       >
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-base font-medium break-words text-ink">{recipe.name}</span>

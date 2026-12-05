@@ -1,6 +1,9 @@
 import { TEST_USER } from "@/__tests__/helpers/auth";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, queryWrapper, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
+import { LogAgainButton } from "@/components/log/LogAgainButton";
+import { rowEdgeStart, rowEdges, rowList } from "@/components/ui/styles";
 import { queryKeys } from "@/lib/queryKeys";
 import type { FoodNameLanguage, FoodSummary } from "@hovimestari/types";
 import { render, screen } from "@testing-library/react";
@@ -83,6 +86,29 @@ describe("FoodRow", () => {
     expect(trailing.parentElement).toBe(row.parentElement);
   });
 
+  it("is a row of the row form: one main control, both edges alone and its start before a trailing control", () => {
+    const client = registerTestQueryClient(createTestQueryClient());
+    render(
+      <ul data-testid="list" className={rowList}>
+        <FoodRow food={fineliFood("Rahka")} onOpen={jest.fn()} />
+        <FoodRow
+          food={fineliFood("Kaura")}
+          onOpen={jest.fn()}
+          trailing={<LogAgainButton label="Log Kaura again" busy={false} unavailable={false} onPress={jest.fn()} />}
+        />
+      </ul>,
+      { wrapper: queryWrapper(client) },
+    );
+    expectRowList(screen.getByTestId("list"));
+    const [alone, beside] = [...document.querySelectorAll<HTMLElement>("[data-row-main]")];
+    const classes = (el: HTMLElement) => el.className.split(/\s+/);
+    expect(classes(alone!)).toEqual(expect.arrayContaining(rowEdges.split(" ")));
+    expect(classes(beside!)).toContain(rowEdgeStart);
+    expect(classes(beside!)).not.toContain("pr-(--row-bleed-r)");
+    // The room between the body and "+" is the "+"'s own padding, so no strip between them presses nothing.
+    expect(classes(beside!.parentElement!).filter((c) => /^gap-/.test(c))).toEqual([]);
+  });
+
   it("leaves Yours off an own food in a list of the user's own foods alone, and keeps the star", () => {
     const client = registerTestQueryClient(createTestQueryClient());
     const food = ownFood("Rye bread", { isFavourite: true });
@@ -121,7 +147,9 @@ describe("FoodRow", () => {
     expect(ring.parentElement!.className).toBe(idle.firstElementChild!.className);
     expect(busy).toHaveTextContent("Favourite");
     const [, busyButton] = screen.getAllByRole("button");
-    expect(busyButton.className.split(" ")).toContain("bg-surface-raised");
+    // The busy row washes whole: the main control is busy, and its wash answers to that.
+    expect(busyButton).toHaveAttribute("aria-busy", "true");
+    expect(busyButton.className.split(" ")).toContain("aria-busy:before:bg-(--row-wash)");
   });
 
   it("says what a press does only when the list passes it", () => {

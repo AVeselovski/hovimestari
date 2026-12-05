@@ -57,4 +57,51 @@ describe("Checkbox", () => {
     }
     expect(tokens.filter((t) => /energy|protein|carbs|fat/.test(t))).toEqual([]);
   });
+
+  it("is a row's main control when asked: its label carries the row's wash, and a disabled one washes nothing", () => {
+    const { rerender } = render(
+      <Checkbox id="cb" checked={false} onChange={jest.fn()} rowMain>
+        Oats
+      </Checkbox>,
+    );
+    const label = () => screen.getByText("Oats").closest("label")!;
+    expect(label()).toHaveAttribute("data-row-main");
+    expect(label()).not.toHaveAttribute("data-disabled");
+    expect(label().className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["before:absolute", "before:inset-0", "row-press:before:bg-(--row-wash)"]),
+    );
+    rerender(
+      <Checkbox id="cb" checked={false} onChange={jest.fn()} rowMain disabled>
+        Oats
+      </Checkbox>,
+    );
+    // row-press and row-hover skip [data-disabled], so a disabled row takes no wash.
+    expect(label()).toHaveAttribute("data-disabled");
+  });
+
+  it("is no row's main control by default", () => {
+    render(
+      <Checkbox id="cb" checked={false} onChange={jest.fn()}>
+        Oats
+      </Checkbox>,
+    );
+    expect(screen.getByText("Oats").closest("label")).not.toHaveAttribute("data-row-main");
+  });
+
+  it("says it is disabled on its label whether or not it is a row's main control", () => {
+    const { rerender } = render(
+      <Checkbox id="cb" checked={false} onChange={jest.fn()} disabled>
+        Oats
+      </Checkbox>,
+    );
+    const label = () => screen.getByText("Oats").closest("label")!;
+    expect(label()).toHaveAttribute("data-disabled");
+    expect(label()).not.toHaveAttribute("data-row-main");
+    rerender(
+      <Checkbox id="cb" checked={false} onChange={jest.fn()}>
+        Oats
+      </Checkbox>,
+    );
+    expect(label()).not.toHaveAttribute("data-disabled");
+  });
 });

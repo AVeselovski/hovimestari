@@ -1,6 +1,6 @@
 "use client";
 
-import { focusRing } from "@/components/ui/styles";
+import { focusRing, rowListTable } from "@/components/ui/styles";
 import { formatKcal, formatMacroGrams } from "@/lib/foodFormat";
 import { formatWeekRowDate } from "@/lib/localDate";
 import { weekDates } from "@/lib/week";
@@ -11,14 +11,20 @@ import { Gauge, GaugeFrame, type GaugeMacro } from "./Gauge";
 import { predictedNoTargets } from "./noTargets";
 import { WeekAverageRow } from "./WeekAverageRow";
 import {
+  cellEdge,
+  EDGE_CELL,
+  EDGE_SPAN,
   EMPTY_CELL,
   FIGURE_CELL,
   FIGURE_TYPE,
   gapBefore,
   GAUGE_CELL,
+  groupEdge,
   MACROS,
   positionKey,
   READINGS,
+  WEEK_DATE_CELL,
+  WEEK_DATE_COL,
   type WeekKind,
   type Which,
 } from "./weekCells";
@@ -38,6 +44,10 @@ import {
 // A press anywhere on the day picks it (the `<tbody>`'s click, which the
 // button's own click also reaches), so the target is the whole row in every
 // engine without positioning anything against a table row.
+//
+// The rows reach the sheet's edges (`EDGE_CELL` in weekCells.ts). A day's
+// wash is its `<tbody>`'s own background, in the row wash, on its press and
+// on hover on a device that hovers. The average is not pressed and has none.
 //
 // Nothing moves. Every day is the same height in every state: loading, loaded,
 // failed and offline, with or without entries, targets or an estimate. Each
@@ -93,43 +103,52 @@ export function WeekTable({
 }: WeekTableProps): ReactElement {
   const t = useTranslations("day");
   const byDate = new Map(days?.map((d) => [d.date, d]) ?? []);
-  const groupHead = (macro: GaugeMacro) => (
-    <th
-      key={macro}
-      scope="colgroup"
-      colSpan={2}
-      className="h-6.25 pb-1 pl-3 text-center align-bottom font-semibold md:h-7.25"
-    >
-      <span className="block border-b border-rule pb-1">
-        {macro === "energy" ? t("reading.energy") : t("week.protein")}
-      </span>
-    </th>
-  );
-  const readingHead = (macro: GaugeMacro, which: Which) => (
-    <th
-      key={`${macro}-${which}`}
-      scope="col"
-      className={`h-5.5 pb-1.5 text-right align-bottom font-semibold whitespace-nowrap md:h-6.5 ${gapBefore(which)}`}
-    >
-      {which === "eaten" ? t("reading.eaten") : t("reading.planned")}
-      {/* The column's room: its widest figure, laid invisibly with no height. */}
-      <span aria-hidden="true" data-figure-room="" className={`invisible block h-0 overflow-hidden ${FIGURE_TYPE}`}>
-        {t("summary.approx")}
-        {macro === "energy" ? formatKcal(LONGEST.energy) : formatMacroGrams(LONGEST.protein)}
-      </span>
-    </th>
-  );
+  const groupHead = (macro: GaugeMacro) => {
+    const { colSpan, edge } = groupEdge(macro);
+    return (
+      <th
+        key={macro}
+        scope="colgroup"
+        colSpan={colSpan}
+        className={`h-6.25 pb-1 pl-3 text-center align-bottom font-semibold md:h-7.25${edge}`}
+      >
+        <span className="block border-b border-rule pb-1">
+          {macro === "energy" ? t("reading.energy") : t("week.protein")}
+        </span>
+      </th>
+    );
+  };
+  const readingHead = (macro: GaugeMacro, which: Which) => {
+    const { colSpan, edge } = cellEdge(macro, which);
+    return (
+      <th
+        key={`${macro}-${which}`}
+        scope="col"
+        colSpan={colSpan}
+        className={`h-5.5 pb-1.5 text-right align-bottom font-semibold whitespace-nowrap md:h-6.5 ${gapBefore(which)}${edge}`}
+      >
+        {which === "eaten" ? t("reading.eaten") : t("reading.planned")}
+        {/* The column's room: its widest figure, laid invisibly with no height. */}
+        <span aria-hidden="true" data-figure-room="" className={`invisible block h-0 overflow-hidden ${FIGURE_TYPE}`}>
+          {t("summary.approx")}
+          {macro === "energy" ? formatKcal(LONGEST.energy) : formatMacroGrams(LONGEST.protein)}
+        </span>
+      </th>
+    );
+  };
 
   return (
-    <table data-week-table="" className="w-full border-collapse text-ink">
+    <table data-week-table="" className={`${rowListTable} border-collapse text-ink`}>
       <caption className="sr-only">{caption}</caption>
       <colgroup>
         {/* The day column has a fixed width, wider than "Today" at every size, so no week, state or user moves a column. The spare width goes to the four figure columns, so the gauges grow. */}
-        <col data-week-day-col="" className="w-12 md:w-20" />
+        <col data-week-day-col="" className={WEEK_DATE_COL} />
         <col />
         <col />
         <col />
         <col />
+        {/* The right edge: no cell of its own, the last cell of each row spans into it. */}
+        <col data-week-edge-col="" className="w-(--row-bleed-r)" />
       </colgroup>
       {/* The head's two rows have stated heights, their content's own: 25 and 22 px on a phone, 29 and 26 from md. The failed notice in WeekSheet sits that far down, plus two rows. */}
       <thead className="text-xs leading-4 text-ink-muted md:text-sm md:leading-5">
@@ -188,11 +207,13 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
     const reading = day?.[which] ?? null;
     const position = reading ? (macro === "energy" ? reading.energy : reading.protein) : null;
     const spoken = positionWord(macro, position);
+    const { colSpan, edge } = cellEdge(macro, which);
     return (
       <td
         key={`${macro}-${which}`}
         data-week-figure={`${macro}-${which}`}
-        className={`${FIGURE_CELL} ${FIGURE_TYPE} ${gapBefore(which)}`}
+        colSpan={colSpan}
+        className={`${FIGURE_CELL} ${FIGURE_TYPE} ${gapBefore(which)}${edge}`}
       >
         {reading && (
           <>
@@ -219,8 +240,9 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
     } else if (day === null && !predictedWithout) {
       gauge = <GaugeFrame size="mini" />;
     }
+    const { colSpan, edge } = groupEdge(macro);
     return (
-      <td key={macro} colSpan={2} data-week-gauge={macro} className={GAUGE_CELL}>
+      <td key={macro} colSpan={colSpan} data-week-gauge={macro} className={`${GAUGE_CELL}${edge}`}>
         {gauge}
       </td>
     );
@@ -236,13 +258,17 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
         if (e.detail > 0 && selectionTouches(e.currentTarget)) return;
         onPick(date);
       }}
-      className="cursor-pointer hover:bg-surface-raised active:bg-surface-raised"
+      className="cursor-pointer row-hover:bg-(--row-wash) row-press:bg-(--row-wash)"
     >
       <tr>
-        <th scope="row" rowSpan={2} className="relative p-0 text-left align-middle font-normal">
-          {/* The day the Day tab shows: a bar at the row's start, in the sheet's padding. */}
+        <th scope="row" rowSpan={2} className={WEEK_DATE_CELL}>
+          {/* The day the Day tab shows: a bar at the row's start, 8 px before the date, in the sheet's padding. */}
           {shown && (
-            <span aria-hidden="true" data-shown-bar="" className="absolute inset-y-1 -left-2 w-[3px] bg-accent" />
+            <span
+              aria-hidden="true"
+              data-shown-bar=""
+              className="absolute inset-y-1 left-[calc(var(--row-bleed-l)-0.5rem)] w-[3px] bg-accent"
+            />
           )}
           <button
             type="button"
@@ -262,7 +288,7 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
           )}
         </th>
         {empty ? (
-          <td colSpan={4} data-week-empty="" className={EMPTY_CELL}>
+          <td colSpan={4 + EDGE_SPAN} data-week-empty="" className={`${EMPTY_CELL} ${EDGE_CELL}`}>
             {t("reading.noEntries")}
           </td>
         ) : (

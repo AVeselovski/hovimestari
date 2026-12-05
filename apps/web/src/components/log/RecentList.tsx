@@ -1,7 +1,7 @@
 "use client";
 
 import { FoodRow } from "@/components/foods/FoodRow";
-import { fieldHintClass, sectionTitle } from "@/components/ui/styles";
+import { fieldHintClass, rowList, sectionTitle } from "@/components/ui/styles";
 import { recentsQuery } from "@/lib/queryOptions";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -46,7 +46,7 @@ export function RecentList({ logging }: { logging: BrowseLogging }): ReactElemen
       ) : items.length === 0 ? (
         <p className="py-3 text-base text-ink-muted">{t("recentEmpty")}</p>
       ) : (
-        <ul>
+        <ul className={rowList}>
           {items.map((item) => {
             if (item.kind === "food") {
               const again = foodAgainItem(item.food, item.last, labels);

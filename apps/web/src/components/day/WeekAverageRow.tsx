@@ -6,15 +6,20 @@ import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
 import { AverageGauge, GaugeFrame, type GaugeMacro } from "./Gauge";
 import {
+  cellEdge,
+  EDGE_CELL,
+  EDGE_SPAN,
   EMPTY_CELL,
   FIGURE_CELL,
   FIGURE_TYPE,
   gapBefore,
   GAUGE_CELL,
+  groupEdge,
   MACROS,
   positionKey,
   READINGS,
   RULE_GAP_CELL,
+  WEEK_DATE_CELL,
   type WeekKind,
   type Which,
 } from "./weekCells";
@@ -69,12 +74,14 @@ export function WeekAverageRow({ average, kind, predictedWithout }: WeekAverageR
     const value = reading ? valueOf(reading, macro) : null;
     const position = reading ? (macro === "energy" ? reading.energy : reading.protein) : null;
     const word = positionKey(macro, position);
+    const { colSpan, edge } = cellEdge(macro, which);
     return (
       <td
         key={`${macro}-${which}`}
         data-week-average-figure={`${macro}-${which}`}
+        colSpan={colSpan}
         // Semibold, as the week's summary line. JetBrains Mono keeps one advance at every weight, so no column moves.
-        className={`${FIGURE_CELL} ${FIGURE_TYPE} font-semibold ${gapBefore(which)}`}
+        className={`${FIGURE_CELL} ${FIGURE_TYPE} font-semibold ${gapBefore(which)}${edge}`}
       >
         {reading && value !== null && (
           <>
@@ -115,8 +122,9 @@ export function WeekAverageRow({ average, kind, predictedWithout }: WeekAverageR
       // The counted days are unknown while the week loads: the frame never predicts a range.
       gauge = <GaugeFrame size="mini" />;
     }
+    const { colSpan, edge } = groupEdge(macro);
     return (
-      <td key={macro} colSpan={2} data-week-average-gauge={macro} className={GAUGE_CELL}>
+      <td key={macro} colSpan={colSpan} data-week-average-gauge={macro} className={`${GAUGE_CELL}${edge}`}>
         {gauge}
       </td>
     );
@@ -127,26 +135,26 @@ export function WeekAverageRow({ average, kind, predictedWithout }: WeekAverageR
       {/* The rule between Sunday and the average, with room on both sides of it. */}
       <tbody aria-hidden="true" data-week-average-rule="">
         <tr>
-          <td colSpan={5} className={RULE_GAP_CELL} />
+          <td colSpan={5 + EDGE_SPAN} className={RULE_GAP_CELL} />
         </tr>
         <tr className="border-t border-rule">
-          <td colSpan={5} className={RULE_GAP_CELL} />
+          <td colSpan={5 + EDGE_SPAN} className={RULE_GAP_CELL} />
         </tr>
       </tbody>
       <tfoot data-week-average="">
         <tr>
-          <th scope="row" rowSpan={2} className="relative p-0 text-left align-middle font-normal">
+          <th scope="row" rowSpan={2} className={WEEK_DATE_CELL}>
             {/* The row's height, as a day's button gives it, with no width. */}
             <span aria-hidden="true" data-week-average-spacer="" className="block min-h-11 w-0 md:min-h-13" />
             <span
               data-week-average-label=""
-              className="absolute inset-y-0 left-0 flex items-center text-xs font-semibold whitespace-nowrap text-ink md:text-sm"
+              className="absolute inset-y-0 left-(--row-bleed-l) flex items-center text-xs font-semibold whitespace-nowrap text-ink md:text-sm"
             >
               {t("week.average.label")}
             </span>
           </th>
           {noEntries ? (
-            <td colSpan={4} data-week-average-empty="" className={EMPTY_CELL}>
+            <td colSpan={4 + EDGE_SPAN} data-week-average-empty="" className={`${EMPTY_CELL} ${EDGE_CELL}`}>
               {t("reading.noEntries")}
             </td>
           ) : (

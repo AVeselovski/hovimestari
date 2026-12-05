@@ -9,6 +9,7 @@ import {
   dayEntriesHead,
   dayEntriesHeading,
   fieldHintClass,
+  rowList,
   sectionTitle,
 } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/Toast";
@@ -237,7 +238,7 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
   const rowsOf = (rows: readonly Suggestion[], name: string) => (
     <ul
       data-gap-rows={name}
-      className="border-t border-rule"
+      className={`${rowList} border-t border-rule`}
       onFocus={keeper.onFocus}
       onBlur={keeper.onBlur}
       {...arming.guardProps}
@@ -266,7 +267,7 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
   const ruleLine = <p className={`${fieldHintClass} mt-0 mb-2`}>{t("rule")}</p>;
   // Empty rows as tall as a row with a one-line name, so the rows that replace them move nothing under them.
   const loadingRows = (
-    <div aria-hidden="true" data-gap-loading-rows="" className="border-t border-rule">
+    <div aria-hidden="true" data-gap-loading-rows="" className={`${rowList} border-t border-rule`}>
       {Array.from({ length: LOADING_ROWS }, (_, i) => (
         // The row's 88 pixels and its rule under them, as an `<li>` of the rows is.
         <div key={i} className="border-b border-rule">

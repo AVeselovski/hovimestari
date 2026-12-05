@@ -1,3 +1,4 @@
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed } from "@/__tests__/sheet";
 import { addPortion, deletePortion, updatePortion } from "@/lib/api/foods";
 import type { FoodDetail, Portion } from "@hovimestari/types";
@@ -55,6 +56,10 @@ async function openFood(): Promise<{ food: FoodDetail; tub: Portion }> {
   renderSheet();
   await openDetail("Oma rahka");
   await waitFor(() => expect(portions()).toEqual(["Decilitre120 g", "Purkki200 g"]));
+  // Fineli's measure is a still row and the user's own opens to edit: both rows of one bleeding list.
+  const list = within(body()).getByRole("region", { name: "Portions" }).querySelector("ul")!;
+  expectRowList(list, { still: "mixed" });
+  expect(list.querySelectorAll("[data-row-main]")).toHaveLength(1);
   return { food, tub };
 }
 

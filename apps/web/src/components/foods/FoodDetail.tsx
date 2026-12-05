@@ -7,8 +7,11 @@ import {
   btnSecondary,
   btnTextDanger,
   errorTextClass,
-  focusRing,
+  listRow,
   noticeClass,
+  rowEdges,
+  rowList,
+  rowMain,
   sectionTitle,
 } from "@/components/ui/styles";
 import { foodNameLangs, useFoodNameLanguage } from "@/hooks/useFoodNameLanguage";
@@ -181,16 +184,15 @@ export function FoodDetailBody({
             {detail.portions.length === 0 ? (
               <p className="py-2 text-base text-ink-muted">{t("noPortions")}</p>
             ) : (
-              <ul className="divide-y divide-rule border-y border-rule">
+              <ul className={`${rowList} divide-y divide-rule border-y border-rule`}>
                 {detail.portions.map((portion) => (
-                  <li key={portion.id}>
-                    <PortionRow
-                      label={portionLabel(portion)}
-                      grams={t("grams", { value: formatGrams(portion.grams) })}
-                      editLabel={portion.isOwn ? t("editPortion", { portion: portionLabel(portion) }) : null}
-                      onEdit={(opener) => onEditPortion(portion, opener)}
-                    />
-                  </li>
+                  <PortionRow
+                    key={portion.id}
+                    label={portionLabel(portion)}
+                    grams={t("grams", { value: formatGrams(portion.grams) })}
+                    editLabel={portion.isOwn ? t("editPortion", { portion: portionLabel(portion) }) : null}
+                    onEdit={(opener) => onEditPortion(portion, opener)}
+                  />
                 ))}
               </ul>
             )}
@@ -223,7 +225,11 @@ export function FoodDetailBody({
   );
 }
 
-/** A portion: its label and weight. The user's own portion is a button that opens it for editing. */
+/**
+ * A portion's row: its label and weight. The user's own portion is a button
+ * that opens it for editing. Any other is a static row, which pads its
+ * content by the row's edges and takes no wash.
+ */
 function PortionRow({
   label,
   grams,
@@ -241,16 +247,20 @@ function PortionRow({
       <span className="font-mono text-base text-ink tabular-nums">{grams}</span>
     </>
   );
-  if (editLabel === null) return <div className="flex min-h-12 items-center gap-3 py-2">{content}</div>;
+  if (editLabel === null)
+    return <li className={`${listRow} ${rowEdges} min-h-12 items-center gap-3 py-2`}>{content}</li>;
   return (
-    <button
-      type="button"
-      aria-label={editLabel}
-      onClick={(e) => onEdit(e.currentTarget)}
-      className={`flex min-h-12 w-full items-center gap-3 py-2 hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
-    >
-      {content}
-      <Icon name="pencil" className="size-5 shrink-0 text-ink-muted" />
-    </button>
+    <li className={listRow}>
+      <button
+        type="button"
+        aria-label={editLabel}
+        data-row-main=""
+        onClick={(e) => onEdit(e.currentTarget)}
+        className={`${rowMain} ${rowEdges} flex min-h-12 w-full items-center gap-3 py-2`}
+      >
+        {content}
+        <Icon name="pencil" className="size-5 shrink-0 text-ink-muted" />
+      </button>
+    </li>
   );
 }

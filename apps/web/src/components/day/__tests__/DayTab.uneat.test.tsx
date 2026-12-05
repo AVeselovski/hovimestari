@@ -161,7 +161,18 @@ describe("DayTab, the check marks an entry planned", () => {
     const shape = () => {
       const li = rowOf("Quark");
       const [mark, main] = [...li.children] as HTMLElement[];
-      return { li, liClass: li.className, mark, markClass: mark.className, main, mainClass: main.className };
+      // The mark's 44 px round shape, which holds the icon and the busy ring.
+      const markShape = mark.querySelector<HTMLElement>("[data-mark-shape]")!;
+      return {
+        li,
+        liClass: li.className,
+        mark,
+        markClass: mark.className,
+        markShape,
+        markShapeClass: markShape.className,
+        main,
+        mainClass: main.className,
+      };
     };
     const eaten = shape();
     fireEvent.click(check("Quark"));
@@ -175,10 +186,14 @@ describe("DayTab, the check marks an entry planned", () => {
       expect(state.liClass).toBe(eaten.liClass);
       expect(state.mark).toBe(eaten.mark);
       expect(state.markClass).toBe(eaten.markClass);
+      expect(state.markShape).toBe(eaten.markShape);
+      expect(state.markShapeClass).toBe(eaten.markShapeClass);
       expect(state.main).toBe(eaten.main);
       expect(state.mainClass).toBe(eaten.mainClass);
     }
-    expect(eaten.markClass.split(/\s+/)).toEqual(expect.arrayContaining(["size-11", "shrink-0"]));
+    // The 44 px box moved into the mark's shape, inside the button that grows into the gutter.
+    expect(eaten.markClass.split(/\s+/)).toContain("shrink-0");
+    expect(eaten.markShapeClass.split(/\s+/)).toEqual(expect.arrayContaining(["size-11", "shrink-0"]));
   });
 });
 

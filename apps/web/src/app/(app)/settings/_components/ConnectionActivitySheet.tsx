@@ -3,7 +3,15 @@
 import { BottomSheet, SheetDescription } from "@/components/ui/BottomSheet";
 import { PromptSheetBody } from "@/components/ui/PromptSheetBody";
 import { StableLabel } from "@/components/ui/StableLabel";
-import { btnSecondary, errorTextClass, focusRing, listLine } from "@/components/ui/styles";
+import {
+  btnSecondary,
+  errorTextClass,
+  listLine,
+  listRow,
+  rowEdges,
+  rowFocusInset,
+  rowList,
+} from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { restoreFocus } from "@/lib/lastInputModality";
 import { formatMomentDay, formatMomentTime } from "@/lib/localDate";
@@ -162,7 +170,7 @@ export function ConnectionActivitySheet({
         <p className={listLine}>{t("empty")}</p>
       ) : (
         <>
-          <ul ref={listRef} className="border-y border-rule">
+          <ul ref={listRef} className={`${rowList} border-y border-rule`}>
             {changes.map((change) => (
               <ChangeRow key={change.id} change={change} words={words} timeZone={user?.timeZone} />
             ))}
@@ -257,12 +265,12 @@ const ChangeRow = memo(function ChangeRow({
   return (
     // The rule is on each row's top, never on its bottom, so a page appended
     // below leaves every row above exactly as it was.
-    // The focus ring stands outside the row, in the body's side padding, and
-    // the scroll margin keeps it in view when Show more scrolls to the row.
+    // The list reaches the sheet's edges, so the focus ring stands inside the
+    // row, and the scroll margin keeps it in view when Show more scrolls to it.
     <li
       tabIndex={-1}
       data-change-id={change.id}
-      className={`scroll-my-2 border-t border-rule py-4 first:border-t-0 ${focusRing}`}
+      className={`${listRow} ${rowEdges} scroll-my-2 flex-col border-t border-rule py-4 first:border-t-0 ${rowFocusInset}`}
     >
       <span className="sr-only">{spokenText(text, when, t)}</span>
       <div aria-hidden="true">

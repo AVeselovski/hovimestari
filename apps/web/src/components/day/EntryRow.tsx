@@ -1,7 +1,7 @@
 "use client";
 
 import { MacroDot } from "@/components/figures/MacroDot";
-import { focusRing } from "@/components/ui/styles";
+import { listRow, rowEdgeEnd, rowMain } from "@/components/ui/styles";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
 import type { Entry } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
@@ -18,6 +18,10 @@ import { StateMark, type MarkKind } from "./StateMark";
 // over its protein. A changed batch's batch mark drops to a second meta line
 // when the row is too narrow for it. Nothing in a row but the state mark
 // depends on its state, so marking it changes no height.
+//
+// The row takes the one row form (styles.ts, Rows): a press on the main
+// button washes the whole row, the mark's column included, and a press on the
+// mark washes only the mark's circle.
 // ---------------------------------------------------------------------------
 
 export interface EntryRowProps {
@@ -71,7 +75,7 @@ export function EntryRow({
     </>
   ) : null;
   return (
-    <li data-entry-id={entry.id} className="flex items-center gap-1 border-b border-rule">
+    <li data-entry-id={entry.id} className={`${listRow} items-center border-b border-rule`}>
       <StateMark
         kind={kind}
         name={entry.name}
@@ -83,15 +87,16 @@ export function EntryRow({
         ref={mainRef}
         type="button"
         data-row-action="open"
+        data-row-main=""
         aria-haspopup="dialog"
         onClick={(e) => onOpen(entry, e.currentTarget)}
-        className={`flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-sm py-2.5 pr-1 text-left hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+        className={`${rowMain} ${rowEdgeEnd} flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2.5 text-left`}
       >
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-base break-words text-ink">{entry.name}</span>
           <span className={`block text-sm text-ink-muted ${entryMetaLineClass(amount)}`}>{amount.text}</span>
         </span>
-        <span className="shrink-0 space-y-0.5 text-right font-mono text-sm text-ink tabular-nums">
+        <span className="mr-1 shrink-0 space-y-0.5 text-right font-mono text-sm text-ink tabular-nums">
           <span className="flex items-center justify-end gap-1.5">
             <MacroDot macro="energy" />
             <span>

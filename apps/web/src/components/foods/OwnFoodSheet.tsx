@@ -4,7 +4,15 @@ import { Field } from "@/components/form/Field";
 import { focusField } from "@/components/form/focus";
 import { DecimalField, decimalLineId } from "@/components/ui/DecimalField";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
-import { btnText, fieldHintClass, sectionStart, sectionTitle } from "@/components/ui/styles";
+import {
+  btnText,
+  fieldHintClass,
+  listRow,
+  rowEdges,
+  rowList,
+  sectionStart,
+  sectionTitle,
+} from "@/components/ui/styles";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { createFood, updateFood } from "@/lib/api/foods";
@@ -314,9 +322,9 @@ function StartPortions({ portions }: { portions: PortionBody[] }): ReactElement 
         {tDetail("portions")}
       </h3>
       <p className={`${fieldHintClass} mt-1 mb-2`}>{t("portionsHint")}</p>
-      <ul className="divide-y divide-rule border-y border-rule">
+      <ul className={`${rowList} divide-y divide-rule border-y border-rule`}>
         {portions.map((portion, i) => (
-          <li key={`${i}-${portion.name}`} className="flex min-h-12 items-center gap-3 py-2">
+          <li key={`${i}-${portion.name}`} className={`${listRow} ${rowEdges} min-h-12 items-center gap-3 py-2`}>
             <span className="min-w-0 flex-1 text-base break-words text-ink">{portion.name}</span>
             <span className="font-mono text-base text-ink tabular-nums">
               {tDetail("grams", { value: formatGrams(portion.grams) })}

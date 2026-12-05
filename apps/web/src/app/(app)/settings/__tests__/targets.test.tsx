@@ -62,6 +62,20 @@ describe("Settings, Targets", () => {
     ).toBeInTheDocument();
   });
 
+  it("bleeds its rows once: the Earlier list inside the disclosure takes no bleed of its own", async () => {
+    changes = [change("2026-09-01"), change("2026-10-01"), change("2026-11-01"), change("2026-12-01")];
+    render(<TargetsSection />);
+    await within(region()).findByRole("button", { name: /^Current \(from / });
+    const bleeds = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).includes("-ml-(--row-bleed-l)");
+    const details = within(region()).getByText("Earlier targets").closest("details")!;
+    expect(bleeds(details)).toBe(true);
+    expect(details.querySelector("ul")).not.toBeNull();
+    // A list nested in a list of rows would reach past it by the bleed a second time.
+    const lists = [...region().querySelectorAll("*")].filter(bleeds);
+    expect(lists.length).toBeGreaterThanOrEqual(2);
+    for (const list of lists) expect([...lists].filter((other) => other !== list && other.contains(list))).toEqual([]);
+  });
+
   it("breaks a range's figures only between its halves, and keeps them on the right edge when they drop under their label", async () => {
     changes = [change("2026-11-01", [99999.9, 99999.9], [9999.9, 9999.9])];
     render(<TargetsSection />);

@@ -2,6 +2,7 @@ import { describeFormSheetContract } from "@/__tests__/formSheet";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { openSheet } from "@/__tests__/sheet";
 import { TODAY, dayOf, fakeEntryActions, foodEntry, recipeEntry } from "@/components/day/__tests__/support";
 import type { CopyDone } from "@/hooks/useEntryActions";
@@ -115,6 +116,8 @@ describe("CopyEntriesSheet", () => {
   it("lets a long name wrap in its row: the list may shrink, and a name takes two lines at most", () => {
     renderSheet();
     expect(tokens(sheet().querySelector("[data-copy-list]")!)).toContain("min-w-0");
+    // One list of rows: the fieldset bleeds once, every entry is a row whose box is its one main control.
+    expectRowList(sheet().querySelector<HTMLElement>("[data-copy-list]")!);
     const name = document.getElementById(box("Oats").getAttribute("aria-labelledby")!)!;
     expect(name).toHaveTextContent("Oats");
     expect(tokens(name)).toEqual(expect.arrayContaining(["line-clamp-2", "break-words"]));

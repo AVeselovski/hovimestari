@@ -1,3 +1,4 @@
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { createFood } from "@/lib/api/foods";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OwnFoodSheet, type OwnFoodSheetProps } from "../OwnFoodSheet";
@@ -55,6 +56,21 @@ describe("OwnFoodSheet opened on a start", () => {
       "Copy the values from the label.",
       NOTE,
     ]);
+  });
+
+  it("lists a copy's portions as still rows of the row form", () => {
+    renderSheet({
+      start: {
+        name: "Eila laktoositon, Valio",
+        barcode: "6408430000258",
+        per100g: { energyKcal: 39, proteinG: 3.3, carbsG: 4.8, fatG: 1.5 },
+        from: "open_food_facts",
+        portions: [{ name: "Purkki", grams: 200 }],
+      },
+    });
+    const list = within(dialog()).getByRole("region", { name: "Portions" }).querySelector("ul")!;
+    expectRowList(list, { still: true });
+    expect(list).toHaveTextContent("Purkki");
   });
 
   it("shows the plain hint alone for a start not from Open Food Facts", () => {

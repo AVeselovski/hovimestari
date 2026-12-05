@@ -1,6 +1,6 @@
 "use client";
 
-import { zPageHeader } from "@/components/ui/styles";
+import { rowBleedBox, zPageHeader } from "@/components/ui/styles";
 import { useScrolledUnder } from "@/hooks/useScrolledUnder";
 import { useRef, type ReactElement, type ReactNode } from "react";
 
@@ -16,13 +16,16 @@ import { useRef, type ReactElement, type ReactNode } from "react";
 // stays, and nothing above it scrolls away. Its background is the page's,
 // solid. While rows sit under it, its bottom edge shows the rule colour, one
 // pixel. At rest at the top the edge is there in the page colour, so the
-// header never changes height. No blur, no shadow, no motion.
+// header never changes height. No blur, no shadow, no motion. Its background
+// and its rule reach as far past the column as the entries' rows do
+// (`rowBleedBox`), so no part of a row shows beside it, and its content
+// stays on the column's line.
 //
 // From lg the two children sit side by side in the tab's two columns.
 // ---------------------------------------------------------------------------
 
 export const DAY_HEADER_CLASS =
-  `sticky top-0 ${zPageHeader} flex flex-col gap-(--day-header-gap) border-b border-bg bg-bg ` +
+  `sticky top-0 ${zPageHeader} ${rowBleedBox} flex flex-col gap-(--day-header-gap) border-b border-bg bg-bg ` +
   "pt-(--day-header-top) pb-[calc(var(--day-header-clear)-1px)] data-scrolled:border-rule " +
   "lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10";
 

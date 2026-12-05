@@ -5,7 +5,7 @@ import { ArchivedMealsView } from "@/components/log/ArchivedMealsView";
 import { mealFilter } from "@/components/log/mealFilter";
 import { useMealFigures } from "@/components/log/SavedMealList";
 import { SavedMealRow } from "@/components/log/SavedMealRow";
-import { btnText, fieldHintClass, listLine, listLineFrame, sectionTitle } from "@/components/ui/styles";
+import { btnText, fieldHintClass, listLine, listLineFrame, rowList, sectionTitle } from "@/components/ui/styles";
 import { savedMealsQuery } from "@/lib/queryOptions";
 import type { SavedMeal } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
@@ -83,7 +83,7 @@ export function SavedMealsSection({
           </button>
         </div>
       ) : (
-        <ul data-list={PAGE_MEALS_LIST}>
+        <ul data-list={PAGE_MEALS_LIST} className={rowList}>
           {shown!.map((meal) => (
             <SavedMealRow
               key={meal.id}

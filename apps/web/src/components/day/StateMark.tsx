@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { busyRing, focusRing } from "@/components/ui/styles";
+import { busyRing, rowControlProps, rowControlShape, rowControlWash, rowEdgeStart } from "@/components/ui/styles";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 
@@ -16,7 +16,19 @@ import type { ReactElement } from "react";
 // The two buttons are one element, so a press from the keyboard keeps focus
 // on the mark as it turns. While a mark is sent, a busy ring turns inside
 // the same box.
+//
+// The mark is the row's first control: its box grows into the gutter by the
+// row's edge (`rowEdgeStart`), so a press there lands on it, and the 44 px
+// circle inside it is what a press, hover or focus draws on
+// (`rowControlShape`, washed by `rowControlWash`), in both of the button's states. A press on the mark
+// never washes the row.
 // ---------------------------------------------------------------------------
+
+/**
+ * The room between the mark and the row's button, as the mark's own padding,
+ * so a press between the two lands on the mark and no strip presses nothing.
+ */
+const MARK_END = "pr-1";
 
 export type MarkKind = "planned" | "eaten" | "future";
 
@@ -38,9 +50,11 @@ export function StateMark({ kind, name, busy, held, onPress }: StateMarkProps): 
         role="img"
         aria-label={t("planned")}
         data-mark="future"
-        className="flex size-11 items-center justify-center text-ink-muted"
+        className={`flex shrink-0 text-ink-muted ${rowEdgeStart} ${MARK_END}`}
       >
-        <Icon name="circleDashed" className="size-7" strokeWidth={1.75} />
+        <span className="flex size-11 items-center justify-center">
+          <Icon name="circleDashed" className="size-7" strokeWidth={1.75} />
+        </span>
       </span>
     );
   }
@@ -57,14 +71,16 @@ export function StateMark({ kind, name, busy, held, onPress }: StateMarkProps): 
       onClick={() => {
         if (!unavailable) onPress();
       }}
-      className={`relative flex size-11 shrink-0 items-center justify-center rounded-pill text-ink hover:bg-surface-raised active:bg-surface-raised aria-disabled:cursor-not-allowed ${focusRing}`}
+      {...rowControlProps(`${rowEdgeStart} ${MARK_END} flex text-ink aria-disabled:cursor-not-allowed`)}
     >
-      {eaten ? (
-        <Icon name="checkCircle" className="size-7" />
-      ) : (
-        <Icon name="circle" className="size-7" strokeWidth={1.75} />
-      )}
-      {busy && <span aria-hidden="true" className={`absolute inset-2 ${busyRing}`} />}
+      <span data-mark-shape="" className={`${rowControlShape} ${rowControlWash} relative rounded-pill`}>
+        {eaten ? (
+          <Icon name="checkCircle" className="size-7" />
+        ) : (
+          <Icon name="circle" className="size-7" strokeWidth={1.75} />
+        )}
+        {busy && <span aria-hidden="true" className={`absolute inset-2 ${busyRing}`} />}
+      </span>
     </button>
   );
 }

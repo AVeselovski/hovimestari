@@ -1,6 +1,6 @@
 "use client";
 
-import { focusRing } from "@/components/ui/styles";
+import { listRow, rowMain, rowMainEdges } from "@/components/ui/styles";
 import type { SavedMeal } from "@hovimestari/types";
 import type { ReactElement, ReactNode } from "react";
 
@@ -23,6 +23,7 @@ export interface SavedMealRowProps {
   meta: string;
   /** The meta line is figures, set in the monospaced face as every figure line in a list is. */
   metaFigures?: boolean;
+  /** A control beside the row's button, such as "+". It is the row's last control: it carries `rowEdgeEnd`, and pads its start by the room between it and the row's button, so no strip between the two presses nothing. */
   trailing?: ReactNode;
   /** What a press does, such as "Opens it to edit.", read after the row's name. */
   description?: string;
@@ -37,13 +38,14 @@ export function SavedMealRow({
   description,
 }: SavedMealRowProps): ReactElement {
   return (
-    <li className="flex items-center gap-2 border-b border-rule last:border-b-0">
+    <li className={`${listRow} items-center border-b border-rule last:border-b-0`}>
       <button
         type="button"
         {...{ [MEAL_ROW_ATTRIBUTE]: meal.id }}
+        data-row-main=""
         aria-description={description}
         onClick={(e) => onOpen(meal, e.currentTarget)}
-        className={`flex min-h-14 min-w-0 flex-1 flex-col items-start py-3 text-left hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+        className={`${rowMain} ${rowMainEdges(trailing !== undefined)} flex min-h-14 min-w-0 flex-1 flex-col items-start py-3 text-left`}
       >
         <span className="block text-base font-medium break-words text-ink">{meal.name}</span>
         {meal.source !== null && <span className="mt-0.5 block text-sm break-words text-ink-muted">{meal.source}</span>}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { busyRing, focusRing } from "@/components/ui/styles";
+import { busyRing, listRow, rowMain, rowMainEdges } from "@/components/ui/styles";
 import { foodNameLangs, useFoodNameLanguage } from "@/hooks/useFoodNameLanguage";
 import { formatKcal, formatMacroGrams } from "@/lib/foodFormat";
 import type { FoodSummary } from "@hovimestari/types";
@@ -23,6 +23,10 @@ import type { ReactElement, ReactNode } from "react";
 // A button never sits inside another. A list of the user's own foods alone
 // leaves "Yours" out (`ownMark`), since every row there is theirs.
 //
+// The row takes the one row form (styles.ts, Rows): a press on the button
+// washes the whole row, and a `trailing` control is the row's last, which
+// carries the row's edge itself.
+//
 // `busy`: what the row opens is being read. The row stays pressed and a ring
 // turns in the star's place, the same size, so nothing in the row moves.
 // `description` says what a press does, for assistive tech.
@@ -33,7 +37,7 @@ export interface FoodRowProps {
   onOpen: (food: FoodSummary, opener: HTMLElement) => void;
   /** A line in place of the per-100 g figures. */
   meta?: string;
-  /** A control beside the row's button, such as "+". */
+  /** A control beside the row's button, such as "+". It is the row's last control: it carries `rowEdgeEnd`, and pads its start by the room between it and the row's button, so no strip between the two presses nothing. */
   trailing?: ReactNode;
   /** "Yours" on an own food. Default true. */
   ownMark?: boolean;
@@ -70,14 +74,15 @@ export function FoodRow({
   const t = useTranslations("foods.row");
   const lang = foodNameLangs(food, useFoodNameLanguage());
   return (
-    <li className="flex items-center gap-2 border-b border-rule last:border-b-0">
+    <li className={`${listRow} items-center border-b border-rule last:border-b-0`}>
       <button
         type="button"
         {...{ [FOOD_ROW_ATTRIBUTE]: food.id }}
+        data-row-main=""
         aria-busy={busy || undefined}
         aria-description={description}
         onClick={(e) => onOpen(food, e.currentTarget)}
-        className={`flex min-h-14 min-w-0 flex-1 items-start gap-3 py-3 text-left hover:bg-surface-raised active:bg-surface-raised ${busy ? "bg-surface-raised " : ""}${focusRing}`}
+        className={`${rowMain} ${rowMainEdges(trailing !== undefined)} flex min-h-14 min-w-0 flex-1 items-start gap-3 py-3 text-left`}
       >
         <span className="min-w-0 flex-1">
           <span lang={lang.name} className="block text-base font-medium break-words hyphens-auto text-ink">

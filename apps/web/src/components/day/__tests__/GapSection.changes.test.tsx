@@ -1,6 +1,7 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { deferred } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { tap } from "@/__tests__/helpers/tap";
 import { detailOf, fineliFood, uuid } from "@/components/foods/__tests__/support";
 import { holdRecipe } from "@/components/log/__tests__/logHarness";
@@ -203,6 +204,7 @@ describe("From your library, its + and its line", () => {
     world();
     renderDay();
     await waitFor(() => expect(rowNames()).toHaveLength(3));
+    expectRowList(section().querySelector<HTMLElement>("[data-gap-rows]")!);
     await armed();
     const add = deferred<never>();
     jest.mocked(addEntry).mockReturnValueOnce(add.promise);
@@ -210,6 +212,9 @@ describe("From your library, its + and its line", () => {
     await waitFor(() => expect(plusOf("Egg salad")).toHaveAttribute("aria-busy", "true"));
     expect(plusOf("Salmon bowl")).not.toHaveAttribute("aria-busy");
     expect(plusOf("Salmon bowl")).toHaveAttribute("aria-disabled", "true");
+    // The send shows on the "+" alone: its row's main control is not busy, so the row does not wash.
+    const main = plusOf("Egg salad").closest("li")!.querySelector("[data-row-main]")!;
+    expect(main).not.toHaveAttribute("aria-busy");
     await act(async () => add.reject(timeout()));
     await waitFor(() => expect(plusOf("Egg salad")).not.toHaveAttribute("aria-busy"));
   });

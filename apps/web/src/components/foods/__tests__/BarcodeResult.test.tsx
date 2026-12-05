@@ -1,8 +1,9 @@
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import type { BarcodeLookup } from "@hovimestari/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { BarcodeResult } from "../BarcodeResult";
 import type { BarcodeLookupState } from "../useBarcodeLookup";
-import { refusal } from "./support";
+import { offFood, refusal } from "./support";
 
 // Search by name hands on the barcode the label button beside it keeps, so
 // the food search carries exactly that one: the code after a miss and after
@@ -60,5 +61,23 @@ describe("BarcodeResult, Search by name", () => {
     ["digits no barcode has", "6416710030209", { result: "wrong_digits", barcode: "6416710030209" } as const],
   ])("hands on nothing after %s", (_what, code, answer) => {
     expect(pressSearchByName(answered(answer, code), code)).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("BarcodeResult, the found food", () => {
+  it("shows the food as one row of the row form", () => {
+    const food = offFood("Eila laktoositon, Valio", CODE);
+    render(
+      <BarcodeResult
+        code={CODE}
+        state={answered({ result: "found", food, newlyVisible: false })}
+        offline={false}
+        onLookUp={jest.fn()}
+        onOpenFood={jest.fn()}
+        onFromLabel={jest.fn()}
+        onSearchByName={jest.fn()}
+      />,
+    );
+    expectRowList(document.querySelector<HTMLElement>('[data-list="barcode"]')!);
   });
 });

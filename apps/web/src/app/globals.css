@@ -14,6 +14,33 @@
    behind them. */
 @custom-variant summary-stays (@media (width >= 64rem) and (height >= 40rem));
 
+/* A row's wash (styles.ts, `rowMain`, `rowControlShape`). `row-press` and
+   `row-hover` are the main control's own press and hover. `control-*` are
+   the same states read from the nearest secondary control in a row
+   (`data-row-control`), for the 44 pixel shape inside it, so a press on the
+   mark or on "+" washes that shape alone. Hover counts only on a device that
+   hovers, so a phone keeps no wash after a tap. A control that is disabled,
+   or says it is with aria-disabled or data-disabled, washes on none of the
+   four: each reads the one guard below, `:not(:disabled, [aria-disabled="true"],
+   [data-disabled])`, written the same in all four. */
+@custom-variant row-press (&:active:not(:disabled, [aria-disabled="true"], [data-disabled]));
+@custom-variant row-hover {
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+      @slot;
+    }
+  }
+}
+@custom-variant control-press (:where([data-row-control]:active:not(:disabled, [aria-disabled="true"], [data-disabled])) &);
+@custom-variant control-hover {
+  @media (hover: hover) {
+    :where([data-row-control]:hover:not(:disabled, [aria-disabled="true"], [data-disabled])) & {
+      @slot;
+    }
+  }
+}
+@custom-variant control-focus (:where([data-row-control]:focus-visible) &);
+
 /* ------------------------------------------------------------------ */
 /* Design tokens. docs/app/colors.md says what each one is for.        */
 /*                                                                     */
@@ -211,6 +238,22 @@
      side rail's, so it takes no inset. */
   --page-pad-left: calc(var(--safe-left) + 1rem);
   --page-pad-right: calc(var(--safe-right) + 1rem);
+
+  /* Rows (styles.ts, `rowList`). How far a list of rows reaches past the
+     column it sits in, on each side: what holds the list sets these, once
+     (`rowBleedPage`, the sheet popup, the card's padding). A list outside
+     any of them stays in its column. The list's rules and every row's wash
+     run that far, and each row pads its text back by the same amount, so
+     the text stays on the column's line. */
+  --row-bleed-l: 0px;
+  --row-bleed-r: 0px;
+  /* How far a page's rows reach past its column from md, where the column
+     stands in open space and bleeding to the window would meet the next one. */
+  --row-bleed-column: 0.75rem;
+  /* The colour a pressed or hovered row washes in: the raised surface, and
+     the plain surface in a sheet stacked on another, which stands on the
+     raised one itself (`sheetPopupStacked`). */
+  --row-wash: var(--color-surface-raised);
 }
 
 @media (width >= 48rem) {
