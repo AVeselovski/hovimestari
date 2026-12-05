@@ -7,11 +7,12 @@ import type { Entry } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactElement } from "react";
 import { useEntryMeta } from "./entryMeta";
-import { MarkEatenButton, type MarkKind } from "./MarkEatenButton";
+import { StateMark, type MarkKind } from "./StateMark";
 
 // ---------------------------------------------------------------------------
 // EntryRow: one entry, in the order it was added. An `<li>` holding two
-// siblings: the 44 px state mark and the row's main button, which opens the
+// siblings: the 44 px state mark (eaten from the circle, planned again from
+// the check) and the row's main button, which opens the
 // entry sheet, so no button sits inside another. The main button shows the
 // name, one meta line (the amount, or "Estimate", with a meal's source) and
 // the entry's kcal over its protein. Nothing in a row but the mark depends
@@ -30,6 +31,8 @@ export interface EntryRowProps {
   onFocusTaken?: (focusKey: number) => void;
   /** Marks the entry eaten. Answers whether it was marked. */
   onMark: (entry: Entry) => Promise<boolean>;
+  /** Marks the entry planned again. Answers whether it was marked. */
+  onUnmark: (entry: Entry) => Promise<boolean>;
   onOpen: (entry: Entry, opener: HTMLElement) => void;
 }
 
@@ -41,20 +44,12 @@ export function EntryRow({
   focusKey,
   onFocusTaken,
   onMark,
+  onUnmark,
   onOpen,
 }: EntryRowProps): ReactElement {
   const t = useTranslations("day.row");
   const meta = useEntryMeta();
   const mainRef = useRef<HTMLButtonElement>(null);
-  // A mark sent from the keyboard: once it lands and the circle becomes the
-  // check, focus moves to the row's main button instead of falling to <body>.
-  const focusOnEaten = useRef(false);
-  useEffect(() => {
-    if (entry.status === "eaten" && focusOnEaten.current) {
-      focusOnEaten.current = false;
-      mainRef.current?.focus();
-    }
-  }, [entry.status]);
   // An Undo pressed from the keyboard: focus lands here once the row shows it,
   // once. The request is then spent, so this row mounting again later (the
   // day shown again) leaves focus where it is.
@@ -66,7 +61,7 @@ export function EntryRow({
     taken.current?.(focusKey);
   }, [focusKey]);
 
-  const kind: MarkKind = entry.status === "eaten" ? "eaten" : future ? "future" : "button";
+  const kind: MarkKind = entry.status === "eaten" ? "eaten" : future ? "future" : "planned";
   const approx = entry.isEstimate ? (
     <>
       <span aria-hidden="true">{t("approx")}</span>
@@ -75,18 +70,12 @@ export function EntryRow({
   ) : null;
   return (
     <li data-entry-id={entry.id} className="flex items-center gap-1 border-b border-rule">
-      <MarkEatenButton
+      <StateMark
         kind={kind}
         name={entry.name}
         busy={busy}
         held={held}
-        onMark={(fromKeyboard) => {
-          focusOnEaten.current = fromKeyboard;
-          void onMark(entry).then((marked) => {
-            // Not marked (failed, offline or held): a later eaten state must not take focus.
-            if (!marked) focusOnEaten.current = false;
-          });
-        }}
+        onPress={() => void (kind === "eaten" ? onUnmark(entry) : onMark(entry))}
       />
       <button
         ref={mainRef}

@@ -140,6 +140,8 @@ export interface EntryActions {
   focusDone: (n: number) => void;
   /** Marks one entry eaten. Answers whether it was marked. */
   markOne: (entry: Entry) => Promise<boolean>;
+  /** Marks one eaten entry planned again. Answers whether it was marked. */
+  unmarkOne: (entry: Entry) => Promise<boolean>;
   /** Marks every listed entry eaten, in chunks of 100 sent one after another, with one toast. */
   markAll: (entries: readonly Entry[]) => Promise<boolean>;
   /** Saves the sheet's changes. `onAnswered` runs once the server has answered, before the cache changes. */

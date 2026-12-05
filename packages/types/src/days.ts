@@ -34,7 +34,7 @@ export const DaySummarySchema = z.object({
   withPlan: DayReadingSchema,
   entryCount: z.number().int(),
   plannedCount: z.number().int(),
-  /** Planned entries on a past day: never marked eaten. 0 on today and future days. */
+  /** Planned entries on a past day: not marked eaten. 0 on today and future days. */
   unmarkedCount: z.number().int(),
   /** What the planned reading still lacks to reach the protein floor and the calorie range. Null on a past day and on a day without targets. */
   gap: DayGapSchema.nullable(),

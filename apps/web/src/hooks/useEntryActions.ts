@@ -37,7 +37,7 @@ import { useCopyActions } from "./useCopyActions";
 // - An add (the log sheet's "+", Log, an estimate, and Save and log) throws
 //   on a failure, so the sheet shows it in its own status or refusal line.
 //   It answers `announce` instead of showing its toast (`useAddActions`).
-// - One-tap writes on the page (mark one, mark all) report a failure in the
+// - One-tap writes on the page (mark one eaten or planned, mark all) report a failure in the
 //   toast: "Could not confirm…" with Try again, which resends the same
 //   request (a status change sets a state, so a repeat is harmless).
 // - A sheet's writes (save, remove) throw, so the sheet shows the failure in
@@ -225,8 +225,18 @@ export function useEntryActions(shownDate: string | null): EntryActions {
     [client, errorCopy, t, toast],
   );
 
-  const markIds = useCallback(
-    async (ids: readonly string[], name: string | null, alreadyChanged: readonly string[]): Promise<boolean> => {
+  /**
+   * Sets `status` on `ids`: one path for a mark eaten and a mark planned
+   * again, with the busy ring, offline, held, failure with Try again, and
+   * the toast whose Undo sends the other status for the ids it changed.
+   */
+  const setIds = useCallback(
+    async (
+      ids: readonly string[],
+      status: EntryStatus,
+      name: string | null,
+      alreadyChanged: readonly string[] = [],
+    ): Promise<boolean> => {
       if (live.current.holding) return false;
       if (live.current.offline) {
         toast.show({ message: t("offline") });
@@ -240,7 +250,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       try {
         for (const chunk of chunksOf(ids)) {
           await counted([date], async (zone) => {
-            const res = await setEntriesStatus(chunk, "eaten");
+            const res = await setEntriesStatus(chunk, status);
             changed.push(...res.changedIds);
             await apply(res.days, zone);
           });
@@ -249,31 +259,39 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       } catch (err) {
         // The failed chunk and every unsent one go again on Try again.
         const rest = ids.slice(sent);
-        oneTapFailed(err, () => void markIds(rest, name, changed));
+        oneTapFailed(err, () => void setIds(rest, status, name, changed));
         return false;
       } finally {
         setBusy(ids, false);
       }
       if (changed.length === 0) return false;
+      const back: EntryStatus = status === "eaten" ? "planned" : "eaten";
+      // A mark planned is always one entry, named: the check is on one row.
+      const message =
+        name === null || ids.length > 1
+          ? t("markedMany", { count: changed.length })
+          : status === "eaten"
+            ? t("markedOne", { name })
+            : t("plannedOne", { name });
       toast.show({
-        message:
-          name !== null && ids.length === 1 ? t("markedOne", { name }) : t("markedMany", { count: changed.length }),
-        action: { label: t("undo"), onPress: (press) => undoStatus(changed, "planned", date, press) },
+        message,
+        action: { label: t("undo"), onPress: (press) => undoStatus(changed, back, date, press) },
       });
       return true;
     },
     [apply, counted, oneTapFailed, setBusy, t, toast, undoStatus],
   );
 
-  const markOne = useCallback((entry: Entry) => markIds([entry.id], entry.name, []), [markIds]);
+  const markOne = useCallback((entry: Entry) => setIds([entry.id], "eaten", entry.name), [setIds]);
+  const unmarkOne = useCallback((entry: Entry) => setIds([entry.id], "planned", entry.name), [setIds]);
   const markAll = useCallback(
     (entries: readonly Entry[]) =>
-      markIds(
+      setIds(
         entries.map((e) => e.id),
+        "eaten",
         entries.length === 1 ? entries[0].name : null,
-        [],
       ),
-    [markIds],
+    [setIds],
   );
 
   /** Before a sheet's write: refused while offline, false (send nothing) while holding. */
@@ -407,6 +425,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       focusRequest,
       focusDone,
       markOne,
+      unmarkOne,
       markAll,
       save,
       remove,
@@ -423,6 +442,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       focusRequest,
       focusDone,
       markOne,
+      unmarkOne,
       markAll,
       save,
       remove,

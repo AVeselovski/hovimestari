@@ -124,6 +124,7 @@ export function EntryList({ entries, when, actions, onOpen, onCopy }: EntryListP
               focusKey={actions.focusRequest?.id === entry.id ? actions.focusRequest.n : undefined}
               onFocusTaken={actions.focusDone}
               onMark={actions.markOne}
+              onUnmark={actions.unmarkOne}
               onOpen={onOpen}
             />
           ))}
