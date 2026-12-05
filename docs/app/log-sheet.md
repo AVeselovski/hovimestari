@@ -153,6 +153,10 @@ A recipe that is gone, deleted on another device, sends the sheet back to the se
 
 For half a second after its row opens it, the view takes no press but in **Servings**, as [a food's view](#a-food) does.
 
+### An item from the Day tab
+
+A tap on a row of [From your library](day.md#from-your-library) opens the sheet straight on that item: a recipe, a saved meal or a food, as if pressed in the search. The amount the list gives it is in the field, and Planned is chosen, on today too. The button says **Add to plan**. Planned stays chosen only while that view is on top. Back goes to the search, as from any view, and every view after it starts as one opened from the lists does.
+
 ### Archived meals
 
 **Archived meals** opens the list of archived meals, with **Back** and "Archived meals" in the top row. The list is read when it opens. Each row opens its meal and carries **Restore** at its end, which takes it off this list and back to the saved meals. "Meals you archive appear here." when there is none. For half a second after **Archived meals** opens it, the list takes no press, as [a food's view](#a-food) does.
@@ -196,7 +200,7 @@ The sheet slides up from the bottom and stops 3rem below the top, so the Day tab
 
 ### Route and entry
 
-The sheet is `FoodSheet` in `apps/web/src/components/foods/`, opened by `DayLauncher` in `apps/web/src/components/day/` with the day shown. The launcher keeps it mounted while it slides out and gives it a fresh mount on every open. It waits while the app [asks the server for today](day.md#across-midnight).
+The sheet is `FoodSheet` in `apps/web/src/components/foods/`, opened by `DayLauncher` in `apps/web/src/components/day/` with the day shown. The launcher keeps it mounted while it slides out and gives it a fresh mount on every open. Its open state is `useLogSheet` in `DayLauncher.tsx`, held by `DayTab`, so "From your library" opens the same sheet with a `start`, the item and Planned. `useFoodSheetStack` in `apps/web/src/components/foods/` puts the view of that item first on the navigation stack, over the search, and `useLogForm` takes Planned as the status until the person chooses one. It waits while the app [asks the server for today](day.md#across-midnight).
 
 The food search is `useFoodFinder`, a hook rather than a component, because its parts go into three slots of the sheet that hosts it: the search field in the header, the results in the body, and the scanner and own-food sheets in the sheet's `stacked` slot. It holds the text and its debounce, the barcode mode, the scanner and the own-food sheet, and renders nothing about logging. A food pressed, or found by barcode, goes to the host. `FoodSheet` puts its own browse lists and its recipes and saved meals that match (`Browse` and `LeadResults` in `FoodSearchView`) in the finder's slots, and the recipe editor's [ingredient picker](recipes.md#adding-an-ingredient) puts its favourite and own foods there. The amount's figures under the field are `AmountFigures` in `apps/web/src/components/log/`, and the chips of a food's portions come from `foodChipsOf`, which the picker shares. The search view's other parts sit beside it: `useBarcodeMode`, `BarcodeResult` and `useBarcodeLookup` for a typed barcode, `ScannerSheet` with `scanner/useScanner`, `scanner/useCameraStream` and `scanner/decoder` for a scanned one, `FoodRow`, `SearchField`, `FoodDetail` for a food's header and detail, `FavouriteButton` and `FoodSourceLine`. `useSheetNavigation` holds the views as a stack, each with its scroll position and the row that opened the next. `FoodSheetStack` renders the stacked `ScannerSheet`, `OwnFoodSheet`, `PortionSheet`, `SavedMealSheet` and `EstimateSheet` and the delete confirmations.
 

@@ -28,7 +28,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 ## The gap
 
-- **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule. Only a connected assistant reads them.
+- **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule. The Day tab lists them under the entries, and a connected assistant reads them too.
 
 ## Connected AI
 
@@ -42,7 +42,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 ## Pages
 
 - **[The app shell](app/shell.md)**: the frame every signed-in screen sits in, with the four tabs, the sheets and the toasts.
-- **[Day](app/day.md)**: one day, its two readings against the person's targets, and its entries to mark, change and remove.
+- **[Day](app/day.md)**: one day, its two readings against the person's targets, its entries to mark, change and remove, and the person's library ranked against its gap, to add to the plan in one press.
 - **[Library](app/recipes.md)**: the second tab, with the recipes, the saved meals and your own foods, each a segment with its search, to make, add, edit, archive and delete, and the recipes' chips, filter sheet and orders.
 - **[A recipe](app/recipe.md)**: one recipe, its figures at any number of servings, and putting servings on a day.
 - **[The as made sheet](app/as-made-sheet.md)**: logging a recipe as it was made, one batch with its own ingredients and servings, on one day or several.

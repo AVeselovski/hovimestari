@@ -84,6 +84,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the gauge's drawing, band, ticks, end-cap                 | `app/day.md#the-gauge`                                                  | `### The gauge`                                  |
 | the week sheet, the Week button                           | `app/day.md#the-week`                                                   | `### The week`                                   |
 | entry rows, mark eaten, Mark all eaten                    | `app/day.md#the-entries`                                                | `### The entries`                                |
+| From your library, the gap on the Day tab, its +          | `app/day.md#from-your-library`                                          | `### From your library`                          |
 | entry sheet                                               | `app/day.md#the-entry-sheet`                                            | `### The entry sheet`                            |
 | the copy sheet, Copy in the Entries row                   | `app/day.md#the-copy-sheet`                                             | `### The copy sheet`                             |
 | toast, undo toast                                         | `app/shell.md#toasts`                                                   | `### Toasts`                                     |
@@ -104,6 +105,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the log block, a food's log                               | `app/log-sheet.md#a-food`                                               | `### A food`                                     |
 | meal view, edit meal, archive meal, delete meal           | `app/log-sheet.md#a-saved-meal`                                         | `### A saved meal`                               |
 | the log sheet's recipe view, Open recipe from it          | `app/log-sheet.md#a-recipe`                                             | `### A recipe`                                   |
+| the log sheet opened on an item from the Day tab          | `app/log-sheet.md#an-item-from-the-day-tab`                             | `### An item from the Day tab`                   |
 | archived meals view, restore                              | `app/log-sheet.md#archived-meals`                                       | `### Archived meals`                             |
 | saved meal sheet, save and log, save meal                 | `app/log-sheet.md#a-new-meal`                                           | `### A new meal`                                 |
 | estimate sheet, add an estimate                           | `app/log-sheet.md#an-estimate`                                          | `### An estimate`                                |
@@ -164,6 +166,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | copying entries                                          | `features/quick-logging.md#copying-entries`                  | `### Copying entries`                  |
 | recent items, the last amount                            | `features/quick-logging.md#recent-items-and-the-last-amount` | `### Recent items and the last amount` |
 | logging again                                            | `features/quick-logging.md#logging-again`                    | `### Logging again`                    |
+| + on the gap's list, adding from the Day tab             | `features/quick-logging.md#adding-from-the-gaps-list`        | `### Adding from the gap's list`       |
 | client-chosen ids, replays                               | `features/quick-logging.md#a-request-sent-twice`             | `### A request sent twice`             |
 | undo, removing and restoring an entry                    | `features/quick-logging.md#undo`                             | `### Undo`                             |
 | without a connection, refused writes                     | `features/quick-logging.md#without-a-connection`             | `### Without a connection`             |
@@ -200,14 +203,15 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 
 ## The gap
 
-| Concept                                  | Home                                                | Heading                             |
-| ---------------------------------------- | --------------------------------------------------- | ----------------------------------- |
-| the gap, closed, a day's distances       | `features/the-gap.md#what-the-gap-is`               | `### What the gap is`               |
-| the ranked list, suggestions, candidates | `features/the-gap.md#the-list`                      | `### The list`                      |
-| the rule, bands, quarters, recency       | `features/the-gap.md#how-the-list-is-ordered`       | `### How the list is ordered`       |
-| `gapOf`, the gap in code                 | `features/the-gap.md#the-gap-in-code`               | `### The gap in code`               |
-| `candidatesOf`, `usesOf`, last amounts   | `features/the-gap.md#the-candidates-and-their-uses` | `### The candidates and their uses` |
-| `rankCandidates`, the rule in code       | `features/the-gap.md#the-rule-in-code`              | `### The rule in code`              |
+| Concept                                     | Home                                                | Heading                             |
+| ------------------------------------------- | --------------------------------------------------- | ----------------------------------- |
+| the gap, closed, a day's distances          | `features/the-gap.md#what-the-gap-is`               | `### What the gap is`               |
+| the ranked list, suggestions, candidates    | `features/the-gap.md#the-list`                      | `### The list`                      |
+| the rule, bands, quarters, recency          | `features/the-gap.md#how-the-list-is-ordered`       | `### How the list is ordered`       |
+| `gapOf`, the gap in code                    | `features/the-gap.md#the-gap-in-code`               | `### The gap in code`               |
+| `candidatesOf`, `usesOf`, last amounts      | `features/the-gap.md#the-candidates-and-their-uses` | `### The candidates and their uses` |
+| `rankCandidates`, the rule in code          | `features/the-gap.md#the-rule-in-code`              | `### The rule in code`              |
+| `suggestionsQuery`, the list in the web app | `features/the-gap.md#the-list-in-the-web-app`       | `### The list in the web app`       |
 
 ## Connected AI
 

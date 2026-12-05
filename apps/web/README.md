@@ -44,7 +44,7 @@ src/
 │   │   ├── DayTab.tsx          One day: the date from ?date= or today, the state frame, the entry, week and copy sheets' mounts
 │   │   ├── DayHeader.tsx       The date bar and the launcher, kept at the top while the day scrolls under them, with the hairline
 │   │   ├── DateBar.tsx         Previous day, the day's label over the native date input, Next day
-│   │   ├── DayLauncher.tsx     "Log food" or "Add to plan", which opens the log sheet on the day shown
+│   │   ├── DayLauncher.tsx     "Log food" or "Add to plan", the log sheet's one mount, and useLogSheet, its open state, which can start on an item
 │   │   ├── DaySummary.tsx      Both readings, the distances or the words for a past reading with nothing recorded, carbohydrates and fat, and the two notes, each line in its reserved room
 │   │   ├── noTargets.ts        Whether a day, loaded or still loading, shows without targets, and the week's line on when targets start
 │   │   ├── Gauge.tsx           Draws one gauge from gaugeGeometry (track, band, fills, end-cap, ticks), and AverageGauge, the week's average as a ring under the ticks and a dot over them, with the band and ticks shared
@@ -56,7 +56,12 @@ src/
 │   │   ├── EntryList.tsx       "Entries", Mark all eaten and Copy, the rows and the empty line
 │   │   ├── EntryRow.tsx        One entry: its state mark and the button that opens the entry sheet
 │   │   ├── entryMeta.ts        An entry's amount line, shared by its row and the copy sheet
-│   │   └── MarkEatenButton.tsx The 44px state mark: the circle that marks, the check, the dashed circle
+│   │   ├── MarkEatenButton.tsx The 44px state mark: the circle that marks, the check, the dashed circle
+│   │   ├── GapSection.tsx      "From your library": the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
+│   │   ├── SuggestionRow.tsx   One item of the list: the body that opens the log sheet on it, its figures, what Planned becomes, and "+"
+│   │   ├── gapLine.ts          The Planned line's figure, a row's key, name, amount and add, useHeldRows, which holds the rows' order for one plan, and useRowOrderKey, the key the rows' presses wait on
+│   │   ├── useGapList.ts       The section's two reads of the list, without and with the items past the bound, and whether the one on screen is for the plan on screen
+│   │   └── useRowFocusKeeper.ts  Keeps focus in a list whose rows a new answer takes away
 │   ├── entries/                The entry sheet, the copy sheet and their fields:
 │   │   ├── EntrySheet.tsx      A FormSheet on one entry: Eaten or Planned, the amount, its figures, the date, Remove entry
 │   │   ├── CopyEntriesSheet.tsx  A FormSheet that copies ticked entries of a day to another date, with its own ids for the open
@@ -72,6 +77,7 @@ src/
 │   ├── foods/                  Foods on the web, and the log sheet that holds them:
 │   │   ├── FoodSheet.tsx       The log sheet: the status line, the search, a food's, a meal's and a recipe's view, the archived meals, Log, and the sheets stacked on it
 │   │   ├── useSheetNavigation.ts  The sheet's views as a stack, with each one's scroll and the row that opened the next
+│   │   ├── useFoodSheetStack.ts   The log sheet's stack of views, the first view when it opens on an item, and the status that item starts at
 │   │   ├── foodSheetView.ts    The sheet's views as data, what each one logs, and the grams a food's view hands on to a copy saved from it
 │   │   ├── FoodSheetStack.tsx  The scanner, the own-food, portion, saved meal and estimate sheets and the delete confirmations, stacked on the log sheet
 │   │   ├── SearchField.tsx     The search field pinned in the sheet's header, labelled "Search foods, meals and recipes", with the camera button or the clear cross at its end, and clearField(), which Search by name shares
@@ -220,6 +226,7 @@ src/
 │   ├── useFormDirty.ts         Whether a form holds unsaved input
 │   ├── useConfirmedDelete.tsx  A confirmation in front of a write that takes a row off the page, and the write
 │   ├── useArmedAtRest.ts       A sheet's action, or a container of its controls, takes a press only once the sheet is at rest on a phone
+│   ├── useArmedAfterChange.ts  A list takes no press from a press that changes it, or while its next rows are on their way, until its rows for the new key have settled
 │   ├── usePressGuard.ts        The one rule for presses that wait, and a guard that holds them for half a second on request or from its mount
 │   ├── useEntryPressGuard.ts   A press outside a sheet is refused until it has slid in
 │   ├── useMainScrollLock.ts    The counted lock on <main> while an overlay is open
@@ -233,12 +240,12 @@ src/
 │   └── useScrollHold.ts        Keeps a scrolled container still when its content shrinks
 ├── lib/
 │   ├── api.ts                  The axios client: bearer token, one shared renewal on a 401
-│   ├── api/                    The calls, one file per area: auth.ts, users.ts, targets.ts, settings.ts, foods.ts, days.ts, entries.ts, log.ts, savedMeals.ts, recipes.ts, cooks.ts, connections.ts
+│   ├── api/                    The calls, one file per area: auth.ts, users.ts, targets.ts, settings.ts, foods.ts, days.ts, entries.ts, log.ts, savedMeals.ts, recipes.ts, cooks.ts, connections.ts, gap.ts
 │   ├── mcpConnection.ts        The assistant's server address and the Claude Code and Claude Desktop setup snippets, with mcp-remote pinned
 │   ├── barcode.ts              barcodeOf() reads a typed barcode with the shared schema, sameBarcode() from the shared types, and openFoodFactsUrl()
 │   ├── newId.ts                A new version 4 UUID, built by hand where the browser has no randomUUID, as over plain http
 │   ├── shownDay.ts             The day the Day tab last showed by its address, where the Day link leads back to
-│   ├── pendingIds.ts           A one-press add's id, kept until its answer, a day that holds it, or a minute, and held while its failure shows
+│   ├── pendingIds.ts           A one-press add's id, kept under its item and status until its answer, a day that holds it, or a minute, and held while its failure shows
 │   ├── failure.ts              What a failed write says: OfflineError, unconfirmed(), failureLine()
 │   ├── errors.ts               getErrorCode, getErrorStatus, AuthRequestError
 │   ├── errorCopy.ts            Which error codes have catalog copy
