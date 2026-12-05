@@ -664,7 +664,7 @@
       "servings": "{count, plural, one {# serving} other {# servings}}",
       "estimate": "Estimate",
       "withSource": "{amount} · {source}",
-      "batchWithChanges": "{amount} · batch with changes",
+      "batchWithChanges": "{amount} <mark>· batch with changes</mark>",
       "kcal": "{value} kcal",
       "protein": "{value} g",
       "approx": "≈",

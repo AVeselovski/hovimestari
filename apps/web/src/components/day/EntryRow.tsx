@@ -6,7 +6,7 @@ import { formatGrams, formatKcal } from "@/lib/foodFormat";
 import type { Entry } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactElement } from "react";
-import { useEntryMeta } from "./entryMeta";
+import { entryMetaLineClass, useEntryMeta } from "./entryMeta";
 import { MarkEatenButton, type MarkKind } from "./MarkEatenButton";
 
 // ---------------------------------------------------------------------------
@@ -14,7 +14,8 @@ import { MarkEatenButton, type MarkKind } from "./MarkEatenButton";
 // siblings: the 44 px state mark and the row's main button, which opens the
 // entry sheet, so no button sits inside another. The main button shows the
 // name, one meta line (the amount, or "Estimate", with a meal's source) and
-// the entry's kcal over its protein. Nothing in a row but the mark depends
+// the entry's kcal over its protein. A changed batch's mark drops to a second
+// meta line when the row is too narrow for it. Nothing in a row but the mark depends
 // on its state, so marking it changes no height.
 // ---------------------------------------------------------------------------
 
@@ -66,6 +67,7 @@ export function EntryRow({
     taken.current?.(focusKey);
   }, [focusKey]);
 
+  const amount = meta(entry);
   const kind: MarkKind = entry.status === "eaten" ? "eaten" : future ? "future" : "button";
   const approx = entry.isEstimate ? (
     <>
@@ -98,7 +100,7 @@ export function EntryRow({
       >
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-base break-words text-ink">{entry.name}</span>
-          <span className="block truncate text-sm text-ink-muted">{meta(entry)}</span>
+          <span className={`block text-sm text-ink-muted ${entryMetaLineClass(amount)}`}>{amount.text}</span>
         </span>
         <span className="shrink-0 space-y-0.5 text-right font-mono text-sm text-ink tabular-nums">
           <span className="flex items-center justify-end gap-1.5">

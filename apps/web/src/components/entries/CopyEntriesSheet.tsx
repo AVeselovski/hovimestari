@@ -1,6 +1,6 @@
 "use client";
 
-import { useEntryMeta } from "@/components/day/entryMeta";
+import { entryMetaLineClass, useEntryMeta } from "@/components/day/entryMeta";
 import { focusField } from "@/components/form/focus";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
@@ -268,6 +268,7 @@ export function CopyEntriesSheet({
             <ul className="mt-1 border-t border-rule">
               {entries.map((entry) => {
                 const rowId = `${id}-${entry.id}`;
+                const amount = meta(entry);
                 return (
                   <li key={entry.id} data-copy-entry={entry.id} className="border-b border-rule">
                     <Checkbox
@@ -288,7 +289,7 @@ export function CopyEntriesSheet({
                           {entry.name}
                         </span>
                         <span id={`${rowId}-detail`} className="flex gap-3 text-sm text-ink-muted">
-                          <span className="min-w-0 flex-1 truncate">{meta(entry)}</span>
+                          <span className={`min-w-0 flex-1 ${entryMetaLineClass(amount)}`}>{amount.text}</span>
                           <span className="shrink-0 font-mono text-ink tabular-nums">
                             {entry.isEstimate && (
                               <>

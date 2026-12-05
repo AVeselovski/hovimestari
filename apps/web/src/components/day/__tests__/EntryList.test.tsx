@@ -146,4 +146,41 @@ describe("EntryList, a recipe entry's row", () => {
     expect(document.querySelectorAll("li")[1].textContent).not.toMatch(/changes/);
     expect(meta("Pea soup")).toBe("1 serving");
   });
+
+  // jsdom lays nothing out, so this pins the classes that decide the wrap.
+  // A changed batch's line may wrap, and "· batch with changes" is one unit
+  // that never breaks inside itself, so on a narrow phone it drops whole to a
+  // second line under the amount. Every other line keeps one line and its
+  // ellipsis. The browser run at 320 to 390 px measures the real line.
+  it("lets a changed batch's mark drop whole to a second line, and keeps every other amount line on one", () => {
+    const batch = { energyKcal: 240.53, proteinG: 17.187, carbsG: 8.087, fatG: 15.073 };
+    const cook = { id: "00000000-0000-4000-9000-00000000c00c", date: TODAY, servings: 3 };
+    const { entries } = dayOf([
+      recipeEntry("Shakshuka", 1, batch, { cook: { ...cook, differs: true } }),
+      recipeEntry("Lentil soup", 1.5, batch, { cook: { ...cook, differs: false } }),
+      foodEntry("Oats", 80),
+    ]);
+    render(list(entries));
+    const line = (name: string) => screen.getByText(name).nextElementSibling as HTMLElement;
+
+    const changed = line("Shakshuka");
+    expect(changed.textContent).toBe("1 serving · batch with changes");
+    // Nothing on the line or above it forbids the wrap.
+    for (let el: HTMLElement | null = changed; el && el.tagName !== "LI"; el = el.parentElement) {
+      expect(tokens(el)).not.toContain("truncate");
+      expect(tokens(el)).not.toContain("whitespace-nowrap");
+    }
+    // The mark is one unbreakable unit holding its separator, so no dot is left at a line's end.
+    const mark = changed.querySelector<HTMLElement>("[data-batch-mark]")!;
+    expect(mark.textContent).toBe("· batch with changes");
+    expect(tokens(mark)).toContain("whitespace-nowrap");
+    expect(changed.firstChild?.textContent).toBe("1 serving ");
+
+    for (const name of ["Lentil soup", "Oats"]) {
+      expect(tokens(line(name))).toContain("truncate");
+      expect(line(name).querySelector("[data-batch-mark]")).toBeNull();
+    }
+    // The row's button still reads the whole line as one text.
+    expect(screen.getByRole("button", { name: /Shakshuka 1 serving · batch with changes/ })).toBeInTheDocument();
+  });
 });
