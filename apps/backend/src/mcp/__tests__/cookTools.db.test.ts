@@ -14,7 +14,7 @@ import { call, newRequestKey, written, type Writer } from "./writeSupport.js";
 // record row each, in the same transaction, with the cook's id and then its
 // entries' ids. A retry with the same key replays. A refused call records
 // nothing. log_recipe with a cookId takes the cook's figures, and the record
-// reads its servings as made.
+// marks its servings as from a batch (asMade).
 // ---------------------------------------------------------------------------
 
 process.env.MCP_WRITES_ENABLED = "true";
@@ -242,7 +242,7 @@ await describeWithDb("mcp cook tools", (suite) => {
   });
 
   describe("log_recipe with a cookId", () => {
-    it("takes the cook's figures and records the servings as made", async () => {
+    it("takes the cook's figures and records the servings as from a batch", async () => {
       const { recipe, entryId } = await recipeWithEntry();
       const made = await written(client, "log_cook", {
         requestKey: newRequestKey(),

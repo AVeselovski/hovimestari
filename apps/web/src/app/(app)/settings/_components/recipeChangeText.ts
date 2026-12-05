@@ -183,7 +183,7 @@ function fieldLines(change: RecipeFieldChange, words: ChangeWords, created: bool
 }
 
 /**
- * What a batch logged as made changed from its recipe, as the record keeps
+ * What a batch changed from its recipe, as the record keeps
  * it: its lines, a recipe line it left out read as left out, then the lines
  * it wrote a note of its own on. The servings it gave read with the batch.
  */

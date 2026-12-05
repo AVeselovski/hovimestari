@@ -87,7 +87,9 @@ describe("changeText: one line per recorded action", () => {
     ]);
   });
 
-  it("log_recipe from a batch logged as made, its servings read as made", () => {
+  // Every serving from a batch reads "from a batch", whether or not the batch differs from its recipe,
+  // since the record marks every entry with a cook.
+  it("log_recipe from a batch, its servings read from a batch", () => {
     const entry: AssistantEntryLine = {
       ...porridge,
       name: "Shakshuka",
@@ -98,7 +100,7 @@ describe("changeText: one line per recorded action", () => {
     };
     expect(read(change("entry.added", { entity: "entry", entry, changes: [] }))).toEqual([
       "Logged Shakshuka",
-      "For 21 November 2026 · 2 servings as made · 481 kcal · 34.4 g protein",
+      "For 21 November 2026 · 2 servings from a batch · 481 kcal · 34.4 g protein",
     ]);
   });
 

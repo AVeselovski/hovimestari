@@ -18,7 +18,7 @@ import { removeEntry } from "../../services/writes/entries.js";
 import { deleteOwnFood } from "../../services/writes/foods.js";
 import { deleteRecipe } from "../../services/writes/recipes.js";
 
-// A cook is a batch logged as made: its own lines and the servings it gave.
+// A cook is a logged batch: its own lines and the servings it gave.
 // The entries it attaches and adds take its basis, one serving of its lines
 // from their foods when it is made, and nothing else rewrites them: not an
 // edit of the recipe, nor of an own food on its lines. The recipe stays as
@@ -82,7 +82,7 @@ await describeWithDb("cooks", (suite) => {
   const cookCount = async (userId: string) =>
     (await suite.client.query("SELECT count(*)::int AS n FROM cooks WHERE user_id = $1", [userId])).rows[0].n;
 
-  describe("logging as made", () => {
+  describe("logging a batch", () => {
     it("feta changed, oil left out, spinach added, gave 3: both entries take the cook's figures, the recipe stays", async () => {
       const user = await signUp(suite.client);
       const { foods, body } = await shakshuka(user);

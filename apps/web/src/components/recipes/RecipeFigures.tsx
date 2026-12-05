@@ -21,14 +21,14 @@ import { useRef, type ReactElement } from "react";
 // RecipeFigures: a recipe's figures card. One table: a row per figure, its
 // dot in the macro's hue, then one serving's figure and the total's. The two
 // column headings are "Per serving" and "Total", one line each, in every
-// state and in every host: the recipe page, the recipe editor and the as
-// made sheet. The total is for the servings shown: the recipe's own, the as
-// made sheet's batch, or the number in the page's servings stepper. The
+// state and in every host: the recipe page, the recipe editor and the batch
+// sheet. The total is for the servings shown: the recipe's own, the batch
+// sheet's batch, or the number in the page's servings stepper. The
 // recipe page puts that stepper over the table, on one row with its title:
 // "Servings" at the start, and at the end a button that puts the recipe's
 // own servings back, a minus, the number and a plus. A change of servings is
 // said aloud as "For 4 servings" with the four figures. The editor and the
-// as made sheet show the card without the stepper, with the figures as they
+// batch sheet show the card without the stepper, with the figures as they
 // are typed, or empty slots of the same height while they cannot be
 // computed.
 //

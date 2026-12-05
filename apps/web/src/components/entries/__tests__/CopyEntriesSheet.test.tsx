@@ -3,7 +3,7 @@ import { clockFrom } from "@/__tests__/helpers/clock";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { openSheet } from "@/__tests__/sheet";
-import { TODAY, dayOf, fakeEntryActions, foodEntry } from "@/components/day/__tests__/support";
+import { TODAY, dayOf, fakeEntryActions, foodEntry, recipeEntry } from "@/components/day/__tests__/support";
 import type { CopyDone } from "@/hooks/useEntryActions";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
 import { getDay } from "@/lib/api/days";
@@ -119,6 +119,27 @@ describe("CopyEntriesSheet", () => {
     expect(name).toHaveTextContent("Oats");
     expect(tokens(name)).toEqual(expect.arrayContaining(["line-clamp-2", "break-words"]));
     expect(tokens(name)).not.toContain("truncate");
+  });
+
+  // As on the Day tab: a changed batch's mark drops whole to a second line
+  // rather than losing "changes" to an ellipsis. The browser run measures it.
+  it("lets a changed batch's mark drop whole to a second line, and keeps a plain amount on one", () => {
+    const basis = { energyKcal: 240, proteinG: 17, carbsG: 8, fatG: 15 };
+    const cook = { id: "00000000-0000-4000-9000-00000000c00c", date: TODAY, servings: 3, differs: true };
+    client.setQueryData(queryKeys.day(TODAY), dayOf([recipeEntry("Shakshuka", 1, basis, { cook }), oats]));
+    renderSheet();
+    const detail = (name: string) => document.getElementById(box(name).getAttribute("aria-describedby")!)!;
+    const line = (name: string) => detail(name).firstElementChild as HTMLElement;
+
+    expect(line("Shakshuka").textContent).toBe("1 serving · batch with changes");
+    expect(tokens(line("Shakshuka"))).not.toContain("truncate");
+    const mark = line("Shakshuka").querySelector<HTMLElement>("[data-batch-mark]")!;
+    expect(mark.textContent).toBe("· batch with changes");
+    expect(tokens(mark)).toContain("whitespace-nowrap");
+    expect(box("Shakshuka")).toHaveAccessibleDescription(/^1 serving · batch with changes\s*240\skcal$/);
+
+    expect(tokens(line("Oats"))).toContain("truncate");
+    expect(line("Oats").querySelector("[data-batch-mark]")).toBeNull();
   });
 
   it("All entries shows a dash for some, clears all, and ticks all again", () => {

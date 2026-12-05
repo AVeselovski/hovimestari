@@ -86,7 +86,7 @@ export interface IngredientPickerProps {
   onRemove: (id: string) => void;
   /**
    * What the picker says where the lines do not go to a recipe, such as a
-   * batch logged as made: the status line while adding and while changing,
+   * batch: the status line while adding and while changing,
    * and `takeOut`, the label of the action in Remove ingredient's place when
    * it takes the line out and deletes nothing, such as Leave out. That one
    * is drawn in ink, as a plain action.

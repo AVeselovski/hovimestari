@@ -50,10 +50,10 @@ import { StateChoice } from "./StateChoice";
 // typed values and says why under the form. A recipe entry has one row of
 // two actions under its figures, 44 pixels tall. Open recipe leaves for the
 // recipe's page, and keeps the day's place for the way back
-// (lib/recipeNav.ts). Beside it, a plain recipe entry has Log as made, which
+// (lib/recipeNav.ts). Beside it, a plain recipe entry has Log a batch, which
 // stacks the batch sheet on this one (components/recipes/CookSheet.tsx).
 // Once the batch is logged both sheets close and its toast shows. A serving
-// from a batch says so in Log as made's place, "From the batch made on Sat
+// from a batch says so in Log a batch's place, "From the batch made on Sat
 // 21 Nov.", and that it differs from the recipe while the server says it
 // does.
 //
@@ -62,7 +62,7 @@ import { StateChoice } from "./StateChoice";
 // Cancel and Save leave a changed sheet. One line under the row says so,
 // "Save or cancel first.", and describes both. Its room is kept, so the
 // date under it is at one place whatever the row holds. A recipe read for
-// Log as made that answers after the sheet changed opens nothing.
+// Log a batch that answers after the sheet changed opens nothing.
 // ---------------------------------------------------------------------------
 
 export interface EntrySheetProps extends FormSheetCallerProps {
@@ -356,7 +356,7 @@ export function EntrySheet({
                   ) : entry.recipe.deleted ? null : (
                     <button
                       type="button"
-                      data-log-as-made=""
+                      data-log-batch=""
                       aria-haspopup="dialog"
                       aria-busy={cook.reading || undefined}
                       aria-disabled={dirty || undefined}
@@ -367,7 +367,7 @@ export function EntrySheet({
                       }}
                       className={`${btnText} shrink-0`}
                     >
-                      {t("logAsMade")}
+                      {t("logBatch")}
                     </button>
                   )}
                 </div>
