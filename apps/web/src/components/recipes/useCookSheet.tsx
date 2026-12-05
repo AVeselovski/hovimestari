@@ -13,9 +13,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 
 import { CookSheet } from "./CookSheet";
 
 // ---------------------------------------------------------------------------
-// useCookSheet: the "log as made" sheet for the three places that open it,
+// useCookSheet: the batch sheet for the three places that open it,
 // an entry's sheet, the log sheet's recipe view and the recipe's page. Each
-// has a Log as made button that calls `open`, and renders `sheet` where its
+// has a Log a batch button that calls `open`, and renders `sheet` where its
 // own sheets go: in a sheet's stacked slot, or on the page.
 //
 // The batch starts from the recipe's lines, so the recipe is read first when
@@ -31,7 +31,7 @@ import { CookSheet } from "./CookSheet";
 // open the sheet does nothing at all, a failure included.
 // ---------------------------------------------------------------------------
 
-/** What a press on Log as made opens the sheet on. */
+/** What a press on Log a batch opens the sheet on. */
 export interface CookOpening {
   recipeId: string;
   /** The entry it was pressed in: a plain entry of the recipe. */

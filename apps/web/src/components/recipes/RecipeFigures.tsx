@@ -28,7 +28,7 @@ import { useRef, type ReactElement } from "react";
 // "Servings" at the start, and at the end a button that puts the recipe's
 // own servings back, a minus, the number and a plus. A change of servings is
 // said aloud as "For 4 servings" with the four figures. The editor and the
-// as made sheet show the card without the stepper, with the figures as they
+// batch sheet show the card without the stepper, with the figures as they
 // are typed, or empty slots of the same height while they cannot be
 // computed.
 //

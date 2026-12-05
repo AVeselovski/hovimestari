@@ -40,7 +40,7 @@ import { RecipeFigures } from "./RecipeFigures";
 import { useOtherServings } from "./useOtherServings";
 
 // ---------------------------------------------------------------------------
-// CookSheet: a recipe logged as it was made, in a tall form sheet. One batch,
+// CookSheet: Log a batch, in a tall form sheet. One batch of a recipe,
 // with its own ingredients and the servings it gave, and the days its
 // servings are on. Stacked on the sheet it opens from (an entry's sheet, the
 // log sheet's recipe view) or on its own on the recipe's page. Top to bottom:
@@ -56,7 +56,7 @@ import { useOtherServings } from "./useOtherServings";
 //   with the recipe's own serving under them.
 // - From this batch (`CookServings`): the days its servings are on.
 //
-// Log as made sends one request: the batch, the entries it attaches (the one
+// Log a batch sends one request: the batch, the entries it attaches (the one
 // it opened from, each ticked serving), a state for the opening entry when
 // it changes, and the new servings. The batch's id is made when the sheet
 // opens and kept across resends, so a press after a lost answer writes
@@ -66,10 +66,10 @@ import { useOtherServings } from "./useOtherServings";
 // closes the sheet it is stacked on with it, since that one still shows the
 // entry as it was before the batch. A refusal lands
 // under its field, with focus on it, one that names a line under that line,
-// anything else in the footer. The toast, "Logged Shakshuka as made.", has
+// anything else in the footer. The toast, "Logged a batch of Shakshuka.", has
 // no Undo, since each serving has its own through its entry.
 //
-// Log as made waits while the app asks the server for today, while the
+// Log a batch waits while the app asks the server for today, while the
 // batch has no serving, ticked or added, while it has more than a batch
 // takes, and while a tick is set and the days it was read from are read
 // again after Made on changed.
@@ -307,7 +307,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
       return;
     }
     if (done === "held") {
-      // Nothing was sent: the sheet stays as it is, for Log as made again.
+      // Nothing was sent: the sheet stays as it is, for Log a batch again.
       setSaving(false);
       return;
     }

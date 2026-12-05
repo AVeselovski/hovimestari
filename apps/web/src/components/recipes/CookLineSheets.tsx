@@ -9,7 +9,7 @@ import type { CountedDraft, DraftLine, PlainDraft } from "./recipeDraft";
 
 // ---------------------------------------------------------------------------
 // CookLineSheets: the two sheets a line of a batch opens in, stacked on the
-// "log as made" sheet. A counted line opens the editor's ingredient picker on
+// batch sheet. A counted line opens the editor's ingredient picker on
 // its amount, and Add ingredient opens it on the search. A line not counted
 // opens its own sheet. Both are the recipe editor's, given a batch's words:
 // the header names the batch, and a recipe's line has Leave out where the

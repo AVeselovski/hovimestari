@@ -64,7 +64,7 @@ export const previewRecipeTool = defineTool({
 export const getCookTool = defineTool({
   name: "get_cook",
   description:
-    "One batch logged as made: its recipe, the day it was made, the servings it gave, its lines with each food and its grams, each line's fromLineId (the recipe line it started as, null for a line the batch added), its figures for one serving (perServing) and for the whole batch (whole), what it changed from the recipe as the recipe is now (diff), and every entry from it.",
+    "One batch of a recipe: its recipe, the day it was made, the servings it gave, its lines with each food and its grams, each line's fromLineId (the recipe line it started as, null for a line the batch added), its figures for one serving (perServing) and for the whole batch (whole), what it changed from the recipe as the recipe is now (diff), and every entry from it.",
   inputSchema: z.strictObject({
     cookId: z.uuid().describe("The batch's id: cook.id on an entry from get_day, or the id log_cook answered."),
   }),

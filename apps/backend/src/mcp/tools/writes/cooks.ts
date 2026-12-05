@@ -25,7 +25,7 @@ const EntryIds = z.array(z.uuid()).max(MAX_COOK_ENTRIES);
 export const logCookTool = defineWriteTool({
   name: "log_cook",
   description:
-    "Log a batch of a recipe as it was made, when it came out different from the recipe: its own lines and the servings it gave. The recipe stays as written. The entries the batch fed take its figures: plain entries of the recipe it attaches, eaten ones and past days included, and new servings it adds. Nothing else on their days changes. Answers the batch with its figures and what it changed from the recipe, the entries and their days.",
+    "Log a batch of a recipe: its own lines and the servings it gave, as it was made, whether it came out different from the recipe or as written. The screen calls this Log a batch. The recipe stays as written. The entries the batch fed take its figures: plain entries of the recipe it attaches, eaten ones and past days included, and new servings it adds. Nothing else on their days changes. Answers the batch with its figures and what it changed from the recipe, the entries and their days.",
   inputSchema: writeInput({
     recipeId: z.uuid().describe("The recipe's id, from list_recipes or get_recipe."),
     date: DayDate.describe("The day the batch was made, YYYY-MM-DD, or today."),
@@ -73,7 +73,7 @@ export const logCookTool = defineWriteTool({
 export const saveCookAsRecipeTool = defineWriteTool({
   name: "save_cook_as_recipe",
   description:
-    "Save a batch logged as made as a new recipe of its own: the batch's lines and servings, with its recipe's time, steps, notes and tags. The batch, its entries and its recipe stay as they are. Answers the new recipe.",
+    "Save a batch as a new recipe of its own: the batch's lines and servings, with its recipe's time, steps, notes and tags. The batch, its entries and its recipe stay as they are. Answers the new recipe.",
   inputSchema: writeInput({
     cookId: z.uuid().describe("The batch's id, from log_cook or cook.id on an entry from get_day."),
     name: NameSchema.describe("The new recipe's name, as the person gives it."),

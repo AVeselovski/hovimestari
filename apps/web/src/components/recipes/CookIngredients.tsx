@@ -10,7 +10,7 @@ import { IngredientRows, type IngredientRowLine } from "./IngredientRows";
 import { useLineAmount } from "./lineAmount";
 
 // ---------------------------------------------------------------------------
-// CookIngredients: the lines of a batch in the "log as made" sheet, drawn
+// CookIngredients: the lines of a batch in the batch sheet, drawn
 // with the editor's rows (`IngredientRows`). Each line opens to be changed.
 // Under its amount a line says what the batch did with it:
 //

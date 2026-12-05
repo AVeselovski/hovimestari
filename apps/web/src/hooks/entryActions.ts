@@ -72,7 +72,7 @@ export interface SaveAndLogRequest {
   again: () => AddRequest;
 }
 
-/** One batch logged as made, ready to send, with what its toast names. */
+/** One batch, ready to send, with what its toast names. */
 export interface CookRequest {
   /** The request, with the ids the app chose for the batch, its lines and its new entries. */
   body: CookBody;
@@ -154,7 +154,7 @@ export interface EntryActions {
   /** Saves a new meal and logs it in one request, as `add` does an entry. */
   saveAndLog: (request: SaveAndLogRequest) => Promise<SaveAndLogDone | "held">;
   /**
-   * Logs a batch as made, with the servings it attaches and adds, in one
+   * Logs a batch, with the servings it attaches and adds, in one
    * request. Answers "held" without sending while the app asks for today,
    * throws `OfflineError` while known offline, and throws the request's own
    * error on a failure. Its toast has no Undo: each serving has its own

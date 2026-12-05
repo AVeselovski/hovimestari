@@ -53,7 +53,7 @@ import { useRecipeMeta } from "./useRecipeMeta";
 // ---------------------------------------------------------------------------
 // RecipePage: one recipe, at /recipes/<id>. Top to bottom: Back and Edit;
 // the name in the display face with its star; "Serves 2 · 25 min" and the
-// tags; the figures card with its servings stepper; Log and Log as made; the
+// tags; the figures card with its servings stepper; Log and Log a batch; the
 // ingredients, scaled with the stepper; the method's numbered steps and the
 // notes; and last, Duplicate, Archive recipe and Delete recipe.
 //
@@ -84,7 +84,7 @@ import { useRecipeMeta } from "./useRecipeMeta";
 //   takes focus.
 // - The star and Archive wait while the app asks the server for today, and
 //   say so (`aria-disabled`).
-// - Log as made opens the batch sheet (`useCookSheet`) with no entry: made
+// - Log a batch opens the batch sheet (`useCookSheet`) with no entry: made
 //   today, with a first row of new servings for today.
 // ---------------------------------------------------------------------------
 
@@ -138,7 +138,7 @@ export function RecipePage({ id }: { id: string }): ReactElement {
   // The button whose press is reading the recipe before the editor opens.
   const [opening, setOpening] = useState<"edit" | "copy" | null>(null);
   const opens = useRef(0);
-  // The page has no sheet open when a read for Log as made fails, so a toast says why. A read that
+  // The page has no sheet open when a read for Log a batch fails, so a toast says why. A read that
   // answers after Edit, Make a copy or Log was pressed opens nothing: the page shows one sheet.
   const cook = useCookSheet(entryActions, {
     mayOpen: () => opening === null && !editor.isOpen && !logSheet.isOpen,
@@ -327,7 +327,7 @@ export function RecipePage({ id }: { id: string }): ReactElement {
               }}
               className={`${btnSecondary} w-full`}
             >
-              {t("logAsMade")}
+              {t("logBatch")}
             </button>
           </div>
         )}
