@@ -1,6 +1,6 @@
 import { tap } from "@/__tests__/helpers/tap";
 import { viewHoldPassed } from "@/__tests__/sheet";
-import { DayLauncher } from "@/components/day/DayLauncher";
+import { Launcher } from "@/components/day/__tests__/launcher";
 import { ARM_DELAY_MS } from "@/hooks/usePressGuard";
 import { getSavedMeals } from "@/lib/api/savedMeals";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -95,7 +95,7 @@ describe("a log", () => {
     const actions = fakeLogActions();
     actions.add.mockResolvedValue({ outcome: "created", announce: jest.fn() });
     // The day's own launcher, which keys a fresh sheet on every open.
-    render(<DayLauncher date={SHEET_DATE} future={false} actions={actions} />);
+    render(<Launcher date={SHEET_DATE} future={false} actions={actions} />);
     const launcher = screen.getByRole("button", { name: "Log food" });
     fireEvent.click(launcher);
     await missThenSearch();

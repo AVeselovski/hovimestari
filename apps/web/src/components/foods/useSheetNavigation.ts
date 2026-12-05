@@ -17,6 +17,10 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "
 //
 // The scroll and the focus are placed in a layout effect once the new view
 // has rendered, before it is painted, so no frame shows the old scroll.
+//
+// A sheet can open on a view over the root (`start`), as if that view had
+// been opened from the root's top. Back from it shows the root at its top,
+// with focus in its field.
 // ---------------------------------------------------------------------------
 
 /** Where focus goes once the view on top has rendered. */
@@ -61,8 +65,11 @@ function bodyOf(ref: RefObject<HTMLElement | null>): HTMLElement | null {
   return ref.current?.closest<HTMLElement>("[data-sheet-body]") ?? null;
 }
 
-export function useSheetNavigation<V>(root: V, refs: SheetNavigationRefs): SheetNavigation<V> {
-  const [stack, setStack] = useState<Level<V>[]>(() => [{ view: root, scroll: 0, row: null }]);
+export function useSheetNavigation<V>(root: V, refs: SheetNavigationRefs, start?: V): SheetNavigation<V> {
+  const [stack, setStack] = useState<Level<V>[]>(() => [
+    { view: root, scroll: 0, row: null },
+    ...(start === undefined ? [] : [{ view: start, scroll: 0, row: null }]),
+  ]);
   const pending = useRef<Pending | null>(null);
   // The stack as last rendered, for Back, which reads where the view under the top was left.
   const stackRef = useRef(stack);

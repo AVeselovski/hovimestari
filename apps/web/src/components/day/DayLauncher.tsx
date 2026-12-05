@@ -2,9 +2,10 @@
 
 import { Icon } from "@/components/Icon";
 import { FoodSheet } from "@/components/foods/FoodSheet";
+import type { FoodSheetStart } from "@/components/foods/useFoodSheetStack";
 import { focusRing } from "@/components/ui/styles";
 import type { EntryActions } from "@/hooks/entryActions";
-import { useSheetTarget } from "@/hooks/useSheetTarget";
+import { useSheetTarget, type SheetTarget } from "@/hooks/useSheetTarget";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 
@@ -18,7 +19,24 @@ import type { ReactElement } from "react";
 //
 // It waits while the app asks the server for today (`holding`), or while no
 // date is known: `aria-disabled`, and a press opens nothing.
+//
+// The sheet's open state is the tab's (`useLogSheet`), so a row of "From
+// your library" opens the same sheet on its item. The launcher is its one
+// mount site.
 // ---------------------------------------------------------------------------
+
+/** One open of the log sheet: the date it logs to, and the item it opens on, if any. */
+export interface LogSheetOpen {
+  date: string;
+  start?: FoodSheetStart;
+}
+
+export type LogSheet = SheetTarget<LogSheetOpen>;
+
+/** The log sheet's open state, kept by the Day tab and opened from the launcher or an item. */
+export function useLogSheet(): LogSheet {
+  return useSheetTarget<LogSheetOpen>();
+}
 
 export interface DayLauncherProps {
   /** The day shown, or null while today is not known. */
@@ -26,11 +44,12 @@ export interface DayLauncherProps {
   /** The day shown is after today. */
   future: boolean;
   actions: Pick<EntryActions, "add" | "saveAndLog" | "withdrawAdd" | "logCook" | "holding">;
+  /** The log sheet's open state (`useLogSheet`). */
+  sheet: LogSheet;
 }
 
-export function DayLauncher({ date, future, actions }: DayLauncherProps): ReactElement {
+export function DayLauncher({ date, future, actions, sheet }: DayLauncherProps): ReactElement {
   const t = useTranslations("day.launcher");
-  const sheet = useSheetTarget<{ date: string }>();
   const waits = actions.holding || date === null;
   return (
     <>
@@ -54,6 +73,7 @@ export function DayLauncher({ date, future, actions }: DayLauncherProps): ReactE
           onClose={sheet.close}
           returnFocusTo={sheet.shown.opener}
           date={sheet.shown.value.date}
+          start={sheet.shown.value.start}
           actions={actions}
         />
       )}

@@ -636,6 +636,24 @@
       "emptyPlanned": "Nothing planned yet.",
       "copy": "Copy"
     },
+    "gap": {
+      "title": "From your library",
+      "plannedToUpper": "Planned: {upper} kcal to the upper bound.",
+      "rule": "Your recipes, saved meals and favourite foods, in order of how much of the distance to the floor and the range each one covers.",
+      "closed": "Planned is at or past the protein floor and the lower calorie bound.",
+      "emptyLibrary": "Your recipes, saved meals and the favourite foods you have eaten show here.",
+      "noneFits": "Everything in your library would take the plan past {upper} kcal.",
+      "includeOver": "Include what goes past {upper} kcal",
+      "overHeading": "Past {upper} kcal",
+      "more": "Show {count, number} more",
+      "after": "Planned becomes {kcal} kcal · {protein} g",
+      "afterSpoken": "Planned becomes {kcal} kcal, {protein} g protein.",
+      "rowSpoken": "{name}, {amount}, {kcal} kcal, {protein} g protein.",
+      "add": "Add {name} to the plan",
+      "failed": "The list did not load.",
+      "offline": "The list needs a connection.",
+      "retry": "Try again"
+    },
     "row": {
       "mark": "Mark {name} eaten",
       "eaten": "Eaten",
