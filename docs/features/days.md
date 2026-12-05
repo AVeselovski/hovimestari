@@ -12,9 +12,9 @@ There are four kinds of entry. A food entry is a weight in grams of a food from 
 
 ### Planned and eaten
 
-Every entry is planned or eaten. An entry on a future date can only be planned. An entry stays planned until the user marks it eaten or removes it.
+Every entry is planned or eaten. An entry on a future date can only be planned. An entry stays planned until the user marks it eaten or removes it. An eaten entry can be marked planned again.
 
-On a past day, planned entries were never marked eaten, and the day says how many there are.
+On a past day, the day says how many planned entries were not marked eaten.
 
 ### The two totals
 

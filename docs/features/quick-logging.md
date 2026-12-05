@@ -14,11 +14,13 @@ Moving an entry changes its date and keeps its place in the order. Moving an eat
 
 ### Marking eaten
 
-[Planned and eaten](days.md#planned-and-eaten) entries can be marked either way, one at a time or up to 100 at once, such as everything planned on a day. Marking several entries changes the ones that are still there and skips the rest, so an entry removed on another device never blocks the others. Marking eaten skips an entry dated in the future. Each mark eaten records the time of that mark.
+[Planned and eaten](days.md#planned-and-eaten) entries can be marked either way, one at a time or up to 100 at once, such as everything planned on a day. Marking several entries changes the ones that are still there and skips the rest, so an entry removed on another device never blocks the others. Marking eaten skips an entry dated in the future. Marking planned works on any date. Each mark eaten records the time of that mark.
+
+On the Day tab, one tap marks an entry either way: the circle of a planned entry marks it eaten, and the check of an eaten entry marks it planned again. An entry from a batch and an estimate are marked like any entry. Marking an entry planned takes it out of [recent items](#recent-items-and-the-last-amount) until it is eaten again.
 
 ### Copying entries
 
-Copying entries to another day adds them there as planned, with the figures of the entries they copy, in their original order, after what that day already holds. A copy is planned on every date, today and past days included, so a copy onto a past day counts among its planned entries never marked eaten until it is marked. Up to 100 entries copy at once. A day whose saved meal was deleted since copies too. A copy of an entry from a batch [logged as made](recipes.md#logging-as-made) plans its recipe again: it is a plain entry of the recipe with the recipe's figures at the moment of the copy and no batch, also when the recipe was deleted since. Each copy carries its own new id, and no two ids in a request may match. A source may repeat, so one request can add the same entry to the day several times.
+Copying entries to another day adds them there as planned, with the figures of the entries they copy, in their original order, after what that day already holds. A copy is planned on every date, today and past days included, so a copy onto a past day counts among its planned entries not marked eaten until it is marked. Up to 100 entries copy at once. A day whose saved meal was deleted since copies too. A copy of an entry from a batch [logged as made](recipes.md#logging-as-made) plans its recipe again: it is a plain entry of the recipe with the recipe's figures at the moment of the copy and no batch, also when the recipe was deleted since. Each copy carries its own new id, and no two ids in a request may match. A source may repeat, so one request can add the same entry to the day several times.
 
 On screen, the copy sheet copies the ticked entries of the day shown to one date. Each pair of a date and an entry gets one id for as long as the sheet is open, so pressing Copy again after it could not confirm sends the same ids and adds each copy once. A copy sent to a date or for an entry that the person then changes or unticks takes new ids for the new pairs. Once that send succeeds, every copy sent earlier from the same sheet and not sent now is removed, before the line that says the copy is done. Cancel after a copy that could not confirm reads the day it went to again, so whatever landed shows there. Nothing ticked sends nothing.
 
@@ -58,11 +60,12 @@ Every logging action has an inverse:
 
 - An add is undone by removing the entry.
 - Marking entries eaten is undone by marking exactly the entries it changed as planned.
+- Marking an entry planned is undone by marking it eaten again.
 - A remove is undone by a restore, within ten minutes. The entry comes back exactly as it was, with its place in the day and its figures, even when its food or meal was deleted since.
 - A move is undone by moving back, eaten again when the move made it planned.
 - A copy is undone by removing its copies, up to 100 in one request. Each copy goes whatever happened to it since, edited, marked eaten or moved. Ids that are gone or not the user's are skipped, and each removed copy can be restored for ten minutes like any removal. On screen, Undo removes every copy the sheet sent, also those of an earlier send to another date.
 
-A restore is exact. The other inverses bring back the entry's date, status, amount and figures, but not when it was eaten. Marking an entry eaten again, after it was eaten and then planned, records the time of that mark. The entry then counts as eaten most recently, so it moves to the front of recent items, and its amount becomes the last amount.
+A restore is exact. The other inverses bring back the entry's date, status, amount and figures, but not when it was eaten. Marking an entry eaten again, after it was eaten and then planned, records the time of that mark. The entry then counts as eaten most recently, so it moves to the front of recent items, and its amount becomes the last amount. This holds for the Undo of a mark planned too: on a past day, it brings an old food to the front.
 
 After an add was undone, sending the same add again adds nothing, so a late retry cannot bring back an entry the user undid.
 

@@ -56,7 +56,7 @@ src/
 │   │   ├── EntryList.tsx       "Entries", Mark all eaten and Copy, the rows and the empty line
 │   │   ├── EntryRow.tsx        One entry: its state mark and the button that opens the entry sheet
 │   │   ├── entryMeta.ts        An entry's amount line, shared by its row and the copy sheet
-│   │   ├── MarkEatenButton.tsx The 44px state mark: the circle that marks, the check, the dashed circle
+│   │   ├── StateMark.tsx       The 44px state mark: the circle that marks eaten, the check that marks planned, the dashed circle
 │   │   ├── GapSection.tsx      "From your library": the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
 │   │   ├── SuggestionRow.tsx   One item of the list: the body that opens the log sheet on it, its figures, what Planned becomes, and "+"
 │   │   ├── gapLine.ts          The Planned line's figure, a row's key, name, amount and add, useHeldRows, which holds the rows' order for one plan, and useRowOrderKey, the key the rows' presses wait on

@@ -47,7 +47,7 @@ A day without targets, as [which targets a day uses](../features/targets.md#whic
 
 The row shows on every such day and never on a day with targets. A screen reader hears the button or the line, and skips the empty room of each range and of the line while its date is not known yet.
 
-Two lines close the summary. One says "These totals include an estimate." or, when only the planned entries hold one, "Planned entries include an estimate.". A figure from a reading with an estimate starts with "≈". On a past day the other says how many planned entries were never marked eaten, such as "2 planned entries were never marked eaten.".
+Two lines close the summary. One says "These totals include an estimate." or, when only the planned entries hold one, "Planned entries include an estimate.". A figure from a reading with an estimate starts with "≈". On a past day the other says how many planned entries were not marked eaten, such as "2 planned entries were not marked eaten.".
 
 ### The gauge
 
@@ -59,7 +59,7 @@ The week's average row draws each average as a mark on the same band. Planned is
 
 The week sheet shows the Monday to Sunday week holding the day shown, [the week](../features/days.md#the-week). Its title names the week in the device's own format and order, such as "16 to 22 Nov", "30 Nov to 6 Dec" or "28 Dec 2026 to 3 Jan 2027", with the years only when the week is not in this year. **Previous** and **Next** in its footer step a week back or on. They leave the day behind the sheet as it is.
 
-The table has a row per day. Each row starts with the day: its weekday short, or "Today", over the day of the month. Then, under the heads **Calories** and **Protein (g)**, each with **Eaten** and **Planned**, the day's four figures. Under each macro's two figures sits a small gauge, drawn as [the gauge](#the-gauge) is, on days with targets. A day with nothing on it says "No entries", the words the summary shows on an empty past day. A figure of a reading with an estimate starts with "≈". Figures stay in ink, and nothing turns a colour past a bound. A screen reader hears each figure's position, such as "in the range" or "below the floor", and on a past day how many planned entries were never marked eaten. A past day's Eaten figure with nothing marked eaten has no position, so it is heard alone.
+The table has a row per day. Each row starts with the day: its weekday short, or "Today", over the day of the month. Then, under the heads **Calories** and **Protein (g)**, each with **Eaten** and **Planned**, the day's four figures. Under each macro's two figures sits a small gauge, drawn as [the gauge](#the-gauge) is, on days with targets. A day with nothing on it says "No entries", the words the summary shows on an empty past day. A figure of a reading with an estimate starts with "≈". Figures stay in ink, and nothing turns a colour past a bound. A screen reader hears each figure's position, such as "in the range" or "below the floor", and on a past day how many planned entries were not marked eaten. A past day's Eaten figure with nothing marked eaten has no position, so it is heard alone.
 
 The row of the day shown has a thin bar in the accent at its start, and a screen reader hears it as the current row. A press anywhere on a row shows that day and closes the sheet. A mouse or touch press that ends a drag selecting text on that row picks nothing. A keyboard press always picks, and a selection elsewhere never blocks one.
 
@@ -77,9 +77,11 @@ Under the summary, "Entries", and each entry in the order it was added. A row ho
 
 The mark says the entry's state:
 
-- An empty circle: planned, on today or a past day. A tap marks it eaten.
-- A filled check: eaten.
-- A dashed circle: planned on a future day, which cannot be marked eaten yet.
+- An empty circle: planned, on today or a past day. A tap marks it eaten, and the line above the tab bar says "Marked Rahka eaten." with **Undo**.
+- A filled check: eaten. A tap marks it planned again, and the line says "Marked Rahka planned." with **Undo**, which marks it eaten again.
+- A dashed circle: planned on a future day, which cannot be marked eaten yet. It takes no tap.
+
+The circle and the check are buttons named for what a tap does: "Mark Rahka eaten" and "Mark Rahka planned". While a tap is sent, a ring turns in the same 44 pixel box, and a second tap waits. A mark taken back to planned on a past day counts in the summary's line of planned entries not marked eaten, and **Mark all eaten** shows. A mark changes nothing else in its row, so no row moves.
 
 **Mark all eaten** in the "Entries" row marks every planned entry on the day. It shows on today and past days while anything is planned.
 
@@ -192,7 +194,7 @@ Every position on the gauge comes from `gaugeGeometry` in `gaugeGeometry.ts`, as
 
 ### Focus
 
-A chevron keeps focus when the day changes, and so does the date button. Arriving from the first-run page, back from the page Set targets opened or past the first run of a new account, focus is on the date button. A mark sent from the keyboard moves focus to the row once the check replaces the circle, and Mark all eaten to the first row. The week sheet opens with focus on the shown day's row, and Tab goes through the rows, then **Previous** and **Next**. A step keeps focus on the button pressed. A row press, Escape, the backdrop and a swipe return focus to **Week**. The entry sheet returns focus to its row, and after a removal to the next row, else the row before, else Log food. The copy sheet returns focus to **Copy**. From `md` it opens with focus on To, and on a phone on its body. A toast never takes focus. F6 reaches it. An Undo pressed from the keyboard puts focus on the main button of the row it changed. When the row is on screen, such as after a mark or a save, focus moves there as Undo is pressed, before the toast hides. A removed entry's row, or a moved one, takes focus once it is back. A row takes focus for one Undo only once, so the row shown again later, after a change of day, leaves focus where it is. An Undo pressed with a pointer leaves focus where it is.
+A chevron keeps focus when the day changes, and so does the date button. Arriving from the first-run page, back from the page Set targets opened or past the first run of a new account, focus is on the date button. A mark pressed from the keyboard keeps focus, since the circle and the check are one button. Mark all eaten moves focus to the first row. The week sheet opens with focus on the shown day's row, and Tab goes through the rows, then **Previous** and **Next**. A step keeps focus on the button pressed. A row press, Escape, the backdrop and a swipe return focus to **Week**. The entry sheet returns focus to its row, and after a removal to the next row, else the row before, else Log food. The copy sheet returns focus to **Copy**. From `md` it opens with focus on To, and on a phone on its body. A toast never takes focus. F6 reaches it. An Undo pressed from the keyboard puts focus on the main button of the row it changed. When the row is on screen, such as after a mark or a save, focus moves there as Undo is pressed, before the toast hides. A removed entry's row, or a moved one, takes focus once it is back. A row takes focus for one Undo only once, so the row shown again later, after a change of day, leaves focus where it is. An Undo pressed with a pointer leaves focus where it is.
 
 In "From your library", **Show more** moves focus to the first row it showed. When a new list takes away the row that has focus, focus moves to the row now in its place, or to the heading when no row is left.
 
