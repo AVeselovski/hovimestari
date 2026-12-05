@@ -1002,3 +1002,12 @@
 [documentation-specialist STARTED] (2026-12-05T12:22:53Z) review and finish the gap slice (a) docs
 [documentation-specialist DONE] (2026-12-05T12:25:10Z) the gap slice (a) docs reviewed: feature doc made predictable, catalog line, TODO items, app rules re-stamped
 [validator DONE] (2026-12-05T12:30:55Z) the gap slice (a), second round: PASS at acfde82, all gates green; two TODO wording nits fixed by the orchestrator (234k tokens)
+[architect STARTED] (2026-12-05T13:48:51Z) design for Artur's UI feedback of 2026-12-05: row kinds, full-bleed rows, log as made, as written, swipe actions
+[architect STARTED] (2026-12-05T13:49:34Z) design for the 2026-12-05 UI feedback (rows, kind, log-as-made name, reset, as-written, swipe)
+[architect DONE] (2026-12-05T13:59:44Z) docs/design/ui-feedback-rows.md: 5 slices (rows, name, kinds, reset, un-eat), no swipe, item 7 withdrawn with proposals; TODO items added
+[reviewer STARTED] (2026-12-05T14:00:32Z) design review of docs/design/ui-feedback-rows.md at 656de35
+[reviewer DONE] (2026-12-05T14:10:29Z) design review 1 of ui-feedback-rows.md: CHANGES NEEDED, 5 major (the name is false when nothing changed; the iPhone check cannot run before the conversion; two row forms would remain; the context menu was not weighed; un-eat's cases unstated), minors for the engineers
+[architect STARTED] (2026-12-05T14:10:29Z) amend ui-feedback-rows.md for design review 1
+[architect DONE] (2026-12-05T14:16:02Z) amended ui-feedback-rows.md after review 1: Log a batch, pseudo-element wash on rowList, full list table, long-press weighed, un-eat cases, slice 5 in wave 1; review copied; TODO items
+[reviewer STARTED] (2026-12-05T14:16:44Z) design review 2 of ui-feedback-rows.md at 5e8d3cd
+[reviewer DONE] (2026-12-05T14:19:47Z) design review 2 of ui-feedback-rows.md: no architect round needed; 1 major (the wash cannot be seen in a stacked sheet) and 4 minor go into the slices' briefs; all five slices ready
