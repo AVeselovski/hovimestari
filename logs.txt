@@ -1141,3 +1141,22 @@
 [validator DONE] (2026-12-06T04:33:49Z) PASS: 144 exports, 0 differences, CSS sha equal, gates green (web 2844); validation-styles.md
 [frontend-engineer STARTED] (2026-12-06T04:33:49Z) review fixes on the styles split
 [frontend-engineer DONE] (2026-12-06T04:39:06Z) review fixes: statusLineClass to sheets.ts, tag recipes to chips.ts, figures recipes unexported, itemKind block retitled, docs and TODO; 141 public exports identical, CSS unchanged
+[backend-engineer STARTED] (2026-12-05T18:37:40Z) Grocery list slice G1: types, the list rule, tables, routes, the store setting and the importer's classes, from docs/design/grocery-list.md
+[backend-engineer DONE] (2026-12-05T21:34:07Z) Grocery list slice G1: types and buildGroceryList, five tables with migrations 0013 and 0014, eight routes, the store setting, Fineli classes in the import; 34+20 pure tests, route, marks, race, migration and import suites; docs, TODO and stamps; all gates green, mcp:smoke 83 of 83
+[validator STARTED] (2026-12-05T21:35:11Z) Grocery list slice G1 at the regrouped tip: gates, the design's examples and cases, requirements, in a pinned worktree
+[reviewer STARTED] (2026-12-05T21:35:11Z) Grocery list slice G1: diff and docs review against the design, in a pinned worktree
+[reviewer DONE] (2026-12-05T21:42:47Z) Grocery list slice G1 at 629b150: CHANGES REQUESTED; three majors (batch bodies and non-UUID keys the schema accepts reach the database as a 500, a runbook count), nine minor, seven nits; the rule, the locks and the races read sound
+[validator DONE] (2026-12-05T21:45:12Z) Grocery list slice G1 at 629b150: FAIL on one major (a whole-unit surplus covers servings outside the days seen, so a purchase is missed; the design's formula and prose disagree); two untested rules, small doc and test nits; gates green, ten mutations caught
+[backend-engineer STARTED] (2026-12-05T21:45:12Z) Grocery list slice G1 fix batch: the validator's major and the reviewer's three, with the minors and nits decided by the orchestrator
+[backend-engineer STARTED] (2026-12-05T21:46:04Z) G1 fix batch from validation and review
+[backend-engineer DONE] (2026-12-05T22:04:35Z) G1 fix batch: surplus split (case 25), body bounds, canonical UUID keys with 0013 regenerated, seen stored without empty recipes (cap 200), more as amounts, setBefore, docs and Revision 3; all gates green
+[validator STARTED] (2026-12-05T22:05:18Z) Grocery list slice G1 after the fix batch: narrow re-check of the surplus rule, the body and key refinements and the regenerated migration, in a pinned worktree
+[reviewer STARTED] (2026-12-05T22:05:18Z) Grocery list slice G1 after the fix batch: narrow re-review of the findings and the fix diff, in a pinned worktree
+[reviewer DONE] (2026-12-05T22:09:01Z) Grocery list slice G1 at 8d8cd41: PASS; every first-round finding closed, the split surplus rule reads against c.3, the regenerated migration differs only in the key CHECKs; three nits
+[validator DONE] (2026-12-05T22:17:56Z) Grocery list slice G1 at 8d8cd41: PASS; the surplus split, the body and key bounds and the regenerated migration all hold, ten of eleven mutations caught; one minor from before the batch (a tick holds when a serving is eaten and the recipe planned again inside the days seen), two nits
+[backend-engineer STARTED] (2026-12-05T22:17:56Z) Grocery list slice G1, last small batch: one helper for the seen filter, a rename, a pure test, and the eaten-then-planned-again gap written down
+[backend-engineer STARTED] (2026-12-05T22:18:07Z) G1 last nits: seen helper, rename, gap written down
+[backend-engineer DONE] (2026-12-05T22:27:19Z) G1 last nits: seenToKeep helper, uncovered rename, upper-case id test, known miss written down (feature doc, design, TODO, pinned test), runbook line; gates green
+[documentation-specialist STARTED] (2026-12-05T22:27:38Z) Grocery list slice G1: the feature doc, catalog, link map, READMEs and runbooks against the standard and the code
+[documentation-specialist STARTED] (2026-12-05T22:28:08Z) Docs pass for grocery list slice G1
+[documentation-specialist DONE] (2026-12-05T22:31:56Z) Grocery list G1 docs trued to the code: groceries.md, foods.md, catalog, fineli-import runbook, TODO; app rules re-stamped; docs:check 0 findings in 45 files
