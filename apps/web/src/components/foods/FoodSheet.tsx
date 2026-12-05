@@ -7,10 +7,8 @@ import { LogBlock } from "@/components/log/LogBlock";
 import { LogFooter } from "@/components/log/LogFooter";
 import { sourcesOf } from "@/components/log/mealFilter";
 import { MealView } from "@/components/log/MealView";
-import { LOG_RECIPE_ROW_ATTRIBUTE } from "@/components/log/RecipeRows";
 import { RecipeView } from "@/components/log/RecipeView";
 import { ARCHIVED_ATTRIBUTE } from "@/components/log/SavedMealList";
-import { MEAL_ROW_ATTRIBUTE } from "@/components/log/SavedMealRow";
 import { StatusLine, useStatusMessage } from "@/components/log/StatusLine";
 import { useLogAgain } from "@/components/log/useLogAgain";
 import { useLogForm, type LogTarget } from "@/components/log/useLogForm";
@@ -37,19 +35,19 @@ import {
   savedMealsQuery,
 } from "@/lib/queryOptions";
 import { keepDayPlace, markOpenedInApp } from "@/lib/recipeNav";
-import type { EntryStatus, FoodSummary, LastAmount, RecipeSummary, SavedMeal } from "@hovimestari/types";
+import type { EntryStatus, FoodSummary, SavedMeal } from "@hovimestari/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { ADD_PORTION_ATTRIBUTE, FoodDetailBody, FoodDetailHeader } from "./FoodDetail";
-import { FOOD_ROW_ATTRIBUTE, rowSelectorOf } from "./FoodRow";
+import { rowSelectorOf } from "./FoodRow";
 import { Browse, leadResults, type MealBrowsing } from "./FoodSearchView";
 import { FoodSheetStack, type MealSheetTarget, type PortionTarget } from "./FoodSheetStack";
-import { logTargetOf, typedLastOf, viewKey, type View } from "./foodSheetView";
+import { logTargetOf, typedLastOf, viewKey } from "./foodSheetView";
 import { useFavourite } from "./useFavourite";
 import { useFoodFinder } from "./useFoodFinder";
+import { useFoodSheetStack, type FoodSheetStart } from "./useFoodSheetStack";
 import { useOwnFoodDelete } from "./useOwnFoodDelete";
-import { useSheetNavigation } from "./useSheetNavigation";
 
 // ---------------------------------------------------------------------------
 // FoodSheet: the log sheet. One tall sheet that logs to the date it opened
@@ -80,6 +78,10 @@ import { useSheetNavigation } from "./useSheetNavigation";
 // view whose amount differs from its prefill, or whose log runs, refuses a
 // swipe and springs back. Back always leaves it.
 //
+// Opened on an item (`start`), from the Day tab's "From your library", the
+// sheet shows that item's view first, with its amount and status
+// (`useFoodSheetStack`), and Back goes to the search.
+//
 // The scanner, the forms (own food, portion, saved meal, estimate) and the
 // delete confirmations are sheets of their own, stacked on this one
 // (`FoodSheetStack`). A saved meal or an estimate logged from one closes both
@@ -96,9 +98,11 @@ export interface FoodSheetProps {
   date: string;
   /** The add, and whether writes wait (`useEntryActions`). */
   actions: Pick<EntryActions, "add" | "saveAndLog" | "withdrawAdd" | "logCook" | "holding">;
+  /** Open on this item's view, with its amount and this status, instead of on the search. */
+  start?: FoodSheetStart;
 }
 
-export function FoodSheet({ open, onClose, returnFocusTo, date, actions }: FoodSheetProps): ReactElement {
+export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }: FoodSheetProps): ReactElement {
   const t = useTranslations("foods.sheet");
   const tLog = useTranslations("log");
   const errors = useErrorCopy();
@@ -120,8 +124,13 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions }: FoodS
   const inputRef = useRef<HTMLInputElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const nav = useSheetNavigation<View>({ kind: "search" }, { content: contentRef, back: backRef, field: inputRef });
-  const view = nav.view;
+  const stack = useFoodSheetStack({
+    refs: { content: contentRef, back: backRef, field: inputRef },
+    start,
+    opened,
+    onShow: () => setNotice(null),
+  });
+  const { nav, view, showFood, showMeal, showRecipe, showMealAs } = stack;
 
   const detailId = view.kind === "food" ? view.food.id : null;
   const detail = useQuery({ ...foodDetailQuery(detailId ?? ""), enabled: detailId !== null });
@@ -195,42 +204,6 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions }: FoodS
   );
 
   /**
-   * Opens the food view. `row` is the row that opened it, or a selector for
-   * the row Back focuses. `held`: a press in the lists opened it, a row's or
-   * Look up's, so it waits out the second tap of a double tap.
-   */
-  function showFood(
-    food: FoodSummary,
-    row: HTMLElement | string | null,
-    last: LastAmount | null | undefined,
-    held = true,
-  ): void {
-    setNotice(null);
-    if (held) opened.hold();
-    const next: View = { kind: "food", food, last };
-    // A view over the search goes back to the search, never to another food.
-    if (nav.depth > 1) nav.swap(next);
-    else nav.open(next, typeof row === "string" || row === null ? row : rowSelectorOf(row, FOOD_ROW_ATTRIBUTE));
-  }
-
-  function showMeal(meal: SavedMeal, opener: HTMLElement, lastCount: number | null): void {
-    setNotice(null);
-    opened.hold();
-    nav.open({ kind: "meal", meal, lastCount }, rowSelectorOf(opener, MEAL_ROW_ATTRIBUTE));
-  }
-
-  function showRecipe(recipe: RecipeSummary, opener: HTMLElement, lastServings: number | null): void {
-    setNotice(null);
-    opened.hold();
-    nav.open({ kind: "recipe", recipe, lastServings }, rowSelectorOf(opener, LOG_RECIPE_ROW_ATTRIBUTE));
-  }
-
-  /** The meal view shows `meal` as it now is, edited, archived or restored, keeping what was typed. */
-  function showMealAs(meal: SavedMeal): void {
-    if (nav.view.kind === "meal" && nav.view.meal.id === meal.id) nav.replace({ ...nav.view, meal });
-  }
-
-  /**
    * The open food is gone (deleted on another device, or no longer visible):
    * any sheet stacked on it closes, and the sheet returns to the search with
    * a line that says so. Its row is gone too, so focus goes to the field.
@@ -282,6 +255,7 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions }: FoodS
     actions,
     onLogged,
     onGone,
+    defaultStatus: stack.defaultStatus,
   });
 
   const gone = detailId !== null && getErrorCode(detail.error) === "food_not_found";

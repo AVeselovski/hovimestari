@@ -1011,3 +1011,21 @@
 [architect DONE] (2026-12-05T14:16:02Z) amended ui-feedback-rows.md after review 1: Log a batch, pseudo-element wash on rowList, full list table, long-press weighed, un-eat cases, slice 5 in wave 1; review copied; TODO items
 [reviewer STARTED] (2026-12-05T14:16:44Z) design review 2 of ui-feedback-rows.md at 5e8d3cd
 [reviewer DONE] (2026-12-05T14:19:47Z) design review 2 of ui-feedback-rows.md: no architect round needed; 1 major (the wash cannot be seen in a stacked sheet) and 4 minor go into the slices' briefs; all five slices ready
+[frontend-engineer STARTED] (2026-12-05T12:41:14Z) the gap slice (b): the Day tab's From your library section, on feat/the-gap-day-tab
+[frontend-engineer DONE] (2026-12-05T13:16:29Z) slice (b): From your library on the Day tab, the log sheet opened on an item, the disarm after a change, docs and app rules stamps; web 227 suites 2663 tests green
+[validator STARTED] (2026-12-05T13:17:57Z) the gap slice (b) at 37e9e1f
+[ui-validator STARTED] (2026-12-05T13:17:57Z) the gap slice (b) at 37e9e1f, production build, four widths, both themes
+[reviewer STARTED] (2026-12-05T13:17:57Z) the gap slice (b) diff at 37e9e1f
+[reviewer DONE] (2026-12-05T13:25:18Z) the gap slice (b): CHANGES NEEDED, 1 major (the section re-arms over stale rows while the list loads), 8 minor, 5 nit
+[validator DONE] (2026-12-05T13:27:28Z) the gap slice (b): FAIL, 2 major (rows re-arm before the new list arrives; a new library item never shows while the plan is the same), 4 minor; all gates green (types 404, backend 1762, web 2663)
+[frontend-engineer STARTED] (2026-12-05T13:27:28Z) the gap slice (b) fix batch: validator and reviewer findings, ui-validator findings to follow
+[frontend-engineer DONE] (2026-12-05T13:57:50Z) the gap slice (b) fix batch A to U: arming waits for the list, new items append, Try again disarms, row order key, shared test fake, docs; web 229 suites 2702 tests green
+[ui-validator DONE] (2026-12-05T13:36:00Z) the gap slice (b): FAIL on one major (the section re-arms over stale rows on a slow list read), 7 minor; layout steady in every state at four widths and both themes (254k tokens)
+[validator STARTED] (2026-12-05T13:58:47Z) the gap slice (b), narrow re-check of the fix batch at eb948cb
+[documentation-specialist STARTED] (2026-12-05T13:58:47Z) the gap slice (b): the docs in the diff against the standard
+[documentation-specialist DONE] (2026-12-05T14:02:16Z) the gap slice (b): the gap's intro, catalog lines and Day intro say the list is on the Day tab, the same-gap limit moved to Known gaps, FR-GAP-05 on the Requirements line, links to the one-press add, log sheet's Planned scope, the-gap.md re-stamped; docs:check 0, appRules 44/44, prettier clean
+[validator DONE] (2026-12-05T14:23:08Z) the gap slice (b), re-check at eb948cb: PASS, both majors fixed with tests that fail without them; 4 minor and 2 nit left; types 404, backend 1762, web 2702 (258k tokens)
+[frontend-engineer STARTED] (2026-12-05T14:23:08Z) the gap slice (b), last minor batch from the re-check (m1 to m4, n1, n2)
+[frontend-engineer DONE] (2026-12-05T14:32:44Z) gap slice (b) round-2 minors: Try again while held keeps rows armed, cached rows arm at mount, offline line under the ticked box, three mutation-killing tests, day.md and comment reworded, n1 in TODO.md
+[frontend-engineer STARTED] (2026-12-05T14:46:21Z) the gap slice (b): the PR review's finding, an add that changes no figure leaves the section disarmed
+[frontend-engineer DONE] (2026-12-05T16:02:28Z) gap slice (b) PR #103 review: answered-add count in the press-guard key, Try again guarded while another add is out, onLogged comment, suggestions gcTime item in TODO.md

@@ -104,9 +104,9 @@ export const APP_RULES_SOURCES: Record<string, string> = {
   "days.md": "879b08b8daef705391c836d48132450630146f1991b50245e62852f5be5ed932",
   "foods.md": "da4b70d8377095a9ab09e45cb8a59d5fa9658bfb14748719c98bcc39a6c8a91f",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
-  "quick-logging.md": "df02d88b1fd7f3178c21fdfd40d5549c04cbfb81d5dc91c8b97e2fdfc43b8e5a",
+  "quick-logging.md": "f537475fe171520ac57ad9420bbc4c0d0a8e1b8a1175604fdafe2b96f050a0c9",
   "recipes.md": "25ad5e84982cf1acd78e0408fc86c18d697571a0480abeb867c04bee11ba2705",
   "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
-  "the-gap.md": "5c48f5a54a38e65fc50bcccdbcc6bd625c7a869e6f801d7038c4a40b1868a4b1",
+  "the-gap.md": "16e72fa756e90e3e3feea2361ed5ae1097bb57030d32fc5c0011406a86f7f39c",
 };

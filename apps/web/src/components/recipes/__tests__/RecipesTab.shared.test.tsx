@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { getDay } from "@/lib/api/days";
 import { addEntry } from "@/lib/api/entries";
 import { getFavouriteFoods, getFood, getOwnFoods, searchFoods, updateFood } from "@/lib/api/foods";
+import { getSuggestions } from "@/lib/api/gap";
 import { getRecents } from "@/lib/api/log";
 import { getSavedMeals, setSavedMealArchived, updateSavedMeal } from "@/lib/api/savedMeals";
 import { queryKeys } from "@/lib/queryKeys";
@@ -19,6 +20,8 @@ import { pinClock, renderRecipes, rowNames, savedMeal, serveFoods, serveMeals, t
 
 jest.mock("@/contexts/AuthContext");
 jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
+// "From your library" answers the day's own gap with an empty list: these tests are about the library tab.
+jest.mock("@/lib/api/gap", () => ({ getSuggestions: jest.fn() }));
 jest.mock("@/lib/api/log", () => ({ getRecents: jest.fn() }));
 jest.mock("@/lib/api/savedMeals", () => ({
   getSavedMeals: jest.fn(),
@@ -76,6 +79,9 @@ beforeEach(() => {
   for (const fn of MOCKS) jest.mocked(fn).mockReset();
   jest.mocked(getFavouriteFoods).mockResolvedValue({ foods: [] });
   jest.mocked(searchFoods).mockResolvedValue({ foods: [], near: [] });
+  jest
+    .mocked(getSuggestions)
+    .mockImplementation(async (date) => ({ date, gap: (await getDay(date)).gap, suggestions: [], overCount: 0 }));
 });
 afterEach(() => clock.mockRestore());
 

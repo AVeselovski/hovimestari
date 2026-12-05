@@ -50,7 +50,9 @@ import { foodChipsOf } from "./foodChips";
 //   meal's figures or the recipe's basis, the values the server takes for a
 //   new entry, so the figures shown are the ones Log stores.
 // - Eaten or planned: Eaten on today and past days, Planned and fixed on a
-//   future day, read from the sheet's date against today at each render.
+//   future day, read from the sheet's date against today at each render. A
+//   view opened from the Day tab's "From your library" starts on Planned on
+//   today too (`defaultStatus`), and choosing Eaten there counts as a change.
 // - The entry's id is minted when the view opens and kept across every Log
 //   until one is answered, so a Log after a timeout cannot add twice. An id
 //   another account holds (`entry_id_taken`) is replaced for the next Log.
@@ -110,6 +112,8 @@ export interface UseLogFormOptions {
   /** The add was answered: close the sheet, then `done.announce()`. */
   onLogged: (done: AddDone) => void;
   onGone: (kind: LogTarget["kind"], id: string) => void;
+  /** The status chosen while the person has chosen none, on today and past days. Eaten when not given. */
+  defaultStatus?: EntryStatus;
 }
 
 /** The food, meal or recipe a target logs. */
@@ -124,7 +128,16 @@ function fieldsOfLast(last: LastAmount | null): Fields {
   return { unit: GRAMS, amount: formatDecimalForField(last.grams, "en") };
 }
 
-export function useLogForm({ key, target, date, today, actions, onLogged, onGone }: UseLogFormOptions): LogForm {
+export function useLogForm({
+  key,
+  target,
+  date,
+  today,
+  actions,
+  onLogged,
+  onGone,
+  defaultStatus = "eaten",
+}: UseLogFormOptions): LogForm {
   const failureLine = useFailureLine("form");
   const tRow = useTranslations("day.row");
   const errorCopy = useErrorCopy();
@@ -174,7 +187,7 @@ export function useLogForm({ key, target, date, today, actions, onLogged, onGone
   const unit = chips.some((c) => c.id === shown.unit) ? shown.unit : GRAMS;
   const chip = chips.find((c) => c.id === unit) ?? chips[0];
   const future = today !== null && date > today;
-  const status: EntryStatus = future ? "planned" : (chosen ?? "eaten");
+  const status: EntryStatus = future ? "planned" : (chosen ?? defaultStatus);
 
   let preview: Figures | null = null;
   if (target?.kind === "food") {

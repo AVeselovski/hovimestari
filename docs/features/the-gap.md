@@ -2,7 +2,7 @@
 
 The gap is what a day's plan still lacks once everything on it is eaten: the protein to the floor and the calories to the range, with the room left to the upper bound. It is worked out for today and every later day that has [targets](targets.md#setting-your-targets).
 
-Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. Only a connected assistant reads them: the gap with every day it reads, and the ranked list for today or any later day.
+Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. The Day tab shows the list under the day's entries, where an item goes on the plan in one press. A connected assistant reads the gap with every day it reads, and the list for today or any later day.
 
 ## In detail
 
@@ -34,6 +34,8 @@ A favourite never eaten has no amount of the person's, so it is not in the list.
 An item is listed when the day's planned calories with it added stay at the upper bound or under it. Asked for, the items that would go past the bound follow the rest, the least past first, then by the same order as the rest. The answer always says how many items go past the bound, listed or not. It holds 20 items by default and 50 at most, with as many again past the bound when those are asked for. Each item comes with its amount, its own figures as the entry would store them, and the day's planned total with it added, placed against the targets.
 
 Nothing in the list is stored, and leaving an item where it is takes no action. A past day and a day without targets have no list.
+
+On the Day tab each item goes on the plan [in one press](quick-logging.md#adding-from-the-gaps-list), at its amount. A tap on the item opens it in the log sheet instead, to change the amount first.
 
 ### How the list is ordered
 
@@ -80,12 +82,21 @@ A past day or a day without targets answers `gap` null, no suggestions and `over
 
 A connected assistant reads the same answer with `get_suggestions`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes.
 
+### The list in the web app
+
+The web app reads the list through `suggestionsQuery(date, includeOver)` in `apps/web/src/lib/queryOptions.ts`, one cache entry per date and per value of `includeOver`. It is never changed in place. Every write that changes a day, a recipe, a saved meal, a favourite, a portion or the targets reads it again, and so do a change of the food-name language or the time zone and the server's today moving at midnight (`queryKeys.suggestions()` in `apps/web/src/lib/invalidation.ts`). The answer carries the gap it was ranked against. A list whose gap differs from the day's on screen was ranked for another plan, and is read again, once for each plan (`useGapList` in `apps/web/src/components/day/useGapList.ts`).
+
 ### Data
 
 The gap and the list store nothing. Both are worked out on every read from the day, the library and the entries.
 
-Requirements: FR-GAP-01 to FR-GAP-04, FR-GAP-06, FR-GAP-07, FR-AI-06 (requirements 3.8 and 3.10)
+### Known gaps
+
+- Two plans with the same gap look the same to the web app. Once Planned is past the protein floor, a change of protein alone leaves the gap as it was, so a row's "Planned becomes" protein can be a read behind until the next read lands.
+
+Requirements: FR-GAP-01 to FR-GAP-07, FR-AI-06 (requirements 3.8 and 3.10)
 
 ## Where it appears
 
+- [Day](../app/day.md#from-your-library): "From your library" lists the items under the entries on today and later days, each added in one press or opened in the log sheet.
 - [Settings](../app/settings.md#connected-ai): a connection made there lets the person's assistant read the gap and the list.

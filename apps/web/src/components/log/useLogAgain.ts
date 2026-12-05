@@ -7,7 +7,7 @@ import { newId } from "@/lib/newId";
 import { pendingIdFor, pendingKey, settlePending } from "@/lib/pendingIds";
 import type { AddEntryBody, EntryStatus } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 // ---------------------------------------------------------------------------
 // useLogAgain: the "+" of the log sheet, which adds a recent or favourite
@@ -29,6 +29,11 @@ import { useCallback, useRef, useState } from "react";
 //   line shows at most (the add path holds it, lib/pendingIds.ts), so
 //   pressing "+" again sends the same id and a landed add answers as a
 //   replay. An `entry_id_taken` lets the id go: it can never succeed.
+//
+// The Day tab's "From your library" uses it too, where no sheet closes: there
+// the "+" is free again as soon as the add is answered (`staysBusy: false`),
+// a failure goes to the toast with the press to send again, and an add that
+// sent nothing, because the app asks for today, says so (`onHeld`).
 // ---------------------------------------------------------------------------
 
 /** An item "+" can add: what it is and the amount it adds. */
@@ -53,6 +58,12 @@ export interface LogAgain {
   press: (item: LogAgainItem) => void;
 }
 
+/** A failed add: what failed, and the same press again, which resends the same id while the add may have landed. */
+export interface LogAgainFailure {
+  error: unknown;
+  retry: () => void;
+}
+
 export interface UseLogAgainOptions {
   /** The sheet's date. */
   date: string;
@@ -64,22 +75,41 @@ export interface UseLogAgainOptions {
   /** The food, meal or recipe is gone. */
   onGone: (kind: LogAgainItem["kind"], sourceId: string) => void;
   /** Puts a failure on the sheet's status line, the one the sheet's other messages share. */
-  sayFailure: (text: string) => void;
+  sayFailure: (text: string, failure: LogAgainFailure) => void;
+  /** Whether the "+" stays busy once its add is answered, while the sheet that holds it slides out. True by default. */
+  staysBusy?: boolean;
+  /** The add sent nothing: the app asks the server for today. */
+  onHeld?: () => void;
 }
 
-export function useLogAgain({ date, statusAt, actions, onLogged, onGone, sayFailure }: UseLogAgainOptions): LogAgain {
+export function useLogAgain({
+  date,
+  statusAt,
+  actions,
+  onLogged,
+  onGone,
+  sayFailure,
+  staysBusy = true,
+  onHeld,
+}: UseLogAgainOptions): LogAgain {
   const failureLine = useFailureLine("status");
   const client = useQueryClient();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const busyRef = useRef(false);
+  // Try again in a failure's toast presses again with what is current then.
+  const pressRef = useRef<(item: LogAgainItem) => void>(() => {});
 
-  const keyOf = useCallback((item: LogAgainItem) => pendingKey(date, item.kind, item.sourceId), [date]);
+  // The status is read now, as a press reads it, so a row's busy look matches the press it shows.
+  const keyOf = useCallback(
+    (item: LogAgainItem, status: EntryStatus = statusAt()) => pendingKey(date, item.kind, item.sourceId, status),
+    [date, statusAt],
+  );
 
   const press = useCallback(
     (item: LogAgainItem) => {
       if (busyRef.current || actions.holding) return;
-      const key = keyOf(item);
       const status = statusAt();
+      const key = keyOf(item, status);
       const requestFor = (id: string): AddRequest => ({
         body: item.body(id, date, status),
         name: item.name,
@@ -93,10 +123,11 @@ export function useLogAgain({ date, statusAt, actions, onLogged, onGone, sayFail
         try {
           const done = await actions.add(request);
           if (done !== "held") {
-            // Busy while the sheet slides out, showing what was pressed.
+            // This runs before the busy flag clears, so `onLogged` must not call `press`: it would return unsent.
             onLogged(done);
-            return;
-          }
+            // Busy while the sheet slides out, showing what was pressed.
+            if (staysBusy) return;
+          } else onHeld?.();
         } catch (err) {
           const code = getErrorCode(err);
           if (code === "food_not_found" || code === "saved_meal_not_found" || code === "recipe_not_found")
@@ -104,15 +135,18 @@ export function useLogAgain({ date, statusAt, actions, onLogged, onGone, sayFail
           else {
             // An id another account holds can never succeed: the next press mints a new one.
             if (code === "entry_id_taken") settlePending(client, request.body.id);
-            sayFailure(failureLine(err));
+            sayFailure(failureLine(err), { error: err, retry: () => pressRef.current(item) });
           }
         }
         busyRef.current = false;
         setBusyKey(null);
       })();
     },
-    [actions, client, date, failureLine, keyOf, onGone, onLogged, sayFailure, statusAt],
+    [actions, client, date, failureLine, keyOf, onGone, onHeld, onLogged, sayFailure, staysBusy, statusAt],
   );
+  useLayoutEffect(() => {
+    pressRef.current = press;
+  });
 
   return { busyKey, keyOf, press };
 }

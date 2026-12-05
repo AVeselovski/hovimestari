@@ -13,7 +13,7 @@ import { useToday } from "@/hooks/useToday";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
 import { restoreFocus } from "@/lib/lastInputModality";
 import { addDays, isIsoDate } from "@/lib/localDate";
-import { dayQuery, dayRangeQuery, prefetchLogLists, targetsQuery } from "@/lib/queryOptions";
+import { dayQuery, dayRangeQuery, prefetchLogLists, suggestionsQuery, targetsQuery } from "@/lib/queryOptions";
 import { forgetDayPlace, readDayPlace, scrollPageTo } from "@/lib/recipeNav";
 import { rememberShownDay } from "@/lib/shownDay";
 import { weekOf } from "@/lib/week";
@@ -24,9 +24,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { DateBar } from "./DateBar";
 import { DayHeader } from "./DayHeader";
-import { DayLauncher } from "./DayLauncher";
+import { DayLauncher, useLogSheet } from "./DayLauncher";
 import { DaySummary } from "./DaySummary";
 import { EntryList, type DayWhen } from "./EntryList";
+import { hasGap } from "./gapLine";
+import { GapSection } from "./GapSection";
 import { loadedNoTargets, predictedNoTargets } from "./noTargets";
 import { WeekSheet } from "./WeekSheet";
 
@@ -74,6 +76,13 @@ import { WeekSheet } from "./WeekSheet";
 //
 // Back from a recipe that an entry's Open recipe opened, the day shows where
 // it was scrolled, with focus on that entry's row (lib/recipeNav.ts).
+//
+// "From your library" (`GapSection`) follows the entries on today and later
+// days with targets, in the entries' column from `lg`. A row's body opens the
+// log sheet on its item. The log sheet's open state lives here
+// (`useLogSheet`), so the launcher and the section open the one sheet the
+// launcher mounts. The lists for the days either side are read ahead once
+// the day is on screen, as the days are.
 // ---------------------------------------------------------------------------
 
 /**
@@ -174,6 +183,21 @@ export function DayTab(): ReactElement {
     // Once, as the page mounts.
   }, []);
 
+  // The suggestions for the days either side, read once the day is on screen, for a day whose gap is open.
+  // A past day, a day without targets and a closed day show no list, so none is read for them.
+  useEffect(() => {
+    if (!dayLoaded || date === null || today === null) return;
+    for (const near of [addDays(date, -1), addDays(date, 1)]) {
+      if (near < today) continue;
+      void client
+        .ensureQueryData(dayQuery(near))
+        .then((d) =>
+          d.gap !== null && !d.gap.closed ? client.prefetchQuery(suggestionsQuery(near, false)) : undefined,
+        )
+        .catch(() => undefined);
+    }
+  }, [client, dayLoaded, date, today]);
+
   // The shown day's week, read once the day is on screen, so the week sheet usually opens with figures.
   useEffect(() => {
     if (!dayLoaded || date === null) return;
@@ -199,6 +223,7 @@ export function DayTab(): ReactElement {
   const sheet = useSheetTarget<Entry>();
   const week = useSheetTarget<{ date: string }>();
   const copy = useSheetTarget<{ date: string }>();
+  const logSheet = useLogSheet();
   const launcherRef = useRef<HTMLDivElement>(null);
   const tw = useTranslations("day.launcher");
   // Week waits as the launcher does: while today is not known, or while the app asks for it.
@@ -251,7 +276,7 @@ export function DayTab(): ReactElement {
         <div data-launcher-row="" className="flex gap-3">
           {/* The launcher alone: an entry removal falls back to its first button. */}
           <div ref={launcherRef} className="min-w-0 flex-1">
-            <DayLauncher date={date} future={future} actions={actions} />
+            <DayLauncher date={date} future={future} actions={actions} sheet={logSheet} />
           </div>
           <button
             type="button"
@@ -278,15 +303,27 @@ export function DayTab(): ReactElement {
             onSetTargets={() => void firstRun.open()}
           />
         </div>
-        <EntryList
-          entries={day?.entries ?? null}
-          when={when}
-          actions={actions}
-          onOpen={(entry, opener) => sheet.open(opener, entry)}
-          onCopy={(opener) => {
-            if (date !== null) copy.open(opener, { date });
-          }}
-        />
+        <div data-day-entries-column="" className="flex flex-col gap-8">
+          <EntryList
+            entries={day?.entries ?? null}
+            when={when}
+            actions={actions}
+            onOpen={(entry, opener) => sheet.open(opener, entry)}
+            onCopy={(opener) => {
+              if (date !== null) copy.open(opener, { date });
+            }}
+          />
+          {day !== null && hasGap(day) && (
+            <GapSection
+              key={day.date}
+              day={day}
+              actions={actions}
+              onOpenItem={(item, opener) => {
+                if (!actions.holding) logSheet.open(opener, { date: day.date, start: { item, status: "planned" } });
+              }}
+            />
+          )}
+        </div>
       </div>
       {week.shown && (
         <WeekSheet

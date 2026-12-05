@@ -41,6 +41,8 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/contexts/AuthContext");
 jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn() }));
 jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
+// "From your library" reads the fake's own list (`serve()`).
+jest.mock("@/lib/api/gap", () => ({ getSuggestions: jest.fn() }));
 jest.mock("@/lib/api/log", () => ({ getRecents: jest.fn() }));
 jest.mock("@/lib/api/targets", () => ({ getTargets: jest.fn(), putTargets: jest.fn(), deleteTargets: jest.fn() }));
 jest.mock("@/lib/api/savedMeals", () => ({

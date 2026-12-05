@@ -1,6 +1,7 @@
 import { createTestQueryClient, queryWrapper, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { DayLauncher } from "../DayLauncher";
+import type { DayLauncherProps } from "../DayLauncher";
+import { Launcher } from "./launcher";
 
 jest.mock("@/lib/api/log", () => ({ getRecents: jest.fn(() => new Promise(() => {})) }));
 jest.mock("@/lib/api/recipes", () => ({ getRecipes: jest.fn().mockResolvedValue({ recipes: [] }) }));
@@ -20,10 +21,10 @@ jest.mock("@/lib/api/foods", () => ({
 }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/" }));
 
-function renderLauncher(props: Partial<Parameters<typeof DayLauncher>[0]> = {}) {
+function renderLauncher(props: Partial<Omit<DayLauncherProps, "sheet">> = {}) {
   const client = registerTestQueryClient(createTestQueryClient());
   return render(
-    <DayLauncher
+    <Launcher
       date="2026-11-16"
       future={false}
       actions={{ add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: false }}
@@ -38,7 +39,7 @@ describe("DayLauncher", () => {
     const { rerender } = renderLauncher();
     expect(screen.getByRole("button", { name: "Log food" })).toBeInTheDocument();
     rerender(
-      <DayLauncher
+      <Launcher
         date="2026-11-18"
         future
         actions={{ add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: false }}
@@ -64,7 +65,7 @@ describe("DayLauncher", () => {
     fireEvent.click(launcher);
     expect(screen.queryByRole("dialog")).toBeNull();
     rerender(
-      <DayLauncher
+      <Launcher
         date={null}
         future={false}
         actions={{ add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: false }}

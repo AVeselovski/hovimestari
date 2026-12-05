@@ -2,6 +2,7 @@ import { getProviders } from "@/lib/api/auth";
 import { getConnectionChanges, getConnections } from "@/lib/api/connections";
 import { getDay, getDaySummaries } from "@/lib/api/days";
 import { getFavouriteFoods, getFood, getOwnFoods, searchFoods } from "@/lib/api/foods";
+import { getSuggestions } from "@/lib/api/gap";
 import { getRecents } from "@/lib/api/log";
 import { getRecipe, getRecipes } from "@/lib/api/recipes";
 import { getSavedMeals } from "@/lib/api/savedMeals";
@@ -167,6 +168,23 @@ export function dayRangeQuery(from: string, to: string) {
   return queryOptions({
     queryKey: queryKeys.dayRange(from, to),
     queryFn: ({ signal }) => getDaySummaries(from, to, { signal }),
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });
+}
+
+/**
+ * The person's library ranked against one day's gap (`GET /days/:date/suggestions`).
+ * Fresh for 30 seconds, and read again when the page is shown or the
+ * connection returns, as a day is. It is a read and is never patched: every
+ * write that changes a day, the library or the targets drops it
+ * (`lib/invalidation.ts`).
+ */
+export function suggestionsQuery(date: string, includeOver: boolean) {
+  return queryOptions({
+    queryKey: queryKeys.suggestionList(date, includeOver),
+    queryFn: ({ signal }) => getSuggestions(date, includeOver, { signal }),
     staleTime: STALE.live,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
