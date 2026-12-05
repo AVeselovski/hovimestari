@@ -12,7 +12,11 @@ import {
   fieldHintClass,
   labelClass,
   lineRoom,
+  listRow,
   pairRow,
+  rowBleedBox,
+  rowEdges,
+  rowList,
   sectionTitle,
   subLabelClass,
 } from "@/components/ui/styles";
@@ -127,15 +131,16 @@ export function CookServings(props: CookServingsProps): ReactElement {
           <p id={`${idPrefix}-others-what`} className="text-sm text-ink-muted">
             {t("othersWhat")}
           </p>
-          <ul>
+          <ul className={rowList}>
             {others.map((entry) => (
-              <li key={entry.id} className="border-b border-rule last:border-b-0">
+              <li key={entry.id} className={`${listRow} border-b border-rule last:border-b-0`}>
                 <Checkbox
                   id={`${idPrefix}-other-${entry.id}`}
                   checked={ticked.has(entry.id)}
                   disabled={!props.canTick && !ticked.has(entry.id)}
                   onChange={(on) => props.onTick(entry.id, on)}
-                  className="flex min-h-12 items-center gap-3 py-2 text-base text-ink"
+                  rowMain
+                  className={`${rowEdges} flex min-h-12 flex-1 items-center gap-3 py-2 text-base text-ink`}
                 >
                   <span className="min-w-0 break-words">
                     {t("servingOn", {
@@ -179,7 +184,10 @@ function ServingsRow({
   const future = isFuture(row.date, today);
   const dateError = refused.date ? errorCopy.forCode(refused.date) : null;
   return (
-    <fieldset data-cook-row={row.id} className={`min-w-0 ${standing ? "" : "mt-3 border-t border-rule pt-3"}`}>
+    <fieldset
+      data-cook-row={row.id}
+      className={`min-w-0 ${standing ? "" : `mt-3 border-t border-rule pt-3 ${rowBleedBox}`}`}
+    >
       <legend className="sr-only">{t("rowName", { n })}</legend>
       {/* More room than a pair keeps by default: the line under the date holds words on a future day. */}
       <div className={`${pairRow} max-md:gap-4`}>

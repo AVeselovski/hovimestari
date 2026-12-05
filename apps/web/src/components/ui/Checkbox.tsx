@@ -1,6 +1,6 @@
 "use client";
 
-import { focusRing } from "@/components/ui/styles";
+import { focusRing, rowMain as rowMainClass } from "@/components/ui/styles";
 import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 // ---------------------------------------------------------------------------
@@ -19,6 +19,11 @@ import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 // With `children`, the whole thing is a `<label>`, so the text is part of the
 // press target. `className` then styles the label. Without children only the
 // box renders, and `aria-label` names it.
+//
+// A disabled label says so with `data-disabled`, which its own styles can
+// read where the input's `:disabled` cannot reach them. `rowMain` makes the label a row's main
+// control (the `rowMain` recipe, with `data-row-main` for tests): a press
+// anywhere on it washes the whole row, and a disabled one washes nothing.
 // ---------------------------------------------------------------------------
 
 const TICK_PATH = "M3.5 8.5l3 3 6-6.5";
@@ -37,6 +42,8 @@ export interface CheckboxProps {
   "aria-invalid"?: boolean;
   /** Extra classes: for the `<label>` with children, for the box without. */
   className?: string;
+  /** The label is a row's main control: a press on it washes the row. Needs `children`. */
+  rowMain?: boolean;
   children?: ReactNode;
 }
 
@@ -47,6 +54,7 @@ export function Checkbox({
   disabled,
   indeterminate = false,
   className = "",
+  rowMain = false,
   children,
   ...aria
 }: CheckboxProps): ReactElement {
@@ -104,7 +112,11 @@ export function Checkbox({
   return (
     <label
       htmlFor={id}
-      className={[disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", className].filter(Boolean).join(" ")}
+      data-row-main={rowMain ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
+      className={[disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer", rowMain ? rowMainClass : "", className]
+        .filter(Boolean)
+        .join(" ")}
     >
       {box}
       {children}

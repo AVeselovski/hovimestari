@@ -5,7 +5,7 @@ import { focusField } from "@/components/form/focus";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { NativeDateInput } from "@/components/ui/NativeDateInput";
-import { labelClass, sectionStart } from "@/components/ui/styles";
+import { labelClass, listRow, rowEdges, rowList, sectionStart } from "@/components/ui/styles";
 import type { EntryActions } from "@/hooks/useEntryActions";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFailureLine } from "@/hooks/useFailureLine";
@@ -253,24 +253,28 @@ export function CopyEntriesSheet({
               autoFocus={autoFocus}
             />
           </div>
-          <fieldset data-copy-list="" className={`${sectionStart} min-w-0`}>
+          {/* "All entries" is the list's first row: one list of rows, so its rules all reach the sheet's edges. */}
+          <fieldset data-copy-list="" className={`${sectionStart} ${rowList} min-w-0`}>
             <legend className="sr-only">{t("list")}</legend>
-            <Checkbox
-              id={allId}
-              checked={all}
-              indeterminate={some}
-              onChange={(on) => tick(on ? new Set(entries.map((e) => e.id)) : new Set())}
-              aria-invalid={noneChosen || undefined}
-              className="flex min-h-11 items-center gap-3 text-base font-semibold text-ink"
-            >
-              {t("all")}
-            </Checkbox>
+            <div className={listRow}>
+              <Checkbox
+                id={allId}
+                checked={all}
+                indeterminate={some}
+                onChange={(on) => tick(on ? new Set(entries.map((e) => e.id)) : new Set())}
+                aria-invalid={noneChosen || undefined}
+                rowMain
+                className={`${rowEdges} flex min-h-11 flex-1 items-center gap-3 text-base font-semibold text-ink`}
+              >
+                {t("all")}
+              </Checkbox>
+            </div>
             <ul className="mt-1 border-t border-rule">
               {entries.map((entry) => {
                 const rowId = `${id}-${entry.id}`;
                 const amount = meta(entry);
                 return (
-                  <li key={entry.id} data-copy-entry={entry.id} className="border-b border-rule">
+                  <li key={entry.id} data-copy-entry={entry.id} className={`${listRow} border-b border-rule`}>
                     <Checkbox
                       id={rowId}
                       checked={ticked?.has(entry.id) === true}
@@ -282,7 +286,8 @@ export function CopyEntriesSheet({
                       }}
                       aria-labelledby={`${rowId}-name`}
                       aria-describedby={`${rowId}-detail`}
-                      className="flex min-h-11 items-center gap-3 py-1"
+                      rowMain
+                      className={`${rowEdges} flex min-h-11 flex-1 items-center gap-3 py-1`}
                     >
                       <span className="min-w-0 flex-1">
                         <span id={`${rowId}-name`} className="line-clamp-2 text-base break-words text-ink">

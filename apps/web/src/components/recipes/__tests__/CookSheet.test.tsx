@@ -3,6 +3,7 @@ import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { viewHoldPassed } from "@/__tests__/sheet";
 import { FakeDays, serve } from "@/components/day/__tests__/fakeDays";
 import { TODAY, recipeEntry } from "@/components/day/__tests__/support";
@@ -555,7 +556,11 @@ describe("CookSheet", () => {
             .filter((c) => /^(w|shrink)-/.test(c)),
         }));
       const before = shape();
-      expect(before.map((r) => r.slot)).toEqual(before.map(() => ["w-17", "shrink-0"]));
+      // Every line opens: one main control a row, in one list that bleeds once.
+      expectRowList(items()[0]!.parentElement!);
+      expect(before.map((r) => r.slot)).toEqual(
+        before.map(() => ["w-[calc(--spacing(17)+var(--row-bleed-r))]", "shrink-0"]),
+      );
       await leaveOut(/^Oliiviöljy/);
       // Same rows, same order, the same lines in each, and the same box classes.
       expect(shape()).toEqual(before);

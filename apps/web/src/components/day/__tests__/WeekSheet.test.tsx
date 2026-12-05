@@ -184,12 +184,12 @@ describe("WeekSheet, the figures", () => {
     serveRange(weekServer());
     renderWeek();
     await loaded();
-    // Every figure cell has the same classes but its gap, whatever its figure or position.
+    // Every figure cell has the same classes but its gap and the row's edge, whatever its figure or position.
     const classes = new Set(
       [...document.querySelectorAll<HTMLElement>("[data-week-figure]")].map((c) =>
         c.className
           .split(/\s+/)
-          .filter((t) => !/^pl-/.test(t))
+          .filter((t) => !/^pl-/.test(t) && t !== "pr-(--row-bleed-r)")
           .join(" "),
       ),
     );
@@ -461,12 +461,18 @@ describe("WeekSheet, the week and its buttons", () => {
     await loaded();
     const dayCol = () => document.querySelector("[data-week-table] colgroup col")!.getAttribute("class")!.split(/\s+/);
     const withToday = dayCol();
-    expect(withToday.filter((c) => /^w-\d+$/.test(c))).toHaveLength(1);
-    expect(withToday.filter((c) => /^md:w-\d+$/.test(c))).toHaveLength(1);
+    // A fixed width in rem, plus the row's bleed, which the page or sheet sets once.
+    const fixed = /^w-\[calc\(\d+rem\+var\(--row-bleed-l\)\)\]$/;
+    expect(withToday.filter((c) => fixed.test(c))).toHaveLength(1);
+    expect(withToday.filter((c) => /^md:/.test(c) && fixed.test(c.slice(3)))).toHaveLength(1);
     expect(withToday.filter((c) => /(?:^|:)w-(?:auto|full)$/.test(c))).toEqual([]);
     // The figure columns take no width of their own: they share what the day column leaves.
-    const figureCols = [...document.querySelectorAll("[data-week-table] colgroup col")].slice(1);
+    // The last col is the row's edge, as wide as the bleed, and holds no cells of its own.
+    const cols = [...document.querySelectorAll("[data-week-table] colgroup col")];
+    const figureCols = cols.slice(1, -1);
     expect(figureCols.map((c) => c.getAttribute("class"))).toEqual([null, null, null, null]);
+    expect(cols.at(-1)).toHaveAttribute("data-week-edge-col");
+    expect(cols.at(-1)!.getAttribute("class")).toBe("w-(--row-bleed-r)");
 
     fireEvent.click(screen.getByRole("button", { name: "Next week" }));
     await waitFor(() =>
@@ -474,6 +480,35 @@ describe("WeekSheet, the week and its buttons", () => {
     );
     await loaded();
     expect(dayCol()).toEqual(withToday);
+  });
+
+  it("ends every row at the edge column, through its last cell and no other", async () => {
+    serveRange(weekServer());
+    renderWeek();
+    await loaded();
+    const table = document.querySelector<HTMLTableElement>("[data-week-table]")!;
+    const width = table.querySelectorAll("colgroup col").length;
+    // The grid each row fills, with cells from a row above that span down into it.
+    const taken = new Map<number, number>();
+    const rows = [...table.querySelectorAll("tr")];
+    expect(rows.length).toBeGreaterThan(8);
+    for (const [r, tr] of rows.entries()) {
+      let filled = taken.get(r) ?? 0;
+      const cells = [...tr.cells];
+      for (const cell of cells) {
+        for (let below = 1; below < cell.rowSpan; below += 1)
+          taken.set(r + below, (taken.get(r + below) ?? 0) + cell.colSpan);
+        filled += cell.colSpan;
+      }
+      expect(filled).toBe(width);
+      const edged = cells.filter((c) => c.className.split(/\s+/).includes("pr-(--row-bleed-r)"));
+      const last = cells.at(-1);
+      // A row whose cells all come from rows above has no last cell of its own, and
+      // an empty cell across the whole row, a gap, has nothing to pad back.
+      if (last === undefined || last.rowSpan > 1) continue;
+      if (last.colSpan === width && last.textContent === "") expect(edged).toEqual([]);
+      else expect(edged).toEqual([last]);
+    }
   });
 
   it("does not pick a day when a press ends a drag that selected text", async () => {

@@ -2,7 +2,7 @@
 
 import { Icon } from "@/components/Icon";
 import { RecipeFiguresLine } from "@/components/recipes/RecipeFiguresLine";
-import { btnText, fieldHintClass, focusRing, sectionTitle } from "@/components/ui/styles";
+import { btnText, fieldHintClass, listRow, rowList, rowMain, rowMainEdges, sectionTitle } from "@/components/ui/styles";
 import { recipesQuery } from "@/lib/queryOptions";
 import { sortRecipes, type RecipeSummary } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
@@ -48,18 +48,20 @@ export interface LogRecipeRowProps {
   onOpen: (recipe: RecipeSummary, opener: HTMLElement) => void;
   /** The line under the name: "Last 1 serving", or the figures of one serving. */
   meta: ReactNode;
+  /** A control beside the row's button, such as "+". It is the row's last control: it carries `rowEdgeEnd`, and pads its start by the room between it and the row's button, so no strip between the two presses nothing. */
   trailing?: ReactNode;
 }
 
 export function LogRecipeRow({ recipe, onOpen, meta, trailing }: LogRecipeRowProps): ReactElement {
   const t = useTranslations("recipes.list");
   return (
-    <li className="flex items-center gap-2 border-b border-rule last:border-b-0">
+    <li className={`${listRow} items-center border-b border-rule last:border-b-0`}>
       <button
         type="button"
         {...{ [LOG_RECIPE_ROW_ATTRIBUTE]: recipe.id }}
+        data-row-main=""
         onClick={(e) => onOpen(recipe, e.currentTarget)}
-        className={`flex min-h-14 min-w-0 flex-1 flex-col justify-center py-3 text-left hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+        className={`${rowMain} ${rowMainEdges(trailing !== undefined)} flex min-h-14 min-w-0 flex-1 flex-col justify-center py-3 text-left`}
       >
         <span className="flex items-start gap-3">
           <span className="block min-w-0 flex-1 text-base font-medium break-words text-ink">{recipe.name}</span>
@@ -91,7 +93,7 @@ export function RecipeRows({
 }): ReactElement {
   const labels = useAmountLabels();
   return (
-    <ul>
+    <ul className={rowList}>
       {recipes.map((recipe) => (
         <LogRecipeRow
           key={recipe.id}

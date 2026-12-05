@@ -1,7 +1,7 @@
 "use client";
 
 import { StableLabel } from "@/components/ui/StableLabel";
-import { btnPrimary, btnWide, sectionTitle } from "@/components/ui/styles";
+import { btnPrimary, btnWide, rowList, sectionTitle } from "@/components/ui/styles";
 import { useErrorCopy, type ErrorCopy } from "@/hooks/useErrorCopy";
 import { getErrorCode } from "@/lib/errors";
 import { failureLine } from "@/lib/failure";
@@ -261,7 +261,7 @@ function FoundRow({
 }): ReactElement {
   const cached = useQuery({ ...foodDetailQuery(food.id), enabled: false }).data ?? food;
   return (
-    <ul data-list={BARCODE_LIST}>
+    <ul data-list={BARCODE_LIST} className={rowList}>
       <FoodRow food={cached} onOpen={(_row, opener) => onOpen(cached, opener)} />
     </ul>
   );

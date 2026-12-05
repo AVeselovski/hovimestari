@@ -1,4 +1,5 @@
 import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { searchFoods } from "@/lib/api/foods";
 import { queryKeys } from "@/lib/queryKeys";
 import type { FoodSearchResult, FoodSummary } from "@hovimestari/types";
@@ -106,7 +107,10 @@ describe("the search results, by which of the two lists has rows", () => {
     expect(nearNames()).toEqual([beef9.name, beef17.name, beef7.name]);
     // One row per food: none is in both lists.
     expect(rowNames()).toEqual([mixed.name, fried.name, beef9.name, beef17.name, beef7.name]);
-    const list = body().querySelector('[data-list="results"]')!;
+    const list = body().querySelector<HTMLElement>('[data-list="results"]')!;
+    // Two lists of rows, each bleeding once to the sheet's edges.
+    expectRowList(list);
+    expectRowList(nearSection()!.querySelector("ul")!);
     expect(precedes(list, nearSection()!)).toBe(true);
     expect(precedes(nearSection()!, addButton(QUERY)!)).toBe(true);
     expect(within(body()).queryByText(/No food/)).toBeNull();

@@ -10,6 +10,7 @@ import {
   listLine,
   listLineFrame,
   pageChipRow,
+  rowList,
 } from "@/components/ui/styles";
 import { useToday } from "@/hooks/useToday";
 import { formatDayShort } from "@/lib/localDate";
@@ -228,7 +229,7 @@ export function RecipeList({
             </button>
           </div>
         ) : (
-          <ul data-list="recipes">
+          <ul data-list="recipes" className={rowList}>
             {shown.map((recipe) => (
               <RecipeRow key={recipe.id} recipe={recipe} onLeave={leave} lastOn={lastOn(recipe)} />
             ))}
@@ -271,7 +272,7 @@ function ArchivedRecipes({ query, onLeave }: { query: string; onLeave: (recipeId
       ) : shown.length === 0 ? (
         <p className={listLine}>{t("noMatch")}</p>
       ) : (
-        <ul data-list="archived-recipes">
+        <ul data-list="archived-recipes" className={rowList}>
           {shown.map((recipe) => (
             <RecipeRow key={recipe.id} recipe={recipe} onLeave={onLeave} />
           ))}

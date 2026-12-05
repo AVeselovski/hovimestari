@@ -1,5 +1,6 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { deferred, queryWrapper } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, openSheet } from "@/__tests__/sheet";
 import { recordToasts, seededClient, toasts } from "@/components/day/__tests__/harness";
 import { TODAY } from "@/components/day/__tests__/support";
@@ -222,6 +223,7 @@ describe("The Library's states", () => {
     await waitFor(() => expect(rowNames("My meals", "recipes-meals")).toEqual(["Chicken bowl", "Salmon soup"]));
     expect(mealRow("Chicken bowl")).toHaveTextContent("Chicken bowlWolt640 kcal · 42.0 g protein per meal");
     expect(mealRow("Chicken bowl")).toHaveAttribute("aria-description", "Opens it to edit.");
+    expectRowList(document.querySelector<HTMLElement>('[data-list="recipes-meals"]')!);
     server.meals.set(soup.id, { ...soup, archived: true });
     fireEvent.click(button("Archived meals"));
     await waitFor(() => expect(archivedRow("Salmon soup")).not.toBeNull());
@@ -231,6 +233,7 @@ describe("The Library's states", () => {
     expect(section("My foods")).not.toHaveTextContent("Yours");
     expect(within(section("My foods")).getAllByText("Favourite")).toHaveLength(2);
     expect(foodRow("Rye bread")).toHaveAttribute("aria-description", "Opens it to edit.");
+    expectRowList(document.querySelector<HTMLElement>('[data-list="recipes-foods"]')!);
   });
 
   it("names each segment's action New recipe, New meal and New food, and the sheet it opens by the same words", async () => {
@@ -322,6 +325,7 @@ describe("Recipes in the Library", () => {
     hold();
     renderRecipes();
     await waitFor(() => expect(recipeNames()).toEqual(["Puuro", "Shakshuka", "Zucchini soup", "Äitin lihapullat"]));
+    expectRowList(document.querySelector<HTMLElement>('[data-list="recipes"]')!);
     const row = document.querySelector<HTMLAnchorElement>(
       `[data-recipe-row="${[...recipeServer.recipes.values()].find((r) => r.name === "Shakshuka")!.id}"]`,
     )!;

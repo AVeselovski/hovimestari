@@ -1,7 +1,18 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { btnText, errorTextClass, focusRing, ingredientGrid, rowTrailSlot } from "@/components/ui/styles";
+import {
+  btnText,
+  errorTextClass,
+  ingredientGrid,
+  listRow,
+  rowEdges,
+  rowEdgeStart,
+  rowList,
+  rowMain,
+  rowMainEdges,
+  rowTrailSlotEdge,
+} from "@/components/ui/styles";
 import type { FoodSource } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
@@ -18,6 +29,11 @@ import { useLineAmount, type LineAmountParts } from "./lineAmount";
 // No line shows figures: rounded one by one they would not add up to the
 // recipe's (the figures card shows those).
 //
+// The rows take the one row form (styles.ts, Rows): their rules run to the
+// edges of the page, sheet or card, and a press on a row's button washes the
+// whole row. Put back is the last control of a line left out, and carries
+// the row's edge itself.
+//
 // On the recipe page the rows only show. In the editor each row is a button
 // at least 56 pixels tall that opens the line to change it, and a refusal
 // of a save that names a line shows under that line.
@@ -29,7 +45,8 @@ import { useLineAmount, type LineAmountParts } from "./lineAmount";
 // a button: Put back stands where the chevron stood, and carries the row's
 // attribute, so focus finds the row's one control in either state. Where
 // lines can be left out, every row ends in one slot of one width
-// (`rowTrailSlot`), which holds the chevron or Put back, so a name takes
+// (`rowTrailSlotEdge`, reaching the row's edge), which holds the chevron or
+// Put back, so a name takes
 // the same lines in both states however long it is.
 // ---------------------------------------------------------------------------
 
@@ -67,7 +84,7 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
   const tEditor = useTranslations("recipes.editor");
   const amountOf = useLineAmount();
   return (
-    <ul data-ingredient-rows="">
+    <ul data-ingredient-rows="" className={rowList}>
       {lines.map((line, index) => {
         const amount = amountOf(line);
         const gone =
@@ -111,10 +128,16 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
           </span>
         );
         const chevron = <Icon name="chevronRight" className="size-5 shrink-0 text-ink-muted" />;
+        // A line nothing can open, on the recipe page, is a static row: the row
+        // itself pads its content by the row's edges and takes no wash.
+        const still = !leftOut && onOpen === undefined;
         return (
-          <li key={line.id} className="border-b border-rule last:border-b-0">
+          <li
+            key={line.id}
+            className={`${listRow} ${still ? rowEdges : ""} flex-col border-b border-rule last:border-b-0`}
+          >
             {leftOut ? (
-              <div data-left-out="" className="flex min-h-14 w-full items-center gap-2 py-2.5">
+              <div data-left-out="" className={`${rowEdgeStart} flex min-h-14 w-full items-center gap-2 py-2.5`}>
                 {body}
                 {/* As tall as a thumb needs and no taller than the row it stands in. */}
                 <button
@@ -122,7 +145,7 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
                   {...{ [INGREDIENT_ROW_ATTRIBUTE]: line.id }}
                   aria-label={tEditor("putBackNamed", { name: lineName })}
                   onClick={() => onPutBack?.(index)}
-                  className={`${btnText} ${rowTrailSlot} -my-1.5 whitespace-nowrap`}
+                  className={`${btnText} ${rowTrailSlotEdge} -my-1.5 whitespace-nowrap`}
                 >
                   {tEditor("putBack")}
                 </button>
@@ -134,11 +157,12 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
                 aria-description={tEditor("lineOpens")}
                 aria-describedby={refusal !== null ? refusalId : undefined}
                 aria-invalid={refusal !== null || undefined}
+                data-row-main=""
                 onClick={(e) => onOpen(index, e.currentTarget)}
-                className={`flex min-h-14 w-full items-center gap-2 py-2.5 text-left hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+                className={`${rowMain} ${rowMainEdges(onPutBack !== undefined)} flex min-h-14 w-full items-center gap-2 py-2.5 text-left`}
               >
                 {body}
-                {onPutBack ? <span className={`flex items-center ${rowTrailSlot}`}>{chevron}</span> : chevron}
+                {onPutBack ? <span className={`flex items-center ${rowTrailSlotEdge}`}>{chevron}</span> : chevron}
               </button>
             ) : (
               <div {...{ [INGREDIENT_ROW_ATTRIBUTE]: line.id }} className="flex min-h-12 items-center py-2.5">
@@ -146,7 +170,7 @@ export function IngredientRows({ lines, onOpen, refused, idPrefix, onPutBack }: 
               </div>
             )}
             {refusal !== null && (
-              <p id={refusalId} className={`${errorTextClass} pb-2.5`}>
+              <p id={refusalId} className={`${errorTextClass} ${still ? "" : rowEdges} pb-2.5`}>
                 {refusal}
               </p>
             )}

@@ -5,7 +5,7 @@ import { rangeFigure } from "@/components/figures/rangeParts";
 import { NotAdviceNote } from "@/components/targets/NotAdviceNote";
 import { TargetsSheet } from "@/components/targets/TargetsSheet";
 import { Card } from "@/components/ui/Card";
-import { btnSecondary, focusRing } from "@/components/ui/styles";
+import { btnSecondary, listRow, rowEdges, rowList, rowMain } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
@@ -62,9 +62,9 @@ export function TargetsSection(): ReactElement {
         <>
           {changes.length === 0 && <p className="text-base text-ink">{t("none")}</p>}
           {(inForce || later.length > 0) && (
-            <ul className="-mx-2 divide-y divide-rule">
+            <ul className={`${rowList} divide-y divide-rule`}>
               {inForce && (
-                <li>
+                <li className={listRow}>
                   <ChangeRow
                     heading={t.rich("current", { date: formatDay(inForce.effectiveFrom), part })}
                     change={inForce}
@@ -73,16 +73,18 @@ export function TargetsSection(): ReactElement {
                 </li>
               )}
               {later.map((c) => (
-                <li key={c.effectiveFrom}>
+                <li key={c.effectiveFrom} className={listRow}>
                   <ChangeRow heading={t("fromDate", { date: formatDay(c.effectiveFrom) })} change={c} onOpen={openOn} />
                 </li>
               ))}
             </ul>
           )}
           {earlier.length > 0 && (
-            <details className="group mt-2 border-t border-rule pt-2">
+            // One list of rows: the summary is a row of it, and the list inside takes no bleed of its own.
+            <details className={`group mt-2 border-t border-rule pt-2 ${rowList}`}>
               <summary
-                className={`-mx-2 flex min-h-11 cursor-pointer list-none items-center justify-between rounded-control px-2 text-base font-semibold text-ink hover:bg-surface-raised ${focusRing} [&::-webkit-details-marker]:hidden`}
+                data-row-main=""
+                className={`${listRow} ${rowMain} ${rowEdges} min-h-11 cursor-pointer list-none items-center justify-between text-base font-semibold text-ink [&::-webkit-details-marker]:hidden`}
               >
                 {t("earlier")}
                 <Icon
@@ -90,9 +92,9 @@ export function TargetsSection(): ReactElement {
                   className="h-5 w-5 text-ink-muted transition-transform group-open:rotate-180"
                 />
               </summary>
-              <ul className="-mx-2 divide-y divide-rule">
+              <ul className="divide-y divide-rule">
                 {earlier.map((c) => (
-                  <li key={c.effectiveFrom}>
+                  <li key={c.effectiveFrom} className={listRow}>
                     <ChangeRow
                       heading={t("fromDate", { date: formatDay(c.effectiveFrom) })}
                       change={c}
@@ -168,8 +170,9 @@ function ChangeRow({
   return (
     <button
       type="button"
+      data-row-main=""
       onClick={(e) => onOpen(change.effectiveFrom, e.currentTarget)}
-      className={`flex w-full items-center gap-3 rounded-control px-2 py-3 text-left hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+      className={`${rowMain} ${rowEdges} flex w-full items-center gap-3 py-3 text-left`}
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold text-ink-muted">{heading}</span>

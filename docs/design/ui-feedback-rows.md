@@ -125,13 +125,13 @@ No new endpoint, no changed shape. Un-eat sends `POST /entries/status` with `{ e
   - pressed: `active:before:bg-surface-raised`. Plain `:active` on the control, which is what washes rows on Artur's phone today.
   - hover: `before:bg-surface-raised` on hover, only under `@media (hover: hover)`, so a phone keeps no wash after a tap.
   - focus: `focus-visible:before:ring-2 before:ring-inset before:ring-focus` on the same pseudo-element, so the ring outlines the row.
-  - busy (`aria-busy` or `data-busy`, as `FoodRow`'s "the row stays pressed"): `before:bg-surface-raised`, the whole row.
+  - busy (`aria-busy` on the main control itself, as `FoodRow`'s "the row stays pressed"): the whole row.
   - disabled or `aria-disabled`: no wash on press or hover.
   - The control has no background of its own.
 - **`rowEdgeStart` / `rowEdgeEnd`**, on the row's first and last control: inline padding of the bleed, so that control's target grows into the gutter. Every pixel of a row is in exactly one target, or in none for an indicator.
-- **A secondary control** (the mark, "+", Put back, Reset) is not `rowMain`. Its own wash sits on an inner 44 by 44 span (`rowControlWash`), round for the mark and square for "+", so the padding that grows its target into the gutter never stretches its shape. Its press does not wash the row (0.5).
+- **A secondary control** (the mark, "+", Put back, Reset) is not `rowMain`. Its own wash sits on an inner 44 by 44 span (`rowControlWash`), round for the mark and square for "+", so the padding that grows its target into the gutter never stretches its shape. Its press does not wash the row (0.5). _Fix batches of slice 1: only round icon controls (the mark, "+") take the 44 px shape (`rowControlShape`). Text buttons keep their own press: Restore meal draws on `rowControlButtonShape`, its outline, and Put back and Reset keep `btnText` with no shape. A second control's send shows only its own ring, and never sets `aria-busy` or `data-busy` on the main control, so `rowMain` washes on its own `aria-busy` only. The `<li>` has no gap: the second control pads its own side, so no strip presses nothing._
 - **One-target rows** (checkbox rows, `RecipeRow`'s link, `PortionRow`, a summary): the one control is `rowMain` and spans the row. `Checkbox` carries `data-row-main` on its `<label>`.
-- **`rowStatic`**: a `listRow` with no `rowMain`, for rows that do nothing on press.
+- **`rowStatic`**: a `listRow` with no `rowMain`, for rows that do nothing on press. _Fix batch 1 of slice 1 removed the recipe: a static row is written `${listRow} ${rowEdges}` on the `<li>` itself, with no `rowMain`, in every static list. `rowControl` became `rowControlProps(className)`, and `rowControlWash` split into `rowControlShape` (size, centring, focus) and `rowControlWash` (the wash only)._
 
 **Every list in the app, converted or not.**
 
@@ -155,6 +155,9 @@ No new endpoint, no changed shape. Un-eat sends `POST /entries/status` with `{ e
 | Settings, targets history and "Earlier"                                            | `TargetsSection.tsx` (`ChangeRow`, the `<details>` and its `<summary>`)                                  | one target. `<summary>` is a `listRow` with `rowMain`, and the `<details>` takes `rowList`, so its rule bleeds too. The `-mx-2` goes.                                                            |
 | Settings, connections and past connections                                         | `ConnectionRows.tsx` (`rowClass`), listed by `ConnectedAiSection.tsx`                                    | static, with buttons inside                                                                                                                                                                      |
 | Settings, Activity records                                                         | `ConnectionActivitySheet.tsx`                                                                            | static (focusable for focus return, no press)                                                                                                                                                    |
+| Log sheet and picker, the lead results (recipes and meals above the foods)         | `RecipeRows.tsx`, `SavedMealList.tsx` under `[data-list]` in the search views                            | body, or body + "+". Added in slice 1: the table above did not name them.                                                                                                                        |
+| A barcode's found food                                                             | `BarcodeResult.tsx`, its one `FoodRow`                                                                   | body. Added in slice 1. The list takes `rowList` like every other list of `FoodRow`.                                                                                                             |
+| The food finder's near matches (Other matches)                                     | `useFoodFinder.tsx`, the near list                                                                       | body. Added in slice 1.                                                                                                                                                                          |
 
 **Not converted, with the reason:**
 

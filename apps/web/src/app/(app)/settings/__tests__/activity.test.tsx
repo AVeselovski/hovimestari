@@ -3,6 +3,7 @@ import {
   testConnection,
   type FakeConnectionsServer,
 } from "@/__tests__/helpers/connectionsServer";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { openSheet } from "@/__tests__/sheet";
 import { api } from "@/lib/api";
 import type { AssistantChange, Connection } from "@hovimestari/types";
@@ -116,6 +117,7 @@ describe("the Activity sheet", () => {
     const sheet = await openActivity("Claude Code, writing");
     expect(sheet).toHaveTextContent("Everything this connection changed, newest first.");
     expect(rowsIn(sheet)).toHaveLength(50);
+    expectRowList(rowsIn(sheet)[0]!.closest("ul")!, { still: true });
     expect(headlines(sheet)[0]).toBe("Marked Food 1 as a favourite");
     expect(rowsIn(sheet)[0]).toHaveTextContent("19 November 2026 at 14:32");
     expect(within(sheet).getByRole("button", { name: "Show more" })).toBeInTheDocument();
@@ -342,6 +344,8 @@ describe("past connections", () => {
     const row = within(past).getByRole("heading", { name: "Old laptop", level: 4 }).closest("li")!;
     expect(row).toHaveTextContent("2 changes");
     expect(row).toHaveTextContent("Last change 18 November 2026");
+    // The section reaches the card's edges and pads back onto the column, so its list of rows bleeds once more.
+    expectRowList(row.closest("ul")!, { still: true });
     expect(
       within(row)
         .getAllByRole("button")

@@ -1,3 +1,4 @@
+import { rowList } from "@/components/ui/styles";
 import { act, render, screen } from "@testing-library/react";
 import { DayHeader } from "../DayHeader";
 
@@ -39,6 +40,13 @@ describe("DayHeader", () => {
     const { header } = renderInMain();
     expect(classes(header)).toEqual(expect.arrayContaining(["sticky", "top-0", "z-20", "bg-bg"]));
     expect(classes(header).filter((c) => /^(fixed|absolute|overflow-)/.test(c))).toEqual([]);
+  });
+
+  it("reaches past the column exactly as far as the rows under it, and pads its content back by the same", () => {
+    const { header } = renderInMain();
+    // The rows' own reach (rowList), so no part of a row shows beside the header while it scrolls under it.
+    expect(classes(header)).toEqual(expect.arrayContaining(rowList.split(" ")));
+    expect(classes(header)).toEqual(expect.arrayContaining(["pl-(--row-bleed-l)", "pr-(--row-bleed-r)"]));
   });
 
   it("draws no blur, shadow, gradient or transition", () => {

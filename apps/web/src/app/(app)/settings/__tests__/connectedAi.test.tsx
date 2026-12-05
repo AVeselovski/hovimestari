@@ -4,6 +4,7 @@ import {
   testConnection,
   type FakeConnectionsServer,
 } from "@/__tests__/helpers/connectionsServer";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, openSheet } from "@/__tests__/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -123,6 +124,8 @@ describe("the Connected AI section", () => {
     await within(section()).findByRole("heading", { name: "Claude Code on my laptop" });
 
     const used = rowOf("Claude Code on my laptop");
+    // Static rows: nothing on a row presses as a whole, and each pads its own content by the row's edges.
+    expectRowList(used.closest("ul")!, { still: true });
     expect(used).toHaveTextContent("Read only");
     expect(used).toHaveTextContent("Expires 19 December 2026");
     expect(used).toHaveTextContent("Last used 18 November 2026");

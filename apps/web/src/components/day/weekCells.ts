@@ -35,6 +35,51 @@ export const RULE_GAP_CELL = "h-3 p-0 md:h-4";
 /** A gauge cell across a macro's two columns. */
 export const GAUGE_CELL = "h-4.5 pt-0.5 pl-3 align-top md:h-5";
 
+/**
+ * The table's rows reach the sheet's edges (`rowListTable`). The date column
+ * is wider by the left edge and its cell pads back by it (`WEEK_DATE_CELL`).
+ * On the right the table has one more column, as wide as the right edge and
+ * with no cells of its own: the last cell of every row spans into it and pads
+ * back by it (`EDGE_SPAN`, `EDGE_CELL`). Every content column keeps its x and
+ * its width, and a row's wash runs edge to edge.
+ */
+export const EDGE_SPAN = 1;
+
+export const EDGE_CELL = "pr-(--row-bleed-r)";
+
+/** The last macro's group and the last reading in it: what reaches the right edge, from the order `MACROS` and `READINGS` set. */
+const LAST_MACRO = MACROS[MACROS.length - 1];
+const LAST_READING = READINGS[READINGS.length - 1];
+
+/** The last figure column, whose cell spans into the right edge's column. */
+function isLastColumn(macro: GaugeMacro, which: Which): boolean {
+  return macro === LAST_MACRO && which === LAST_READING;
+}
+
+/** A cell's span and edge class, added to its own class: the extra column and `EDGE_CELL` for the one at the row's end, nothing else. */
+export interface EdgeCell {
+  colSpan: number | undefined;
+  edge: string;
+}
+
+/** A cell across a macro's two columns, such as its heading or its gauge: the last macro's spans into the edge. */
+export function groupEdge(macro: GaugeMacro): EdgeCell {
+  return macro === LAST_MACRO ? { colSpan: 2 + EDGE_SPAN, edge: ` ${EDGE_CELL}` } : { colSpan: 2, edge: "" };
+}
+
+/** A figure column's cell: the last column's spans into the edge. */
+export function cellEdge(macro: GaugeMacro, which: Which): EdgeCell {
+  return isLastColumn(macro, which)
+    ? { colSpan: 1 + EDGE_SPAN, edge: ` ${EDGE_CELL}` }
+    : { colSpan: undefined, edge: "" };
+}
+
+/** The date cell of a day or the average: padded back from the sheet's edge, so the date stays on the column's line. */
+export const WEEK_DATE_CELL = "relative p-0 pl-(--row-bleed-l) text-left align-middle font-normal";
+
+/** The date column: its 48 px (80 from md) and the left edge. */
+export const WEEK_DATE_COL = "w-[calc(3rem+var(--row-bleed-l))] md:w-[calc(5rem+var(--row-bleed-l))]";
+
 /** The catalog key under `day.week.spoken` for a position, or null for none. Protein's lower bound is its floor. */
 export function positionKey(
   macro: GaugeMacro,

@@ -1,7 +1,7 @@
 "use client";
 
 import { FoodRow } from "@/components/foods/FoodRow";
-import { btnText, fieldHintClass, listLine, listLineFrame, sectionTitle } from "@/components/ui/styles";
+import { btnText, fieldHintClass, listLine, listLineFrame, rowList, sectionTitle } from "@/components/ui/styles";
 import { ownFoodsQuery } from "@/lib/queryOptions";
 import { fold, type FoodSummary } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +68,7 @@ export function OwnFoodsSection({
           </button>
         </div>
       ) : (
-        <ul data-list={PAGE_FOODS_LIST}>
+        <ul data-list={PAGE_FOODS_LIST} className={rowList}>
           {shown!.map((food) => (
             <FoodRow
               key={food.id}

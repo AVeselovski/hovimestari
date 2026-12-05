@@ -1,13 +1,18 @@
 "use client";
 
-import { btnText, btnTextDanger, focusRing, tagClass } from "@/components/ui/styles";
+import { btnText, btnTextDanger, listRow, rowEdges, rowFocusInset, tagClass } from "@/components/ui/styles";
 import type { Connection, ConnectionWithChanges, PastConnection } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useId, type ReactElement } from "react";
 import type { ActivityTarget } from "./ConnectionActivitySheet";
 
-/** A row's rule between it and the row above, drawn so the focus ring keeps its rounded corners. */
-const rowClass = `relative rounded-control py-4 first:pt-0 last:pb-0 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-rule ${focusRing}`;
+/**
+ * A row of the one row form (styles.ts, Rows) that does nothing on a press:
+ * its list reaches the card's border, the row pads its text back to the
+ * card's line, and the rule between it and the row above runs edge to edge,
+ * drawn so the focus ring keeps its rounded corners.
+ */
+const rowClass = `${listRow} ${rowEdges} flex-col rounded-control py-4 first:pt-0 last:pb-0 not-first:before:absolute not-first:before:inset-x-0 not-first:before:top-0 not-first:before:h-px not-first:before:bg-rule ${rowFocusInset}`;
 
 interface ConnectionRowProps {
   connection: ConnectionWithChanges;

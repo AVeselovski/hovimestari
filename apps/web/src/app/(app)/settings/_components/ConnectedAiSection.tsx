@@ -3,7 +3,7 @@
 import { useConnectionReveal } from "@/components/ConnectionRevealProvider";
 import { Icon } from "@/components/Icon";
 import { Card } from "@/components/ui/Card";
-import { btnPrimary, btnSecondary, listLine, listLineFrame } from "@/components/ui/styles";
+import { btnPrimary, btnSecondary, listLine, listLineFrame, rowBleedBox, rowList } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { useConfirmedDelete } from "@/hooks/useConfirmedDelete";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
@@ -171,7 +171,7 @@ export function ConnectedAiSection(): ReactElement {
       data.connections.length === 0 ? (
         <p className={listLine}>{t("empty")}</p>
       ) : (
-        <ul ref={listRef}>
+        <ul ref={listRef} className={rowList}>
           {data.connections.map((c) => (
             <ConnectionRow
               key={c.id}
@@ -246,7 +246,7 @@ export function ConnectedAiSection(): ReactElement {
               />
             </button>
           </div>
-          <div id={howToId} hidden={!howToOpen} className="mt-5 border-t border-rule pt-5">
+          <div id={howToId} hidden={!howToOpen} className={`mt-5 border-t border-rule pt-5 ${rowBleedBox}`}>
             {howToOpen && (
               <>
                 <ConnectionInstructions url={url} labelledBy={howToButtonId} />
@@ -258,11 +258,11 @@ export function ConnectedAiSection(): ReactElement {
       )}
 
       {data && data.past.length > 0 && (
-        <section aria-labelledby={pastHeadingId} className="mt-6 border-t border-rule pt-5">
+        <section aria-labelledby={pastHeadingId} className={`mt-6 border-t border-rule pt-5 ${rowBleedBox}`}>
           <h3 id={pastHeadingId} className="section-label mb-4">
             {t("pastTitle")}
           </h3>
-          <ul>
+          <ul className={rowList}>
             {data.past.map((c) => (
               <PastConnectionRow key={c.id} connection={c} formatDay={formatDay} onActivity={openActivity} />
             ))}

@@ -1,5 +1,6 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { deferred } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, openSheet, viewHoldPassed } from "@/__tests__/sheet";
 import { renderDay } from "@/components/day/__tests__/harness";
 import { mealEntry } from "@/components/day/__tests__/support";
@@ -332,6 +333,8 @@ describe("The archived meals", () => {
     fireEvent.click(within(region("My meals")).getByRole("button", { name: "Archived meals" }));
     const list = () => sheet().querySelector<HTMLElement>("[data-list=archived]")!;
     await waitFor(() => expect(within(list()).getAllByRole("listitem")).toHaveLength(2));
+    // Rows of the row form: Restore sits flush against the meal's button, so no strip between them presses nothing.
+    expectRowList(list());
     await viewHoldPassed();
     fireEvent.click(within(list()).getByRole("button", { name: "Restore Old curry" }));
     await waitFor(() => expect(within(list()).getAllByRole("listitem")).toHaveLength(1));

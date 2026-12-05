@@ -1,4 +1,6 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { deferred } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { controlSheetAnimations } from "@/__tests__/sheet";
 import { renderDay, rowNames, seededClient } from "@/components/day/__tests__/harness";
 import { STATUS_MESSAGE_MS } from "@/components/log/StatusLine";
@@ -105,6 +107,14 @@ describe("The log sheet's lists", () => {
     expect(getOwnFoods).toHaveBeenCalledTimes(1);
   });
 
+  it("lays every list out as rows of the row form, food rows and meal rows alike", async () => {
+    renderDay(appClient());
+    const dialog = await openLogSheet();
+    for (const name of ["Recent", "Favourites", "My foods"]) {
+      expectRowList(within(dialog).getByRole("region", { name }).querySelector("ul")!);
+    }
+  });
+
   it("names each '+' for what it adds, a portion with its weight and a meal by its count", async () => {
     renderDay(appClient());
     await openLogSheet();
@@ -116,6 +126,19 @@ describe("The log sheet's lists", () => {
 });
 
 describe("The log sheet's '+'", () => {
+  it("keeps the row clear while its '+' sends: the '+' shows its ring, and the row's main control is not busy", async () => {
+    renderDay(appClient());
+    await openLogSheet();
+    const add = deferred<never>();
+    jest.mocked(addEntry).mockReturnValueOnce(add.promise);
+    const button = plus(QUARK_AGAIN);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toHaveAttribute("aria-busy", "true"));
+    const main = button.closest("li")!.querySelector("[data-row-main]")!;
+    expect(main).not.toHaveAttribute("aria-busy");
+    await act(async () => add.reject(timeout()));
+  });
+
   it("logs a recent item in exactly two presses from the Day tab, and the row and both totals come from the answer", async () => {
     const { client } = renderDay(appClient());
     await screen.findByText("Oats");

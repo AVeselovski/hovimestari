@@ -1,6 +1,6 @@
 "use client";
 
-import { btnSecondary, btnWide, noticeClass, sectionTitle } from "@/components/ui/styles";
+import { btnSecondary, btnWide, noticeClass, rowList, sectionTitle } from "@/components/ui/styles";
 import { useCameraApi } from "@/hooks/useCameraApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -409,7 +409,7 @@ function Results({
   } else if (lists) {
     main =
       lists.foods.length > 0 ? (
-        <ul data-list="results" aria-label={titled ? undefined : foodsName} aria-busy={busy}>
+        <ul data-list="results" aria-label={titled ? undefined : foodsName} aria-busy={busy} className={rowList}>
           {lists.foods.map((food) => (
             <FoodRow key={food.id} food={food} onOpen={onOpen} />
           ))}
@@ -423,7 +423,7 @@ function Results({
           {/* The foods that hold all words but one, a list of its own, so Back finds a row of it. */}
           <section aria-label={t("nearTitle")} data-list="results-near" className="mt-6">
             <h3 className={`${sectionTitle} mb-1`}>{t("nearTitle")}</h3>
-            <ul aria-busy={busy}>
+            <ul aria-busy={busy} className={rowList}>
               {lists.near.map((food) => (
                 <FoodRow key={food.id} food={food} onOpen={onOpen} />
               ))}

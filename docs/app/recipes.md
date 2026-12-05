@@ -16,7 +16,7 @@ Under the segments, in the same place whatever the segment, sit its one action a
 
 On Meals and Foods the search field takes the whole row.
 
-Each search narrows its own list as you type, every word part of a name, whatever the case and the accents. Each segment keeps its own search while the page is open. A search that matches nothing says so, "No meal matches." or "No food matches.", with **Clear search**, which empties the field and puts focus in it.
+Each segment's list is a list of [rows](shell.md#rows). Each search narrows its own list as you type, every word part of a name, whatever the case and the accents. Each segment keeps its own search while the page is open. A search that matches nothing says so, "No meal matches." or "No food matches.", with **Clear search**, which empties the field and puts focus in it.
 
 ### Recipes
 

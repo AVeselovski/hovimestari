@@ -1,13 +1,28 @@
 import {
   btnText,
   btnTextDanger,
+  cardPadClass,
+  cardPadDenseClass,
   dayEntriesHead,
   dayEntriesHeadButton,
   dayEntriesHeading,
   dayHeadLine,
   formStack,
   lineRoom,
+  listRow,
   pairRow,
+  rowBleedPage,
+  rowControlProps,
+  rowControlShape,
+  rowControlWash,
+  rowEdgeEnd,
+  rowEdges,
+  rowEdgeStart,
+  rowList,
+  rowListTable,
+  rowMain,
+  rowMainEdges,
+  rowTrailSlotEdge,
   sectionStart,
   sectionStartWhenFilled,
   segmentedTray,
@@ -16,6 +31,8 @@ import {
   sheetChipRowWrapping,
   sheetFooter,
   sheetHeader,
+  sheetPopup,
+  sheetPopupStacked,
 } from "@/components/ui/styles";
 import fs from "node:fs";
 import path from "node:path";
@@ -141,5 +158,120 @@ describe("a row of chips in a sheet", () => {
   it("stays inside the body's padding from md, where it wraps and clips nothing", () => {
     const md = tokens(sheetChipRowWrapping).filter((t) => t.startsWith("md:"));
     expect(md).toEqual(expect.arrayContaining(["md:mx-0", "md:px-0", "md:flex-wrap", "md:overflow-x-visible"]));
+  });
+});
+
+describe("the row form", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
+  const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
+  /** A custom variant's whole definition, from its name to the next variant or block. */
+  const variant = (name: string) => {
+    const at = css.indexOf(`@custom-variant ${name} `);
+    expect(at).toBeGreaterThan(-1);
+    const next = css.slice(at + 1).search(/\n(?:@custom-variant|\/\*|:root|@theme)/);
+    return css.slice(at, next === -1 ? undefined : at + 1 + next);
+  };
+  const BLEED = /^(?:md:)?\[--row-bleed-([lr]):(.+)\]$/;
+
+  it("bleeds nothing where no container sets a bleed", () => {
+    expect(root).toMatch(/--row-bleed-l: 0px;/);
+    expect(root).toMatch(/--row-bleed-r: 0px;/);
+  });
+
+  it("reaches past the column by the bleed its container sets, on both sides, a table by its width too", () => {
+    expect(tokens(rowList)).toEqual(expect.arrayContaining(["-ml-(--row-bleed-l)", "-mr-(--row-bleed-r)"]));
+    expect(tokens(rowListTable)).toEqual(expect.arrayContaining(tokens(rowList)));
+    expect(rowListTable).toMatch(/w-\[calc\(100%\+var\(--row-bleed-l\)\+var\(--row-bleed-r\)\)\]/);
+    // Every container sets both sides, at every size it sets one.
+    for (const container of [rowBleedPage, sheetPopup, sheetPopupStacked, cardPadClass, cardPadDenseClass]) {
+      const set = tokens(container)
+        .map((t) => BLEED.exec(t))
+        .filter((m): m is RegExpExecArray => m !== null);
+      expect(set.filter((m) => m[1] === "l").length).toBeGreaterThan(0);
+      expect(set.filter((m) => m[1] === "l").length).toBe(set.filter((m) => m[1] === "r").length);
+    }
+  });
+
+  it("bleeds a card by its own padding at each size, so its rows meet its border", () => {
+    for (const card of [cardPadClass, cardPadDenseClass]) {
+      for (const size of ["", "md:"]) {
+        const pad = tokens(card).find((t) => new RegExp(`^${size}p-(\\d+)$`).test(t));
+        if (pad === undefined) continue;
+        const n = pad.slice(size.length + 2);
+        expect(tokens(card)).toEqual(
+          expect.arrayContaining([`${size}[--row-bleed-l:--spacing(${n})]`, `${size}[--row-bleed-r:--spacing(${n})]`]),
+        );
+      }
+    }
+  });
+
+  it("washes the whole row from the main control's own layer, under the row's content and never catching a press", () => {
+    // The row is the positioned box, and its own stacking context, so the layer sits behind its content.
+    expect(tokens(listRow)).toEqual(expect.arrayContaining(["relative", "isolate"]));
+    // The main control is not positioned, so its layer fills the row, not the control.
+    expect(tokens(rowMain).filter((t) => /^(?:relative|absolute|fixed|sticky)$/.test(t))).toEqual([]);
+    expect(tokens(rowMain)).toEqual(
+      expect.arrayContaining(["before:absolute", "before:inset-0", "before:-z-10", "before:pointer-events-none"]),
+    );
+    // Nothing reads the row's children or its list: a press washes from the control's own state.
+    expect(rowMain).not.toMatch(/(?:^|[\s:])(?:has|group|peer)-/);
+  });
+
+  it("washes in one colour everywhere: every wash is the row's wash", () => {
+    for (const recipe of [rowMain, rowControlWash]) {
+      const fills = tokens(recipe).filter((t) => /(?:^|:)bg-/.test(t));
+      expect(fills.length).toBeGreaterThan(0);
+      for (const fill of fills) expect(fill).toMatch(/bg-\(--row-wash\)$/);
+    }
+    // A row washes whole while its main control is busy, and only then: a second control's send shows on its own shape.
+    expect(tokens(rowMain).filter((t) => t.includes("busy"))).toEqual(["aria-busy:before:bg-(--row-wash)"]);
+  });
+
+  it("hovers only on a device that hovers, and presses and hovers nothing disabled, with one guard for all four", () => {
+    const guard = ':not(:disabled, [aria-disabled="true"], [data-disabled])';
+    for (const name of ["row-press", "row-hover", "control-press", "control-hover"]) {
+      expect(variant(name)).toContain(guard);
+      expect(variant(name).split(":not(").length - 1).toBe(1);
+    }
+    for (const name of ["row-hover", "control-hover"]) expect(variant(name)).toMatch(/@media \(hover: hover\)/);
+    for (const name of ["row-press", "control-press"]) expect(variant(name)).not.toMatch(/@media/);
+    expect(variant("control-press")).toMatch(/\[data-row-control\]:active/);
+    expect(variant("control-focus")).toMatch(/\[data-row-control\]:focus-visible/);
+  });
+
+  it("draws a second control on its own 44 px shape, which its focus outlines", () => {
+    expect(tokens(rowControlShape)).toEqual(expect.arrayContaining(["size-11", "control-focus:outline-2"]));
+    // The shape is the same with or without the wash, so "+" can bring its own fill.
+    expect(tokens(rowControlWash).filter((t) => tokens(rowControlShape).includes(t))).toEqual([]);
+    const props = rowControlProps("pr-(--row-bleed-r)");
+    expect(props["data-row-control"]).toBe("");
+    expect(tokens(props.className)).toEqual(expect.arrayContaining(["shrink-0", "pr-(--row-bleed-r)"]));
+  });
+
+  it("washes on a surface the row does not stand on: the stacked sheet's wash differs from its background", () => {
+    const fill = (recipe: string) =>
+      tokens(recipe)
+        .find((t) => /^bg-[a-z-]+$/.test(t))!
+        .slice(3);
+    const wash = (recipe: string) => /\[--row-wash:var\(--color-([a-z-]+)\)\]/.exec(recipe)?.[1];
+    for (const popup of [sheetPopup, sheetPopupStacked]) {
+      expect(wash(popup)).toBeDefined();
+      expect(wash(popup)).not.toBe(fill(popup));
+    }
+    // On the page a row stands on the page's background.
+    const pageWash = /--row-wash: var\(--color-([a-z-]+)\);/.exec(root)?.[1];
+    expect(pageWash).toBeDefined();
+    expect(pageWash).not.toBe("bg");
+  });
+
+  it("pads the main control by both edges alone in its row, and by its start before a trailing control", () => {
+    expect(rowMainEdges(false)).toBe(rowEdges);
+    expect(rowMainEdges(true)).toBe(rowEdgeStart);
+    expect(tokens(rowEdges)).toEqual(expect.arrayContaining([rowEdgeStart, rowEdgeEnd]));
+  });
+
+  it("ends a row's trailing slot at the row's content edge: its width plus the gutter, padded back by the gutter", () => {
+    expect(tokens(rowTrailSlotEdge)).toContain(rowEdgeEnd);
+    expect(tokens(rowTrailSlotEdge).find((t) => t.startsWith("w-"))).toMatch(/\+var\(--row-bleed-r\)\)\]$/);
   });
 });

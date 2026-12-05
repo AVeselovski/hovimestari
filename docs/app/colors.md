@@ -14,7 +14,7 @@ A Nordic kitchen counter. By day, warm paper with dark forest-green ink and one 
 | ------------------------ | ---------- | ------------ | ---------------------------------------------------------------------------------------- |
 | `--color-bg`             | `#f6efe1`  | `#121a15`    | The page background                                                                      |
 | `--color-surface`        | `#efe6d2`  | `#1a251e`    | Panels, the tab bar, the side rail                                                       |
-| `--color-surface-raised` | `#fbf6ec`  | `#223027`    | Fields, segmented controls, a secondary button                                           |
+| `--color-surface-raised` | `#fbf6ec`  | `#223027`    | Fields, segmented controls, a secondary button, a pressed row on the page or a sheet     |
 | `--color-ink`            | `#1d2e22`  | `#ece4d2`    | Text and icons                                                                           |
 | `--color-ink-muted`      | `#6b604b`  | `#a39880`    | Secondary text: section labels, hints, the tabs that are not current                     |
 | `--color-rule`           | `#d8c9aa`  | `#34402f`    | Panel borders and the dashed header rule, as decoration                                  |
@@ -124,6 +124,7 @@ The fonts are the three variable `woff2` files in `apps/web/src/app/fonts/`, loa
 - The toast: ink as its fill and the page colour as its text, the inverse of the page, so it reads apart from every surface under it.
 - Radii: `--radius-control` for fields and buttons, `--radius-card` for panels, `--radius-pill`.
 - Safe areas: `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, the device's insets.
+- Rows: `--row-wash` is the colour a pressed, hovered or busy row takes, a surface that differs from the one under the row. It is `--color-surface-raised` on the page and in a sheet, and `--color-surface` in a sheet stacked on another, which is raised. `--row-bleed-l` and `--row-bleed-r` are how far a list reaches past its container's padding to that container's edges. They are 0 at the root. A page sets them to its gutter on a phone and to `--row-bleed-column` (0.75rem) past its column from `md`, a sheet to `--sheet-pad-x` and a card to its padding. [The row primitives](shell.md#the-row-primitives) use them.
 - The page's side gutter: `--page-pad-left` and `--page-pad-right`, 1rem past the side insets on a phone and 2rem from `md`, where the left side takes no inset beside the rail. A page's chip row bleeds through them to the screen's edges.
 - Class recipes in `apps/web/src/components/ui/styles.ts` compose the tokens into buttons, fields, notices, panels and the focus ring, so a view never repeats a raw value. A field that runs over several lines, such as a recipe's method, is `textareaClass`: the field's border, surface and focus ring, at least 128 pixels tall, growing as the person drags it.
 

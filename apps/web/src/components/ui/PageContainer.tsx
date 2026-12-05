@@ -1,3 +1,4 @@
+import { rowBleedPage } from "@/components/ui/styles";
 import type { ReactElement, ReactNode } from "react";
 
 // ---------------------------------------------------------------------------
@@ -5,7 +6,8 @@ import type { ReactElement, ReactNode } from "react";
 // hand-rolls its own. From `md` up every tab shares one centred 40rem column,
 // the header's, so the title never moves between tabs and the header's rule
 // spans exactly the content under it. The gutter keeps clear of the side
-// insets of a phone on its side.
+// insets of a phone on its side. It also says how far a list of rows on the
+// page reaches past the column (`rowBleedPage`).
 // ---------------------------------------------------------------------------
 
 /** The horizontal gutter, shared with the header so the two line up. */
@@ -56,7 +58,7 @@ export function PageContainer({
   const end = clearToast === undefined ? bottom : TOAST_END_CLASS[clearToast];
   const padding = `${untitled ? PAGE_UNTITLED_TOP_CLASS : top} ${end}`;
   return (
-    <div className={`${padding} ${PAGE_GUTTER_CLASS}`}>
+    <div className={`${padding} ${PAGE_GUTTER_CLASS} ${rowBleedPage}`}>
       <div className={`mx-auto w-full md:max-w-page${wide ? " lg:max-w-page-wide" : ""}`}>
         <div className={["w-full", className].filter(Boolean).join(" ")}>{children}</div>
       </div>

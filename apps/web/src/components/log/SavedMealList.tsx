@@ -1,6 +1,6 @@
 "use client";
 
-import { btnText, fieldHintClass, sectionTitle } from "@/components/ui/styles";
+import { btnText, fieldHintClass, rowList, sectionTitle } from "@/components/ui/styles";
 import { formatKcal, formatMacroGrams } from "@/lib/foodFormat";
 import { savedMealsQuery } from "@/lib/queryOptions";
 import type { SavedMeal } from "@hovimestari/types";
@@ -51,7 +51,7 @@ export function MealRows({ meals, logging }: { meals: readonly SavedMeal[]; logg
   const labels = useAmountLabels();
   const figures = useMealFigures();
   return (
-    <ul>
+    <ul className={rowList}>
       {meals.map((meal) => (
         <SavedMealRow
           key={meal.id}

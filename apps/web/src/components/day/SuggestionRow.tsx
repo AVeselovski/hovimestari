@@ -2,7 +2,7 @@
 
 import { MacroDot } from "@/components/figures/MacroDot";
 import { LogAgainButton } from "@/components/log/LogAgainButton";
-import { focusRing } from "@/components/ui/styles";
+import { listRow, rowEdges, rowMain } from "@/components/ui/styles";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
 import type { Suggestion } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
@@ -28,6 +28,9 @@ import { suggestionName } from "./gapLine";
 // values it shows, so a screen reader hears "Chicken curry, 1 serving, 620
 // kcal, 48 g protein. Planned becomes 1980 kcal, 132 g protein." Read from
 // its parts, the name ran them together.
+//
+// The row takes the one row form (styles.ts, Rows): a press on the body
+// washes the whole row, and a press on "+" washes only its circle.
 // ---------------------------------------------------------------------------
 
 /** The attribute a row's body carries, with the item's key, so focus can find the row again. */
@@ -76,14 +79,15 @@ export function SuggestionRow({
   });
   const spoken = afterShown ? `${ownSpoken} ${t("afterSpoken", afterValues)}` : ownSpoken;
   return (
-    <li className="relative border-b border-rule">
+    <li className={`${listRow} border-b border-rule`}>
       <button
         type="button"
         aria-haspopup="dialog"
         aria-label={spoken}
         {...{ [GAP_ROW_ATTRIBUTE]: rowKey }}
+        data-row-main=""
         onClick={(e) => onOpen(suggestion, e.currentTarget)}
-        className={`flex min-h-16 w-full flex-col gap-1 rounded-sm py-2.5 text-left hover:bg-surface-raised active:bg-surface-raised ${focusRing}`}
+        className={`${rowMain} ${rowEdges} flex min-h-16 w-full flex-col gap-1 py-2.5 text-left`}
       >
         <span className="flex min-h-11 w-full items-start gap-3 pr-13">
           <span className="min-w-0 flex-1">

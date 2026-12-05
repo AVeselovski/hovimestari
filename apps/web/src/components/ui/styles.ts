@@ -24,11 +24,14 @@ const btnShape = `inline-flex items-center justify-center gap-2 rounded-control 
 /** A full-size button: 48px tall, readable at arm's length. */
 const btnSize = "h-12 px-5 text-base";
 
+/** The secondary button's outline and fill at rest, shared with a row's outlined text control (`rowControlButtonShape`). */
+const secondaryFill = "border border-field-rule bg-surface-raised text-ink";
+
 /** The one primary action on a surface. */
 export const btnPrimary = `${btnShape} ${btnSize} bg-accent text-on-accent hover:opacity-90 active:opacity-80`;
 
 /** A secondary action: an outlined button on the page. */
-export const btnSecondary = `${btnShape} ${btnSize} border border-field-rule bg-surface-raised text-ink hover:bg-surface active:bg-surface`;
+export const btnSecondary = `${btnShape} ${btnSize} ${secondaryFill} hover:bg-surface active:bg-surface`;
 
 /**
  * A secondary action in a row that leads the page, such as Edit beside Back
@@ -129,12 +132,131 @@ export const btnGhost = `${btnShape} ${btnSize} text-ink hover:bg-surface active
  */
 export const btnText = `inline-flex min-h-11 items-center rounded-sm text-base font-semibold text-ink underline decoration-field-rule underline-offset-4 hover:decoration-ink active:decoration-ink ${focusRing} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
 
+// ---------------------------------------------------------------------------
+// Rows: the one form every list of rows takes. What holds a list says how far
+// its rows reach past the column (`--row-bleed-l`, `--row-bleed-r`, in
+// globals.css): a page to the screen's edges on a phone and 12px past its
+// column from `md` (`rowBleedPage`), a sheet to its own edges (the popup), a
+// card to its border (`cardPadClass`). The outermost list of rows carries the
+// reach (`rowList`), so every rule the list or its rows draw runs that far,
+// and each row pads its first and last control back by it, so text stays on
+// the column's line and a press in the gutter lands on the row.
+//
+// A press on a row's body washes the whole row, edge to edge: the wash is the
+// main control's own `::before` (`rowMain`), placed against the row
+// (`listRow`), so it changes no hit-testing. A press on a secondary control,
+// such as the mark or "+", draws only on that control's 44px shape
+// (`rowControlShape`). Busy washes the whole row. Disabled washes nothing.
+// ---------------------------------------------------------------------------
+
+/** A page's rows: to the screen's edges on a phone (safe areas included), 12px past the column from `md`. */
+export const rowBleedPage =
+  "[--row-bleed-l:var(--page-pad-left)] [--row-bleed-r:var(--page-pad-right)] md:[--row-bleed-l:var(--row-bleed-column)] md:[--row-bleed-r:var(--row-bleed-column)]";
+
+/** A sheet's rows: to its edges, at every width. Set once, on the popup. */
+const rowBleedSheet = "[--row-bleed-l:var(--sheet-pad-x)] [--row-bleed-r:var(--sheet-pad-x)]";
+
+/**
+ * The outermost list of rows (a `<ul>`, a `<details>`, a `<fieldset>`): it
+ * reaches past its column by the bleed, so its own rules and its rows' rules
+ * run to the edges. A list nested inside one does not take it again.
+ */
+export const rowList = "-ml-(--row-bleed-l) -mr-(--row-bleed-r)";
+
+/** `rowList` on a `<table>`, which does not widen with its margins. */
+export const rowListTable = `${rowList} w-[calc(100%+var(--row-bleed-l)+var(--row-bleed-r))]`;
+
+/** A row (`<li>`): the box its main control's wash fills. Its rules are its own. */
+export const listRow = "relative isolate flex";
+
+/**
+ * The row's main control. It is not positioned, so its `::before` fills the
+ * row. It has no background of its own: its press, hover on a device that
+ * hovers, focus ring and busy state all draw on that `::before`, behind the
+ * row's content. A disabled control washes nothing. A one-element row, such
+ * as a `<summary>` that is the whole row, takes both `listRow` and this.
+ * The control also carries `data-row-main=""`, a marker tests find a row's
+ * main control by. No style reads it.
+ */
+export const rowMain =
+  "before:pointer-events-none before:absolute before:inset-0 before:-z-10 row-press:before:bg-(--row-wash) row-hover:before:bg-(--row-wash) aria-busy:before:bg-(--row-wash) focus-visible:outline-hidden focus-visible:before:ring-2 focus-visible:before:ring-focus focus-visible:before:ring-inset";
+
+/** The row's first control: its target grows into the gutter, and its content starts on the column's line. */
+export const rowEdgeStart = "pl-(--row-bleed-l)";
+
+/** The row's last control: its target grows into the gutter, and its content ends on the column's line. */
+export const rowEdgeEnd = "pr-(--row-bleed-r)";
+
+/** A control that is the row's first and last, such as a one-target row's main control. */
+export const rowEdges = `${rowEdgeStart} ${rowEdgeEnd}`;
+
+/**
+ * A box that reaches past the column as far as the rows do, and pads its
+ * content back by the same, so its content stays on the column's line: a
+ * list's bleed with a row's edges. A header that rows scroll under takes it,
+ * so no part of a row shows beside it, and so does a section whose top rule
+ * stands among rows' rules, so the rules meet the same edges. Its content is
+ * back on the column's line, so a list of rows in it takes `rowList`.
+ */
+export const rowBleedBox = `${rowList} ${rowEdges}`;
+
+/**
+ * The main control's edges, from whether the row has a trailing control.
+ * Without one the main control is the row's first and last control and
+ * takes both edges. With one it takes the start edge only, and the trailing
+ * control, the row's last, carries the end edge (`rowEdgeEnd`).
+ */
+export function rowMainEdges(hasTrailing: boolean): string {
+  return hasTrailing ? rowEdgeStart : rowEdges;
+}
+
+/**
+ * The focus ring of a row that takes focus from code only, such as a
+ * connection after its key is copied: drawn inside the row, since the row
+ * reaches the edge of what holds it.
+ */
+export const rowFocusInset = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
+
+/**
+ * A secondary control in a row, such as the mark or "+": the attribute its
+ * shape's press, hover and focus read (the `control-*` variants in
+ * globals.css) and its class, together, so neither is left off. Spread it on
+ * the control's element and pass the control's other classes. It draws no
+ * ring of its own, since its shape draws it.
+ */
+export function rowControlProps(className: string): { "data-row-control": ""; className: string } {
+  return { "data-row-control": "", className: `shrink-0 focus-visible:outline-hidden ${className}` };
+}
+
+/** The focus outline a row's second control draws on the shape inside it, outside the shape's edge. */
+const controlFocusOutline = "control-focus:outline-2 control-focus:outline-offset-2 control-focus:outline-focus";
+
+/**
+ * The 44px shape inside a row's secondary control, which its focus outlines,
+ * so the padding that grows the control's target into the gutter never
+ * stretches the shape. The caller sets its rounding and its fill.
+ */
+export const rowControlShape = `flex size-11 shrink-0 items-center justify-center ${controlFocusOutline}`;
+
+/**
+ * An outlined button drawn inside a row's second control, such as Restore:
+ * the secondary button's outline and fill on a shape inside the control, so
+ * the control's target reaches the row's edge while the outline stays on the
+ * column's line. Its press, hover and focus read the control's.
+ */
+export const rowControlButtonShape = `inline-flex h-12 items-center justify-center rounded-control ${secondaryFill} px-5 text-base font-semibold transition-colors duration-150 control-press:bg-surface control-hover:bg-surface ${controlFocusOutline}`;
+
+/** The fill of a `rowControlShape` with no fill at rest, such as the mark: the row's wash while its control is pressed or hovered. */
+export const rowControlWash = "control-press:bg-(--row-wash) control-hover:bg-(--row-wash)";
+
 /**
  * The slot at the end of a row whose one control is a chevron in one state
  * and a word in another, such as Put back on a line left out: one width for
  * both, wide enough for the word, so the row's text wraps the same in each.
+ * It also carries the row's edge: the slot's width plus the gutter, padded
+ * back by the gutter, so its content ends at the row's content edge.
  */
-export const rowTrailSlot = "w-17 shrink-0 justify-end";
+export const rowTrailSlotEdge = `w-[calc(--spacing(17)+var(--row-bleed-r))] shrink-0 justify-end ${rowEdgeEnd}`;
 
 /** A text button that leads to something destructive, such as Delete account: in the accent. A press or a hover fills in its underline, as with `btnText`. */
 export const btnTextDanger = `inline-flex min-h-11 items-center rounded-sm text-base font-semibold text-accent underline decoration-accent/70 underline-offset-4 hover:decoration-accent active:decoration-accent ${focusRing} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
@@ -393,8 +515,10 @@ export const cardClass = "rounded-card border border-rule bg-surface";
  * surface colour, one stacked on another on the raised one.
  */
 export const cardInSheetClass = "rounded-card border border-rule bg-(--sheet-card)";
-export const cardPadClass = "p-5 md:p-6";
-export const cardPadDenseClass = "p-4";
+/** A card's padding. A list of rows in it reaches the card's border (`rowList`). */
+export const cardPadClass =
+  "p-5 md:p-6 [--row-bleed-l:--spacing(5)] [--row-bleed-r:--spacing(5)] md:[--row-bleed-l:--spacing(6)] md:[--row-bleed-r:--spacing(6)]";
+export const cardPadDenseClass = "p-4 [--row-bleed-l:--spacing(4)] [--row-bleed-r:--spacing(4)]";
 export const panelHeadClass = "mb-4 flex items-center justify-between gap-3";
 export const sectionTitle = "section-label";
 
@@ -591,14 +715,19 @@ export const sheetViewportAnchored = `fixed inset-0 ${zSheet} flex touch-none it
  * reads the inset the viewport holds, and both the footer and the sheet's
  * held height (`useHeldSheetHeight`) add the same amount.
  */
-const sheetPopupShape =
-  "[--sheet-footer-pad:calc(1rem+max(var(--safe-bottom),var(--drawer-keyboard-inset,0px)))] relative flex w-full flex-col outline-hidden rounded-t-card border border-rule max-md:border-x-0 max-md:border-b-0 md:rounded-card max-h-[calc(100dvh-var(--safe-top)-1.5rem)] max-md:min-h-[calc(var(--sheet-min-height)+var(--safe-bottom))] md:max-h-[calc(100dvh-2rem)] sheet-popup-motion";
+const sheetPopupShape = `[--sheet-footer-pad:calc(1rem+max(var(--safe-bottom),var(--drawer-keyboard-inset,0px)))] relative flex w-full flex-col outline-hidden rounded-t-card border border-rule max-md:border-x-0 max-md:border-b-0 md:rounded-card max-h-[calc(100dvh-var(--safe-top)-1.5rem)] max-md:min-h-[calc(var(--sheet-min-height)+var(--safe-bottom))] md:max-h-[calc(100dvh-2rem)] sheet-popup-motion ${rowBleedSheet}`;
 
-/** The sheet itself, on the surface colour. A card in it takes the other surface (`cardInSheetClass`). */
-export const sheetPopup = `${sheetPopupShape} bg-surface [--sheet-card:var(--color-surface-raised)]`;
+/**
+ * The sheet itself, on the surface colour. A card in it takes the other
+ * surface (`cardInSheetClass`), and a pressed row washes in the raised one.
+ */
+export const sheetPopup = `${sheetPopupShape} bg-surface [--sheet-card:var(--color-surface-raised)] [--row-wash:var(--color-surface-raised)]`;
 
-/** A sheet stacked on another: the raised surface, so the two read apart. */
-export const sheetPopupStacked = `${sheetPopupShape} bg-surface-raised [--sheet-card:var(--color-surface)]`;
+/**
+ * A sheet stacked on another: the raised surface, so the two read apart. A
+ * card in it and a pressed row take the plain surface, which shows on it.
+ */
+export const sheetPopupStacked = `${sheetPopupShape} bg-surface-raised [--sheet-card:var(--color-surface)] [--row-wash:var(--color-surface)]`;
 
 /**
  * A tall sheet (`BottomSheet size="tall"`): one fixed height that never

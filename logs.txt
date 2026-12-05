@@ -1064,3 +1064,22 @@
 [reviewer DONE] (2026-12-05T18:25:56Z) Grocery list design, round 2: APPROVE WITH CHANGES, approved for G1 to start; one major (the tick rule stated two ways on a recipe new to a line) and nine small edits
 [architect STARTED] (2026-12-05T18:25:56Z) Grocery list design, revision 2: round 2's ten findings as edits to the doc
 [architect DONE] (2026-12-05T18:28:03Z) Grocery list design, revision 2: review 2's ten findings applied; one tick rule on one principle, known false lapses, dormant marks capped at 500, outbox per line and per list, 320 px waiting line, no ask-first in tool descriptions, G3a 401 check; status approved, G1 first
+[frontend-engineer STARTED] (2026-12-05T16:09:43Z) UI feedback slice 1: one full-bleed row form for every list, on feat/full-bleed-rows
+[frontend-engineer DONE] (2026-12-05T17:03:33Z) Slice 1, one full-bleed row form: recipes and bleed variables, every list converted, tests, docs, measured on a production build at 320, 375, 390 and 1280 in both themes
+[ui-validator STARTED] (2026-12-05T17:04:48Z) Slice 1 full-bleed rows at 5a98c32: requirements, design and a measured browser pass over every converted list, in a pinned worktree
+[reviewer STARTED] (2026-12-05T17:06:53Z) Slice 1 full-bleed rows at 5a98c32: diff and docs review, in a pinned worktree
+[reviewer DONE] (2026-12-05T17:22:39Z) Slice 1 full-bleed rows at 5a98c32: PASS with findings; two majors (static rows written three ways, the rebase onto un-eat needs the eaten check in the row form), six minor, three nits (186k tokens)
+[frontend-engineer STARTED] (2026-12-05T17:32:25Z) Slice 1 fix batch 1: rebase onto master with un-eat and Log a batch merged, and the reviewer's twelve findings
+[frontend-engineer DONE] (2026-12-05T18:28:42Z) Slice 1 fix batches 1 and 2: rebased onto d2aa2b1, reviewer findings 1 to 12 and ui-validator items 1 to 10 fixed, gates green, browser pass against master
+[ui-validator DONE] (2026-12-05T17:40:00Z) Slice 1 full-bleed rows at 5a98c32: FAIL on one major (the sticky Day header is narrower than the rows that bleed past it) and a busy-row decision; logged late by the orchestrator, time approximate (143k tokens)
+[validator STARTED] (2026-12-05T18:33:09Z) Slice 1 full-bleed rows at 99651d7 after the rebase and both fix batches: gates, requirements and the design, in a pinned worktree
+[ui-validator STARTED] (2026-12-05T18:33:09Z) Slice 1 full-bleed rows at 99651d7: narrow browser re-check of the sticky header, the busy rings, the removed gaps and the three extended rules, in a pinned worktree
+[reviewer STARTED] (2026-12-05T18:33:09Z) Slice 1 full-bleed rows at 99651d7: narrow re-review of the twelve findings and the fix batch diff, in a pinned worktree
+[validator DONE] (2026-12-05T20:54:31Z) Slice 1 full-bleed rows at 99651d7: PASS; gates green, eight mutations each caught; one major doc sentence (settings.md focus ring), three minor (doc links, batch-sheet slot width, about ten lists without a row-form test), two nits
+[reviewer DONE] (2026-12-05T20:55:12Z) Slice 1 full-bleed rows at 99651d7: PASS; all twelve findings closed; one minor (a list inside a bleed box misjudged by the test helper), three nits
+[frontend-engineer STARTED] (2026-12-05T20:55:12Z) Slice 1 fix batch 3: the validator's doc and test findings and the reviewer's four small ones
+[frontend-engineer DONE] (2026-12-05T21:04:06Z) Slice 1 fix batch 3: R2-A to R2-D and validator items 1, 2, 4, 5 done; batch-sheet slot width left for the browser check; gates green
+[documentation-specialist STARTED] (2026-12-05T21:05:16Z) Slice 1 full-bleed rows: the docs in the diff against the standard and the code, the link map and the catalog
+[documentation-specialist STARTED] (2026-12-05T21:05:40Z) docs pass for slice 1 full-bleed rows
+[documentation-specialist DONE] (2026-12-05T21:08:04Z) row form docs checked against code: shell busy rule and Restore, Day header bleed, batch slot width, link order, TODO merge. docs:check 0 findings
+[ui-validator DONE] (2026-12-05T21:28:00Z) Slice 1 full-bleed rows at 99651d7: PASS; sticky header, busy rings, tap sweep and a 32-list sweep against master all hold at four widths and both themes; one doc number already corrected by the docs pass

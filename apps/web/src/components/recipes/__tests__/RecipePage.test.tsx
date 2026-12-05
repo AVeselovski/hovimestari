@@ -1,5 +1,6 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { deferred, queryWrapper } from "@/__tests__/helpers/queryClient";
+import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, viewHoldPassed } from "@/__tests__/sheet";
 import { FakeDays, recordToasts, seededClient, serve } from "@/components/day/__tests__/harness";
 import { TODAY } from "@/components/day/__tests__/support";
@@ -139,6 +140,8 @@ describe("The recipe page", () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 2, name: "Shakshuka" })).toBeInTheDocument();
     await waitFor(() => expect(lineAmounts()).toHaveLength(5));
+    // The lines are static rows: nothing on them presses, and each pads its own content by the row's edges.
+    expectRowList(document.querySelector<HTMLElement>("[data-ingredient-rows]")!, { still: true });
     // The worked example: 365 kcal and 21.8 g per serving, 730 kcal and 43.6 g whole, never 43.5.
     expect(figureRows()).toEqual([
       ["Calories kcal", "365 kcal", "730 kcal"],
