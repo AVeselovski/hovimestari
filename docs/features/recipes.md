@@ -108,6 +108,8 @@ An edit replaces the lines and the tags as sent. A line keeps its id across edit
 
 ### Cooks in code
 
+The code and the API call a batch a cook. In [the record of an assistant's changes](connected-ai.md#the-record-of-changes), servings from a batch are marked `asMade: true`.
+
 `createCook` in `apps/backend/src/services/writes/cooks.ts` takes the user's row, then the recipe's row `FOR SHARE`, then the person's own foods among the batch's lines `FOR SHARE` (`readLineFoods`), checks each line with `checkLine`, computes the basis with `cappedServingBasis`, and inserts the cook with that basis and its lines. It then locks the entries it attaches in id order, checks each, and writes the cook and its basis on them, and inserts the servings it adds. A line keeps a food the recipe holds even when the food is hidden since. A request that repeats a batch's id writes nothing and answers the batch as it is, with the entries the repeat names. The cook row stores its basis, so an entry added from it later takes the same figures through `readCookForEntry` in `recipeValues.ts`, which holds the recipe and then the cook `FOR SHARE`.
 
 `getCook` in `services/reads/cooks.ts` answers the cook with its lines, its stored basis, `cookDiff` against the recipe now, and its entries. `cookDiff` in `packages/types/src/cooks.ts` is the one comparison. A day read joins each entry's cook and runs one more query for all its cooks' lines and their recipes' lines (`cookDiffersOf` in `services/cookRows.ts`), and none when no entry comes from a cook. A week read answers no entry and runs none.
@@ -174,6 +176,6 @@ Requirements: FR-REC-01 to FR-REC-12, FR-REC-14, FR-DAY-02, FR-DAY-07, FR-AI-06,
 - [The Library](../app/recipes.md): the recipes and the archived ones, found by words, favourites, tags and figures per serving, in any of the four orders, and the editor that makes and changes a recipe from foods.
 - [A recipe's page](../app/recipe.md): the recipe, its figures at any number of servings, logging servings on a day, duplicating, archiving and deleting.
 - [The Day tab](../app/day.md): a recipe's entries, each with its servings, a batch's serving marked while the batch differs, and Open recipe and Log a batch in an entry's sheet.
-- [A batch](../app/batch-sheet.md): logging one batch, with its own lines and servings, and the days its servings are on.
+- [The batch sheet](../app/batch-sheet.md): logging one batch, with its own lines and servings, and the days its servings are on.
 - [The log sheet](../app/log-sheet.md#a-recipe): the recipes listed and found by words, a recipe eaten lately among the recent items, and a recipe logged by servings, starting from its last servings.
 - [Settings](../app/settings.md#activity): an assistant's changes to recipes and the recipes it put on days, in a connection's Activity.

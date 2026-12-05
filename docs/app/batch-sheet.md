@@ -1,4 +1,4 @@
-# A batch
+# The batch sheet
 
 The sheet that logs one batch of a recipe, with its own ingredients and the servings it gave, and the days its servings are on. It is for a dish that came out different from the recipe, such as more feta, no oil, spinach added, or three servings where the recipe makes two. It is also for a pot made as written whose servings go on several days. It opens from **Log a batch** in three places: a recipe entry's sheet on [the Day tab](day.md#the-entry-sheet), the recipe view of [the log sheet](log-sheet.md#a-recipe), and [a recipe's page](recipe.md#log).
 

@@ -45,7 +45,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 - **[Day](app/day.md)**: one day, its two readings against the person's targets, its entries to mark, change and remove, and the person's library ranked against its gap, to add to the plan in one press.
 - **[Library](app/recipes.md)**: the second tab, with the recipes, the saved meals and your own foods, each a segment with its search, to make, add, edit, archive and delete, and the recipes' chips, filter sheet and orders.
 - **[A recipe](app/recipe.md)**: one recipe, its figures at any number of servings, and putting servings on a day.
-- **[A batch](app/batch-sheet.md)**: logging one batch of a recipe with its own ingredients and servings, changed or as written, on one day or several.
+- **[The batch sheet](app/batch-sheet.md)**: logging one batch of a recipe with its own ingredients and servings, changed or as written, on one day or several.
 - **[The log sheet](app/log-sheet.md)**: logging a food, a saved meal, a recipe or an estimate to a day, logging a recent item again in one press, finding a food, a meal or a recipe, looking up a barcode typed or scanned with the camera, reading its figures, and keeping foods and saved meals of your own.
 - **[Settings](app/settings.md)**: targets, the language of food names, the theme, sign-in methods, the account and the food data credit.
 - **[First run](app/first-run.md)**: the page that offers a new account its targets, once, before the tabs, and opens again from a day for a user with none.
