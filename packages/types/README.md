@@ -23,7 +23,7 @@ The apps import the package's build output in `dist/`. `pnpm build` and `pnpm de
 
 ```text
 assistantChanges.ts  The actions of an assistant's changes, an entry as a line of the record, a field change, a recipe field change with its line changes, the summary union, one change as a person reads it, and a page of changes with its query and page sizes
-auth.ts        Sign-up, sign-in, refresh, Google exchange, password and account bodies, the user, the settings body, the session grant and the browser session
+auth.ts        Sign-up, sign-in, refresh, Google exchange, password and account bodies, the user with the grocery store it defaults to, the settings body, the session grant and the browser session
 barcode.ts     The barcode lookup's body with its optional scan format, and its five answers: found, incomplete, not found, a shop's own, digits no barcode has
 connections.ts A connection key's access, lifetimes, limit and prefix, the create body, a connection, a connection with its count of changes, a past connection, the list with what the server offers, and the one answer that holds the key
 cooks.ts       A cook's line, add and body, saving it as a recipe, a cook, its write result, cookDiff and cookDiffers, what a batch changed from its recipe
@@ -35,6 +35,8 @@ errors.ts      ERROR_CODES, ErrorCode, ApiError with the line a recipe refusal n
 figures.ts     Figures, positions, and the one figure computation: entryFigures, with a scale per 100 g, meal, serving or whole, totalOf, averageOf, positionOf, gramsForPortion, and the integer helpers scaled and divRound
 foods.ts       Food sources, Fineli portion units, food-name languages, the food, portion, list and last amount shapes, favourites, the search query and its answer of two lists (`FoodSearchResultSchema`), the own food and portion bodies (a new own food's barcode must be well formed), BarcodeSchema, macroSumWithinLimit and hasSearchableWord
 gap.ts         The suggestion list: its query and limits, the item and suggestion shapes, recipeGapItem, mealGapItem and foodGapItem, and rankCandidates, the rule that orders it
+groceries.ts   The grocery list's aisles, choices, stores, limits and key patterns, its line, recipe and list shapes, the write bodies, groceryNameKey, fineliAisle with its two class tables, the search words and storeSearchUrl
+groceryList.ts buildGroceryList, the one rule that works out the list from the plan and the person's rows, batchHolds and moreToBuy, which decides whether a tick or a removal still holds
 gtin.ts        A barcode's digits: checkDigitOf, hasValidCheckDigit, expandUpcE for a UPC-E, isWellFormedBarcode, whether digits can be a barcode at all, and sameBarcode, whether two barcodes are one code
 log.ts         A recent item, a food, a saved meal or a recipe with its last amount, and the recents query
 recipeFigures.ts  recipeBasis, one serving of a recipe from its counted lines, and scaleRecipe, its lines at another number of servings
@@ -47,4 +49,4 @@ targets.ts     The target ranges, the set-targets body, a dated change, the targ
 
 ## Tests
 
-`src/__tests__/` holds the schema, date, figure, day summary, gap and recipe tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`.
+`src/__tests__/` holds the schema, date, figure, day summary, gap, recipe and grocery list tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`. `groceries.test.ts` pins the list's examples and `groceryMarks.test.ts` the tick and removal cases, both on the builders in `support/groceryInput.ts`, whose `reads` renders a line as the screen reads it.

@@ -46,7 +46,7 @@ cat ~/counts-local.txt
 wc -l < ~/counts-local.txt
 ```
 
-The file holds 27 lines, one count each, such as `account: entries: 412`. The first lines count your account's rows, table by table. Lines starting `shared:` count the Fineli foods and the products from Open Food Facts. Lines starting `cleaned:` count what the clean-up removes. The last two name the database changes applied, `migrations applied` and `latest migration`. The last command prints `27`.
+The file holds 32 lines, one count each, such as `account: entries: 412`. The first lines count your account's rows, table by table, the grocery list's among them. Lines starting `shared:` count the Fineli foods and the products from Open Food Facts. Lines starting `cleaned:` count what the clean-up removes. The last two name the database changes applied, `migrations applied` and `latest migration`. The last command prints `32`.
 
 If it answers "No account has the address" and an address, `LOCAL` in the file is not your laptop account's address. Fix it, load the file again and run this step again.
 

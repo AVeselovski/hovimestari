@@ -216,6 +216,20 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | `rankCandidates`, the rule in code          | `features/the-gap.md#the-rule-in-code`              | `### The rule in code`              |
 | `suggestionsQuery`, the list in the web app | `features/the-gap.md#the-list-in-the-web-app`       | `### The list in the web app`       |
 
+## Groceries
+
+| Concept                                          | Home                                                | Heading                           |
+| ------------------------------------------------ | --------------------------------------------------- | --------------------------------- |
+| the grocery list, its days, a new list           | `features/groceries.md#the-list-and-its-days`       | `### The list and its days`       |
+| what the list is built from                      | `features/groceries.md#what-the-list-is-built-from` | `### What the list is built from` |
+| whole batches, the batch count                   | `features/groceries.md#whole-batches`               | `### Whole batches`               |
+| a line, merging, units, grams in all             | `features/groceries.md#lines-and-amounts`           | `### Lines and amounts`           |
+| aisles, Fineli classes, moving a line, left off  | `features/groceries.md#aisles`                      | `### Aisles`                      |
+| ticks, removals, holds until the plan needs more | `features/groceries.md#ticks`                       | `### Ticks`                       |
+| store links, search words, the store setting     | `features/groceries.md#store-links`                 | `### Store links`                 |
+| `buildGroceryList`, the list in code             | `features/groceries.md#the-list-in-code`            | `### The list in code`            |
+| the grocery writes, their locks and races        | `features/groceries.md#writes-and-locks`            | `### Writes and locks`            |
+
 ## Connected AI
 
 | Concept                                                                        | Home                                                    | Heading                            |
