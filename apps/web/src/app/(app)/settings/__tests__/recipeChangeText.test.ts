@@ -320,10 +320,10 @@ describe("log_cook", () => {
     ]);
   });
 
-  it("says as made nowhere, and names the lines the batch noted apart from its changes", () => {
+  it("says from a batch nowhere on a batch's own lines, and names the lines the batch noted apart from its changes", () => {
     const rows = read(change("cook.logged", cook([], { lineNotes: ["Fetajuusto", "Kananmuna, keitetty"] })));
     expect(rows.at(-1)).toBe("With a note for this batch: Fetajuusto · Kananmuna, keitetty");
-    expect(rows.join(" ")).not.toMatch(/as made/);
+    expect(rows.join(" ")).not.toMatch(/from a batch/);
   });
 });
 

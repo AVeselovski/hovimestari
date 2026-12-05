@@ -127,7 +127,7 @@ describe("EntryList, a recipe entry's row", () => {
     expect(screen.getByText("1.5 servings")).toBeInTheDocument();
   });
 
-  it("says as made on a serving of a batch only while the server says the batch differs from its recipe", () => {
+  it("says batch with changes on a serving of a batch only while the server says the batch differs from its recipe", () => {
     const batch = { energyKcal: 240.53, proteinG: 17.187, carbsG: 8.087, fatG: 15.073 };
     const cook = { id: "00000000-0000-4000-9000-00000000c00c", date: TODAY, servings: 3 };
     const { entries } = dayOf([
@@ -138,11 +138,12 @@ describe("EntryList, a recipe entry's row", () => {
     render(list(entries));
     const meta = (name: string) => screen.getByText(name).nextElementSibling?.textContent;
     // Said once, in the amount line, and the figures are the batch's.
-    expect(meta("Shakshuka")).toBe("2 servings as made");
-    expect(document.querySelectorAll("li")[0].textContent?.match(/as made/g)).toHaveLength(1);
+    expect(meta("Shakshuka")).toBe("2 servings · batch with changes");
+    expect(document.querySelectorAll("li")[0].textContent?.match(/batch with changes/g)).toHaveLength(1);
     expect(document.body.textContent).toContain("481");
-    // A batch made as written reads as a plain serving does.
+    // A batch made as written, or one whose recipe was edited since to match it, reads as a plain serving does.
     expect(meta("Lentil soup")).toBe("1.5 servings");
+    expect(document.querySelectorAll("li")[1].textContent).not.toMatch(/changes/);
     expect(meta("Pea soup")).toBe("1 serving");
   });
 });

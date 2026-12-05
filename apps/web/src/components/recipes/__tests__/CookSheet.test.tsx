@@ -25,7 +25,7 @@ import { EGG, FETA, OIL, TOMATO, food, recipeOf, shakshuka } from "./recipeFixtu
 import { FakeRecipes, refusedAt, serveRecipes } from "./recipeServer";
 
 // ---------------------------------------------------------------------------
-// The "log as made" sheet on its own, with the real entry actions, against
+// The batch sheet on its own, with the real entry actions, against
 // the fake days, recipe and batch servers. The app's today is Monday 16
 // November 2026, the clock runs from noon that day, and dates and figures
 // format as a British phone.
@@ -181,7 +181,7 @@ const picker = () =>
 const input = (label: string) => within(sheet()).getByLabelText(label, { selector: "input" }) as HTMLInputElement;
 const type = (label: string, value: string) => fireEvent.change(input(label), { target: { value } });
 const settle = () => act(() => new Promise((r) => setTimeout(r, 400)));
-const logButton = () => within(sheet()).getByRole("button", { name: "Log as made" });
+const logButton = () => within(sheet()).getByRole("button", { name: "Log" });
 const items = () => [...sheet().querySelectorAll<HTMLElement>("[data-ingredient-rows] li")];
 /** Each line's text, its spaces as typed. */
 const rows = () => items().map((li) => li.textContent!.replace(/ /g, " "));
@@ -241,7 +241,7 @@ async function log(): Promise<void> {
 describe("CookSheet", () => {
   describeFormSheetContract({
     endsInLine: true,
-    name: /^log shakshuka as made$/i,
+    name: /^a batch of shakshuka$/i,
     panelClass: "md:max-w-xl",
     renderSheet: (p) => {
       // One entry for the test, however often the contract renders the sheet.
@@ -262,7 +262,7 @@ describe("CookSheet", () => {
       };
     },
     firstField: () => input("Made on"),
-    saveName: /^log as made$/i,
+    saveName: /^log$/i,
     busyName: /^logging…$/i,
   });
 
@@ -271,7 +271,7 @@ describe("CookSheet", () => {
       const entry = serving(TODAY);
       serveDays([entry]);
       await renderSheet({ entry });
-      expect(sheet()).toHaveAccessibleName("Log Shakshuka as made");
+      expect(sheet()).toHaveAccessibleName("A batch of Shakshuka");
       expect(input("Made on")).toHaveValue(TODAY);
       expect(input("It gave")).toHaveValue("2");
       expect(input("It gave")).toHaveAccessibleDescription("servings The recipe makes 2.");
@@ -432,10 +432,53 @@ describe("CookSheet", () => {
       expect(onLogged).toHaveBeenCalledTimes(1);
       expect(onSaved).toHaveBeenCalledTimes(1);
       // It names the days, since the batch fed two.
-      expect(toastText()).toBe("Logged Shakshuka as made, on 2 days.");
+      expect(toastText()).toBe("Logged a batch of Shakshuka with changes, on 2 days.");
       expect(
         within(document.querySelector<HTMLElement>("[data-toast]")!).queryByRole("button", { name: "Undo" }),
       ).toBeNull();
+    });
+
+    // The toast says "with changes" only when the answer's batch differs from its recipe, by
+    // cookDiffers on the answer's diff. Each case is the toast's whole text.
+    describe("the toast", () => {
+      it("names a batch and no change when nothing was changed", async () => {
+        const entry = serving(TODAY);
+        serveDays([entry]);
+        await renderSheet({ entry, onLogged: (announce) => announce() });
+        await log();
+        expect(cooks.get(cooks.created[0].id).diff).toEqual({ servings: null, changed: [], added: [], leftOut: [] });
+        expect(toastText()).toBe("Logged a batch of Shakshuka.");
+      });
+
+      it("says with changes when only the servings changed", async () => {
+        const entry = serving(TODAY);
+        serveDays([entry]);
+        await renderSheet({ entry, onLogged: (announce) => announce() });
+        type("It gave", "3");
+        await log();
+        expect(cooks.get(cooks.created[0].id).diff).toMatchObject({ servings: { recipe: 2, cook: 3 }, changed: [] });
+        expect(toastText()).toBe("Logged a batch of Shakshuka with changes.");
+      });
+
+      it("says with changes when a line was left out", async () => {
+        const entry = serving(TODAY);
+        serveDays([entry]);
+        await renderSheet({ entry, onLogged: (announce) => announce() });
+        await leaveOut(/^Oliiviöljy/);
+        await log();
+        expect(toastText()).toBe("Logged a batch of Shakshuka with changes.");
+      });
+
+      it("names the days and no change for a batch made as written spread over two days", async () => {
+        const saturday = serving(TODAY);
+        const sunday = serving(TOMORROW);
+        serveDays([saturday, sunday]);
+        await renderSheet({ entry: saturday, onLogged: (announce) => announce() });
+        fireEvent.click(within(sheet()).getByRole("checkbox", { name: "Tue 17 Nov · 1 serving" }));
+        await log();
+        expect(cooks.created[0].attach).toEqual([saturday.id, sunday.id]);
+        expect(toastText()).toBe("Logged a batch of Shakshuka, on 2 days.");
+      });
     });
 
     it("sends no state for an entry that keeps the one it has", async () => {
@@ -812,7 +855,7 @@ describe("CookSheet", () => {
       expect(sheet().querySelector("[data-recipe-serving]")).not.toBeNull();
     });
 
-    it("says it is offline in the footer on Log as made, and sends nothing", async () => {
+    it("says it is offline in the footer on Log, and sends nothing", async () => {
       const entry = serving(TODAY);
       serveDays([entry]);
       const onLine = jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
@@ -835,7 +878,7 @@ describe("CookSheet", () => {
     });
   });
 
-  it("sends one request for two presses on Log as made", async () => {
+  it("sends one request for two presses on Log", async () => {
     const entry = serving(TODAY);
     serveDays([entry]);
     await renderSheet({ entry });
@@ -1054,7 +1097,7 @@ describe("CookSheet", () => {
   });
 
   describe("the other planned servings while their days are read again", () => {
-    it("keeps the list and its ticks, and holds Log as made until the new days have answered", async () => {
+    it("keeps the list and its ticks, and holds Log until the new days have answered", async () => {
       const entry = serving(TODAY);
       const thursday = serving(THURSDAY);
       serveDays([entry, thursday]);
@@ -1080,7 +1123,7 @@ describe("CookSheet", () => {
       expect(cooks.created[0].attach).toEqual([entry.id, thursday.id]);
     });
 
-    it("does not hold Log as made for days read again while nothing is ticked", async () => {
+    it("does not hold Log for days read again while nothing is ticked", async () => {
       const entry = serving(TODAY);
       serveDays([entry, serving(THURSDAY)]);
       await renderSheet({ entry });
