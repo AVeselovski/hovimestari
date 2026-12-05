@@ -254,11 +254,17 @@ describe("DayTab, overlapping and stale answers", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Mark Oats eaten" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark Quark eaten" }));
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
     // The first answer, from before Quark was marked, lands last.
     await act(async () => first.resolve(undefined as never));
-    await waitFor(() => expect(within(rowOf("Oats")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Oats")).getByRole("button", { name: "Mark Oats planned" })).toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
   });
 });
 
@@ -287,7 +293,9 @@ describe("DayTab, the toast's name and a failed keyboard mark", () => {
     // Marked eaten later on another device, and read again.
     server.entries[1].status = "eaten";
     act(() => client.setQueryData(queryKeys.day(TODAY), server.day(TODAY)));
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
     expect(document.activeElement).toBe(mainButton("Oats"));
   });
 });
@@ -321,7 +329,7 @@ describe("DayTab, Mark all eaten that fails partway", () => {
     expect(sent).toEqual([ids.slice(0, 100), ids.slice(100, 200), ids.slice(100, 200), ids.slice(200)]);
     // The success's Undo covers every changed id, the first chunk's included.
     pressWithPointer(within(success).getByRole("button", { name: "Undo", hidden: true }));
-    await waitFor(() => expect(document.querySelectorAll('[data-mark="button"]')).toHaveLength(250), {
+    await waitFor(() => expect(document.querySelectorAll('[data-mark="planned"]')).toHaveLength(250), {
       timeout: 10_000,
     });
     const back = jest.mocked(setEntriesStatus).mock.calls.filter(([, status]) => status === "planned");

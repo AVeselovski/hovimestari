@@ -125,6 +125,7 @@ export function fakeEntryActions(overrides: Partial<EntryActions> = {}): EntryAc
     focusRequest: null,
     focusDone: jest.fn(),
     markOne: jest.fn().mockResolvedValue(true),
+    unmarkOne: jest.fn().mockResolvedValue(true),
     markAll: jest.fn().mockResolvedValue(true),
     save: jest.fn().mockResolvedValue("done"),
     remove: jest.fn().mockResolvedValue("done"),

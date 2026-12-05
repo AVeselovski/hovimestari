@@ -172,7 +172,9 @@ describe("DayTab, a recipe entry", () => {
     const server = await start();
     const before = readingsShown();
     fireEvent.click(within(rowOf("Shakshuka")).getByRole("button", { name: "Mark Shakshuka eaten" }), { detail: 1 });
-    await waitFor(() => expect(within(rowOf("Shakshuka")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Shakshuka")).getByRole("button", { name: "Mark Shakshuka planned" })).toBeInTheDocument(),
+    );
     expect(jest.mocked(setEntriesStatus)).toHaveBeenCalledWith([shakshukaOf(server)!.id], "eaten");
     await waitFor(() => expect(readingsShown()).toEqual(readingsHeld(server)));
     // Eaten took the shakshuka's figures. With plan held them already, and still does.
