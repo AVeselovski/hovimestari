@@ -469,6 +469,18 @@ describe("CookSheet", () => {
         expect(toastText()).toBe("Logged a batch of Shakshuka with changes.");
       });
 
+      it("says with changes when only a line's amount changed", async () => {
+        const entry = serving(TODAY);
+        serveDays([entry]);
+        await renderSheet({ entry, onLogged: (announce) => announce() });
+        await changeAmount(/^Feta/, "100");
+        await log();
+        const { diff } = cooks.get(cooks.created[0].id);
+        expect(diff).toMatchObject({ servings: null, added: [], leftOut: [] });
+        expect(diff.changed).toHaveLength(1);
+        expect(toastText()).toBe("Logged a batch of Shakshuka with changes.");
+      });
+
       it("names the days and no change for a batch made as written spread over two days", async () => {
         const saturday = serving(TODAY);
         const sunday = serving(TOMORROW);
