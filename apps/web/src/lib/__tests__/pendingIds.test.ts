@@ -6,7 +6,7 @@ import { PENDING_ID_LIFE_MS, forgetSeen, pendingIdFor, pendingKey, settlePending
 // timeout resends the same id, and let go by the first of an answer, a day
 // that holds the entry, or the end of their life.
 
-const key = pendingKey("2026-11-16", "food", "00000000-0000-4000-8000-000000000001");
+const key = pendingKey("2026-11-16", "food", "00000000-0000-4000-8000-000000000001", "eaten");
 
 describe("pendingIds", () => {
   it("answers the same id for a key until it is let go", () => {
@@ -14,8 +14,20 @@ describe("pendingIds", () => {
     const first = pendingIdFor(client, key, 0);
     expect(pendingIdFor(client, key, 1000)).toBe(first);
     expect(
-      pendingIdFor(client, pendingKey("2026-11-17", "food", "00000000-0000-4000-8000-000000000001"), 1000),
+      pendingIdFor(client, pendingKey("2026-11-17", "food", "00000000-0000-4000-8000-000000000001", "eaten"), 1000),
     ).not.toBe(first);
+  });
+
+  it("keeps an item's eaten add and its planned add apart", () => {
+    const client = createTestQueryClient();
+    const eaten = pendingIdFor(client, key, 0);
+    const planned = pendingIdFor(
+      client,
+      pendingKey("2026-11-16", "food", "00000000-0000-4000-8000-000000000001", "planned"),
+      10,
+    );
+    expect(planned).not.toBe(eaten);
+    expect(pendingIdFor(client, key, 20)).toBe(eaten);
   });
 
   it("mints a new id once the add was answered", () => {

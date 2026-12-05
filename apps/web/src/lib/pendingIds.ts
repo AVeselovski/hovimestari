@@ -1,13 +1,18 @@
 import { newId } from "@/lib/newId";
-import type { Day } from "@hovimestari/types";
+import type { Day, EntryStatus } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
 
 // ---------------------------------------------------------------------------
 // The ids of one-tap adds that are not confirmed yet (docs/design/
 // days-and-logging.md, section e). An add carries an id the app chose, so
 // the server applies a request sent twice once. A "+" keeps its id under the
-// key of what it adds (the date, the kind and the food, meal or recipe), so a second
-// press after a timeout resends the same id and cannot add a second entry.
+// key of what it adds (the date, the kind, the food, meal or recipe, and the
+// status), so a second press after a timeout resends the same id and cannot
+// add a second entry. The status is part of the key because two "+" add the
+// same item at different statuses: the log sheet's logs it eaten on today,
+// and the Day tab's "From your library" plans it. A press on one after the
+// other's add could not confirm sends its own add, never a replay of the
+// other's entry.
 //
 // An id is let go by the first of:
 // - the add's own answer (`settlePending`);
@@ -57,8 +62,13 @@ function pendingOf(client: QueryClient): Map<string, Pending> {
 }
 
 /** The key a one-tap add keeps its id under. */
-export function pendingKey(date: string, kind: "food" | "saved_meal" | "recipe", sourceId: string): string {
-  return `${date}|${kind}|${sourceId}`;
+export function pendingKey(
+  date: string,
+  kind: "food" | "saved_meal" | "recipe",
+  sourceId: string,
+  status: EntryStatus,
+): string {
+  return `${date}|${kind}|${sourceId}|${status}`;
 }
 
 /** The id for an add under `key`: the unconfirmed one still alive, else a new one. */

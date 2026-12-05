@@ -52,6 +52,12 @@ export const queryKeys = {
   /** The active saved meals, or the archived ones. */
   savedMealList: (archived: boolean) => ["savedMeals", "list", archived] as const,
 
+  // The gap ----------------------------------------------------------------
+  /** Every list of suggestions. Any write that changes a day, the library or the targets drops them all. */
+  suggestions: () => ["suggestions"] as const,
+  /** The suggestions for one day, with or without the items past the upper bound. */
+  suggestionList: (date: string, includeOver: boolean) => ["suggestions", date, includeOver] as const,
+
   // Recipes ----------------------------------------------------------------
   /** Every recipe read. */
   recipes: () => ["recipes"] as const,

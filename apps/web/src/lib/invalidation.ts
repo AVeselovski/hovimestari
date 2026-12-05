@@ -75,7 +75,7 @@ export async function afterTargetsChange(
   const edit = saved ? () => putSavedChange(client, saved) : undefined;
   const withRead = (query: Query) => typeof query.options.queryFn === "function";
   if (returnTo === undefined) {
-    await refresh(client, [queryKeys.targets(), queryKeys.days()], undefined, edit);
+    await refresh(client, [queryKeys.targets(), queryKeys.days(), queryKeys.suggestions()], undefined, edit);
     await client.refetchQueries({ queryKey: queryKeys.days(), type: "inactive", predicate: withRead });
     return;
   }
@@ -83,7 +83,7 @@ export async function afterTargetsChange(
   const answersBefore = client.getQueryState(shown)?.dataUpdateCount;
   const isShown = (query: Query) => matchQuery({ queryKey: shown, exact: true }, query);
   const reads = (async () => {
-    await refresh(client, [queryKeys.targets(), queryKeys.days()], undefined, edit);
+    await refresh(client, [queryKeys.targets(), queryKeys.days(), queryKeys.suggestions()], undefined, edit);
     // The shown day's read leaves first, so it never queues behind the others for a connection.
     const read = client.refetchQueries({ queryKey: shown, exact: true, type: "inactive", predicate: withRead });
     void client.refetchQueries({
@@ -111,14 +111,18 @@ export async function afterTargetsChange(
  */
 export async function afterFoodNameLanguageChange(client: QueryClient, me: Me): Promise<void> {
   client.removeQueries({ queryKey: queryKeys.foods(), type: "inactive" });
-  await refresh(client, [queryKeys.me(), queryKeys.foods(), queryKeys.days(), queryKeys.log()], me);
+  await refresh(
+    client,
+    [queryKeys.me(), queryKeys.foods(), queryKeys.days(), queryKeys.log(), queryKeys.suggestions()],
+    me,
+  );
 }
 
 /** After the device's time zone is stored: the account, and "today", which every targets and day read answers. */
 export async function afterTimeZoneChange(client: QueryClient, me: Me): Promise<void> {
   // Writes still out were sent in the old zone: their answers no longer go into the cache.
   zoneChanges.set(client, zoneEpoch(client) + 1);
-  await refresh(client, [queryKeys.me(), queryKeys.targets(), queryKeys.days()], me);
+  await refresh(client, [queryKeys.me(), queryKeys.targets(), queryKeys.days(), queryKeys.suggestions()], me);
 }
 
 /**
@@ -220,7 +224,11 @@ export async function afterPortionDeleted(client: QueryClient, foodId: string, p
 async function editFoodDetail(client: QueryClient, key: QueryKey, edit: () => void): Promise<void> {
   await client.cancelQueries({ queryKey: key, exact: true });
   edit();
-  await client.invalidateQueries({ queryKey: key, exact: true });
+  // A favourite's amount in a portion weighs what the portion weighs now, so the suggestions are read again too.
+  await Promise.all([
+    client.invalidateQueries({ queryKey: key, exact: true }),
+    client.invalidateQueries({ queryKey: queryKeys.suggestions() }),
+  ]);
 }
 
 /**
@@ -231,7 +239,7 @@ async function editFoodDetail(client: QueryClient, key: QueryKey, edit: () => vo
  * re-rank under the thumb.
  */
 export async function afterFavourite(client: QueryClient, foodId: string): Promise<void> {
-  await refresh(client, [queryKeys.foodDetail(foodId), queryKeys.foodFavourites()]);
+  await refresh(client, [queryKeys.foodDetail(foodId), queryKeys.foodFavourites(), queryKeys.suggestions()]);
 }
 
 /**
@@ -308,6 +316,8 @@ export async function afterEntryWrite(
     // entry, so the write cannot say whether a recipe was touched: every cached
     // recipe read is read again, which is none away from the Library.
     queryKeys.recipes(),
+    // The day's gap and the uses that order its suggestions moved.
+    queryKeys.suggestions(),
   ]);
   return { settled };
 }
@@ -361,7 +371,7 @@ export async function afterAddUnconfirmed(client: QueryClient, date: string, mea
   // A list read already out answers the state before the add, and would clear the mark as it lands.
   await Promise.all(lists.map((queryKey) => client.cancelQueries({ queryKey })));
   await Promise.all([
-    refresh(client, [queryKeys.day(date), queryKeys.dayRanges()]),
+    refresh(client, [queryKeys.day(date), queryKeys.dayRanges(), queryKeys.suggestions()]),
     ...[...lists, queryKeys.recipes()].map((queryKey) => client.invalidateQueries({ queryKey, refetchType: "none" })),
   ]);
 }
@@ -377,7 +387,11 @@ export async function afterAddUnconfirmed(client: QueryClient, date: string, mea
 export async function afterCookUnconfirmed(client: QueryClient, dates: readonly string[]): Promise<void> {
   await client.cancelQueries({ queryKey: queryKeys.log() });
   await Promise.all([
-    refresh(client, [...[...new Set(dates)].map((date) => queryKeys.day(date)), queryKeys.dayRanges()]),
+    refresh(client, [
+      ...[...new Set(dates)].map((date) => queryKeys.day(date)),
+      queryKeys.dayRanges(),
+      queryKeys.suggestions(),
+    ]),
     ...[queryKeys.log(), queryKeys.recipes()].map((queryKey) =>
       client.invalidateQueries({ queryKey, refetchType: "none" }),
     ),
@@ -439,10 +453,11 @@ export function beginEntryWrite(client: QueryClient, dates: readonly string[]): 
  * After the server's today moved to a new date: every day answered under the
  * old today holds an old `relation`, `unmarkedCount` and positions (an empty
  * reading loses its position once its day is past), so every day and every
- * targets read is read again.
+ * targets read is read again. So is every list of suggestions: yesterday has
+ * no gap any more, and every item's nearest use moved by a day.
  */
 export async function afterDayChange(client: QueryClient): Promise<void> {
-  await refresh(client, [queryKeys.targets(), queryKeys.days()]);
+  await refresh(client, [queryKeys.targets(), queryKeys.days(), queryKeys.suggestions()]);
 }
 
 /**
@@ -450,7 +465,7 @@ export async function afterDayChange(client: QueryClient): Promise<void> {
  * today on take its new values, and a hidden food leaves recent items.
  */
 export async function afterFoodChangeOnDays(client: QueryClient): Promise<void> {
-  await refresh(client, [queryKeys.days(), queryKeys.log()]);
+  await refresh(client, [queryKeys.days(), queryKeys.log(), queryKeys.suggestions()]);
 }
 
 // ---------------------------------------------------------------------------
@@ -480,7 +495,11 @@ export async function afterSavedMealCreated(
 ): Promise<{ settled: Promise<void> }> {
   await client.cancelQueries({ queryKey: queryKeys.savedMeals() });
   if (meal) putNewMeal(client, meal);
-  return { settled: client.invalidateQueries({ queryKey: queryKeys.savedMeals() }) };
+  const settled = Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.savedMeals() }),
+    client.invalidateQueries({ queryKey: queryKeys.suggestions() }),
+  ]).then(() => {});
+  return { settled };
 }
 
 /**
@@ -489,7 +508,12 @@ export async function afterSavedMealCreated(
  * figures, so the days are read again, and the log for its rows.
  */
 export async function afterSavedMealChange(client: QueryClient, meal: SavedMeal): Promise<void> {
-  await editMeals(client, () => putMeal(client, meal), [queryKeys.savedMeals(), queryKeys.days(), queryKeys.log()]);
+  await editMeals(client, () => putMeal(client, meal), [
+    queryKeys.savedMeals(),
+    queryKeys.days(),
+    queryKeys.log(),
+    queryKeys.suggestions(),
+  ]);
 }
 
 /**
@@ -498,7 +522,11 @@ export async function afterSavedMealChange(client: QueryClient, meal: SavedMeal)
  * archived meal out of recent items.
  */
 export async function afterSavedMealArchived(client: QueryClient, id: string, archived: boolean): Promise<void> {
-  await editMeals(client, () => takeMealOutOf(client, id, !archived), [queryKeys.savedMeals(), queryKeys.log()]);
+  await editMeals(client, () => takeMealOutOf(client, id, !archived), [
+    queryKeys.savedMeals(),
+    queryKeys.log(),
+    queryKeys.suggestions(),
+  ]);
 }
 
 /** After a meal is deleted, or found gone: it leaves both lists and the recent items, in place. */
@@ -508,7 +536,7 @@ export async function afterSavedMealGone(client: QueryClient, id: string): Promi
     // An open list that holds its rows lets the meal go too.
     releaseHeldLists(client);
   };
-  await editMeals(client, drop, [queryKeys.savedMeals(), queryKeys.days(), queryKeys.log()]);
+  await editMeals(client, drop, [queryKeys.savedMeals(), queryKeys.days(), queryKeys.log(), queryKeys.suggestions()]);
 }
 
 // ---------------------------------------------------------------------------
@@ -549,7 +577,9 @@ export function afterRecipeSaved(
   return editRecipes(
     client,
     () => putRecipe(client, recipe),
-    created ? [queryKeys.recipeList(false)] : [queryKeys.recipes(), queryKeys.days(), queryKeys.log()],
+    created
+      ? [queryKeys.recipeList(false), queryKeys.suggestions()]
+      : [queryKeys.recipes(), queryKeys.days(), queryKeys.log(), queryKeys.suggestions()],
   );
 }
 
@@ -559,7 +589,11 @@ export function afterRecipeArchived(
   id: string,
   archived: boolean,
 ): Promise<{ settled: Promise<void> }> {
-  return editRecipes(client, () => moveRecipe(client, id, archived), [queryKeys.recipes(), queryKeys.log()]);
+  return editRecipes(client, () => moveRecipe(client, id, archived), [
+    queryKeys.recipes(),
+    queryKeys.log(),
+    queryKeys.suggestions(),
+  ]);
 }
 
 /** After a favourite mark has settled: the lists and the page are read again, for the rest of what they show. */
@@ -584,6 +618,7 @@ export async function afterRecipeGone(client: QueryClient, id: string): Promise<
     queryKeys.recipeList(false),
     queryKeys.recipeList(true),
     queryKeys.log(),
+    queryKeys.suggestions(),
   ]);
   await settled;
   await client.invalidateQueries({ queryKey: queryKeys.recipeDetail(id), exact: true, refetchType: "none" });
