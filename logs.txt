@@ -1031,3 +1031,5 @@
 [frontend-engineer DONE] (2026-12-05T16:02:28Z) gap slice (b) PR #103 review: answered-add count in the press-guard key, Try again guarded while another add is out, onLogged comment, suggestions gcTime item in TODO.md
 [frontend-engineer STARTED] (2026-12-05T14:26:24Z) UI feedback slice 2: the name Log a batch, in copy, docs, app rules and tool descriptions, on feat/log-a-batch
 [frontend-engineer DONE] (2026-12-05T15:52:37Z) UI feedback slice 2: Log a batch in the catalog, toasts by cookDiffers, day line batch with changes, Activity from a batch, app rules and tool texts, batch-sheet.md and docs, grep guard; gates green, checked at 375x667
+[validator STARTED] (2026-12-05T15:55:04Z) UI feedback slice 2 (Log a batch) at aec94d7, with a browser pass of the strings
+[reviewer STARTED] (2026-12-05T15:55:04Z) UI feedback slice 2 (Log a batch) diff at aec94d7
