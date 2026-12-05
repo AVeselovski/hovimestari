@@ -1041,3 +1041,16 @@
 [documentation-specialist STARTED] (2026-12-05T17:04:02Z) Slice 5 un-eat: docs pass against the standard
 [documentation-specialist DONE] (2026-12-05T17:06:43Z) Slice 5 docs pass: heading renamed to Marking eaten or planned with link map row, toast claim in day.md made true with a Known gap, recents after a mark planned stated exactly, screen reader item moved to Ready to pick up, stamps renewed. docs:check 0 findings
 [reviewer DONE] (2026-12-05T17:09:14Z) Slice 5 fix batch at 3c1eb23, round 2: PASS; all ten findings closed, one declined nit on the order of the progress callback (164k tokens)
+[frontend-engineer STARTED] (2026-12-05T14:26:24Z) UI feedback slice 2: the name Log a batch, in copy, docs, app rules and tool descriptions, on feat/log-a-batch
+[frontend-engineer DONE] (2026-12-05T15:52:37Z) UI feedback slice 2: Log a batch in the catalog, toasts by cookDiffers, day line batch with changes, Activity from a batch, app rules and tool texts, batch-sheet.md and docs, grep guard; gates green, checked at 375x667
+[validator STARTED] (2026-12-05T15:55:04Z) UI feedback slice 2 (Log a batch) at aec94d7, with a browser pass of the strings
+[reviewer STARTED] (2026-12-05T15:55:04Z) UI feedback slice 2 (Log a batch) diff at aec94d7
+[reviewer DONE] (2026-12-05T16:00:32Z) UI feedback slice 2 (Log a batch): PASS, 8 minor and 4 nit to take before the PR
+[validator DONE] (2026-12-05T16:19:22Z) Slice 2 Log a batch at aec94d7: FAIL on one major (the day line "· batch with changes" is cut below about 370 px); code, MCP text, docs and tests hold; gates pass (270k tokens)
+[frontend-engineer STARTED] (2026-12-05T16:19:22Z) Slice 2 fix batch on the branch rebased onto 9b9dfaa: wrap the day line's batch mark, reviewer findings 1 to 12, toast clamp, TODO line 86, re-stamp
+[frontend-engineer DONE] (2026-12-05T16:51:25Z) Slice 2 fix batch: batch mark wraps whole on a narrow phone, toast clamp cut clean, review findings 1 to 12, rule 9, stamps; gates green apart from known load-sensitive suites that pass alone, smoke 83/0
+[validator STARTED] (2026-12-05T16:52:19Z) Slice 2 fix batch at 575cf63: narrow re-check of the day line, the toast and the findings, in a pinned worktree
+[documentation-specialist STARTED] (2026-12-05T16:52:19Z) Slice 2 Log a batch: docs pass against the standard
+[documentation-specialist STARTED] (2026-12-05T16:53:30Z) docs pass for slice 2, Log a batch
+[documentation-specialist DONE] (2026-12-05T16:55:34Z) docs pass for Log a batch: batch in place of cook in recipes In detail, asMade moved to How it works in connected-ai, TODO wordings in full and finished work removed, recipes and connected-ai re-stamped, docs check 0 findings in 44 files
+[validator DONE] (2026-12-05T17:07:46Z) Slice 2 fix batch at 575cf63, round 2: PASS; the batch mark wraps whole at every width, toasts clamp cleanly, gates and smoke pass (332k tokens)
