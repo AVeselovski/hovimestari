@@ -1163,7 +1163,9 @@
       "saving": "Saving…",
       "leftOutSpoken": "Left out.",
       "putBack": "Put back",
-      "putBackNamed": "Put back {name}"
+      "putBackNamed": "Put back {name}",
+      "reset": "Reset",
+      "resetNamed": "Reset {name} to the recipe"
     },
     "picker": {
       "name": "Add ingredient",

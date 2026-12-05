@@ -16,7 +16,8 @@ import { useLineAmount } from "./lineAmount";
 //
 // - "Changed. Recipe: 60 g" for a line that differs from the recipe line it
 //   started as, with the recipe's amount, and its food's name when the food
-//   changed too.
+//   changed too. Reset stands where its chevron stood, and puts the line
+//   back to the recipe's. Its body still opens it.
 // - "Added" for a line the recipe does not have.
 // - A line left out stays in its place, struck through, with Put back. One
 //   that was changed before it was left out says "Left out. Recipe: 60 g", so
@@ -39,6 +40,7 @@ export interface CookIngredientsProps {
   error: ErrorCode | null;
   onOpen: (index: number, opener: HTMLElement) => void;
   onPutBack: (index: number) => void;
+  onReset: (index: number) => void;
   onAdd: (opener: HTMLElement) => void;
 }
 
@@ -50,6 +52,7 @@ export function CookIngredients({
   error,
   onOpen,
   onPutBack,
+  onReset,
   onAdd,
 }: CookIngredientsProps): ReactElement {
   const t = useTranslations("recipes.cook");
@@ -78,6 +81,7 @@ export function CookIngredients({
       written: line.written,
       note: line.note,
       leftOut: line.leftOut,
+      resettable: mark?.kind === "changed",
       mark:
         mark === undefined
           ? null
@@ -100,6 +104,7 @@ export function CookIngredients({
         refused={refusal && refusedIndex !== -1 ? { index: refusedIndex, line: refusal.line } : null}
         onOpen={onOpen}
         onPutBack={onPutBack}
+        onReset={onReset}
       />
       <p id={`${id}-lines-line`} className={`${fieldErrorClass} ${lineRoom}`}>
         {error ? errorCopy.forCode(error) : null}

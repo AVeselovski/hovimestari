@@ -184,6 +184,8 @@ const type = (label: string, value: string) => fireEvent.change(input(label), { 
 const settle = () => act(() => new Promise((r) => setTimeout(r, 400)));
 const logButton = () => within(sheet()).getByRole("button", { name: "Log" });
 const items = () => [...sheet().querySelectorAll<HTMLElement>("[data-ingredient-rows] li")];
+/** The slot at a row's end: the arrow's, Put back's or Reset's. */
+const trailSlot = (li: HTMLElement) => li.querySelector<HTMLElement>("[data-row-trail]")!;
 /** Each line's text, its spaces as typed. */
 const rows = () => items().map((li) => li.textContent!.replace(/ /g, " "));
 const row = (name: RegExp) => within(sheet()).getByRole("button", { name });
@@ -548,11 +550,14 @@ describe("CookSheet", () => {
         items().map((li) => ({
           lines: [...li.querySelectorAll("span.block")].map((s) => s.textContent),
           // The row's own box: its least height and its padding.
-          box: (li.firstElementChild as HTMLElement).className.split(/\s+/).filter((c) => /^(min-h|py)-/.test(c)),
+          box: li
+            .querySelector("[data-row-main], [data-left-out]")!
+            .className.split(/\s+/)
+            .filter((c) => /^(min-h|py)-/.test(c)),
           // The slot at the row's end, the arrow's or Put back's: one width in both states, so the name
           // wraps the same. The widths themselves are measured in the browser.
-          slot: (li.firstElementChild!.lastElementChild as HTMLElement).className
-            .split(/\s+/)
+          slot: trailSlot(li)
+            .className.split(/\s+/)
             .filter((c) => /^(w|shrink)-/.test(c)),
         }));
       const before = shape();

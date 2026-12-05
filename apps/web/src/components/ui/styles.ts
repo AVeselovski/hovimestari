@@ -258,6 +258,16 @@ export const rowControlWash = "control-press:bg-(--row-wash) control-hover:bg-(-
  */
 export const rowTrailSlotEdge = `w-[calc(--spacing(17)+var(--row-bleed-r))] shrink-0 justify-end ${rowEdgeEnd}`;
 
+/**
+ * The space between a row's main control's content and its trailing slot,
+ * written two ways that must stay equal: as the gap when the slot sits inside
+ * the main control (a chevron), and as the main control's end padding when
+ * the slot is a control of its own beside it (Reset). The name then wraps the
+ * same in both forms.
+ */
+export const rowMainSlotGap = "gap-2";
+export const rowMainSlotPad = "pr-2";
+
 /** A text button that leads to something destructive, such as Delete account: in the accent. A press or a hover fills in its underline, as with `btnText`. */
 export const btnTextDanger = `inline-flex min-h-11 items-center rounded-sm text-base font-semibold text-accent underline decoration-accent/70 underline-offset-4 hover:decoration-accent active:decoration-accent ${focusRing} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
 

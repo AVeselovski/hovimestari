@@ -46,8 +46,20 @@ export interface AddRow {
 
 /** The recipe's lines as a new batch starts with them, each under an id of its own. */
 export function cookLinesOf(recipe: Recipe): CookDraftLine[] {
-  return recipe.lines.map((line) => ({ ...draftLineOf(line, true), fromLineId: line.id, leftOut: false }));
+  return recipe.lines.map((line) => cookLineOf(line, newId()));
 }
+
+/**
+ * A batch line as the recipe's `line` has it, under `id`. The one builder of
+ * a batch line from a recipe line, so a fresh line and a reset one hold their
+ * keys in one order: the sheet tells a changed draft by comparing JSON.
+ */
+const cookLineOf = (line: RecipeLine, id: string): CookDraftLine => ({
+  ...draftLineOf(line),
+  id,
+  fromLineId: line.id,
+  leftOut: false,
+});
 
 /**
  * Whether a batch may be made on `date`, as a refusal or null. The one place
@@ -107,6 +119,19 @@ export function lineMarks(recipe: Recipe, lines: readonly CookDraftLine[]): Map<
     if (from) marks.set(change.lineId, { kind: leftOut.has(change.lineId) ? "leftOutChanged" : "changed", from });
   }
   return marks;
+}
+
+/**
+ * The line put back to the whole recipe line it started as: its food, its
+ * amount, its written amount and its note. It keeps its own id, so its row
+ * stays the same row, and whether it is left out. A line the batch added,
+ * or one whose recipe line is gone, has nothing to go back to and comes
+ * back as it is.
+ */
+export function resetLine(recipe: Recipe, line: CookDraftLine): CookDraftLine {
+  const from = line.fromLineId === null ? undefined : recipe.lines.find((l) => l.id === line.fromLineId);
+  if (!from) return line;
+  return { ...cookLineOf(from, line.id), leftOut: line.leftOut };
 }
 
 /** One serving's figures and the whole batch's, from the lines it keeps, or null while the servings are not valid. */

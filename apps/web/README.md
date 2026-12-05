@@ -166,13 +166,13 @@ src/
 │   │   ├── CookIngredients.tsx The batch's lines, each with what the batch did with it
 │   │   ├── CookLineSheets.tsx  The two sheets a batch's line opens in: the ingredient picker and the not-counted sheet, with a batch's words
 │   │   ├── CookServings.tsx    Servings from this batch: the opening serving, rows of new servings and the other planned servings
-│   │   ├── cookDraft.ts        The batch as typed: its lines, its marks and figures from the shared functions, what Log sends, and whether a stored batch is the one sent
+│   │   ├── cookDraft.ts        The batch as typed: its lines, its marks and figures from the shared functions, a line reset to the recipe's, what Log sends, and whether a stored batch is the one sent
 │   │   ├── useCookSheet.tsx    The one way into the batch sheet, which reads the recipe first when it must and asks its host again when the read answers
 │   │   ├── useOtherServings.ts The other planned servings of a recipe on a batch's day and the six after, kept while a new set of days is read
 │   │   ├── RecipeEditorSheet.tsx  The editor: a new recipe, an edit or a copy, saved whole
 │   │   ├── recipeDraft.ts      The editor's draft: its lines, the figures as typed and what a save sends
 │   │   ├── ProseField.tsx      A labelled text area with its line: the editor's Method and Notes
-│   │   ├── IngredientRows.tsx  A recipe's lines, shown or pressed to change, a refused line's message under it, a batch's mark and a left-out line
+│   │   ├── IngredientRows.tsx  A recipe's lines, shown or pressed to change, a refused line's message under it, a batch's mark, a changed line's Reset and a left-out line
 │   │   ├── IngredientPicker.tsx  The picker stacked on the editor or the batch sheet: the food search, then a food's amount, with Copy to my foods for a Fineli or Open Food Facts food
 │   │   ├── PickerAmountForm.tsx  The picker's amount view: the amount, its figures, As written and Note
 │   │   ├── NotCountedSheet.tsx A line not counted, such as salt

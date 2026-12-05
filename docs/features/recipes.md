@@ -50,6 +50,8 @@ Logging a batch feeds at least one entry, in one step. It attaches the person's 
 
 A batch **differs** from its recipe when its servings, or any line's food, grams, written amount or name, differ from the recipe as the recipe is now, or when it added or left out a line. A changed note is no difference. Every entry from a batch says whether it differs. Editing the recipe to match the batch makes the difference go.
 
+While a batch is being logged, a line in it that differs from the recipe line it started as can be reset to that line. Its food, amount, written amount and note all go back at once. A line the batch added, and a line whose note alone changed, have no reset. A line left out keeps its change and has no reset until it is put back. Nothing is sent until the batch is logged.
+
 A copy of an entry from a batch plans the recipe again, with the recipe's figures at the moment of the copy and no batch, since next week's dish is a new batch. This holds for a recipe deleted since too. A batch can be saved as a new recipe of its own under a new name: the batch's lines and servings, with its recipe's time, method, notes and tags. When an own food edited since takes one serving of a batch past the cap, the batch cannot be saved as a recipe, as no such recipe can be.
 
 A batch is kept while an entry, or an entry removed in the last ten minutes, comes from it. After that it is deleted with the next removal or restore. It never keeps its recipe: a recipe whose entries are all gone is deleted outright when the person deletes it, with its batches.
