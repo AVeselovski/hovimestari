@@ -229,6 +229,18 @@ async function main(): Promise<void> {
       week,
       await rest("GET", `/days?from=${week.days[0].date}&to=${week.days[6].date}`),
     );
+    const suggestions = await call("get_suggestions", { date: "today", includeOver: true });
+    same(
+      "get_suggestions = GET /days/:date/suggestions",
+      suggestions,
+      await rest("GET", `/days/${today}/suggestions?includeOver=true`),
+    );
+    same("get_suggestions answers the day's gap", suggestions.gap, day.gap);
+    same(
+      "get_suggestions ranks the recipe and the saved meal",
+      [recipe.id, mealId].map((id) => suggestions.suggestions.some((s: Json) => (s.recipe ?? s.meal)?.id === id)),
+      [true, true],
+    );
     same(
       "search_foods",
       await call("search_foods", { q: "smoke rahka" }),

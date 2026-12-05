@@ -1,9 +1,10 @@
-import { DayParamSchema, DayRangeQuerySchema } from "@hovimestari/types";
+import { DayParamSchema, DayRangeQuerySchema, SuggestionsQuerySchema } from "@hovimestari/types";
 import { Router, type Router as IRouter } from "express";
 import { parseBody, parseQuery } from "../lib/parseBody.js";
 import { contextFor } from "../lib/requestContext.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { getDay, getDayRange } from "../services/reads/days.js";
+import { getSuggestions } from "../services/reads/gap.js";
 
 // Thin: parse, build the context, call one service, send. The MCP tools call
 // the same services.
@@ -22,4 +23,14 @@ daysRouter.get("/:date", async (req, res) => {
   const param = parseBody(DayParamSchema, req.params.date);
   const ctx = await contextFor(req);
   res.status(200).json(await getDay(ctx, param === "today" ? ctx.today : param));
+});
+
+// GET /days/:date/suggestions?includeOver=&limit=. The day's gap and the
+// person's library ranked against it. A past day and a day without targets
+// answer gap null and no suggestions.
+daysRouter.get("/:date/suggestions", async (req, res) => {
+  const param = parseBody(DayParamSchema, req.params.date);
+  const query = parseQuery(SuggestionsQuerySchema, req.query);
+  const ctx = await contextFor(req);
+  res.status(200).json(await getSuggestions(ctx, param === "today" ? ctx.today : param, query));
 });

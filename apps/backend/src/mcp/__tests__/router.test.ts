@@ -277,7 +277,7 @@ describe("/mcp through the MCP client", () => {
     const client = await connect(server.url, READ_KEY, era);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(READ_TOOLS.map((t) => t.name));
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(17);
     await client.close();
   });
 
@@ -288,7 +288,7 @@ describe("/mcp through the MCP client", () => {
       const client = await connect(server.url, WRITE_KEY, era);
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name)).toEqual([...READ_TOOLS, ...WRITE_TOOLS].map((t) => t.name));
-      expect(tools).toHaveLength(41);
+      expect(tools).toHaveLength(42);
       await client.close();
     },
   );
