@@ -2,7 +2,7 @@
 
 A recipe is a dish a person cooks again and again, written once with its servings, its ingredients and its method. The app computes its figures from the foods its ingredients point at, so a person never types a recipe's totals.
 
-Recipes are kept in [the Library](../app/recipes.md), where the editor makes them from foods, and read and put on days from [a recipe's page](../app/recipe.md). A connected assistant keeps them and puts them on days too. A batch that came out different from its recipe is logged as made, with its own ingredients and the servings it gave, and the recipe stays as written. A batch is logged from [the as made sheet](../app/as-made-sheet.md), and by a connected assistant.
+Recipes are kept in [the Library](../app/recipes.md), where the editor makes them from foods, and read and put on days from [a recipe's page](../app/recipe.md). A connected assistant keeps them and puts them on days too. One batch of a recipe can be logged with its own ingredients and the servings it gave, whether it came out different or as written, and the recipe stays as written. A batch is logged from [the batch sheet](../app/batch-sheet.md), and by a connected assistant.
 
 ## In detail
 
@@ -38,11 +38,11 @@ A recipe can be read at another number of servings, from 1 to 100. Every line's 
 
 A recipe goes on a day as an entry of a number of servings, such as 1 or 1.5, planned or eaten like any [entry](days.md#a-day-and-its-entries). An archived recipe can still be put on a day. A recipe carries its last servings: the servings of its latest eaten entry, from a batch or not, or none for a recipe never eaten. An amount changed while marking an entry eaten is the one remembered. A recipe eaten lately is among [the recent items](quick-logging.md#recent-items-and-the-last-amount). The entry takes one serving's figures as the recipe has them when it is added. One serving on a day shows exactly the recipe's per serving. N servings show one serving's figures times N, rounded once, so one entry of all its servings shows the whole recipe. Three entries of one serving each are rounded one by one: the shakshuka set to serve 3 shows 14.5 g of protein on each, 43.5 g in all, while its whole recipe is 43.6 g.
 
-Editing the recipe changes its planned entries dated today or later, and so does editing an own food on one of its lines. Eaten entries and every past day keep [the figures they were added with](days.md#figures-that-stay). Changing an entry's servings, moving it, marking it and copying it keep its figures too. These entries follow [the cap on one serving](#a-recipes-figures). An entry from a batch [logged as made](#logging-as-made) follows none of these edits.
+Editing the recipe changes its planned entries dated today or later, and so does editing an own food on one of its lines. Eaten entries and every past day keep [the figures they were added with](days.md#figures-that-stay). Changing an entry's servings, moving it, marking it and copying it keep its figures too. These entries follow [the cap on one serving](#a-recipes-figures). An entry from [a batch](#logging-a-batch) follows none of these edits.
 
-### Logging as made
+### Logging a batch
 
-A batch that came out different from its recipe is logged as made: a **cook**. A cook belongs to one recipe and holds its own lines and the servings it gave, from 1 to 100. Its lines are recipe lines with the same rules. Each may name the recipe line it started as. A line the batch added names none, and a recipe line the batch left out has no line in it. The recipe itself does not change.
+One batch of a recipe, as it was made, is logged as a **cook**. It may have come out different from the recipe, or be made as written with its servings going on several days. A cook belongs to one recipe and holds its own lines and the servings it gave, from 1 to 100. Its lines are recipe lines with the same rules. Each may name the recipe line it started as. A line the batch added names none, and a recipe line the batch left out has no line in it. The recipe itself does not change.
 
 A cook's figures are one serving of its lines, computed when it is logged, from its foods as they are then, with [the same rounding and cap](#a-recipes-figures) as a recipe. Every entry from a cook carries those figures, so all of them always show one serving alike. Editing the recipe, or an own food on one of its lines, changes none of them.
 
@@ -116,7 +116,7 @@ An edit replaces the lines and the tags as sent. A line keeps its id across edit
 
 ### Services
 
-`apps/backend/src/services/reads/recipes.ts` has `listRecipes`, `getRecipe` and `previewRecipe`. `getRecipe` answers an archived recipe too, and a hidden one, and with `servings` it adds `scaled`. Both reads answer `lastPutOn` from the entries, through `entries_recipe_idx`, and `lastServings` from the latest eaten entry of each recipe. `apps/backend/src/services/writes/recipes.ts` has `createRecipe`, `updateRecipe`, `setRecipeArchived`, `setRecipeFavourite` and `deleteRecipe`. A create carries an id the client chose, so a repeat answers the recipe again and ignores its body. Another user's recipe answers 404 `recipe_not_found` on every route that takes a recipe's id. `services/writes/cooks.ts` has `createCook` and `saveCookAsRecipe`, and `services/reads/cooks.ts` has `getCook`. A connected assistant reads, previews, creates, edits and archives recipes, marks them as favourites, logs them on days and logs batches as made through these same services, each change recorded in the same transaction, as [what an assistant can change](connected-ai.md#what-an-assistant-can-change) describes. It cannot delete one.
+`apps/backend/src/services/reads/recipes.ts` has `listRecipes`, `getRecipe` and `previewRecipe`. `getRecipe` answers an archived recipe too, and a hidden one, and with `servings` it adds `scaled`. Both reads answer `lastPutOn` from the entries, through `entries_recipe_idx`, and `lastServings` from the latest eaten entry of each recipe. `apps/backend/src/services/writes/recipes.ts` has `createRecipe`, `updateRecipe`, `setRecipeArchived`, `setRecipeFavourite` and `deleteRecipe`. A create carries an id the client chose, so a repeat answers the recipe again and ignores its body. Another user's recipe answers 404 `recipe_not_found` on every route that takes a recipe's id. `services/writes/cooks.ts` has `createCook` and `saveCookAsRecipe`, and `services/reads/cooks.ts` has `getCook`. A connected assistant reads, previews, creates, edits and archives recipes, marks them as favourites, logs them on days and logs batches through these same services, each change recorded in the same transaction, as [what an assistant can change](connected-ai.md#what-an-assistant-can-change) describes. It cannot delete one.
 
 ### API
 
@@ -173,7 +173,7 @@ Requirements: FR-REC-01 to FR-REC-12, FR-REC-14, FR-DAY-02, FR-DAY-07, FR-AI-06,
 
 - [The Library](../app/recipes.md): the recipes and the archived ones, found by words, favourites, tags and figures per serving, in any of the four orders, and the editor that makes and changes a recipe from foods.
 - [A recipe's page](../app/recipe.md): the recipe, its figures at any number of servings, logging servings on a day, duplicating, archiving and deleting.
-- [The Day tab](../app/day.md): a recipe's entries, each with its servings, a batch's serving marked while the batch differs, and Open recipe and Log as made in an entry's sheet.
-- [The as made sheet](../app/as-made-sheet.md): a batch logged as made, with its own lines and servings, and the days its servings are on.
+- [The Day tab](../app/day.md): a recipe's entries, each with its servings, a batch's serving marked while the batch differs, and Open recipe and Log a batch in an entry's sheet.
+- [A batch](../app/batch-sheet.md): logging one batch, with its own lines and servings, and the days its servings are on.
 - [The log sheet](../app/log-sheet.md#a-recipe): the recipes listed and found by words, a recipe eaten lately among the recent items, and a recipe logged by servings, starting from its last servings.
 - [Settings](../app/settings.md#activity): an assistant's changes to recipes and the recipes it put on days, in a connection's Activity.

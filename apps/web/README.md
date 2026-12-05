@@ -162,18 +162,18 @@ src/
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
 │   │   ├── RecipeFigures.tsx   The figures card: Per serving and Total, with the servings row and its stepper on the page
 │   │   ├── RecipeLogSheet.tsx  Servings of a recipe on a day, eaten or planned
-│   │   ├── CookSheet.tsx       The as made sheet: a batch with its own lines and servings, and the days its servings are on
+│   │   ├── CookSheet.tsx       The batch sheet, Log a batch: a batch with its own lines and servings, and the days its servings are on
 │   │   ├── CookIngredients.tsx The batch's lines, each with what the batch did with it
 │   │   ├── CookLineSheets.tsx  The two sheets a batch's line opens in: the ingredient picker and the not-counted sheet, with a batch's words
 │   │   ├── CookServings.tsx    Servings from this batch: the opening serving, rows of new servings and the other planned servings
-│   │   ├── cookDraft.ts        The batch as typed: its lines, its marks and figures from the shared functions, what Log as made sends, and whether a stored batch is the one sent
-│   │   ├── useCookSheet.tsx    The one way into the as made sheet, which reads the recipe first when it must and asks its host again when the read answers
+│   │   ├── cookDraft.ts        The batch as typed: its lines, its marks and figures from the shared functions, what Log sends, and whether a stored batch is the one sent
+│   │   ├── useCookSheet.tsx    The one way into the batch sheet, which reads the recipe first when it must and asks its host again when the read answers
 │   │   ├── useOtherServings.ts The other planned servings of a recipe on a batch's day and the six after, kept while a new set of days is read
 │   │   ├── RecipeEditorSheet.tsx  The editor: a new recipe, an edit or a copy, saved whole
 │   │   ├── recipeDraft.ts      The editor's draft: its lines, the figures as typed and what a save sends
 │   │   ├── ProseField.tsx      A labelled text area with its line: the editor's Method and Notes
 │   │   ├── IngredientRows.tsx  A recipe's lines, shown or pressed to change, a refused line's message under it, a batch's mark and a left-out line
-│   │   ├── IngredientPicker.tsx  The picker stacked on the editor or the as made sheet: the food search, then a food's amount, with Copy to my foods for a Fineli or Open Food Facts food
+│   │   ├── IngredientPicker.tsx  The picker stacked on the editor or the batch sheet: the food search, then a food's amount, with Copy to my foods for a Fineli or Open Food Facts food
 │   │   ├── PickerAmountForm.tsx  The picker's amount view: the amount, its figures, As written and Note
 │   │   ├── NotCountedSheet.tsx A line not counted, such as salt
 │   │   ├── WrittenFields.tsx   A line's amount as the recipe writes it: a number and a unit
@@ -215,7 +215,7 @@ src/
 │   ├── useDocumentTitle.ts     Names the browser's title after what a page shows, such as a recipe
 │   ├── useEntryActions.ts      Every write to an entry from the Day tab and the log sheet, its cache update, its toast and its undo
 │   ├── entryActions.ts         The types and plain helpers useEntryActions shares
-│   ├── useAddActions.ts        The adds of useEntryActions: an entry, Save and log, a batch logged as made, their toasts and undo
+│   ├── useAddActions.ts        The adds of useEntryActions: an entry, Save and log, a batch, their toasts (with changes only when the batch differs) and undo
 │   ├── useCopyActions.ts       Copying entries, composed into useEntryActions: the send, the removal of superseded ids, its toast and undo
 │   ├── useKnownOffline.ts      Whether the app knows it is offline: no network, or the server out of reach
 │   ├── useCameraApi.ts         Whether the browser can ask for a camera, so the camera button and Scan again show

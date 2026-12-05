@@ -42,7 +42,7 @@ An entry keeps the values it was added with: the food's values per 100 g, the me
 
 Editing an [own food](foods.md#your-own-foods), a saved meal or a recipe also updates its planned entries dated today or later. Editing an own food updates the planned entries of every recipe the person still has with a line on it too. Eaten entries and every past day keep their figures.
 
-An entry from a batch [logged as made](recipes.md#logging-as-made) is the day's own record of what was made. It carries the batch's figures, and no edit of a food or of the recipe changes it. Attaching an entry to a batch gives that entry the batch's figures, on any day, past ones included, and changes no other entry.
+An entry from [a batch](recipes.md#logging-a-batch) is the day's own record of what was made. It carries the batch's figures, and no edit of a food or of the recipe changes it. Attaching an entry to a batch gives that entry the batch's figures, on any day, past ones included, and changes no other entry.
 
 Deleting an own food, a saved meal or a recipe that entries use hides it instead. It disappears from search, lists and favourites, and every entry keeps its name and figures. One that no entry uses is deleted. A retired Fineli food stays loggable, and its entries keep working.
 

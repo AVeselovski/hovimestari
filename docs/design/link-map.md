@@ -53,10 +53,10 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | a recipe's page                                           | `app/recipe.md`                                                         | Doc                                              |
 | the servings stepper, a recipe's figures card             | `app/recipe.md#servings-and-figures`                                    | `### Servings and figures`                       |
 | logging a recipe from its page                            | `app/recipe.md#log`                                                     | `### Log`                                        |
-| the as made sheet, Log as made, logging a batch on screen | `app/as-made-sheet.md`                                                  | Doc                                              |
-| a batch's lines on screen, Leave out, Put back, the marks | `app/as-made-sheet.md#ingredients`                                      | `### Ingredients`                                |
-| From this batch, the other planned servings, a new row    | `app/as-made-sheet.md#from-this-batch`                                  | `### From this batch`                            |
-| the three ways into the as made sheet, useCookSheet       | `app/as-made-sheet.md#route-and-entry`                                  | `### Route and entry`                            |
+| the batch sheet, Log a batch, logging a batch on screen   | `app/batch-sheet.md`                                                    | Doc                                              |
+| a batch's lines on screen, Leave out, Put back, the marks | `app/batch-sheet.md#ingredients`                                        | `### Ingredients`                                |
+| Servings from this batch, other planned servings          | `app/batch-sheet.md#servings-from-this-batch`                           | `### Servings from this batch`                   |
+| the three ways into the batch sheet, useCookSheet         | `app/batch-sheet.md#route-and-entry`                                    | `### Route and entry`                            |
 | the Library's filter sheet, Filter, its orders            | `app/recipes.md#the-filter-sheet`                                       | `### The filter sheet`                           |
 | the food search hook, useFoodFinder                       | `app/log-sheet.md#route-and-entry`                                      | `### Route and entry`                            |
 | design tokens, colours                                    | `app/colors.md#colour-tokens`                                           | `### Colour tokens`                              |
@@ -198,7 +198,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | recipe basis, the recipe figure computation         | `features/recipes.md#the-figures-in-code`        | `### The figures in code`        |
 | a recipe save's locks, a refused line               | `features/recipes.md#saving-a-recipe`            | `### Saving a recipe`            |
 | reading a recipe entry's basis, the hide on delete  | `features/recipes.md#recipe-entries-in-code`     | `### Recipe entries in code`     |
-| cook, logging as made, attaching, differs, a batch  | `features/recipes.md#logging-as-made`            | `### Logging as made`            |
+| cook, logging a batch, attaching, differs, a batch  | `features/recipes.md#logging-a-batch`            | `### Logging a batch`            |
 | a cook's locks, the orphan purge, the differs query | `features/recipes.md#cooks-in-code`              | `### Cooks in code`              |
 
 ## The gap

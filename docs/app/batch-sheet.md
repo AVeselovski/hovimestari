@@ -1,12 +1,12 @@
-# The as made sheet
+# A batch
 
-The sheet that logs a recipe as it was really made: one batch, with its own ingredients and the servings it gave, and the days its servings are on. It is for the time the dish came out different from the recipe, such as more feta, no oil, spinach added, or three servings where the recipe makes two. It opens from **Log as made** in three places: a recipe entry's sheet on [the Day tab](day.md#the-entry-sheet), the recipe view of [the log sheet](log-sheet.md#a-recipe), and [a recipe's page](recipe.md#log).
+The sheet that logs one batch of a recipe, with its own ingredients and the servings it gave, and the days its servings are on. It is for a dish that came out different from the recipe, such as more feta, no oil, spinach added, or three servings where the recipe makes two. It is also for a pot made as written whose servings go on several days. It opens from **Log a batch** in three places: a recipe entry's sheet on [the Day tab](day.md#the-entry-sheet), the recipe view of [the log sheet](log-sheet.md#a-recipe), and [a recipe's page](recipe.md#log).
 
 ## In detail
 
 ### The top
 
-The title names the recipe, "Log Shakshuka as made", two lines at most. Then two fields:
+The title names the recipe, "A batch of Shakshuka", two lines at most. Then two fields:
 
 - **Made on**: the day the batch was made. It starts as the day of the entry the sheet opened from. Opened from the log sheet it starts as the day that sheet logs to, and from a recipe's page as today.
 - **It gave**: the servings the batch gave, a whole number from 1 to 100. It starts as the recipe's own, and the line under it says "The recipe makes 2.".
@@ -24,7 +24,7 @@ Each line says what the batch did with it, in a muted line under its amount:
 
 **Add ingredient**, under the lines, opens the picker to find a food and take its amount, as in the editor. Its header says "Adding to this batch of Shakshuka". A batch with every line left out is refused with "Add at least one ingredient.".
 
-What counts as changed, added and left out is in [logging as made](../features/recipes.md#logging-as-made).
+What counts as changed, added and left out is in [logging a batch](../features/recipes.md#logging-a-batch).
 
 ### Figures
 
@@ -41,7 +41,7 @@ The days the batch's servings are on. A batch needs at least one serving, ticked
 
 A planned serving ticked can be the whole batch: remove the first row and the batch adds no new entry. A row with a date and no servings is refused under that row.
 
-**Log as made** waits, dimmed, in four cases:
+**Log** waits, dimmed, in four cases:
 
 - The app is still asking what today is, as the page first loads.
 - The batch has no serving. The section's last line says what to do: "Enter servings on at least one day." while a row is empty, "Add servings on a day, or tick a planned serving." with no row and planned servings listed, and "Add servings on at least one day." with neither.
@@ -50,7 +50,7 @@ A planned serving ticked can be the whole batch: remove the first row and the ba
 
 ### Logging it
 
-**Cancel** and **Log as made** stay at the foot of the sheet. **Log as made** stores the batch and its servings in one go: the entry it opened from and each ticked serving take the batch's figures, the opening entry takes the state chosen, and each row becomes a new entry. Then the sheet closes, with the sheet it opened from, and a toast says "Logged Shakshuka as made.". When the batch's servings are on more than one day the toast names them: "Logged Shakshuka as made, on 2 days.". The toast has no Undo. Each serving is undone from its own entry.
+**Cancel** and **Log** stay at the foot of the sheet. **Log** stores the batch and its servings in one go: the entry it opened from and each ticked serving take the batch's figures, the opening entry takes the state chosen, and each row becomes a new entry. Then the sheet closes, with the sheet it opened from, and a toast says "Logged a batch of Shakshuka.". When the batch differs from the recipe, in its servings or in a line, the toast says so: "Logged a batch of Shakshuka with changes.". When the batch's servings are on more than one day the toast names them: "Logged a batch of Shakshuka, on 2 days." or "Logged a batch of Shakshuka with changes, on 2 days.". The toast has no Undo. Each serving is undone from its own entry.
 
 When a press gets no answer, the batch may have been stored all the same. The sheet stays open, and the next press stores nothing twice. If the batch on screen is the one that was stored, the sheet closes as logged. If it was changed in between, the sheet stays and the line above the buttons says "This batch was already logged as it was first sent. Press Cancel to see it on the day.". **Cancel** then closes the sheet it opened from too, and the day shows the batch as it was stored.
 
@@ -61,7 +61,7 @@ A refusal shows where it belongs, and the sheet stays open with what was typed:
 - Under the figures when one serving comes to more than an entry can hold.
 - In the line above the buttons for anything else, such as "One of these servings can no longer be added to this batch. Close this and open it again." when a serving changed on another device, "This could not be logged. Try again." when the next press will go through, or "You are offline. Changes need a connection.".
 
-Escape, a press outside and a drag close the sheet while nothing in it has changed. Once something has, only **Cancel** and **Log as made** leave it. Closing it puts focus back on the **Log as made** that opened it.
+Escape, a press outside and a drag close the sheet while nothing in it has changed. Once something has, only **Cancel** and **Log** leave it. Closing it puts focus back on the **Log a batch** that opened it.
 
 ### On a phone
 
@@ -71,13 +71,13 @@ The sheet covers nearly the whole screen and its body scrolls between the title 
 
 ### Route and entry
 
-The sheet is `CookSheet.tsx` in `apps/web/src/components/recipes/`, a [form sheet](shell.md#the-sheet-primitives) at the tall size. `useCookSheet.tsx` is the one way in for the three places: each calls its `open` from **Log as made** and renders its `sheet`, stacked on the entry sheet or the log sheet, or on its own on the recipe's page. `CookIngredients.tsx` draws the lines with the editor's `IngredientRows.tsx`, and `CookServings.tsx` the section Servings from this batch. `CookLineSheets.tsx` holds the two sheets a line opens in: the editor's `IngredientPicker.tsx` and `NotCountedSheet.tsx`, given the words a batch needs. `cookDraft.ts` holds the batch as it is typed and builds the request.
+The sheet is `CookSheet.tsx` in `apps/web/src/components/recipes/`, a [form sheet](shell.md#the-sheet-primitives) at the tall size. `useCookSheet.tsx` is the one way in for the three places: each calls its `open` from **Log a batch** and renders its `sheet`, stacked on the entry sheet or the log sheet, or on its own on the recipe's page. `CookIngredients.tsx` draws the lines with the editor's `IngredientRows.tsx`, and `CookServings.tsx` the section Servings from this batch. `CookLineSheets.tsx` holds the two sheets a line opens in: the editor's `IngredientPicker.tsx` and `NotCountedSheet.tsx`, given the words a batch needs. `cookDraft.ts` holds the batch as it is typed and builds the request.
 
-A batch starts from the recipe's lines, so the recipe is read before the sheet opens when the device holds no copy from the last 30 seconds, and **Log as made** shows it is busy meanwhile (`apps/web/src/lib/recipeRead.ts`). Nothing in the sheet is filled in after it opens. A read that fails opens nothing and says why where that place shows its failures: the entry sheet above its buttons, the log sheet on its status line, the recipe's page in a toast.
+A batch starts from the recipe's lines, so the recipe is read before the sheet opens when the device holds no copy from the last 30 seconds, and **Log a batch** shows it is busy meanwhile (`apps/web/src/lib/recipeRead.ts`). Nothing in the sheet is filled in after it opens. A read that fails opens nothing and says why where that place shows its failures: the entry sheet above its buttons, the log sheet on its status line, the recipe's page in a toast.
 
-The read can answer after the place that asked has moved on. Each place is asked again when the answer arrives, and the sheet opens only where it still fits: an entry sheet with no unsaved change, no save and no removal under way, a log sheet still on that recipe's view, a recipe page with no other sheet open or opening. A later press takes the place of an earlier one. On a recipe's page **Log as made** waits while the app does not yet know today.
+The read can answer after the place that asked has moved on. Each place is asked again when the answer arrives, and the sheet opens only where it still fits: an entry sheet with no unsaved change, no save and no removal under way, a log sheet still on that recipe's view, a recipe page with no other sheet open or opening. A later press takes the place of an earlier one. On a recipe's page **Log a batch** waits while the app does not yet know today.
 
-In an entry's sheet **Log as made** waits on unsaved changes as **Open recipe** does. A serving that is already from a batch, and an entry of a deleted recipe, have no **Log as made**.
+In an entry's sheet **Log a batch** waits on unsaved changes as **Open recipe** does. A serving that is already from a batch, and an entry of a deleted recipe, have no **Log a batch**.
 
 ### Layout
 
@@ -85,7 +85,7 @@ The sheet holds one height, so its top edge and its buttons stay where they are 
 
 The other planned servings are the section's last block, and **Add servings on another day** adds its rows under itself, so neither a list that arrives nor a new row moves a control that was just pressed.
 
-Measured on a production build at 320 by 568, 390 by 844 and 1280 by 800, in both themes, through a whole batch: a line changed, one left out, put back and left out again, one added, **It gave** emptied and set to 3, and the other servings arriving 2.5 seconds late. The sheet's box and its buttons differ by 0 pixels across all of it. No row moves when a line is left out or put back: measured over every row of a recipe of 25 lines with long food names, at 320, 360, 390 and 1280 pixels wide. The figures card is 272 pixels tall on a phone, 292 at 320 where the recipe's line takes two lines, and 268 at 1280. **Put back** is 68 by 44 pixels in a row of 67 on a phone and 57 from `md`. Nothing scrolls sideways with a recipe of 25 lines, or with a name long enough to be cut at two lines. With a keyboard of 260 pixels at 320 by 568 and 390 by 844, the focused field is in view and **Log as made** ends 16 pixels above the keyboard.
+Measured on a production build at 320 by 568, 390 by 844 and 1280 by 800, in both themes, through a whole batch: a line changed, one left out, put back and left out again, one added, **It gave** emptied and set to 3, and the other servings arriving 2.5 seconds late. The sheet's box and its buttons differ by 0 pixels across all of it. No row moves when a line is left out or put back: measured over every row of a recipe of 25 lines with long food names, at 320, 360, 390 and 1280 pixels wide. The figures card is 272 pixels tall on a phone, 292 at 320 where the recipe's line takes two lines, and 268 at 1280. **Put back** is 68 by 44 pixels in a row of 67 on a phone and 57 from `md`. Nothing scrolls sideways with a recipe of 25 lines, or with a name long enough to be cut at two lines. With a keyboard of 260 pixels at 320 by 568 and 390 by 844, the focused field is in view and **Log** ends 16 pixels above the keyboard.
 
 ### Data and refresh
 
@@ -103,6 +103,6 @@ The other planned servings are read from the days themselves, seven of them from
 
 ## Features on this page
 
-- [Recipes](../features/recipes.md#logging-as-made): a batch logged as made, its figures, what it attaches and adds, and when it differs from its recipe.
+- [Recipes](../features/recipes.md#logging-a-batch): a batch, its figures, what it attaches and adds, and when it differs from its recipe.
 - [Days](../features/days.md): the entries the batch's servings are, eaten or planned, and the figures they keep.
 - [Quick logging](../features/quick-logging.md): the rule that a day after today holds planned entries only.
