@@ -1083,3 +1083,19 @@
 [documentation-specialist STARTED] (2026-12-05T21:05:40Z) docs pass for slice 1 full-bleed rows
 [documentation-specialist DONE] (2026-12-05T21:08:04Z) row form docs checked against code: shell busy rule and Restore, Day header bleed, batch slot width, link order, TODO merge. docs:check 0 findings
 [ui-validator DONE] (2026-12-05T21:28:00Z) Slice 1 full-bleed rows at 99651d7: PASS; sticky header, busy rings, tap sweep and a 32-list sweep against master all hold at four widths and both themes; one doc number already corrected by the docs pass
+[frontend-engineer STARTED] (2026-12-05T21:39:39Z) UI feedback slice 4: Reset on a changed line in the batch sheet
+[frontend-engineer STARTED] (2026-12-05T21:40:53Z) slice 4: reset a changed line in the batch sheet
+[frontend-engineer DONE] (2026-12-05T22:07:09Z) slice 4: Reset on a changed batch line, resetLine, 19 new tests, six mutations red, browser three-record sweep equal at 320/390/1280 in both themes, docs and app rules re-stamp; all gates green
+[validator STARTED] (2026-12-05T22:07:51Z) UI feedback slice 4 (Reset on a changed batch line) at 4ab7aa1: gates, requirements and the design, in a pinned worktree
+[reviewer STARTED] (2026-12-05T22:09:16Z) UI feedback slice 4 (Reset on a changed batch line) at 4ab7aa1: diff and docs review, in a pinned worktree
+[reviewer DONE] (2026-12-05T22:13:47Z) UI feedback slice 4 (Reset) at 4ab7aa1: PASS WITH FINDINGS; no blocker or major; five minor (an unnamed padding pair, two builders of a batch line, a measurement the code cannot guarantee, a stand-in condition, the filed dead strip), five nits
+[frontend-engineer STARTED] (2026-12-05T22:13:47Z) Slice 4 fix batch: the reviewer's minors and nits
+[frontend-engineer STARTED] (2026-12-05T22:13:57Z) slice 4 review fix batch
+[frontend-engineer DONE] (2026-12-05T22:21:52Z) slice 4 review fix batch: slot space named, one batch line builder, row names and comments, docs measurements; all gates green
+[documentation-specialist STARTED] (2026-12-05T22:22:19Z) UI feedback slice 4 (Reset): the docs in the diff against the standard and the code
+[documentation-specialist STARTED] (2026-12-05T22:22:42Z) Docs pass for slice 4, Reset a changed line
+[documentation-specialist DONE] (2026-12-05T22:24:08Z) Reset rule moved to recipes.md and re-stamped, batch-sheet focus, Known gaps and link fixed, catalog sentence split, docs:check 0 findings
+[validator DONE] (2026-12-05T22:37:05Z) UI feedback slice 4 (Reset) at 4ab7aa1, with a measured browser pass: PASS; the record after Reset equals the one before the change at three widths and both themes, seven of eight mutations caught; one test gap (focus after Put back on a changed line), one nit
+[frontend-engineer STARTED] (2026-12-05T22:37:05Z) Slice 4: one test for focus after Put back on a changed line
+[frontend-engineer STARTED] (2026-12-05T22:37:30Z) slice 4 focus test gap
+[frontend-engineer DONE] (2026-12-05T22:40:14Z) slice 4 focus test gap: Put back and a refusal on a changed line focus its body; the validator's attribute mutation turns both red
