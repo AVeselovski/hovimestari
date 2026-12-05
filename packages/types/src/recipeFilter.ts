@@ -55,8 +55,13 @@ export function filterRecipes<R extends RecipeSummary>(
   });
 }
 
-const byName = (a: RecipeSummary, b: RecipeSummary): number =>
-  a.name.localeCompare(b.name, "fi") || a.id.localeCompare(b.id);
+/**
+ * By name in Finnish order (å, ä and ö after z), then by id, so the order is
+ * total. Ids compare by code unit, so no machine's locale can change the
+ * order. The recipe sort and the gap's ranked list share it.
+ */
+export const byNameThenId = (a: { name: string; id: string }, b: { name: string; id: string }): number =>
+  a.name.localeCompare(b.name, "fi") || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 const ORDERS: Record<RecipeSort, (a: RecipeSummary, b: RecipeSummary) => number> = {
   name: () => 0,
@@ -83,5 +88,5 @@ const ORDERS: Record<RecipeSort, (a: RecipeSummary, b: RecipeSummary) => number>
  */
 export function sortRecipes<R extends RecipeSummary>(recipes: readonly R[], sort: RecipeSort): R[] {
   const order = ORDERS[sort];
-  return [...recipes].sort((a, b) => order(a, b) || byName(a, b));
+  return [...recipes].sort((a, b) => order(a, b) || byNameThenId(a, b));
 }

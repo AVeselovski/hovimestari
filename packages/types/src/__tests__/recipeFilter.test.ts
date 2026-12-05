@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { entryFigures, filterRecipes, fold, sortRecipes, type RecipeSummary } from "../index.js";
+import { byNameThenId, entryFigures, filterRecipes, fold, sortRecipes, type RecipeSummary } from "../index.js";
 
 // Finding recipes, as the web filters them on the device and list_recipes
 // filters them for an assistant: the same function on both sides.
@@ -118,6 +118,17 @@ describe("sortRecipes", () => {
     const list = [recipe("B"), recipe("A")];
     expect(names(sortRecipes(list, "name"))).toEqual(["A", "B"]);
     expect(names(list)).toEqual(["B", "A"]);
+  });
+});
+
+describe("byNameThenId", () => {
+  it("orders two of one name by their ids' code units, whatever the machine's locale", () => {
+    const pair = [
+      { name: "Keitto", id: "b" },
+      { name: "Keitto", id: "B" },
+    ];
+    expect([...pair].sort(byNameThenId).map((x) => x.id)).toEqual(["B", "b"]);
+    expect(byNameThenId(pair[0], pair[0])).toBe(0);
   });
 });
 
