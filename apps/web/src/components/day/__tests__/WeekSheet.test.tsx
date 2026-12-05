@@ -67,7 +67,7 @@ function renderWeek({
   return { client, onPick };
 }
 
-/** A server whose week of 16 to 22 November holds a past day with a plan never marked eaten, today with an estimate, and a planned future day. */
+/** A server whose week of 16 to 22 November holds a past day with a plan not marked eaten, today with an estimate, and a planned future day. */
 function weekServer(): FakeDays {
   const server = new FakeDays([
     foodEntry("Rahka", 250, { date: "2026-11-16" }),
@@ -126,7 +126,7 @@ describe("WeekSheet, the figures", () => {
     }
   });
 
-  it("never shows a past day's plan under Eaten: the planned entries never marked eaten count under Planned only", async () => {
+  it("never shows a past day's plan under Eaten: the planned entries not marked eaten count under Planned only", async () => {
     const server = weekServer();
     serveRange(server);
     renderWeek();
@@ -141,7 +141,7 @@ describe("WeekSheet, the figures", () => {
     expect(keys).toEqual(["energy-eaten", "energy-withPlan", "protein-eaten", "protein-withPlan"]);
     expect(shown(cell("2026-11-16", "energy-eaten"))).toBe(formatKcal(past.eaten.figures.energyKcal));
     expect(shown(cell("2026-11-16", "energy-eaten"))).not.toBe(formatKcal(past.withPlan.figures.energyKcal));
-    expect(row("2026-11-16").querySelector("th")).toHaveTextContent("1 planned entry was never marked eaten.");
+    expect(row("2026-11-16").querySelector("th")).toHaveTextContent("1 planned entry was not marked eaten.");
   });
 
   it("speaks no position for a past row's eaten cells when it holds only planned entries, and keeps the Planned one", async () => {
@@ -150,7 +150,7 @@ describe("WeekSheet, the figures", () => {
     serveRange(server);
     renderWeek();
     await loaded();
-    // 250 g of quark is 148 kcal and 31.1 g protein, planned on Tuesday and never marked eaten.
+    // 250 g of quark is 148 kcal and 31.1 g protein, planned on Tuesday and not marked eaten.
     expect(cell("2026-11-17", "energy-eaten")).toHaveTextContent(/^0$/);
     expect(cell("2026-11-17", "protein-eaten")).toHaveTextContent(/^0\.0$/);
     expect(cell("2026-11-17", "energy-withPlan")).toHaveTextContent(/^148 below the range$/);

@@ -63,9 +63,7 @@ describe("DaySummary, a day without targets", () => {
       <DaySummary date={yesterday} day={dayOf([dinner, planned], yesterday, TODAY, null)} past noTargets={from} />,
     );
     expect(document.querySelector('[data-note="estimate"]')).toHaveTextContent("These totals include an estimate.");
-    expect(document.querySelector('[data-note="unmarked"]')).toHaveTextContent(
-      "1 planned entry was never marked eaten.",
-    );
+    expect(document.querySelector('[data-note="unmarked"]')).toHaveTextContent("1 planned entry was not marked eaten.");
     expect(cells("energy")).toEqual(["≈900 kcal", "≈1078 kcal"]);
   });
 

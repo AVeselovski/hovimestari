@@ -162,7 +162,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | estimate                                                 | `features/days.md#estimates`                                 | `### Estimates`                        |
 | the figure computation                                   | `features/days.md#how-figures-are-computed`                  | `### How figures are computed`         |
 | adding, editing and moving an entry                      | `features/quick-logging.md#adding-and-changing-an-entry`     | `### Adding and changing an entry`     |
-| marking eaten, marking planned                           | `features/quick-logging.md#marking-eaten`                    | `### Marking eaten`                    |
+| marking eaten, marking planned                           | `features/quick-logging.md#marking-eaten-or-planned`         | `### Marking eaten or planned`         |
 | copying entries                                          | `features/quick-logging.md#copying-entries`                  | `### Copying entries`                  |
 | recent items, the last amount                            | `features/quick-logging.md#recent-items-and-the-last-amount` | `### Recent items and the last amount` |
 | logging again                                            | `features/quick-logging.md#logging-again`                    | `### Logging again`                    |

@@ -37,9 +37,10 @@ import { useCopyActions } from "./useCopyActions";
 // - An add (the log sheet's "+", Log, an estimate, and Save and log) throws
 //   on a failure, so the sheet shows it in its own status or refusal line.
 //   It answers `announce` instead of showing its toast (`useAddActions`).
-// - One-tap writes on the page (mark one, mark all) report a failure in the
-//   toast: "Could not confirm…" with Try again, which resends the same
-//   request (a status change sets a state, so a repeat is harmless).
+// - One-tap writes on the page (mark one eaten or planned, mark all) report
+//   a failure in the toast: "Could not confirm…" with Try again, which
+//   resends the same request (a status change sets a state, so a repeat is
+//   harmless).
 // - A sheet's writes (save, remove) throw, so the sheet shows the failure in
 //   its own refusal line with the typed values kept. An entry that is gone
 //   answers "gone": the sheet closes and the toast says so.
@@ -83,6 +84,13 @@ export type {
   SheetOutcome,
   UndoOptions,
 } from "./entryActions";
+
+/**
+ * What a one-tap mark sets, with the name its toast uses. A mark eaten may
+ * cover several entries (Mark all eaten) and then has no name. A mark planned
+ * is one entry's check, so it always has one.
+ */
+type StatusMark = { status: "eaten"; name: string | null } | { status: "planned"; name: string };
 
 export function useEntryActions(shownDate: string | null): EntryActions {
   const client = useQueryClient();
@@ -142,15 +150,26 @@ export function useEntryActions(shownDate: string | null): EntryActions {
   const focusCount = useRef(0);
   const focusDone = useCallback((n: number) => setFocusRequest((cur) => (cur?.n === n ? null : cur)), []);
 
-  /** Sends a status for `ids` on `date`, chunk by chunk, putting each chunk's days in the cache. Answers the ids it changed. */
+  /**
+   * Sends a status for `ids` on `date`, chunk by chunk, putting each chunk's
+   * days in the cache. Answers the ids it changed. `onChunk` hears each
+   * chunk once it has landed, with the ids it changed, so a caller knows how
+   * far a send got when a later chunk throws.
+   */
   const sendStatus = useCallback(
-    async (ids: readonly string[], status: EntryStatus, date: string | null): Promise<string[]> => {
+    async (
+      ids: readonly string[],
+      status: EntryStatus,
+      date: string | null,
+      onChunk?: (chunk: readonly string[], changedIds: readonly string[]) => void,
+    ): Promise<string[]> => {
       const changed: string[] = [];
       for (const chunk of chunksOf(ids)) {
         await counted([date], async (zone) => {
           const res = await setEntriesStatus(chunk, status);
           changed.push(...res.changedIds);
           await apply(res.days, zone);
+          onChunk?.(chunk, res.changedIds);
         });
       }
       return changed;
@@ -225,8 +244,18 @@ export function useEntryActions(shownDate: string | null): EntryActions {
     [client, errorCopy, t, toast],
   );
 
-  const markIds = useCallback(
-    async (ids: readonly string[], name: string | null, alreadyChanged: readonly string[]): Promise<boolean> => {
+  /**
+   * Sets a status on `ids`: one path for a mark eaten and a mark planned
+   * again, with the busy ring, offline, held, failure with Try again, and
+   * the toast whose Undo sends the other status for the ids it changed.
+   *
+   * @param mark The status and the name its toast uses. A mark planned is
+   *   always one named entry, so it never reads as a count.
+   * @param changedEarlier Ids an earlier attempt of the same press already
+   *   changed, so the final Undo covers them too. Only Try again passes it.
+   */
+  const setIds = useCallback(
+    async (ids: readonly string[], mark: StatusMark, changedEarlier: readonly string[] = []): Promise<boolean> => {
       if (live.current.holding) return false;
       if (live.current.offline) {
         toast.show({ message: t("offline") });
@@ -235,45 +264,50 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       setBusy(ids, true);
       // The marks' date, for their undo, whatever day is shown when Undo is pressed.
       const date = live.current.shownDate;
-      const changed = [...alreadyChanged];
+      const changed = [...changedEarlier];
       let sent = 0;
       try {
-        for (const chunk of chunksOf(ids)) {
-          await counted([date], async (zone) => {
-            const res = await setEntriesStatus(chunk, "eaten");
-            changed.push(...res.changedIds);
-            await apply(res.days, zone);
-          });
+        await sendStatus(ids, mark.status, date, (chunk, changedIds) => {
           sent += chunk.length;
-        }
+          changed.push(...changedIds);
+        });
       } catch (err) {
         // The failed chunk and every unsent one go again on Try again.
         const rest = ids.slice(sent);
-        oneTapFailed(err, () => void markIds(rest, name, changed));
+        oneTapFailed(err, () => void setIds(rest, mark, changed));
         return false;
       } finally {
         setBusy(ids, false);
       }
       if (changed.length === 0) return false;
+      const back: EntryStatus = mark.status === "eaten" ? "planned" : "eaten";
+      const message =
+        mark.status === "planned"
+          ? t("plannedOne", { name: mark.name })
+          : mark.name !== null && ids.length === 1
+            ? t("markedOne", { name: mark.name })
+            : t("markedMany", { count: changed.length });
       toast.show({
-        message:
-          name !== null && ids.length === 1 ? t("markedOne", { name }) : t("markedMany", { count: changed.length }),
-        action: { label: t("undo"), onPress: (press) => undoStatus(changed, "planned", date, press) },
+        message,
+        action: { label: t("undo"), onPress: (press) => undoStatus(changed, back, date, press) },
       });
       return true;
     },
-    [apply, counted, oneTapFailed, setBusy, t, toast, undoStatus],
+    [oneTapFailed, sendStatus, setBusy, t, toast, undoStatus],
   );
 
-  const markOne = useCallback((entry: Entry) => markIds([entry.id], entry.name, []), [markIds]);
+  const markOne = useCallback((entry: Entry) => setIds([entry.id], { status: "eaten", name: entry.name }), [setIds]);
+  const unmarkOne = useCallback(
+    (entry: Entry) => setIds([entry.id], { status: "planned", name: entry.name }),
+    [setIds],
+  );
   const markAll = useCallback(
     (entries: readonly Entry[]) =>
-      markIds(
+      setIds(
         entries.map((e) => e.id),
-        entries.length === 1 ? entries[0].name : null,
-        [],
+        { status: "eaten", name: entries.length === 1 ? entries[0].name : null },
       ),
-    [markIds],
+    [setIds],
   );
 
   /** Before a sheet's write: refused while offline, false (send nothing) while holding. */
@@ -407,6 +441,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       focusRequest,
       focusDone,
       markOne,
+      unmarkOne,
       markAll,
       save,
       remove,
@@ -423,6 +458,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       focusRequest,
       focusDone,
       markOne,
+      unmarkOne,
       markAll,
       save,
       remove,

@@ -1029,3 +1029,15 @@
 [frontend-engineer DONE] (2026-12-05T14:32:44Z) gap slice (b) round-2 minors: Try again while held keeps rows armed, cached rows arm at mount, offline line under the ticked box, three mutation-killing tests, day.md and comment reworded, n1 in TODO.md
 [frontend-engineer STARTED] (2026-12-05T14:46:21Z) the gap slice (b): the PR review's finding, an add that changes no figure leaves the section disarmed
 [frontend-engineer DONE] (2026-12-05T16:02:28Z) gap slice (b) PR #103 review: answered-add count in the press-guard key, Try again guarded while another add is out, onLogged comment, suggestions gcTime item in TODO.md
+[frontend-engineer STARTED] (2026-12-05T16:09:43Z) UI feedback slice 5: un-eat from the check, on feat/uneat-from-check
+[frontend-engineer DONE] (2026-12-05T16:28:07Z) UI feedback slice 5: un-eat from the check (StateMark, setIds, toast with Undo), not marked eaten wording, docs and app rules re-stamped, measured at 375 and 320 in both themes
+[validator STARTED] (2026-12-05T16:29:09Z) Slice 5 un-eat at a8387eb: requirements, design, gates and a browser pass, in a pinned worktree
+[reviewer STARTED] (2026-12-05T16:29:09Z) Slice 5 un-eat at a8387eb: diff and docs review, in a pinned worktree
+[reviewer DONE] (2026-12-05T16:33:52Z) Slice 5 un-eat at a8387eb: PASS with findings, 4 minor and 6 nits, none blocking; fixes wait for the validator's report
+[validator DONE] (2026-12-05T16:52:33Z) Slice 5 un-eat at a8387eb: PASS, with the browser pass; two minor doc findings and three nits (244k tokens)
+[frontend-engineer STARTED] (2026-12-05T16:52:33Z) Slice 5 fix batch: the reviewer's ten findings and the validator's two doc findings
+[frontend-engineer DONE] (2026-12-05T17:03:38Z) un-eat fix batch: StatusMark type, sendStatus onChunk, changedEarlier, focus test rewritten, docs and re-stamp, backend test title, TODO items
+[reviewer STARTED] (2026-12-05T17:04:02Z) Slice 5 fix batch at 3c1eb23: narrow re-review of the typed mark, the shared send loop and the focus test
+[documentation-specialist STARTED] (2026-12-05T17:04:02Z) Slice 5 un-eat: docs pass against the standard
+[documentation-specialist DONE] (2026-12-05T17:06:43Z) Slice 5 docs pass: heading renamed to Marking eaten or planned with link map row, toast claim in day.md made true with a Known gap, recents after a mark planned stated exactly, screen reader item moved to Ready to pick up, stamps renewed. docs:check 0 findings
+[reviewer DONE] (2026-12-05T17:09:14Z) Slice 5 fix batch at 3c1eb23, round 2: PASS; all ten findings closed, one declined nit on the order of the progress callback (164k tokens)

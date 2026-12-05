@@ -99,7 +99,9 @@ describe("DayTab, marking", () => {
     const room = reserved();
 
     fireEvent.click(screen.getByRole("button", { name: "Mark Quark eaten" }));
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
     expect(rowNames()).toEqual(order);
     expect(reserved()).toEqual(room);
     expect(setEntriesStatus).toHaveBeenCalledWith([server.entries[1].id], "eaten");
@@ -148,7 +150,9 @@ describe("DayTab, marking", () => {
     jest.mocked(setEntriesStatus).mockResolvedValueOnce({ changedIds: [], days: [] });
     const reads = jest.mocked(getDay).mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Mark Quark eaten" }));
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
     expect(jest.mocked(getDay).mock.calls.length).toBeGreaterThan(reads);
     expect(toasts()).toHaveLength(0);
   });
@@ -184,7 +188,9 @@ describe("DayTab, marking", () => {
     const toast = await waitFor(() => liveToast());
     expect(toast).toHaveTextContent("Could not confirm. Check your connection and try again.");
     fireEvent.click(within(toast).getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument(),
+    );
     const calls = jest.mocked(setEntriesStatus).mock.calls;
     expect(calls).toHaveLength(2);
     expect(calls[1]).toEqual(calls[0]);
@@ -242,7 +248,7 @@ describe("DayTab, undo", () => {
     fireEvent.click(within(liveToast()).getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(rowNames()).toEqual(order));
     expect(patchEntry).toHaveBeenLastCalledWith(quark.id, { date: TODAY, status: "eaten" });
-    expect(within(rowOf("Quark")).getByRole("img", { name: "Eaten" })).toBeInTheDocument();
+    expect(within(rowOf("Quark")).getByRole("button", { name: "Mark Quark planned" })).toBeInTheDocument();
   });
 
   it("undoes a move the server planned unasked, putting back status eaten it was not sent", async () => {

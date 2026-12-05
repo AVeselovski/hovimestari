@@ -74,7 +74,7 @@ const openDialogs = (): HTMLElement[] => [...document.querySelectorAll<HTMLEleme
 const openers: Record<SheetName, () => HTMLElement> = {
   week: () => screen.getByRole("button", { name: "Week" }),
   copy: () => within(document.querySelector<HTMLElement>("[data-entries-head]")!).getByRole("button", { name: "Copy" }),
-  entry: () => within(rowOf("Oats")).getAllByRole("button")[0]!,
+  entry: () => within(rowOf("Oats")).getByRole("button", { name: /^Oats/ }),
 };
 
 /** What each sheet is called, so the one open can be told apart from the others. */
