@@ -14,7 +14,7 @@ import { useRef, type KeyboardEvent } from "react";
 // select on focus.
 //
 // The look is the caller's (`segmentedTray`, `segmentButton`,
-// `segmentActive`, `segmentInactive` in styles.ts). Usage:
+// `segmentActive`, `segmentInactive` in styles/segmented.ts). Usage:
 //
 //   const roving = useRovingChoice(MODES, mode, setMode);
 //   <div role="radiogroup" aria-label={label} className={segmentedTray}>

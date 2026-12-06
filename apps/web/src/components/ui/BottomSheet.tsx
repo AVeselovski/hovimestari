@@ -48,7 +48,7 @@ import { closingBackdropHandlers, closingBackdropStyle, useClosingPresses } from
 // Below `md` it hangs off the bottom edge of the viewport: it slides up on
 // open, follows a finger down, and lets go past half its height. At `md`+
 // the same DOM is a centred panel that fades and scales. The layout is the
-// `sheet*` recipes in styles.ts; the motion is the `sheet-*-motion`
+// `sheet*` recipes in styles/sheets.ts; the motion is the `sheet-*-motion`
 // utilities in globals.css.
 //
 // Base UI owns the swipe, the focus trap, Escape and the outside press. Its

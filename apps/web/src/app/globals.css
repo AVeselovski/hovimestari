@@ -14,7 +14,7 @@
    behind them. */
 @custom-variant summary-stays (@media (width >= 64rem) and (height >= 40rem));
 
-/* A row's wash (styles.ts, `rowMain`, `rowControlShape`). `row-press` and
+/* A row's wash (styles/rows.ts, `rowMain`, `rowControlShape`). `row-press` and
    `row-hover` are the main control's own press and hover. `control-*` are
    the same states read from the nearest secondary control in a row
    (`data-row-control`), for the 44 pixel shape inside it, so a press on the
@@ -130,7 +130,7 @@
   --spacing-tab-bar: 3.5rem;
   /* The room a page keeps at its end for the tallest toast, so a toast never covers its last row:
      three lines of text (3 x 1.5rem), the line's and the toast's padding (1.25rem and 1rem), and
-     the 0.5rem gap the toast hangs above the tab bar by (styles.ts, toastViewport). */
+     the 0.5rem gap the toast hangs above the tab bar by (styles/toasts.ts, toastViewport). */
   --spacing-toast-clearance: 7.25rem;
   /* Half that room, the room the owner chose under a recipe's page. A tall toast may then cover
      part of the page's last row, Delete recipe, for the seconds it shows. */
@@ -239,7 +239,7 @@
   --page-pad-left: calc(var(--safe-left) + 1rem);
   --page-pad-right: calc(var(--safe-right) + 1rem);
 
-  /* Rows (styles.ts, `rowList`). How far a list of rows reaches past the
+  /* Rows (styles/rows.ts, `rowList`). How far a list of rows reaches past the
      column it sits in, on each side: what holds the list sets these, once
      (`rowBleedPage`, the sheet popup, the card's padding). A list outside
      any of them stays in its column. The list's rules and every row's wash

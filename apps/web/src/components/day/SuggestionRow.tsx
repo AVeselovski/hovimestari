@@ -32,7 +32,7 @@ import { suggestionName } from "./gapLine";
 // protein." A catalogue food's sentence has no kind. Read from its parts,
 // the name ran them together.
 //
-// The row takes the one row form (styles.ts, Rows): a press on the body
+// The row takes the one row form (styles/rows.ts): a press on the body
 // washes the whole row, and a press on "+" washes only its circle.
 // ---------------------------------------------------------------------------
 

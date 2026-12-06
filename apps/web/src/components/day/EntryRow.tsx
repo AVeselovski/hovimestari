@@ -22,7 +22,7 @@ import { StateMark, type MarkKind } from "./StateMark";
 // when the row is too narrow for it. Nothing in a row but the state mark
 // depends on its state, so marking it changes no height.
 //
-// The row takes the one row form (styles.ts, Rows): a press on the main
+// The row takes the one row form (styles/rows.ts): a press on the main
 // button washes the whole row, the mark's column included, and a press on the
 // mark washes only the mark's circle.
 // ---------------------------------------------------------------------------

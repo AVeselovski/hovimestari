@@ -31,7 +31,7 @@ import { useLineAmount, type LineAmountParts } from "./lineAmount";
 // No line shows figures: rounded one by one they would not add up to the
 // recipe's (the figures card shows those).
 //
-// The rows take the one row form (styles.ts, Rows): their rules run to the
+// The rows take the one row form (styles/rows.ts): their rules run to the
 // edges of the page, sheet or card, and a press on a row's button washes the
 // whole row. Put back is the last control of a line left out, and carries
 // the row's edge itself.

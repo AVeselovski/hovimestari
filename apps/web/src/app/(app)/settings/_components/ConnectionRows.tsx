@@ -7,7 +7,7 @@ import { useId, type ReactElement } from "react";
 import type { ActivityTarget } from "./ConnectionActivitySheet";
 
 /**
- * A row of the one row form (styles.ts, Rows) that does nothing on a press:
+ * A row of the one row form (styles/rows.ts) that does nothing on a press:
  * its list reaches the card's border, the row pads its text back to the
  * card's line, and the rule between it and the row above runs edge to edge,
  * drawn so the focus ring keeps its rounded corners.

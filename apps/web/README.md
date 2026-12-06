@@ -73,7 +73,7 @@ src/
 │   │   ├── portionLabel.ts     portionName(): a portion's name for a reader, its Fineli unit first, and the hook that uses it
 │   │   ├── amount.ts           An amount as typed: grams or a count, its parsing, its grams and chip switches
 │   │   └── entryForm.ts        The sheet's fields, the PATCH of changed fields, its exact inverse and the preview
-│   ├── figures/                MacroFigures, the four figures in rows or in one row, MacroDot, the dot in a macro's hue, and PerOneFiguresLine, one serving's or one meal's figures on one line in a row
+│   ├── figures/                MacroFigures, the four figures in rows or in one row, MacroDot, the dot in a macro's hue, and PerOneFiguresLine, one serving's or one meal's figures on one line in a row, with that line's recipes
 │   ├── foods/                  Foods on the web, and the log sheet that holds them:
 │   │   ├── FoodSheet.tsx       The log sheet: the status line, the search, a food's, a meal's and a recipe's view, the archived meals, Log, and the sheets stacked on it
 │   │   ├── useSheetNavigation.ts  The sheet's views as a stack, with each one's scroll and the row that opened the next
@@ -195,7 +195,21 @@ src/
 │   │   ├── NotAdviceNote.tsx   The note that the app gives no nutrition or medical advice
 │   │   ├── targetForm.ts       parseTargetFields(): the fields through parseDecimalInput and the shared schema
 │   │   └── targetLines.ts      Which days a save or a removal changes, from the list of changes
-│   └── ui/                     Card, EmptyState, PageContainer, StableLabel, ThemeToggle, styles.ts, the fields and the overlays:
+│   └── ui/                     Card, EmptyState, PageContainer, StableLabel, ThemeToggle, the class recipes, the fields and the overlays:
+│       ├── styles/             The class recipes, one file per area, all imported as `@/components/ui/styles`:
+│       │   ├── index.ts        Re-exports every area file. Recipe files import each other directly, never through it
+│       │   ├── base.ts         The focus ring, the touch target and hit area, and the z-index ladder
+│       │   ├── buttons.ts      The buttons, the text buttons, Back, links, an icon button beside a field, its corner count and the busy ring
+│       │   ├── camera.ts       The scanner's camera view and the marks drawn over its picture
+│       │   ├── cards.ts        A panel on a page or in a sheet, its padding and its head
+│       │   ├── chips.ts        A choice chip, the chip rows of a sheet and a page, a neutral tag and a chosen tag
+│       │   ├── fields.ts       A field, its label, hint and refusal lines, steppers, text areas, selects, `codeBox`, notices and a form's stack
+│       │   ├── lists.ts        A list's one line in place of its rows, the Day tab's Entries head and the lines inside a row
+│       │   ├── rows.ts         The one form every list of rows takes: the bleed, the row, its main and second controls
+│       │   ├── segmented.ts    A segmented control's tray and options
+│       │   ├── sheets.ts       The parts of a sheet: backdrop, viewport, popup, handle, header and its status line, body, footer and its actions
+│       │   ├── toasts.ts       The toast's viewport, box, line and action
+│       │   └── shared.ts       Pieces two area files share, which the index does not export
 │       ├── ExternalLink.tsx    A link to another site over https, in a new tab, that tells a screen reader so, with a longer name when its words are short
 │       ├── NativeDateInput.tsx The platform's date field, uncontrolled so iOS's Reset can empty it
 │       ├── SelectField.tsx     The one select: a native select in a field's shape, with the app's chevron
@@ -322,11 +336,11 @@ The catalog tests check that the catalog works: no empty entry, no code word suc
 
 ## Styling
 
-Style only through the tokens in `src/app/globals.css` and the recipes in `src/components/ui/styles.ts`. Tailwind's own palette is switched off, and a raw palette class is a lint error. [The colour reference](../../docs/app/colors.md) says what each token is for. Light and dark both have to look right. The four macro hues are drawn by `MacroDot` and `Gauge` only, and a test fails when any other file names one. The safe-area insets are read in `globals.css` only, as `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`. A page's side gutter is `--page-pad-left` and `--page-pad-right`, which `PageContainer` pads by and a page's chip row (`pageChipRow`) bleeds through.
+Style only through the tokens in `src/app/globals.css` and the recipes in `src/components/ui/styles/`, one file per area. A view imports a recipe from `@/components/ui/styles`. A recipe file that builds on another's imports that sibling file, never the index, so the folder has no import cycle. Tailwind's own palette is switched off, and a raw palette class is a lint error. [The colour reference](../../docs/app/colors.md) says what each token is for. Light and dark both have to look right. The four macro hues are drawn by `MacroDot` and `Gauge` only, and a test fails when any other file names one. The safe-area insets are read in `globals.css` only, as `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`. A page's side gutter is `--page-pad-left` and `--page-pad-right`, which `PageContainer` pads by and a page's chip row (`pageChipRow`) bleeds through.
 
 ## Rows
 
-Every list of rows takes one form, so a divider runs to the screen's edge, or to a sheet's or card's edge, and a press washes the whole row. The recipes are in `styles.ts`. [The row primitives](../../docs/app/shell.md#the-row-primitives) name each one and say how they fit together.
+Every list of rows takes one form, so a divider runs to the screen's edge, or to a sheet's or card's edge, and a press washes the whole row. The recipes are in `src/components/ui/styles/rows.ts`. [The row primitives](../../docs/app/shell.md#the-row-primitives) name each one and say how they fit together.
 
 A row with a main button and a second control at its end:
 
@@ -370,7 +384,7 @@ To add a form sheet, such as the estimate sheet:
 
 A refusal that belongs to no field goes in `formError`, as `{ line, cause }`: the line from `useFailureLine`, and the error the write threw, or null for a line the sheet decided itself. `FormSheet` shows it in the pinned footer above the buttons. On a phone the footer keeps no room for it: it grows upward when a refusal shows, with the buttons where they were, and the field that holds focus comes back into view if the taller footer covers it. From `md` the footer keeps two lines of room for it, because the dialog grows downward and would move the buttons. A failure that arrives while the app knows it is offline, and that the connection explains, shows "You are offline. Changes need a connection." whatever the line says, so a sheet never words that case itself. A refusal the server answered keeps its own line. After a refused submit `FormSheet` scrolls the first refused field, its line included, into view: describe each field by its line (`aria-describedby`), as `Field` and `DecimalField` do, and it finds the block. A secondary action nobody needs while typing, such as Remove entry, passes `yieldsToKeyboard`, so its row gives its room to the keyboard. A second submit never does.
 
-Lay a form's fields out with the recipes in `styles.ts`: the form is a `formStack`, 8 pixels between fields, and a section's heading or a closing note takes `sectionStart`, 16 pixels from what is above it. Every field that can be refused keeps one line of room under it (`lineRoom`). A control that cannot be refused, such as a segmented control, keeps none and takes `linelessBlock`, 16 pixels to the block under it. A page's form uses the same recipes, with `FormError` between the last field and the submit button: no room on a phone, two lines from `md`, as in a sheet's footer (`refusalLine`). A form sheet's last field's line is the room above the footer: the body adds only 4 pixels under it (`form-ends-in-line` in `globals.css`). Write each line under a field to fit one line at 320 pixels wide, about 40 characters. A form sheet is as tall as its form and holds that height once open, so do not pass `size="tall"` for a form. The recipe editor is the one form passed `size="tall"`: its ingredients grow while it is open and the ingredient picker stacks on it, so its top edge holds at every length.
+Lay a form's fields out with the recipes in `src/components/ui/styles/fields.ts`: the form is a `formStack`, 8 pixels between fields, and a section's heading or a closing note takes `sectionStart`, 16 pixels from what is above it. Every field that can be refused keeps one line of room under it (`lineRoom`). A control that cannot be refused, such as a segmented control, keeps none and takes `linelessBlock`, 16 pixels to the block under it. A page's form uses the same recipes, with `FormError` between the last field and the submit button: no room on a phone, two lines from `md`, as in a sheet's footer (`refusalLine`). A form sheet's last field's line is the room above the footer: the body adds only 4 pixels under it (`form-ends-in-line` in `globals.css`). Write each line under a field to fit one line at 320 pixels wide, about 40 characters. A form sheet is as tall as its form and holds that height once open, so do not pass `size="tall"` for a form. The recipe editor is the one form passed `size="tall"`: its ingredients grow while it is open and the ingredient picker stacks on it, so its top edge holds at every length.
 
 A confirmation is a `ConfirmDialog`. One in front of a write that takes a row off the page goes through `useConfirmedDelete`, which renders the dialog and moves focus once the row is gone.
 
