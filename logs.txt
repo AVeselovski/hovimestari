@@ -1218,3 +1218,5 @@
 [reviewer DONE] (2026-12-06T12:11:17Z) G3b confirm review: pass, every finding closed; four nits (a comment or derivation in useBatchSteps, the borrowed string holding the failure line's room, the held-room cell in two copies, an error code on the replaced-list cause)
 [ui-validator STARTED] (2026-12-06T12:11:17Z) G3b confirm in a browser, pinned
 [validator DONE] (2026-12-06T12:22:28Z) G3b confirm, cycle 2: pass; the strict fake matches the real routes on every point; 9 of 11 mutations killed; four nits (two untested checks, an edited re-Add after a lost answer, the list view not keyed by the list's id); web 261 / 3079, backend 136 / 1861 none skipped
+[ui-validator DONE] (2026-12-06T12:32:24Z) G3b confirm in a browser: pass, every fix holds and nothing regressed; two should-fix (the Clear refusal hidden under the dialog footer on a phone, the recipes sheet's empty footer band), one nit (a long name cutting the aisle off the Add toast at 320)
+[frontend-engineer STARTED] (2026-12-06T12:32:24Z) G3b last small batch from the three confirm reports
