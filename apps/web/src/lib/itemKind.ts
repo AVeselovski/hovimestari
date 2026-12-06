@@ -2,12 +2,29 @@ import type { Entry, FoodSource, Suggestion } from "@hovimestari/types";
 
 // ---------------------------------------------------------------------------
 // What kind a row stands for, as a person tells the rows apart: a recipe, a
-// saved meal, one of their own foods, a catalogue food (Fineli or Open Food
-// Facts, one kind) or an estimate. `KindMark` draws it at the start of the
-// row's amount line.
+// saved meal, one of their own foods, a catalogue food or an estimate.
+// `KindMark` draws it at the start of the row's amount line.
+//
+// Two readings of a food. On the Day tab and in "From your library" a
+// catalogue food is one kind, `food`, with no mark (`foodKind`). On a food
+// row, where foods are searched or browsed, a food is told by its source:
+// the person's own, a Fineli food or an Open Food Facts product
+// (`sourceKind`), each with its own mark.
 // ---------------------------------------------------------------------------
 
-export type ItemKind = "recipe" | "meal" | "ownFood" | "food" | "estimate";
+export type ItemKind = "recipe" | "meal" | "ownFood" | "fineliFood" | "offFood" | "food" | "estimate";
+
+/** A food row's kind, by where the food's figures come from: the person's own, Fineli or Open Food Facts. */
+export function sourceKind(food: { source: FoodSource }): "ownFood" | "fineliFood" | "offFood" {
+  switch (food.source) {
+    case "user":
+      return "ownFood";
+    case "fineli":
+      return "fineliFood";
+    case "open_food_facts":
+      return "offFood";
+  }
+}
 
 /** A food's kind by where its figures come from: the person's own, or the catalogue. */
 export function foodKind(food: { source: FoodSource }): "ownFood" | "food" {

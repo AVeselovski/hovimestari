@@ -5,7 +5,7 @@ import { KindLine, KindWord } from "@/components/items/KindMark";
 import { busyRing, listRow, rowMain, rowMainEdges } from "@/components/ui/styles";
 import { foodNameLangs, useFoodNameLanguage } from "@/hooks/useFoodNameLanguage";
 import { formatKcal, formatMacroGrams } from "@/lib/foodFormat";
-import { foodKind } from "@/lib/itemKind";
+import { sourceKind } from "@/lib/itemKind";
 import type { FoodSummary } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
@@ -14,8 +14,10 @@ import type { ReactElement, ReactNode } from "react";
 // FoodRow: one food in a list, a button that opens its detail. The name in
 // the user's food-name language, the other language's name under it when it
 // differs, then the energy and protein per 100 g in the monospaced face,
-// after the food's kind mark: a person for an own food, an empty slot for a
-// catalogue food (components/items/KindMark.tsx). "per 100 g" is always
+// after the food's source mark: a person for an own food, a database for a
+// Fineli food, a barcode for an Open Food Facts product
+// (components/items/KindMark.tsx). Every food row has a mark, so every
+// row's line starts at one x, and the name says the source after it. "per 100 g" is always
 // shown, and it never splits: where the line wraps, the basis moves down
 // whole. A star marks a favourite. At least 56px tall, and a
 // long name wraps, hyphenated in its own language, rather than running out
@@ -67,7 +69,7 @@ export function rowSelectorOf(opener: HTMLElement, attribute: string): string | 
 export function FoodRow({ food, onOpen, meta, trailing, busy = false, description }: FoodRowProps): ReactElement {
   const t = useTranslations("foods.row");
   const lang = foodNameLangs(food, useFoodNameLanguage());
-  const kind = foodKind(food);
+  const kind = sourceKind(food);
   return (
     <li className={`${listRow} items-center border-b border-rule last:border-b-0`}>
       <button
