@@ -31,9 +31,8 @@ import type { ReactElement, ReactNode } from "react";
 // the accent.
 //
 // `kindSlot` and `kindLine` are class recipes, and recipes normally live in
-// components/ui/styles.ts. These two stay here: only this file and the test
-// helper that checks a list's slots read them, and styles.ts is past its
-// length limit, with its split filed in TODO.md.
+// components/ui/styles/. These two stay here: only this file and the test
+// helper that checks a list's slots read them.
 // ---------------------------------------------------------------------------
 
 interface KindDrawing {

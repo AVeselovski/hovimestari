@@ -63,7 +63,7 @@ function over(fg: string, bg: string, alpha: number): string {
 }
 
 describe("token contrast", () => {
-  // A text button is found by its underline: field-rule for btnText, the accent at 70 % for btnTextDanger (styles.ts).
+  // A text button is found by its underline: field-rule for btnText, the accent at 70 % for btnTextDanger (styles/buttons.ts).
   it.each(["light", "dark"] as const)(
     "a text button's underline reaches 3 to 1 where text buttons sit, %s",
     (theme) => {

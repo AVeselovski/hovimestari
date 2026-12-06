@@ -1,4 +1,14 @@
-import type { Entry, FoodSource, Suggestion } from "@hovimestari/types";
+import { detailOf, favouriteOf, fineliFood, offFood, ownFood } from "@/components/foods/__tests__/support";
+import {
+  FavouriteFoodSchema,
+  FOOD_SOURCES,
+  FoodDetailSchema,
+  FoodSummarySchema,
+  type Entry,
+  type FoodSource,
+  type FoodSummary,
+  type Suggestion,
+} from "@hovimestari/types";
 import { entryKind, foodKind, suggestionKind } from "../itemKind";
 
 const food = (source: FoodSource): Entry["food"] => ({ id: "f", source, retired: false, deleted: false });
@@ -42,5 +52,34 @@ describe("itemKind", () => {
     expect(suggestionKind(of({ kind: "saved_meal" }))).toBe("meal");
     expect(suggestionKind(of({ kind: "food", food: { source: "user" } }))).toBe("ownFood");
     expect(suggestionKind(of({ kind: "food", food: { source: "open_food_facts" } }))).toBe("food");
+  });
+
+  // `foodKind` reads `source` only, and the `isOwn` it is compared with here comes from the fixtures.
+  // So this block checks two things: the fixtures of every food shape the app receives keep the two in
+  // step, and every member of `FOOD_SOURCES` has a decided kind, so a new source fails the suite until
+  // someone decides it. The real guard that `isOwn` is true exactly for a "user" food is on the server:
+  // the database constraint `foods_owner_matches_source` and the backend's `isOwn` assertions, such as
+  // those in `apps/backend/src/routes/__tests__/foods.db.test.ts`.
+  describe("fixtures of every food shape, and a decided kind for every source", () => {
+    const shapes: [string, FoodSummary][] = [
+      ["a Fineli food in a list", FoodSummarySchema.parse(fineliFood("Rahka"))],
+      ["an own food in a list", FoodSummarySchema.parse(ownFood("Mummon puuro"))],
+      ["a Fineli food's detail", FoodDetailSchema.parse(detailOf(fineliFood("Rahka")))],
+      ["an own food's detail", FoodDetailSchema.parse(detailOf(ownFood("Mummon puuro")))],
+      ["an Open Food Facts product's detail", FoodDetailSchema.parse(offFood("Kaurajuoma", "6408430000000"))],
+      ["a favourite Fineli food", FavouriteFoodSchema.parse(favouriteOf(fineliFood("Rahka")))],
+      ["a favourite own food", FavouriteFoodSchema.parse(favouriteOf(ownFood("Mummon puuro")))],
+    ];
+
+    it.each(shapes)("%s: its fixture keeps the kind and isOwn in step", (_name, food) => {
+      expect(foodKind(food) === "ownFood").toBe(food.isOwn);
+    });
+
+    it("covers every source, so a new one fails until its kind is decided", () => {
+      const seen = new Set(shapes.map(([, food]) => food.source));
+      expect([...seen].sort()).toEqual([...FOOD_SOURCES].sort());
+      expect(shapes.some(([, food]) => food.isOwn)).toBe(true);
+      expect(shapes.some(([, food]) => !food.isOwn)).toBe(true);
+    });
   });
 });

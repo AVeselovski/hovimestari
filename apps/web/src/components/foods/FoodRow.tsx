@@ -27,7 +27,7 @@ import type { ReactElement, ReactNode } from "react";
 // row's button inside the same `<li>`, such as the "+" that logs it again.
 // A button never sits inside another.
 //
-// The row takes the one row form (styles.ts, Rows): a press on the button
+// The row takes the one row form (styles/rows.ts): a press on the button
 // washes the whole row, and a `trailing` control is the row's last, which
 // carries the row's edge itself.
 //

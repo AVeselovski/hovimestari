@@ -15,7 +15,7 @@ import { useCallback, useLayoutEffect, useState, type CSSProperties } from "reac
 // - Content that goes away leaves room at the end of the body, so the footer
 //   and its buttons stay where they are.
 // - The footer's padding for the software keyboard (`--sheet-footer-pad`,
-//   styles.ts) still adds to the height, so the footer rides above the
+//   styles/sheets.ts) still adds to the height, so the footer rides above the
 //   keyboard as it does without the hold, up to the sheet's maximum height.
 // - A change in the window's width, such as turning the phone, lets it go
 //   for the rest of this open: the sheet follows its content again. A
