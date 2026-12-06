@@ -13,9 +13,10 @@ import { addEntry } from "./entries.js";
 // A saved meal is the user's own, found by id and user_id, never another
 // user's (404). A deleted meal is invisible to every write. Every write that
 // inserts or locks rows takes the user's row first (lockUserForWrite).
-// Archiving does not: it is one UPDATE of the meal's own row, which holds no
-// other lock and so cannot deadlock, and a meal its owner's deletion took
-// answers 404 `saved_meal_not_found` like any other missing meal.
+// Archiving and the favourite do not: each is one UPDATE of the meal's own
+// row, which holds no other lock and so cannot deadlock, and a meal its
+// owner's deletion took answers 404 `saved_meal_not_found` like any other
+// missing meal.
 
 const columnsOf = (body: SavedMealEditBody) => ({
   name: body.name,
@@ -104,6 +105,22 @@ export async function setSavedMealArchived(
   const changed = await ctx.db
     .update(savedMeals)
     .set({ archivedAt: archived ? sql`coalesce(${savedMeals.archivedAt}, ${ctx.now})` : null })
+    .where(and(eq(savedMeals.id, id), ownMeal(ctx.userId)))
+    .returning({ id: savedMeals.id });
+  if (changed.length === 0) throw appError("saved_meal_not_found", 404);
+  return { value: null, outcome: "changed" };
+}
+
+/** Marks or unmarks the user's saved meal as a favourite, archived or not. Idempotent: marking twice keeps the first time. */
+export async function setSavedMealFavourite(
+  ctx: WriteContext,
+  id: string,
+  favourite: boolean,
+): Promise<WriteOutcome<null>> {
+  if (!isUuid(id)) throw appError("saved_meal_not_found", 404);
+  const changed = await ctx.db
+    .update(savedMeals)
+    .set({ favouriteAt: favourite ? sql`coalesce(${savedMeals.favouriteAt}, ${ctx.now})` : null })
     .where(and(eq(savedMeals.id, id), ownMeal(ctx.userId)))
     .returning({ id: savedMeals.id });
   if (changed.length === 0) throw appError("saved_meal_not_found", 404);

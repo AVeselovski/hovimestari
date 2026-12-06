@@ -23,6 +23,8 @@ export const savedMeals = pgTable(
     carbsG: numeric("carbs_g", { precision: 5, scale: 1, mode: "number" }).notNull(),
     fatG: numeric("fat_g", { precision: 5, scale: 1, mode: "number" }).notNull(),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
+    // When the user marked it a favourite, or null. Marking twice keeps the first time.
+    favouriteAt: timestamp("favourite_at", { withTimezone: true }),
     // Deleted by the user while entries use it. Invisible everywhere but on those entries.
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

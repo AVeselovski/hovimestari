@@ -51,4 +51,4 @@ targets.ts     The target ranges, the set-targets body, a dated change, the targ
 
 ## Tests
 
-`src/__tests__/` holds the schema, date, figure, day summary, gap, recipe and grocery list tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`. `groceries.test.ts` pins the list's examples and `groceryMarks.test.ts` the tick and removal cases, both on the builders in `support/groceryInput.ts`, whose `reads` renders a line as the screen reads it.
+`src/__tests__/` holds the schema, date, figure, day summary, gap, recipe, saved meal and grocery list tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`. `groceries.test.ts` pins the list's examples and `groceryMarks.test.ts` the tick and removal cases, both on the builders in `support/groceryInput.ts`, whose `reads` renders a line as the screen reads it.

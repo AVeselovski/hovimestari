@@ -187,6 +187,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | saved meal, meal source                                  | `features/saved-meals.md#a-saved-meal`                       | `### A saved meal`                     |
 | a save that could not confirm, saved meal retry          | `features/saved-meals.md#a-save-that-could-not-confirm`      | `### A save that could not confirm`    |
 | archiving and deleting a saved meal                      | `features/saved-meals.md#archiving-and-deleting`             | `### Archiving and deleting`           |
+| favourite meals                                          | `features/saved-meals.md#favourite-meals`                    | `### Favourite meals`                  |
 | source filter, finding a meal by its source              | `features/saved-meals.md#finding-a-meal-by-its-source`       | `### Finding a meal by its source`     |
 | saving and logging a meal, editing a meal                | `features/saved-meals.md#saving-and-logging-a-meal`          | `### Saving and logging a meal`        |
 | saved meal writes from the web, the meal cache           | `features/saved-meals.md#writes-from-the-web-app`            | `### Writes from the web app`          |

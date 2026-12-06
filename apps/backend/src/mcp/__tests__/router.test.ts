@@ -305,6 +305,7 @@ describe("/mcp through the MCP client", () => {
       "update_portion",
       "update_saved_meal",
       "set_saved_meal_archived",
+      "set_saved_meal_favourite",
       "update_recipe",
       "set_recipe_archived",
       "set_recipe_favourite",

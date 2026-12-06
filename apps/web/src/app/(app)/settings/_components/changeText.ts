@@ -342,6 +342,14 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
       const s = of(summary, "saved_meal");
       return s ? { headline: t("headline.mealRestored", { name: s.name }), lines: [] } : unreadable(t);
     }
+    case "saved_meal.favourite_set": {
+      const s = of(summary, "saved_meal");
+      return s ? { headline: t("headline.mealFavouriteSet", { name: s.name }), lines: [] } : unreadable(t);
+    }
+    case "saved_meal.favourite_unset": {
+      const s = of(summary, "saved_meal");
+      return s ? { headline: t("headline.mealFavouriteUnset", { name: s.name }), lines: [] } : unreadable(t);
+    }
     case "recipe.created": {
       const s = of(summary, "recipe");
       if (!s) return unreadable(t);

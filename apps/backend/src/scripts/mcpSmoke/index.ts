@@ -143,6 +143,7 @@ async function main(): Promise<void> {
     await rest("PUT", `/foods/${food.id}/favourite`);
     const mealId = randomUUID();
     await rest("POST", "/saved-meals", { id: mealId, name: "Smoke lounas", source: "Wolt", figures: MEAL });
+    await rest("PUT", `/saved-meals/${mealId}/favourite`);
     const entry = (kind: string, fields: object) => ({ id: randomUUID(), date: today, kind, ...fields });
     await rest("POST", "/entries", entry("food", { foodId: food.id, amount: { grams: 200 }, status: "eaten" }));
     await rest(
@@ -303,6 +304,11 @@ async function main(): Promise<void> {
       "get_saved_meal",
       await call("get_saved_meal", { savedMealId: mealId }),
       await rest("GET", `/saved-meals/${mealId}`),
+    );
+    same(
+      "get_saved_meal carries the favourite marked on screen",
+      (await call("get_saved_meal", { savedMealId: mealId })).favourite,
+      true,
     );
     same("list_recipes", await call("list_recipes"), await rest("GET", "/recipes"));
     same(

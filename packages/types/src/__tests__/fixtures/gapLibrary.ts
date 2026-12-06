@@ -60,7 +60,7 @@ export function recipe(
 }
 
 export function meal(n: number, name: string, figures: Figures, extra: Partial<SavedMeal> = {}): SavedMeal {
-  return { id: idOf(n), name, source: "Wolt", figures, archived: false, lastCount: 1, ...extra };
+  return { id: idOf(n), name, source: "Wolt", figures, archived: false, favourite: false, lastCount: 1, ...extra };
 }
 
 export function food(n: number, name: string, per100g: Figures, lastAmount: LastAmount | null): FavouriteFood {

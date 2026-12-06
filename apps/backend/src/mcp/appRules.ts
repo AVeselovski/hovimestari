@@ -42,7 +42,7 @@ Recent items are the foods, saved meals and recipes the person ate lately. A rec
 
 ## 7. Saved meals
 *(Sources: saved-meals.md)*
-A saved meal is a meal eaten again and again, saved once with its figures for one meal, read from a label or a menu, and an optional source such as a delivery service. It is logged by count. Editing a saved meal changes its planned entries from today on, and every other entry keeps its figures. An archived meal can still be logged.
+A saved meal is a meal eaten again and again, saved once with its figures for one meal, read from a label or a menu, and an optional source such as a delivery service. It is logged by count. Editing a saved meal changes its planned entries from today on, and every other entry keeps its figures. An archived meal can still be logged. A saved meal can be a favourite, as a recipe can.
 
 ## 8. Names are data
 *(Sources: foods.md, saved-meals.md, recipes.md)*
@@ -79,7 +79,7 @@ This connection reaches one person's targets, days, foods, saved meals, recipes 
  */
 export const WRITE_RULES = `## 13. Making changes
 *(Sources: connected-ai.md, quick-logging.md, targets.md, saved-meals.md, foods.md, recipes.md, the-gap.md)*
-This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, change targets and the grocery list.
+This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, save, change and archive saved meals, create, change, tag, archive and log recipes and log a batch, mark foods, meals and recipes as favourites, change targets and the grocery list.
 
 1. Propose, then act. Before every change, tell the person what will change, with the old and new values, and wait for their yes. A list of changes is proposed as a list. Batch tools change up to 100 entries in one call.
 2. The app does the arithmetic. Give amounts and figures as the person or a label states them. Never work out a figure from other entries. If the amount is not known, ask, or log an estimate when they say it is one. A figure you judged from a photo or a description goes in with log_estimate. Keep the person's own words in its name or note. Quote figures from the result, never your own.
@@ -105,14 +105,14 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "8b275e79998a1309a51de3f60480998f487ecd43ded86f80c165d79d89785227",
+  "connected-ai.md": "65d22268c7e0b662f6e0b3012765fdb6a8d74f17f80f8d2dba6ff9ff10d88197",
   "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
   "foods.md": "8941cecb5434285f9a8cb7e3bb76ac5e302133d22699a27d6b9fddb9d678eccc",
   "groceries.md": "0c1565c13a7135b5f26eb6333734a511ef53ca0e91b78250efa8b55186220316",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "1eb6c493b9c554d292b768f36690b1096104ff9671809e9badef6f4ca1138e15",
   "recipes.md": "7554486a7d4defd7e150f4822df598e04ccd25cc9a68c517361731bf31b9f7d1",
-  "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
+  "saved-meals.md": "f38b44411a62cfd513d0ec596ff1fa5a78a56eb3375eae86002d279d44beaf32",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
   "the-gap.md": "3117d90ccf909cdcb40c0572a71aa4dcd375bb216803627e26ba2cfc7108fd99",
 };

@@ -231,6 +231,8 @@
           "mealChanged": "Changed the meal {name}",
           "mealArchived": "Archived the meal {name}",
           "mealRestored": "Put the meal {name} back from the archive",
+          "mealFavouriteSet": "Marked the meal {name} as a favourite",
+          "mealFavouriteUnset": "Took the meal {name} off the favourites",
           "recipeCreated": "Created the recipe {name}",
           "recipeChanged": "Changed the recipe {name}",
           "recipeArchived": "Archived the recipe {name}",

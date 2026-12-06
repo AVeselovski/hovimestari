@@ -15,6 +15,7 @@ import {
   deleteSavedMeal,
   saveAndLog,
   setSavedMealArchived,
+  setSavedMealFavourite,
   updateSavedMeal,
 } from "../services/writes/savedMeals.js";
 
@@ -51,15 +52,19 @@ savedMealsRouter.put("/:id", async (req, res) => {
   res.status(200).json(value);
 });
 
-savedMealsRouter.put("/:id/archived", async (req, res) => {
-  await setSavedMealArchived(await contextFor(req), req.params.id, true);
-  res.status(204).send();
-});
-
-savedMealsRouter.delete("/:id/archived", async (req, res) => {
-  await setSavedMealArchived(await contextFor(req), req.params.id, false);
-  res.status(204).send();
-});
+for (const [path, set] of [
+  ["archived", setSavedMealArchived],
+  ["favourite", setSavedMealFavourite],
+] as const) {
+  savedMealsRouter.put(`/:id/${path}`, async (req, res) => {
+    await set(await contextFor(req), req.params.id, true);
+    res.status(204).send();
+  });
+  savedMealsRouter.delete(`/:id/${path}`, async (req, res) => {
+    await set(await contextFor(req), req.params.id, false);
+    res.status(204).send();
+  });
+}
 
 savedMealsRouter.delete("/:id", async (req, res) => {
   await deleteSavedMeal(await contextFor(req), req.params.id);

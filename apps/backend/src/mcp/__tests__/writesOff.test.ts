@@ -43,7 +43,13 @@ const recordedByFile = {
     "replayFood",
     "replayPortion",
   ),
-  savedMeals: mocks("recordedCreateSavedMeal", "recordedUpdateSavedMeal", "recordedSetSavedMealArchived", "replayMeal"),
+  savedMeals: mocks(
+    "recordedCreateSavedMeal",
+    "recordedUpdateSavedMeal",
+    "recordedSetSavedMealArchived",
+    "recordedSetSavedMealFavourite",
+    "replayMeal",
+  ),
   targets: mocks("recordedSetTargets", "recordedRemoveTargets", "replayTargets"),
   recipes: mocks(
     "recordedCreateRecipe",

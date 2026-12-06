@@ -21,7 +21,12 @@ import {
   setGroceryDaysTool,
   tickGroceryLinesTool,
 } from "./groceries.js";
-import { createSavedMealTool, setSavedMealArchivedTool, updateSavedMealTool } from "./meals.js";
+import {
+  createSavedMealTool,
+  setSavedMealArchivedTool,
+  setSavedMealFavouriteTool,
+  updateSavedMealTool,
+} from "./meals.js";
 import { createRecipeTool, setRecipeArchivedTool, setRecipeFavouriteTool, updateRecipeTool } from "./recipes.js";
 import type { WriteTool } from "./run.js";
 import { removeTargetsTool, setTargetsTool } from "./targets.js";
@@ -53,6 +58,7 @@ export const WRITE_TOOLS: readonly AnyWriteTool[] = [
   createSavedMealTool,
   updateSavedMealTool,
   setSavedMealArchivedTool,
+  setSavedMealFavouriteTool,
   createRecipeTool,
   updateRecipeTool,
   setRecipeArchivedTool,

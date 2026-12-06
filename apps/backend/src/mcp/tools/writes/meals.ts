@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   recordedCreateSavedMeal,
   recordedSetSavedMealArchived,
+  recordedSetSavedMealFavourite,
   recordedUpdateSavedMeal,
   replayMeal,
 } from "../../../services/writes/recorded/savedMeals.js";
@@ -64,6 +65,21 @@ export const setSavedMealArchivedTool = defineWriteTool({
   destructive: true,
   async run({ savedMealId, archived }, { service, via }) {
     const { outcome } = await recordedSetSavedMealArchived(service, via, savedMealId, archived);
+    return { outcome, data: {} };
+  },
+  replay: replayMeal,
+});
+
+export const setSavedMealFavouriteTool = defineWriteTool({
+  name: "set_saved_meal_favourite",
+  description: "Mark a saved meal as one of the person's favourites, or take it off them.",
+  inputSchema: writeInput({
+    savedMealId: SavedMealId.describe("The saved meal's id, from list_saved_meals, archived or not."),
+    favourite: z.boolean().describe("true to mark it, false to take it off."),
+  }),
+  destructive: true,
+  async run({ savedMealId, favourite }, { service, via }) {
+    const { outcome } = await recordedSetSavedMealFavourite(service, via, savedMealId, favourite);
     return { outcome, data: {} };
   },
   replay: replayMeal,

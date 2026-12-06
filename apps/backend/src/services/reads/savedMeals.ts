@@ -16,6 +16,7 @@ export const savedMealOf = (row: MealRow, lastCount: number | null): SavedMeal =
   source: row.source,
   figures: { energyKcal: row.energyKcal, proteinG: row.proteinG, carbsG: row.carbsG, fatG: row.fatG },
   archived: row.archivedAt !== null,
+  favourite: row.favouriteAt !== null,
   lastCount,
 });
 

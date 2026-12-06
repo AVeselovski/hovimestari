@@ -28,6 +28,8 @@ export const ASSISTANT_CHANGE_ACTIONS = [
   "saved_meal.changed",
   "saved_meal.archived",
   "saved_meal.restored",
+  "saved_meal.favourite_set",
+  "saved_meal.favourite_unset",
   "targets.set",
   "targets.removed",
   "deletion.requested",
@@ -258,6 +260,7 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
     portion: z.string().optional(),
     changes: z.array(AssistantFieldChangeSchema),
   }),
+  // saved_meal.created, .changed, .archived, .restored, .favourite_set, .favourite_unset
   z.object({ entity: z.literal("saved_meal"), name: z.string(), changes: z.array(AssistantFieldChangeSchema) }),
   // recipe.created, recipe.changed, recipe.archived, recipe.restored, recipe.favourite_set, recipe.favourite_unset
   // `fromCook`, on a recipe saved from a batch only: the batch's recipe and the day it was made.

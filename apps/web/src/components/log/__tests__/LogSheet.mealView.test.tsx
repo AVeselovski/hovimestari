@@ -88,6 +88,7 @@ function savedMeal(name: string, source: string | null, overrides: Partial<Saved
     source,
     figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
     archived: false,
+    favourite: false,
     lastCount: null,
     ...overrides,
   };

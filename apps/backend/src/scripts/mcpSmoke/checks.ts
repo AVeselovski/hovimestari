@@ -51,6 +51,7 @@ export const WRITE_TOOL_NAMES = [
   "create_saved_meal",
   "update_saved_meal",
   "set_saved_meal_archived",
+  "set_saved_meal_favourite",
   "create_recipe",
   "update_recipe",
   "set_recipe_archived",

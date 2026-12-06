@@ -123,6 +123,10 @@ export const EVERY_ACTION: Record<AssistantChangeAction, () => AssistantChange> 
     change("saved_meal.archived", { entity: "saved_meal", name: "Chicken bowl", changes: [] }),
   "saved_meal.restored": () =>
     change("saved_meal.restored", { entity: "saved_meal", name: "Chicken bowl", changes: [] }),
+  "saved_meal.favourite_set": () =>
+    change("saved_meal.favourite_set", { entity: "saved_meal", name: "Chicken bowl", changes: [] }),
+  "saved_meal.favourite_unset": () =>
+    change("saved_meal.favourite_unset", { entity: "saved_meal", name: "Chicken bowl", changes: [] }),
   "recipe.created": () =>
     change("recipe.created", {
       entity: "recipe",

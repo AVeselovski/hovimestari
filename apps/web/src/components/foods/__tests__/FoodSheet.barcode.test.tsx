@@ -46,6 +46,7 @@ const meal: SavedMeal = {
   source: null,
   figures: { energyKcal: 500, proteinG: 30, carbsG: 50, fatG: 15 },
   archived: false,
+  favourite: false,
   lastCount: null,
 };
 

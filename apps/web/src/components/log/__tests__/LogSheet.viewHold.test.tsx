@@ -184,6 +184,7 @@ describe("The log sheet's views, in the half second after a row opens them", () 
       source: null,
       figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
       archived: true,
+      favourite: false,
       lastCount: null,
     };
     world.server.meals.set(old.id, old);
