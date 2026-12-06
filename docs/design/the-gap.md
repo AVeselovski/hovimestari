@@ -385,6 +385,13 @@ From top to bottom:
 - A recipe in `repeats` has "Also proposed for Fri 4 Dec." under its row. The other dates are formatted by the device as a list.
 - A day left with no items says "Nothing proposed for this day.".
 - Footer: **Different proposal** in `footerStart`, then **Cancel** and **Add to plan**.
+- **Revision, 2026-12-06, slice (d) fix batch** (decided by the coordinator after validation, UI validation and review):
+  - **Different proposal** sits in the proposal's first row, opposite **Days**, as a body submit button with `data-submit-mode="different"`. `FormSheet` reads the mode from the pressed button (`onClickCapture`), so it keeps the form's guard and its own busy label, and the footer is the same in both views. `footerStart` is not used.
+  - The count line sits on its own line under that row. A proposal with no item at all says "Nothing proposed for these days." there, and **Add to plan** is disabled.
+  - The note comes after the day's result line, with no reserved room. It reads "This proposal does not bring the day's plan to the floor and the range." or "Nothing in your library fits within {upper} kcal for this day.". A day whose targets are gone shows figures only and no note.
+  - A swap that changes a name's line count moves the days below by 24 px. Accepted, and listed in `TODO.md` as a known gap.
+  - A proposal arriving moves focus to its first day's heading. Chosen over a status region, which is not announced reliably when it is inserted with its content, and which would read twice next to the focus move.
+  - `shownBefore` holds everything shown since the last **Propose** from the days.
 
 **Swap.**
 
@@ -396,7 +403,7 @@ From top to bottom:
 **What holds between states.**
 
 - The sheet's top edge, title and footer stay put in both views and through every request.
-- In the proposal, each day's note line keeps its room. A removal or a swap that opens or closes a day moves nothing above that day's rows.
+- In the proposal, the count line and each day's result line keep their room, and the note comes last in its day. A removal or a swap that opens or closes a day moves nothing above that day's rows. (Revised in the slice (d) fix batch: the note keeps no room.)
 - A removal moves only the rows under the removed one. A swap changes one row in place. **Different proposal** replaces the body's content and scrolls it to the top.
 - The ids for **Add to plan** belong to the sheet. Each is made when its item arrives in a proposal or is swapped in, and kept while the item stays. The sheet does not use `pendingIds`, which lets an id go after 60 s.
 
@@ -430,15 +437,15 @@ Every string is a catalog entry. Each one was re-read against the no-advice rule
 | `day.gap.retry`                                              | Try again                                                                                                                       |
 | `day.fill.title`                                             | Fill days                                                                                                                       |
 | `day.fill.description`                                       | Proposes planned entries from your library for each day you choose. Entries already on a day stay.                              |
-| `day.fill.planned`                                           | Planned: {distances}                                                                                                            |
+| `day.fill.planned`                                           | Planned:                                                                                                                        |
 | `day.fill.noTargets`                                         | No targets                                                                                                                      |
 | `day.fill.atFloorAndRange`                                   | Planned: at the floor and range                                                                                                 |
 | `day.fill.propose`                                           | Propose                                                                                                                         |
 | `day.fill.noneChosen`                                        | Choose at least one day.                                                                                                        |
 | `day.fill.back`                                              | Days                                                                                                                            |
 | `day.fill.count`                                             | {entries, plural, one {# planned entry} other {# planned entries}} for {days, plural, one {# day} other {# days}}.              |
-| `day.fill.notReached`                                        | Your library cannot bring this day's plan to the floor and the range. This is as near as the app gets.                          |
-| `day.fill.nothingFits`                                       | Nothing in your library fits this day under {upper} kcal.                                                                       |
+| `day.fill.notReached`                                        | This proposal does not bring the day's plan to the floor and the range.                                                         |
+| `day.fill.nothingFits`                                       | Nothing in your library fits within {upper} kcal for this day.                                                                  |
 | `day.fill.nothingLeft`                                       | Nothing proposed for this day.                                                                                                  |
 | `day.fill.after`                                             | Planned becomes {kcal} kcal · {protein} g. {positions}.                                                                         |
 | `day.fill.repeat`                                            | Also proposed for {dates}.                                                                                                      |
@@ -475,6 +482,7 @@ Every string is a catalog entry. Each one was re-read against the no-advice rule
     - The library can close Monday: Chicken curry, Chicken fillet and Rahka come to about 1963 kcal and 180.8 g. The greedy rule does not reach that set. This is the cost of the rejected exhaustive search, not an implementation fault.
     - The second proposal, with the first as `shownBefore`, closes 3 of 5. It leaves Wednesday open, which the first closed. It also puts the saved meal Burrito plate with the food Chicken fillet on both Wednesday and Friday, with no repeat line, because repeats cover recipes only.
     - The rule stays as designed until Artur decides (`TODO.md`, "Needs a decision from Artur"). The fixture assertions in `gapFill.test.ts` pin these measured results and say so in their names.
+    - Copy, decided for slice (d): `day.fill.notReached` reads "This proposal does not bring the day's plan to the floor and the range.", in place of the line that said the app gets no nearer. Slice (d) words `day.fill.nothingFits` "Nothing in your library fits within 2200 kcal for this day.", because the catalog's judgement-word test refuses "under".
 - **The list is a read.** It is never patched into the cache. A write drops it and it is read again, so the order on screen is always the server's.
 - **Additive for one deploy.** A web build from before this change ignores `gap` and calls none of the new routes. Slice (b) merges after (a) has deployed, and (d) after (c). The one new value an old build can meet, `entries.planned`, is covered in "The record on screen".
 - **Bounds.**
