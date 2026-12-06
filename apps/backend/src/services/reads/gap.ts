@@ -1,11 +1,23 @@
 import {
   addDays,
+  addRef,
+  fillOutcome,
   foodGapItem,
+  gapItemAt,
+  MAX_FILL_ALTERNATIVES,
   MAX_LIST_LIMIT,
   mealGapItem,
+  proposeFill,
   rankCandidates,
   recipeGapItem,
+  refOf,
+  sameRef,
+  spanOf,
   USE_WINDOW_DAYS,
+  type FillAlternatives,
+  type FillAlternativesBody,
+  type FillProposal,
+  type FillProposeBody,
   type FineliPortionUnit,
   type GapItem,
   type ItemUse,
@@ -14,9 +26,10 @@ import {
 } from "@hovimestari/types";
 import { and, between, eq, inArray, ne } from "drizzle-orm";
 import { entries, foodPortions } from "../../db/schema/index.js";
+import { appError } from "../../lib/errors.js";
 import { portionVisibleTo } from "../foodScope.js";
 import type { ReadContext } from "./context.js";
-import { getDay } from "./days.js";
+import { getDay, getDayRange } from "./days.js";
 import { listFavouriteFoods } from "./foods.js";
 import { listRecipes } from "./recipes.js";
 import { listSavedMeals } from "./savedMeals.js";
@@ -116,4 +129,77 @@ export async function getSuggestions(
     limit,
   });
   return { date, gap: day.gap, ...ranked };
+}
+
+/** 400 `fill_date_past` when any of `dates` is before the user's today. */
+function refusePast(ctx: ReadContext, dates: readonly string[]): void {
+  if (dates.some((date) => date < ctx.today)) throw appError("fill_date_past", 400);
+}
+
+/** The window of uses around `dates`: 56 days before the first to 56 days after the last. */
+const useWindow = (dates: readonly string[]): [string, string] => {
+  const { first, last } = spanOf(dates);
+  return [addDays(first, -USE_WINDOW_DAYS), addDays(last, USE_WINDOW_DAYS)];
+};
+
+/**
+ * `POST /fills/propose` and `propose_fill`: a proposal for each of `dates`,
+ * from the person's library and the rule. It reads the range's days once,
+ * the candidates once and the uses once, and writes nothing. Every item in
+ * `shownBefore` counts as used on its date, so a different proposal changes
+ * the choice within each band. A date before today: 400 `fill_date_past`.
+ */
+export async function proposeFillFor(ctx: ReadContext, { dates, shownBefore }: FillProposeBody): Promise<FillProposal> {
+  refusePast(ctx, dates);
+  const { first, last } = spanOf(dates);
+  const [from, to] = useWindow(dates);
+  const [range, candidates, uses] = await Promise.all([
+    getDayRange(ctx, { from: first, to: last }),
+    candidatesOf(ctx),
+    usesOf(ctx, from, to),
+  ]);
+  const chosen = new Set(dates);
+  const days = range.days
+    .filter((day) => chosen.has(day.date))
+    .map((day) => ({ date: day.date, before: day.withPlan, targets: day.targets }));
+  return proposeFill({ days, candidates, uses, shownBefore });
+}
+
+/**
+ * `POST /fills/alternatives` and `get_fill_alternatives`: up to five fitting
+ * items for `date` in place of `replace`, ranked against the day with the
+ * rest of its proposal added, with the whole proposal counted as used on its
+ * dates and every item of the day's proposal left out. Each item the day
+ * keeps is read from the library at its proposed amount, and one that is
+ * gone from it answers 404 `fill_item_not_found`. A date before today: 400
+ * `fill_date_past`. A day without targets has no alternatives, and refuses nothing.
+ */
+export async function fillAlternatives(
+  ctx: ReadContext,
+  { date, proposal, replace }: FillAlternativesBody,
+): Promise<FillAlternatives> {
+  refusePast(ctx, [date]);
+  const [from, to] = useWindow([date, ...proposal.map((p) => p.date)]);
+  const [day, candidates, uses] = await Promise.all([getDay(ctx, date), candidatesOf(ctx), usesOf(ctx, from, to)]);
+  // A day without targets takes no items, so nothing on it is ranked or refused.
+  if (day.targets === null) return { alternatives: [] };
+  const onDay = proposal.filter((p) => p.date === date);
+  const kept = onDay.flatMap(({ add }) => {
+    if (sameRef(addRef(add), replace)) return [];
+    const candidate = candidates.find((c) => sameRef(refOf(c), addRef(add)));
+    const item = candidate ? gapItemAt(candidate, add) : null;
+    if (item === null) throw appError("fill_item_not_found", 404);
+    return [item];
+  });
+  const { suggestions } = rankCandidates({
+    date,
+    planned: fillOutcome(day.withPlan, day.targets, kept).after,
+    targets: day.targets,
+    candidates,
+    uses: [...uses, ...proposal.map((p) => ({ ...addRef(p.add), date: p.date }))],
+    exclude: onDay.map((p) => addRef(p.add)),
+    includeOver: false,
+    limit: MAX_FILL_ALTERNATIVES,
+  });
+  return { alternatives: suggestions };
 }

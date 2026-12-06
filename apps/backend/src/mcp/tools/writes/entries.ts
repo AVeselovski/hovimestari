@@ -6,6 +6,7 @@ import {
   MAX_ENTRY_BATCH,
   NameSchema,
   NoteSchema,
+  SuggestionAddSchema,
   TypedFiguresSchema,
 } from "@hovimestari/types";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import {
   recordedLogFood,
   recordedLogRecipe,
   recordedLogSavedMeal,
+  recordedPlanEntries,
   recordedRemoveEntries,
   recordedRestoreEntry,
   recordedSetEntriesStatus,
@@ -23,6 +25,7 @@ import {
   replayEntry,
   replayEntryBatch,
   replayEntryChange,
+  replayPlans,
 } from "../../../services/writes/recorded/entries.js";
 import { dateIn, DayDate, EntryIdSet, writeInput } from "../../inputs.js";
 import { defineWriteTool } from "./run.js";
@@ -190,6 +193,43 @@ export const copyEntriesTool = defineWriteTool({
     return { outcome, data: { entries: value.entries, days: value.days } };
   },
   replay: replayCopies,
+});
+
+/**
+ * One entry of a plan: an item's add fields as propose_fill gives them, with
+ * its date, built from the same SuggestionAddSchema, so whatever a proposal
+ * answers a plan takes. The tool picks each entry's id.
+ */
+const [FoodAdd, MealAdd, RecipeAdd] = SuggestionAddSchema.options;
+const PlanItem = z.discriminatedUnion("kind", [
+  FoodAdd.extend({ amount: Amount, date: DayDate }).strict(),
+  MealAdd.extend({ date: DayDate }).strict(),
+  RecipeAdd.extend({ date: DayDate }).strict(),
+]);
+
+export const planEntriesTool = defineWriteTool({
+  name: "plan_entries",
+  description:
+    "Plan several entries on one or more days in one change, all or none: such as a proposal from propose_fill the person said yes to. " +
+    "Every entry is planned, with its figures from its food, saved meal or recipe now, and the entries of a day keep the order given. " +
+    "Answers the entries and their days.",
+  inputSchema: writeInput({
+    entries: z
+      .array(PlanItem)
+      .min(1)
+      .max(MAX_ENTRY_BATCH)
+      .describe(
+        `1 to ${MAX_ENTRY_BATCH} entries, each with its date and an item's add fields as propose_fill gives them, flat beside the date: kind, and foodId with amount, savedMealId with count, or recipeId with servings.`,
+      ),
+  }),
+  destructive: false,
+  async run({ entries }, { service, via }) {
+    const { outcome, value } = await recordedPlanEntries(service, via, {
+      entries: entries.map((entry) => ({ ...entry, date: dateIn(entry.date, service.today) })),
+    });
+    return { outcome, data: { entries: value.entries, days: value.days } };
+  },
+  replay: replayPlans,
 });
 
 export const removeEntriesTool = defineWriteTool({

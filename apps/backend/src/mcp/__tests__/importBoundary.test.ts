@@ -34,8 +34,18 @@ const FORBIDDEN = [
  * The lib/ modules src/mcp may import. Others reach the database or mint
  * sessions (lib/sessions, lib/users, lib/passport), so a new one joins this
  * list on purpose, after checking what it can do with a key's user.
+ * parseBody only runs a route's schema over a value: the fill tools pass
+ * their body through it once `today` is read, as the route does.
  */
-const LIB_ALLOWED = new Set(["clientIp", "connectionKeys", "env", "errors", "failureOf", "requestContext"]);
+const LIB_ALLOWED = new Set([
+  "clientIp",
+  "connectionKeys",
+  "env",
+  "errors",
+  "failureOf",
+  "parseBody",
+  "requestContext",
+]);
 const LIB_IMPORT = /(?:^|\/)lib\/([^/]+)\.js$/;
 // What reaches the database client a context carries, or builds SQL by hand.
 const RAW_DATABASE = [

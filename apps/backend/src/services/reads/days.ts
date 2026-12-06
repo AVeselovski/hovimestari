@@ -7,7 +7,7 @@ import {
   type DaySummaryList,
   type Entry,
 } from "@hovimestari/types";
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { entries } from "../../db/schema/index.js";
 import { entriesOf, entryOf, NO_COOKS, selectEntries } from "../entryRows.js";
 import type { ReadContext } from "./context.js";
@@ -22,6 +22,20 @@ export async function getEntry(ctx: ReadContext, id: string): Promise<Entry | nu
   const rows = await selectEntries(ctx.db, ctx.userId, eq(entries.id, id));
   const [entry] = await entriesOf(ctx.db, ctx.userId, rows);
   return entry ?? null;
+}
+
+/**
+ * The user's entries of `ids` that are still there, in the order of `ids`,
+ * read in one query. Ids compare without case, as Postgres compares uuids.
+ */
+export async function entriesStillThere(ctx: ReadContext, ids: readonly string[]): Promise<Entry[]> {
+  if (ids.length === 0) return [];
+  const rows = await selectEntries(ctx.db, ctx.userId, inArray(entries.id, [...ids]));
+  const byId = new Map((await entriesOf(ctx.db, ctx.userId, rows)).map((e) => [e.id.toLowerCase(), e]));
+  return ids.flatMap((id): Entry[] => {
+    const entry = byId.get(id.toLowerCase());
+    return entry ? [entry] : [];
+  });
 }
 
 /** One day: its entries in the order added, its two readings, and where each stands against the targets in force. */

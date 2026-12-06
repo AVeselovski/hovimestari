@@ -218,6 +218,7 @@
           "entriesMarkedEaten": "{count, plural, one {Marked # entry eaten} other {Marked # entries eaten}}",
           "entriesMarkedPlanned": "{count, plural, one {Marked # entry planned} other {Marked # entries planned}}",
           "entriesCopied": "{count, plural, one {Copied # entry to {date} as a planned entry} other {Copied # entries to {date} as planned entries}}",
+          "entriesPlanned": "{count, plural, one {Planned # entry} other {Planned # entries}}",
           "entriesRemoved": "{count, plural, one {Removed # entry} other {Removed # entries}}",
           "entryRestored": "Put back the entry {name}",
           "foodCreated": "Added the food {name}",
@@ -607,7 +608,9 @@
     "grocery_item_id_taken": "Something went wrong. Try again.",
     "grocery_name_required": "Give it a name.",
     "grocery_name_too_long": "Use up to 80 characters.",
-    "grocery_amount_too_long": "Use up to 40 characters."
+    "grocery_amount_too_long": "Use up to 40 characters.",
+    "fill_date_past": "Only today and later days can be filled.",
+    "fill_item_not_found": "Something in this proposal is no longer in your library. Ask for a different proposal."
   },
   "day": {
     "launcher": {

@@ -183,6 +183,17 @@ describe("changeText: one line per recorded action", () => {
     ]);
   });
 
+  it("plan_entries, on more than one day, with working plurals", () => {
+    const planned = [porridge, { ...porridge, name: "Rahka", date: "2026-11-22" }];
+    expect(read(change("entries.planned", { entity: "entries", entries: planned, toDate: null }))).toEqual([
+      "Planned 2 entries",
+      "Oat porridge for 21 November 2026 · Rahka for 22 November 2026",
+    ]);
+    expect(read(change("entries.planned", { entity: "entries", entries: [porridge], toDate: null }))[0]).toBe(
+      "Planned 1 entry",
+    );
+  });
+
   it("remove_entries", () => {
     const three = [porridge, { ...porridge, name: "Rahka" }, { ...porridge, name: "Banana", date: "2026-11-17" }];
     expect(read(change("entries.removed", { entity: "entries", entries: three, toDate: null }))).toEqual([
@@ -423,7 +434,7 @@ describe("changeText: an action this build does not know", () => {
   // for that row. The sheet must stay whole and read it as a change.
   const unknown = () =>
     change(
-      "entries.planned" as AssistantChange["action"],
+      "entries.filled" as AssistantChange["action"],
       {
         entity: "entries",
         entries: [porridge],

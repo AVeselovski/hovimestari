@@ -125,6 +125,8 @@ export const ERROR_CODES = [
   "grocery_name_required",
   "grocery_name_too_long",
   "grocery_amount_too_long",
+  "fill_date_past",
+  "fill_item_not_found",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

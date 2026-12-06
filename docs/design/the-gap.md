@@ -78,7 +78,7 @@ A connected assistant reads the same gap, list and proposal through three read t
 | `apps/backend/src/services/reads/gap.ts`                                                         | new           | `getSuggestions`, `proposeFillFor` and `fillAlternatives`, with their reads `candidatesOf` and `usesOf`                                                                   | `getDay`, `getDayRange`, `listRecipes`, `listSavedMeals`, `listFavouriteFoods`                                           |
 | `apps/backend/src/services/writes/entryPlans.ts`                                                 | new           | `planEntries`: up to 100 planned adds in one transaction                                                                                                                  | `valuesFor` and `removedOwnerOf` from `writes/entries.ts`, now exported                                                  |
 | `apps/backend/src/services/writes/recorded/entries.ts`                                           | modified      | `recordedPlanEntries`, recorded as `entries.planned`                                                                                                                      | `planEntries`, `replayEntryBatch`                                                                                        |
-| `apps/backend/drizzle/migrations/0013_*.sql`                                                     | new           | drops and adds `assistant_changes_action` with `entries.planned`                                                                                                          |                                                                                                                          |
+| `apps/backend/drizzle/migrations/0016_*.sql`                                                     | new           | drops and adds `assistant_changes_action` with `entries.planned`                                                                                                          |                                                                                                                          |
 | `apps/backend/src/routes/days.ts`, `fills.ts` (new), `entries.ts`                                | modified      | `GET /days/:date/suggestions`, `POST /fills/propose`, `POST /fills/alternatives`, `POST /entries/plan`                                                                    | the services                                                                                                             |
 | `apps/backend/src/mcp/tools/gap.ts`, `tools/writes/entries.ts`                                   | new, modified | `get_suggestions`, `propose_fill`, `get_fill_alternatives`, `plan_entries`                                                                                                | the services                                                                                                             |
 | `apps/backend/src/mcp/appRules.ts`                                                               | modified      | a new section "The gap and the list", a write rule, and the stamp for `the-gap.md`                                                                                        | `docs/features/the-gap.md`                                                                                               |
@@ -94,12 +94,12 @@ A connected assistant reads the same gap, list and proposal through three read t
 
 Nothing new is stored. A proposal exists only in the request, its answer and the open sheet. Ignoring a suggestion stores nothing.
 
-**One migration, slice (c).** `ASSISTANT_CHANGE_ACTIONS` gains `entries.planned`, and drizzle-kit generates `0013` with the same two statements as `0009_recipes.sql` and `0011_recipe_cooks.sql`: `ALTER TABLE "assistant_changes" DROP CONSTRAINT "assistant_changes_action"` and `ADD CONSTRAINT … CHECK (… IN (…, 'entries.planned'))`.
+**One migration, slice (c).** `ASSISTANT_CHANGE_ACTIONS` gains `entries.planned`, and drizzle-kit generates `0016` with the same two statements as `0009_recipes.sql` and `0011_recipe_cooks.sql`: `ALTER TABLE "assistant_changes" DROP CONSTRAINT "assistant_changes_action"` and `ADD CONSTRAINT … CHECK (… IN (…, 'entries.planned'))`.
 
 - **Ownership.** A CHECK belongs to its table and is not an object with an owner of its own. The migration creates nothing owned, so the mixed ownership that the `TODO.md` role item worries about cannot come from it.
 - **Privilege.** Altering the table needs its owner's rights. If the server's role lacks them, `drizzle-kit migrate` fails in Fly's `release_command`, the deploy stops, and the running version keeps serving. Nothing is lost, and the fix is a role grant and a redeploy.
 - **Lock.** `ADD CONSTRAINT … CHECK` takes a short exclusive lock on `assistant_changes` and scans it. The table holds one row per assistant change, so the scan takes milliseconds.
-- **Rollback.** A later migration removes the value again, after deleting any rows that hold it.
+- **Rollback.** Forward only, as every migration here (`apps/backend/README.md`): a bad migration is undone by a new one. The record rows that hold `entries.planned` stay, and a build that does not know the action reads them as "Made a change".
 - **Order.** Slice (c) merges only after Artur has run the role check in (h).
 
 Reads the feature adds, all on existing indexes:
@@ -469,6 +469,12 @@ Every string is a catalog entry. Each one was re-read against the no-advice rule
   - As a hard exclusion of everything shown, the second proposal left 7 of 7 days open.
   - One recipe that alone fits a 35 to 40 g gap under 480 kcal still came up on 4 of 7 days. The repeat line is there for that case.
   - Slice (c) commits this library as a fixture next to its test, so the claims can be run again.
+  - **Revision, 2026-12-06, measured on the committed fixture** (`packages/types/src/__tests__/fixtures/gapLibrary.ts`, the TypeScript rule). The claims above came from the Python copy and do not all hold for the committed library and rule.
+    - The first proposal for five weekdays after 1030 kcal and 72 g closes 4 of 5 days. Monday stays at 2085 kcal and 147.5 g, 2.5 g under the floor.
+    - Cause: on Monday seven items tie on protein quarters (2 of 4) and on recency. Burrito plate (890 kcal) is the only one in calorie quarter 4 of the 870 kcal to the lower bound, so it goes first. That leaves 280 kcal of room. Chicken fillet (165 kcal) follows, 115 kcal are left, and the smallest item, Rahka at about 148 kcal, does not fit.
+    - The library can close Monday: Chicken curry, Chicken fillet and Rahka come to about 1963 kcal and 180.8 g. The greedy rule does not reach that set. This is the cost of the rejected exhaustive search, not an implementation fault.
+    - The second proposal, with the first as `shownBefore`, closes 3 of 5. It leaves Wednesday open, which the first closed. It also puts the saved meal Burrito plate with the food Chicken fillet on both Wednesday and Friday, with no repeat line, because repeats cover recipes only.
+    - The rule stays as designed until Artur decides (`TODO.md`, "Needs a decision from Artur"). The fixture assertions in `gapFill.test.ts` pin these measured results and say so in their names.
 - **The list is a read.** It is never patched into the cache. A write drops it and it is read again, so the order on screen is always the server's.
 - **Additive for one deploy.** A web build from before this change ignores `gap` and calls none of the new routes. Slice (b) merges after (a) has deployed, and (d) after (c). The one new value an old build can meet, `entries.planned`, is covered in "The record on screen".
 - **Bounds.**
@@ -543,7 +549,7 @@ The backend engineer checks the command against the live image before it goes to
 ## i) Docs
 
 - **Feature docs.**
-  - `docs/features/the-gap.md`, new, from `docs/_templates/feature.md`. In detail: "What the gap is", "The list", "How the list is ordered" (the rule in plain words, with a worked example), "Filling days", "A different proposal and swapping", "When the library cannot reach the floor and the range". How it works: the rule in code, the reads and their bounds, the API and the assistant tools. Slices (a) and (c).
+  - `docs/features/the-gap.md`, new, from `docs/_templates/feature.md`. In detail: "What the gap is", "The list", "How the list is ordered" (the rule in plain words, with a worked example), "Filling days", "A different proposal and swapping", "When the fill leaves a day open". How it works: the rule in code, the reads and their bounds, the API and the assistant tools. Slices (a) and (c).
   - `docs/features/days.md`: the `gap` field in the API paragraph, and a sentence in "Where a day stands" linking to the gap. Its requirements line drops "(positions only)". Slice (a).
   - `docs/features/quick-logging.md`: **+** on the Day tab's list (slice b). `POST /entries/plan` in the writes, the API table and "Writes from the web app" (slices c and d).
   - `docs/features/connected-ai.md`: the three read tools in "What an assistant reads" and the tools table, and `gap` on days (slice a). `plan_entries` in "What an assistant can change", the write tools, the count of write tools, the record's `entries.planned`, and the Activity sheet reading an unknown change as "Made a change" (slices a and c).
@@ -641,7 +647,7 @@ Usable alone: the assistant proposes a fill for any days and, on a yes, plans it
 
 - **Files.**
   - `packages/types/src/gap.ts` (`proposeFill`, `fillOutcome`, `repeatsOf`, the fill schemas). `entries.ts`, `results.ts`, `errors.ts`, `assistantChanges.ts` (`entries.planned`).
-  - `apps/backend/drizzle/migrations/0013_*.sql` and its `meta`, generated.
+  - `apps/backend/drizzle/migrations/0016_*.sql` and its `meta`, generated.
   - `services/reads/gap.ts` (`proposeFillFor`, `fillAlternatives`). `services/writes/entryPlans.ts` (new). `services/writes/entries.ts` (export `valuesFor` and `removedOwnerOf`). `services/writes/recorded/entries.ts` (`recordedPlanEntries`).
   - `routes/fills.ts` (new), `routes/index.ts`, `routes/entries.ts`.
   - `mcp/tools/gap.ts` (`propose_fill`, `get_fill_alternatives`), `mcp/tools/index.ts`, `mcp/tools/writes/entries.ts` and `writes/index.ts` (`plan_entries`), `mcp/appRules.ts`.
@@ -657,7 +663,7 @@ Usable alone: the assistant proposes a fill for any days and, on a yes, plans it
     - A recipe on two days is in `repeats`.
     - A day left open says `closes: false` and keeps the items reached.
     - `fillOutcome` from a `FillDay`'s `before` and `targets` equals its `after`.
-  - Fixture assertions, labelled as such: the weekday fill does not propose the same pair on two weekdays in a row. A second proposal, with the first as `shownBefore`, differs on at least one day and keeps the fixture's closing days closed.
+  - Fixture assertions, labelled as such: the weekday fill does not propose the same pair on two weekdays in a row. A second proposal, with the first as `shownBefore`, differs on at least one day and keeps the fixture's closing days closed. (Revised 2026-12-06: it does not. It leaves Wednesday open, and the test pins the measured result. See the revision under (g).)
   - `entryPlans.db.test.ts`:
     - All or nothing when one source is gone.
     - A repeat answers `replayed`. An undone id stays undone. Another user's id answers 409.
@@ -717,7 +723,7 @@ Usable alone: **Fill days** in the section's heading row, the preview, swap, rem
 - **The fill sheet ticks only the shown day.** Veto cost: one line.
 - **A fill takes 1 to 14 dates and proposes at most 6 items per day, each once, each one covering some open need.** Veto cost: constants.
 - **Amounts cannot be changed in the preview.** The entry sheet edits them afterwards. Veto cost: an amount field per item.
-- **Different proposal counts everything shown as used on its day.** Measured to keep every day closed. Veto cost: the `shownBefore` rule.
+- **Different proposal counts everything shown as used on its day.** Measured with the Python copy to keep every day closed. The committed fixture does not bear that out: see the revision of 2026-12-06 under (g). Veto cost: the `shownBefore` rule.
 - **Only recipes get the repeat line**, as FR-GAP-10 words it. Veto cost: `repeatsOf` takes meals too, and one more copy key.
 - **The assistant plans a fill with `plan_entries`, recorded as `entries.planned`, with one migration of the CHECK.** Veto cost: drop the tool and the migration, and the assistant plans item by item.
 - **Protein's upper bound filters nothing.** Veto cost: one condition.

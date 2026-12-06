@@ -45,6 +45,7 @@ export const ASSISTANT_CHANGE_ACTIONS = [
   "grocery_list.item_added",
   "grocery_list.line_changed",
   "grocery_list.lines_removed",
+  "entries.planned",
 ] as const;
 
 export const AssistantChangeActionSchema = z.enum(ASSISTANT_CHANGE_ACTIONS);
@@ -243,7 +244,7 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
     entry: AssistantEntryLineSchema,
     changes: z.array(AssistantFieldChangeSchema),
   }),
-  // entries.marked, entries.copied, entries.removed
+  // entries.marked, entries.copied, entries.removed, entries.planned
   z.object({
     entity: z.literal("entries"),
     entries: z.array(AssistantEntryLineSchema),

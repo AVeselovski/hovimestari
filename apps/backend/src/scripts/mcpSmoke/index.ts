@@ -245,6 +245,25 @@ async function main(): Promise<void> {
       [recipe.id, mealId].map((id) => suggestions.suggestions.some((s: Json) => (s.recipe ?? s.meal)?.id === id)),
       [true, true],
     );
+    const fill = await call("propose_fill", { dates: ["today", tomorrow] });
+    same(
+      "propose_fill = POST /fills/propose",
+      fill,
+      await rest("POST", "/fills/propose", { dates: [today, tomorrow] }),
+    );
+    const proposed = fill.days.flatMap((d: Json) => d.items.map((item: Json) => ({ date: d.date, add: item.add })));
+    same("propose_fill proposes on tomorrow", fill.days[1].items.length > 0, true);
+    const replace = fill.days[1].items[0];
+    const alternativesBody = {
+      date: tomorrow,
+      proposal: proposed,
+      replace: { kind: replace?.kind, id: (replace?.recipe ?? replace?.meal ?? replace?.food)?.id },
+    };
+    same(
+      "get_fill_alternatives = POST /fills/alternatives",
+      await call("get_fill_alternatives", alternativesBody),
+      await rest("POST", "/fills/alternatives", alternativesBody),
+    );
     same(
       "search_foods",
       await call("search_foods", { q: "smoke rahka" }),

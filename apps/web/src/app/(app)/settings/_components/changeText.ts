@@ -273,6 +273,11 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
         lines: count > 0 ? [{ ...line(s.entries.map((e) => e.name)), names: true }] : [],
       };
     }
+    case "entries.planned": {
+      const s = of(summary, "entries");
+      if (!s) return unreadable(t);
+      return { headline: t("headline.entriesPlanned", { count: s.entries.length }), lines: entriesFor(s.entries, t) };
+    }
     case "entries.removed": {
       const s = of(summary, "entries");
       if (!s) return unreadable(t);
