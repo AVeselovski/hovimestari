@@ -105,7 +105,7 @@ export const APP_RULES_SOURCES: Record<string, string> = {
   "foods.md": "3181dcdb4a495c175d00f71ebfea7426802230c806ce4b20de937c2546d39217",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "2a649386e70ba6df4193911fafe9a64c316fc04cee478bd684e55ea5facafc0d",
-  "recipes.md": "d0ab1f8021448469a5090a8a83a661a355fe5eded842536d69c7b730fa5418de",
+  "recipes.md": "b74d88f71914347e90186435f11460a36f651a07a804771e9bc786769c724888",
   "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
   "the-gap.md": "16e72fa756e90e3e3feea2361ed5ae1097bb57030d32fc5c0011406a86f7f39c",

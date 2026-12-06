@@ -62,7 +62,7 @@ A recipe can be copied into a new one. The copy starts from the recipe as it is 
 
 ### Tags and favourites
 
-Tags are the person's own words, each 1 to 30 characters, kept as typed. A recipe holds a tag once, compared without case: "Brunch" and "brunch" are one tag, and the first spelling stays. On screen a tag shows once by the same comparison, so two tags that differ by an accent, such as "Häät" and "Haat", are two tags with a chip each. [The recipe search](#finding-a-recipe) is looser and finds both under either. The limit of 10 counts the tags as sent, a repeat included. A recipe can be marked as a favourite and taken off again.
+Tags are the person's own words, each 1 to 30 characters, kept as typed. A recipe holds a tag once, compared without case: "Brunch" and "brunch" are one tag, and the first spelling stays. On screen a tag shows once by the same comparison, so two tags that differ by an accent, such as "Häät" and "Haat", are two tags with a chip each. [The recipe search](#finding-a-recipe) is looser and finds both under either. The limit of 10 counts the tags as sent, a repeat included. A recipe can be marked as a favourite and taken off again, on [its page](../app/recipe.md) or from its row in [the Library](../app/recipes.md#recipes), without opening it.
 
 ### Finding a recipe
 
@@ -175,7 +175,7 @@ Requirements: FR-REC-01 to FR-REC-12, FR-REC-14, FR-DAY-02, FR-DAY-07, FR-AI-06,
 
 ## Where it appears
 
-- [The Library](../app/recipes.md): the recipes and the archived ones, found by words, favourites, tags and figures per serving, in any of the four orders, and the editor that makes and changes a recipe from foods.
+- [The Library](../app/recipes.md): the recipes and the archived ones, found by words, favourites, tags and figures per serving, in any of the four orders, each active recipe marked or unmarked as a favourite from its row, and the editor that makes and changes a recipe from foods.
 - [A recipe's page](../app/recipe.md): the recipe, its figures at any number of servings, logging servings on a day, duplicating, archiving and deleting.
 - [The Day tab](../app/day.md): a recipe's entries, each with its servings, a batch's serving marked while the batch differs, and Open recipe and Log a batch in an entry's sheet.
 - [The batch sheet](../app/batch-sheet.md): logging one batch, with its own lines and servings, and the days its servings are on.
