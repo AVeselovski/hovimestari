@@ -311,6 +311,20 @@ describe("signing in, up and out", () => {
     expect(localStorage.getItem("hovi-last-email")).toBeNull();
   });
 
+  it("drops the grocery ticks still waiting on the device when the session ends, and keeps every other item", async () => {
+    fetchSpy.mockResolvedValueOnce(session());
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.status).toBe("authenticated"));
+    const waiting = `hovi-grocery-ticks:${TEST_USER.id}:6a1d0c3e-0000-4000-8000-000000000001:n:suola`;
+    localStorage.setItem(waiting, JSON.stringify({ ticked: true, seen: {}, at: 1, name: "Suola" }));
+    localStorage.setItem("hovi-theme", "dark");
+    fetchSpy.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await act(() => result.current.signOut());
+    expect(localStorage.getItem(waiting)).toBeNull();
+    expect(localStorage.getItem("hovi-theme")).toBe("dark");
+    localStorage.removeItem("hovi-theme");
+  });
+
   it("when signing out everywhere cannot reach the server, throws and leaves this device signed in", async () => {
     fetchSpy.mockResolvedValueOnce(session());
     const { result } = renderHook(() => useAuth(), { wrapper });

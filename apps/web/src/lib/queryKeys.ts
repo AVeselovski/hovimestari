@@ -66,6 +66,12 @@ export const queryKeys = {
   /** One recipe with its lines. */
   recipeDetail: (id: string) => ["recipes", "detail", id] as const,
 
+  // Groceries --------------------------------------------------------------
+  /** Every grocery read. Any write that changes the plan, a recipe, a food or the store drops it. */
+  groceries: () => ["groceries"] as const,
+  /** The person's one grocery list. */
+  groceryList: () => ["groceries", "list"] as const,
+
   // Connected AI -----------------------------------------------------------
   /** The user's connections and what the server offers. Never a key: the list answer holds none. */
   connections: () => ["connections"] as const,
