@@ -5,7 +5,7 @@ The web app and installable PWA: Next.js 16 with the App Router, React 19, Tailw
 ## Source structure
 
 ```text
-vercel.json                     Vercel's build command and the region its functions run in
+vercel.json                     Vercel's build command, the region its functions run in and the one branch it deploys
 messages/
 └── en.json                     The message catalog: every string the app renders
 public/
@@ -447,6 +447,7 @@ The Vercel project's root directory is `apps/web`. `vercel.json` sets what the b
 
 - `buildCommand` is `turbo run build`. Run from `apps/web`, Turborepo builds `@hovimestari/types` first and then the app.
 - `regions` is `["fra1"]`, Frankfurt, so the route handlers that relay sign-in run near the backend.
+- `git.deploymentEnabled` deploys `master` and no other branch. A push to a feature branch creates no deployment, so it uses none of the plan's deployments for the day.
 
 `engines.node` in this workspace's `package.json` is `22.x`, which Vercel reads as the newest Node 22. The root `package.json` says `>=22`, which Vercel would read as its newest major. Vercel's documentation does not say which of the two it reads when the root directory is a workspace, so check that the build log names Node 22.
 
