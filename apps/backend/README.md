@@ -67,10 +67,10 @@ src/
 │   ├── writeBrake.ts           The per-minute window on write calls, keyed by user, and the hourly limit's numbers
 │   ├── appRules.ts             The app rules text, the write rules, appRulesFor and APP_RULES_SOURCES, the feature docs' stamps
 │   └── tools/
-│       ├── index.ts            READ_TOOLS, the 18 tools every key lists
+│       ├── index.ts            READ_TOOLS, the 20 tools every key lists
 │       ├── context.ts          get_context: the key's access, today, the targets and the rules
 │       ├── days.ts             get_targets, get_day and get_days, a range or the week of a date
-│       ├── gap.ts              get_suggestions, the day's gap and the person's library ranked against it
+│       ├── gap.ts              get_suggestions, the day's gap and the person's library ranked against it, propose_fill, a fill of the days asked for, and get_fill_alternatives, the items to swap for one
 │       ├── foods.ts            search_foods, get_food, the favourite, own and recent lists, and look_up_barcode
 │       ├── meals.ts            list_saved_meals and get_saved_meal
 │       ├── recipes.ts          list_recipes, get_recipe, preview_recipe and get_cook
@@ -78,7 +78,7 @@ src/
 │       └── writes/
 │           ├── index.ts        WRITE_TOOLS, listed only to a key that can write while writing is on
 │           ├── run.ts          defineWriteTool and runWriteTool: the brakes, the request hash, the replay, the recorded write, the note
-│           ├── entries.ts      The nine entry write tools: log_food, log_saved_meal, log_recipe, log_estimate, update_entry, set_entries_status, copy_entries, remove_entries, restore_entry
+│           ├── entries.ts      The ten entry write tools: log_food, log_saved_meal, log_recipe, log_estimate, update_entry, set_entries_status, copy_entries, plan_entries, remove_entries, restore_entry
 │           ├── foods.ts        create_own_food, update_own_food, add_portion, update_portion and set_favourite
 │           ├── meals.ts        create_saved_meal, update_saved_meal and set_saved_meal_archived
 │           ├── recipes.ts      create_recipe, update_recipe, set_recipe_archived and set_recipe_favourite
@@ -92,11 +92,12 @@ src/
 │   ├── error.ts                Global error handler: { message, code } and a recipe line's line, 503 when the database is busy, 500 otherwise
 │   └── requestLog.ts           One line per request: method, route key, status, duration
 ├── routes/
-│   ├── index.ts                Mounts /auth, /users, /targets, /foods, /days, /entries, /saved-meals, /recipes, /cooks, /groceries, /log and /connections
+│   ├── index.ts                Mounts /auth, /users, /targets, /foods, /days, /fills, /entries, /saved-meals, /recipes, /cooks, /groceries, /log and /connections
 │   ├── targets.ts              Targets: the overview for a date, set a dated change, remove one
 │   ├── foods.ts                Food search, favourites, own foods, the barcode lookup, one food, own food writes, portions, favourite toggles
 │   ├── days.ts                 One day, or a range of days without their entries, and a day's suggestions
-│   ├── entries.ts              Add, change, mark, copy, remove one or several, and restore entries
+│   ├── fills.ts                A fill of the days asked for, and the alternatives to one item of it. Both write nothing
+│   ├── entries.ts              Add, change, mark, copy, plan several, remove one or several, and restore entries
 │   ├── savedMeals.ts           Saved meals: list, read, create, save and log, edit, archive, delete
 │   ├── recipes.ts              Recipes: list with a filter, read at any servings, preview a draft, create, edit, archive, mark as a favourite, delete
 │   ├── cooks.ts                Cooks: log a batch, read one, save one as a new recipe
@@ -111,7 +112,7 @@ src/
 │   ├── reads/targets.ts        targetsOn, the in-force rule (null before the first change), inForceOn, its pure form, and targetsOverview, with firstRunDue
 │   ├── reads/foods.ts          searchFoods, getFood, listFavouriteFoods, listOwnFoods
 │   ├── reads/days.ts           getDay and getDayRange: every day through summarizeDay, and a range's average through averageOfDays, from packages/types. getEntry, one entry by its id
-│   ├── reads/gap.ts            getSuggestions, the day's gap and its ranked list, candidatesOf, the library at its last amounts, and usesOf, the dates each item is on
+│   ├── reads/gap.ts            getSuggestions, the day's gap and its ranked list, candidatesOf, the library at its last amounts, usesOf, the dates each item is on, proposeFillFor, a fill of the days asked for, and fillAlternatives
 │   ├── reads/log.ts            listRecents, the foods, saved meals and recipes eaten lately, and lastAmountsOf, from eaten entries
 │   ├── reads/savedMeals.ts     listSavedMeals and getSavedMeal
 │   ├── reads/recipes.ts        listRecipes, getRecipe and previewRecipe, each recipe's figures computed from its lines as it is read, loggableRecipesOf, the summaries the recent items hold, and lineOf, a recipe's or a cook's line as the API shows it
@@ -125,6 +126,8 @@ src/
 │   ├── writes/barcode.ts       lookupBarcode, and the process's budgets and memory for it
 │   ├── writes/entries.ts       addEntry, updateEntry, setEntriesStatus, removeEntry, removeEntries, restoreEntry, and the purge of expired removals and orphan cooks
 │   ├── writes/entryCopies.ts   copyEntries: entries copied to a day, a batch's entry as a plain entry of its recipe
+│   ├── writes/entryPlans.ts    planEntries: up to 100 planned entries across days in one write, all or nothing, in request order
+│   ├── writes/entryValues.ts   The row an entry add inserts, its foreign-key refusals, and the id rule copies and plans share
 │   ├── writes/savedMeals.ts    Saved meal writes and saveAndLog
 │   ├── writes/recipes.ts       createRecipe, updateRecipe, setRecipeArchived, setRecipeFavourite, deleteRecipe
 │   ├── writes/cooks.ts         createCook, which logs a batch and attaches and adds its entries, and saveCookAsRecipe
@@ -183,7 +186,7 @@ src/
 
 ## Endpoints
 
-Every route but `/mcp`, `/livez` and `/health` is under `/api/v1`. The feature docs list them with who may call each: [authentication](../../docs/features/authentication.md#api), [targets](../../docs/features/targets.md#api), [foods](../../docs/features/foods.md#api), [days](../../docs/features/days.md#api), [quick logging](../../docs/features/quick-logging.md#api), [saved meals](../../docs/features/saved-meals.md#api), [recipes](../../docs/features/recipes.md#api), [the grocery list](../../docs/features/groceries.md#api) and [connected AI](../../docs/features/connected-ai.md#api). A route parses its input, builds the service context with `contextFor(req)`, calls one service in `src/services/` and sends the answer. It holds no SQL. Two more routes live outside it, with no auth:
+Every route but `/mcp`, `/livez` and `/health` is under `/api/v1`. The feature docs list them with who may call each: [authentication](../../docs/features/authentication.md#api), [targets](../../docs/features/targets.md#api), [foods](../../docs/features/foods.md#api), [days](../../docs/features/days.md#api), [quick logging](../../docs/features/quick-logging.md#api), [the gap](../../docs/features/the-gap.md#api), [saved meals](../../docs/features/saved-meals.md#api), [recipes](../../docs/features/recipes.md#api), [the grocery list](../../docs/features/groceries.md#api) and [connected AI](../../docs/features/connected-ai.md#api). A route parses its input, builds the service context with `contextFor(req)`, calls one service in `src/services/` and sends the answer. It holds no SQL. Two more routes live outside it, with no auth:
 
 - `GET /livez` answers 200 while the process serves HTTP. It never touches the database, so Fly's routing check cannot fail on a busy pool.
 - `GET /health` answers 200 when the database answers `SELECT 1`, and 503 otherwise. It is for monitoring.
@@ -298,7 +301,7 @@ Migration `0010_recipe_entries.sql` adds the nullable `entries.recipe_id` and `e
 
 Migration `0011_recipe_cooks.sql` adds the empty tables `cooks` and `cook_ingredients`, the nullable `entries.cook_id` with its key and index, and `cook.logged` in the action CHECK, and adds `cook_id IS NULL` to the CHECK on the columns a recipe entry alone holds. Every stored entry and every removed entry's row has no cook, which the CHECK accepts.
 
-Migration `0013_grocery_list.sql` adds the five empty grocery tables, the nullable `foods.fineli_ig_class` and `foods.fineli_fu_class`, and `users.grocery_store`. Every stored account takes the default store, `s_kaupat`, and no other stored row changes. Migration `0014_grocery_owner.sql` is a custom one that hands the five tables to `schema_admin` where the server signs in as a member of it, as on Fly, and does nothing elsewhere. `src/db/__tests__/migrations.test.ts` keeps it right after `0013`. Migration `0015_grocery_change_actions.sql` widens the CHECK on `assistant_changes.action` with the seven grocery list actions, and no stored row changes. A custom migration is made with `pnpm --filter @hovimestari/backend db:generate --custom --name <name>`, with no `--` before the flags.
+Migration `0013_grocery_list.sql` adds the five empty grocery tables, the nullable `foods.fineli_ig_class` and `foods.fineli_fu_class`, and `users.grocery_store`. Every stored account takes the default store, `s_kaupat`, and no other stored row changes. Migration `0014_grocery_owner.sql` is a custom one that hands the five tables to `schema_admin` where the server signs in as a member of it, as on Fly, and does nothing elsewhere. `src/db/__tests__/migrations.test.ts` keeps it right after `0013`. Migration `0015_grocery_change_actions.sql` widens the CHECK on `assistant_changes.action` with the seven grocery list actions, and no stored row changes. Migration `0016_entries_planned_action.sql` widens it again with `entries.planned`, and no stored row changes. A custom migration is made with `pnpm --filter @hovimestari/backend db:generate --custom --name <name>`, with no `--` before the flags.
 
 A migration that adds, renames, drops or retypes a column of `entries`, or tightens one of its CHECKs, also rewrites or clears `removed_entries.row`. A restore puts that row back by column name, so a row removed before such a migration lacks the new column or keeps the old name. A restore that the table then refuses answers `entry_not_found`, and the entry cannot come back.
 
