@@ -203,7 +203,11 @@ describe("Clear list", () => {
     await holdTickOnSipuli();
     jest.mocked(clearGroceryList).mockRejectedValueOnce(refusal(500, "internal_error"));
     const dialog = await confirmClear();
-    await waitFor(() => expect(within(dialog).getByRole("alert")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "Could not confirm. Check your connection and try again.",
+      ),
+    );
     expect(screen.getByText("1 tick not saved yet.")).toBeInTheDocument();
     expect(sipuliTicked()).toBe("true");
     act(() => void window.dispatchEvent(new Event("online")));

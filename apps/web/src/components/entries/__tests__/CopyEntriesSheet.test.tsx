@@ -19,7 +19,7 @@ import { TodayContext, type TodayState } from "@/hooks/useToday";
 import { getDay } from "@/lib/api/days";
 import { queryKeys } from "@/lib/queryKeys";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { act, fireEvent, render, within } from "@testing-library/react";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { CopyEntriesSheet, defaultCopyDate } from "../CopyEntriesSheet";
 
@@ -273,8 +273,7 @@ describe("CopyEntriesSheet", () => {
         withDay(<CopyEntriesSheet open returnFocusTo={null} onClose={jest.fn()} fromDate={TODAY} actions={actions} />),
       );
       fireEvent.click(within(sheet()).getByRole("button", { name: "Copy" }));
-      await act(async () => {});
-      expect(sheet().querySelector("[data-form-error]")).toHaveTextContent("Could not confirm.");
+      await waitFor(() => expect(sheet().querySelector("[data-form-error]")).toHaveTextContent("Could not confirm."));
       expect(actions.readDaysAgain).not.toHaveBeenCalled();
       view.unmount();
       expect(actions.readDaysAgain).toHaveBeenCalledWith(["2026-11-17"]);

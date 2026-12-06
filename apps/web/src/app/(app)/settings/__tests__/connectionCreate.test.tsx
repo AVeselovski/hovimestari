@@ -134,8 +134,10 @@ describe("the create sheet", () => {
     fillCreate(dialog, "One more");
     server.connections.unshift(testConnection({ name: "Made elsewhere" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "You already have 10 keys that still work. Revoke one first.",
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "You already have 10 keys that still work. Revoke one first.",
+      ),
     );
     expect(server.issuedKeys).toEqual([]);
     expect(openSheet("Your key")).toBeNull();
@@ -181,8 +183,8 @@ describe("the create sheet", () => {
     fillCreate(dialog, "Writer");
     server.availability = { connect: true, write: false };
     fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Changes by an assistant are switched off for now.",
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Changes by an assistant are switched off for now."),
     );
     // The list was read again, and the form now offers read only.
     await waitFor(() => expect(dialog.querySelector("[data-read-only-access]")).not.toBeNull());
@@ -198,8 +200,8 @@ describe("the create sheet", () => {
     fillCreate(dialog, "Laptop");
     server.availability = { connect: false, write: false };
     fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Connecting an assistant is switched off for now.",
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Connecting an assistant is switched off for now."),
     );
     expect(
       await within(section()).findByText(/^Connecting an assistant is switched off for now\. No assistant can reach/),
@@ -218,7 +220,11 @@ describe("the create sheet", () => {
     server.loseCreateAnswer = true;
     const before = server.sent.length;
     fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "Hovimestari cannot be reached right now. Try again in a moment.",
+      ),
+    );
     expect(openSheet("Your key")).toBeNull();
     expect(server.issuedKeys).toHaveLength(1);
     // The row is there, behind the sheet, with its Revoke.
@@ -237,7 +243,7 @@ describe("the create sheet", () => {
     const dialog = await openCreate();
     fillCreate(dialog, "Laptop");
     fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Could not create the key.");
+    await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("Could not create the key."));
   });
 
   it("renews an ended session once and makes the key on the retry (401 session_expired)", async () => {
@@ -272,7 +278,9 @@ describe("the create sheet", () => {
     const dialog = await openCreate();
     fillCreate(dialog, "Laptop");
     fireEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Your session has ended. Sign in again.");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Your session has ended. Sign in again."),
+    );
     expect(server.sent.filter((r) => r.method === "POST")).toHaveLength(1);
   });
 });

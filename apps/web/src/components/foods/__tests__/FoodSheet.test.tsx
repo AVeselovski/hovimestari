@@ -323,7 +323,9 @@ describe("FoodSheet, a food's detail", () => {
     await openDetail("Rahka, maustettu");
     fireEvent.click(screen.getByRole("button", { name: "Favourite" }));
     // The star's line in the body, not the log block's refusal line in the footer.
-    expect(await within(body()).findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+    await waitFor(() =>
+      expect(within(body()).getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
+    );
     expect(screen.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "false");
   });
 

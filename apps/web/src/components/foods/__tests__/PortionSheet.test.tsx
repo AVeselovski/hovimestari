@@ -112,6 +112,8 @@ describe("PortionSheet", () => {
     renderSheet({ portion: tub });
     type("Weight", "210");
     save();
-    expect(await within(dialog()).findByRole("alert")).toHaveTextContent("This portion is no longer available.");
+    await waitFor(() =>
+      expect(within(dialog()).getByRole("alert")).toHaveTextContent("This portion is no longer available."),
+    );
   });
 });
