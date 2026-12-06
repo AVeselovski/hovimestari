@@ -1349,3 +1349,20 @@
 [reviewer DONE] (2026-12-06T19:37:54Z) S5 server half PASS with two text should-fixes (the write rules name meal favourites, one doc sentence goes) and three nits. Two mutations caught (102k tokens)
 [documentation-specialist STARTED] (2026-12-06T19:37:54Z) S5 server half: the review text fixes and the docs pass
 [documentation-specialist DONE] (2026-12-06T19:42:14Z) S5 server half: the write rules name meal favourites (3,496 characters), one untrue sentence removed, the Activity lines follow the meal and recipe pattern, open items filed (171k tokens)
+[frontend-engineer STARTED] (2026-12-06T17:34:04Z) Library S2: the Foods tab with My foods, Recently scanned, the split search, the food view sheet and Copy as my food
+[frontend-engineer DONE] (2026-12-06T18:33:49Z) S2 built: My foods and Recently scanned at rest, split search with Other matches, centred Clear search, the food view sheet, Copy as my food everywhere, the apple on the Foods segment. 248 suites, 2906 tests. Tip ac52ca3 (364k tokens)
+[validator STARTED] (2026-12-06T18:44:13Z) S2: the Library Foods tab, rebased on eaa632f, 276 suites and 3206 tests green
+[validator DONE] (2026-12-06T18:48:46Z) S2 PASS: the five points met and tested, two should-fixes (a test for editing an own food from the view, the Clear search gap stated two ways) and five notes (197k tokens)
+[ui-validator STARTED] (2026-12-06T18:48:46Z) S2: the Foods tab in a real browser, 320 to 1280, both themes
+[ui-validator DONE] (2026-12-06T19:11:59Z) S2 PASS at 320, 375, 390 and 1280 in both themes: Clear search centred, 32 px under the last line, 94 by 44. One docs fix 5fb6681, two low notes (222k tokens)
+[frontend-engineer STARTED] (2026-12-06T19:13:08Z) S2 follow-ups from validation and the browser check: a test for editing an own food from the view, Copy as my food before the detail lands, an offline view test, racy waits in the new tests
+[frontend-engineer DONE] (2026-12-06T19:22:07Z) S2 follow-ups: tests for a rename from the view, the view before its detail and offline, the design note on Copy as my food, open items. No app code changed. 281 suites, 3249 tests (189k tokens)
+[reviewer STARTED] (2026-12-06T19:22:07Z) S2: the Foods tab, on 778f08a
+[reviewer DONE] (2026-12-06T19:27:29Z) S2 PASS: no blocker, four should-fixes (old copy label in two docs, the split key check, two copies of the food list section, the focus effect) and six nits. Five mutations all caught (173k tokens)
+[frontend-engineer STARTED] (2026-12-06T19:27:29Z) S2 review fix batch
+[frontend-engineer DONE] (2026-12-06T19:41:12Z) S2 review fix batch: one FoodListSection, the split key known by its marker, a new food row takes focus once, the copy label in two docs. 283 suites, 3259 tests (201k tokens)
+[validator STARTED] (2026-12-06T19:41:12Z) S2 confirm of the fix batch
+[documentation-specialist STARTED] (2026-12-06T19:41:12Z) S2 docs pass
+[documentation-specialist DONE] (2026-12-06T22:08:14Z) Foods tab docs pass, resumed after the usage limit: recipes page doc layout split and focus order, two untrue lines in foods.md fixed and re-stamped, shell.md kind marks, catalog lines, TODO choices; commit c0f0994; docs:check 0 findings (216k tokens)
+[validator STARTED] (2026-12-06T22:08:14Z) confirming check of the Foods tab review fix batch resumed after the usage limit, read-only at 055c1a3
+[validator DONE] (2026-12-06T22:10:06Z) Foods tab fix batch confirmed PASS at 055c1a3: old tests fail against the unfixed code for the key check and the focus wait, DOM unchanged by the shared list section; two low notes filed in TODO.md (127k tokens)
