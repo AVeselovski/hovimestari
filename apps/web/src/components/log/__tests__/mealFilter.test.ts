@@ -8,6 +8,7 @@ const meal = (name: string, source: string | null): SavedMeal => ({
   source,
   figures: { energyKcal: 500, proteinG: 30, carbsG: 50, fatG: 20 },
   archived: false,
+  favourite: false,
   lastCount: null,
 });
 

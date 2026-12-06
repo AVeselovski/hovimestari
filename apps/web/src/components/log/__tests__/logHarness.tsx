@@ -84,6 +84,7 @@ function buildWorld(): LogWorld {
     source: "Home",
     figures: { energyKcal: 60, proteinG: 8, carbsG: 3, fatG: 1 },
     archived: false,
+    favourite: false,
     lastCount: 1,
   };
   for (const food of [quark, banana, oats]) server.foods.set(food.id, food);

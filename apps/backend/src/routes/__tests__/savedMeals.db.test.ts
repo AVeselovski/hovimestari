@@ -42,6 +42,7 @@ await describeWithDb("savedMeals", (suite) => {
         source: "Foodie",
         figures: figures(600),
         archived: false,
+        favourite: false,
         lastCount: null,
       });
       expect((await create(user, { ...body, name: "Other" })).status).toBe(200);

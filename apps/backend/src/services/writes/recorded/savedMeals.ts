@@ -20,7 +20,7 @@ import {
   type Replay,
 } from "../changeRecord.js";
 import type { WriteContext } from "../context.js";
-import { createSavedMeal, setSavedMealArchived, updateSavedMeal } from "../savedMeals.js";
+import { createSavedMeal, setSavedMealArchived, setSavedMealFavourite, updateSavedMeal } from "../savedMeals.js";
 
 // ---------------------------------------------------------------------------
 // The saved-meal writes an assistant makes (design d.4), one function per
@@ -31,9 +31,9 @@ import { createSavedMeal, setSavedMealArchived, updateSavedMeal } from "../saved
 // reader. Nothing here writes a row of its own (screenPath.test.ts pins it).
 //
 // Every meal summary is `{ entity: "saved_meal", name, changes }`. A create
-// lists the values it set, each from null. Archiving and restoring list none:
-// the action says which. The server makes a new meal's id with randomUUID,
-// and the request key makes a retry land once.
+// lists the values it set, each from null. Archiving, restoring and the
+// favourite list none: the action says which. The server makes a new meal's
+// id with randomUUID, and the request key makes a retry land once.
 // ---------------------------------------------------------------------------
 
 /**
@@ -119,6 +119,28 @@ export async function recordedSetSavedMealArchived(
       if (!before || before.archived === archived) return null;
       return {
         action: archived ? "saved_meal.archived" : "saved_meal.restored",
+        entityIds: [before.id],
+        summary: { entity: "saved_meal", name: before.name, changes: [] },
+      };
+    },
+  });
+}
+
+export async function recordedSetSavedMealFavourite(
+  ctx: WriteContext,
+  via: AssistantActor,
+  savedMealId: string,
+  favourite: boolean,
+) {
+  return recordedWrite(ctx, via, {
+    userLock: "key share",
+    before: (tx, c) => lockedMeal(tx, c, savedMealId),
+    // The service answers changed even for a meal already marked or already unmarked.
+    run: (tx) => setSavedMealFavourite(tx, savedMealId, favourite),
+    record: (before): ChangeRecord | null => {
+      if (!before || before.favourite === favourite) return null;
+      return {
+        action: favourite ? "saved_meal.favourite_set" : "saved_meal.favourite_unset",
         entityIds: [before.id],
         summary: { entity: "saved_meal", name: before.name, changes: [] },
       };

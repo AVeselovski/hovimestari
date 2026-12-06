@@ -32,6 +32,8 @@ export const SavedMealSchema = z.object({
   /** Per meal. */
   figures: FiguresSchema,
   archived: z.boolean(),
+  /** Marked by the user. Defaulted for any reader that parses an answer from a server without favourites. */
+  favourite: z.boolean().default(false),
   /** The count of the user's latest eaten entry of this meal, or null. */
   lastCount: z.number().nullable(),
 });

@@ -363,6 +363,7 @@ describe("deletes keep the carry", () => {
       source: null,
       figures: { energyKcal: 400, proteinG: 20, carbsG: 30, fatG: 15 },
       archived: false,
+      favourite: false,
       lastCount: null,
     };
     jest.mocked(getSavedMeals).mockResolvedValue({ meals: [meal] });

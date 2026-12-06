@@ -340,6 +340,14 @@ describe("changeText: one line per recorded action", () => {
     expect(read(change("saved_meal.restored", summary))).toEqual(["Put the meal Chicken bowl back from the archive"]);
   });
 
+  it("set_saved_meal_favourite, each way", () => {
+    const summary: AssistantChangeSummary = { entity: "saved_meal", name: "Chicken bowl", changes: [] };
+    expect(read(change("saved_meal.favourite_set", summary))).toEqual(["Marked the meal Chicken bowl as a favourite"]);
+    expect(read(change("saved_meal.favourite_unset", summary))).toEqual([
+      "Took the meal Chicken bowl off the favourites",
+    ]);
+  });
+
   it("set_recipe_archived and set_recipe_favourite, each way", () => {
     const summary: AssistantChangeSummary = { entity: "recipe", name: "Shakshuka", changes: [] };
     expect(read(change("recipe.archived", summary))).toEqual(["Archived the recipe Shakshuka"]);

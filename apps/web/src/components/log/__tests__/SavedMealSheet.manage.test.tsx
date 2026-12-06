@@ -23,6 +23,7 @@ const bowl: SavedMeal = {
   source: "Wolt",
   figures: { energyKcal: 640, proteinG: 42, carbsG: 61, fatG: 22.5 },
   archived: false,
+  favourite: false,
   lastCount: 1,
 };
 

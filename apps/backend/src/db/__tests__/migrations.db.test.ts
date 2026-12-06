@@ -107,6 +107,50 @@ const name = (what: string) => `hovi_migrations_${what}_${process.pid}_${Date.no
     }
   });
 
+  it("add the saved meal favourite from 0017 on, every meal not a favourite, and take its two actions in the record", async () => {
+    const at = journal.entries.find((e) => e.tag === "0017_saved_meal_favourites")!.idx;
+    const throwaway = await createThrowawayDb(name("mealfav"));
+    try {
+      await throwaway.migrateBefore(at);
+      const user = await throwaway.client.query(
+        "INSERT INTO users (email, google_id) VALUES ('f@example.com', 'g-f') RETURNING id",
+      );
+      const connection = await throwaway.client.query(
+        `INSERT INTO assistant_connections (user_id, name, key_hash, access, expires_at)
+         VALUES ($1, 'Starrer', md5('k'), 'read_write', now() + interval '7 days') RETURNING id`,
+        [user.rows[0].id],
+      );
+      await throwaway.client.query(
+        `INSERT INTO saved_meals (user_id, name, energy_kcal, protein_g, carbs_g, fat_g)
+         VALUES ($1, 'Chicken bowl', 640, 42, 60, 20)`,
+        [user.rows[0].id],
+      );
+      const add = (action: string) =>
+        throwaway.client.query(
+          `INSERT INTO assistant_changes (user_id, connection_id, connection_name, action, entity_ids, summary, request_key, request_hash)
+           VALUES ($1, $2, 'Starrer', $3, '{00000000-0000-4000-8000-000000000001}'::uuid[], '{}', md5(random()::text), 'h')`,
+          [user.rows[0].id, connection.rows[0].id, action],
+        );
+      const refused = { code: "23514", constraint: "assistant_changes_action" };
+      await add("saved_meal.archived");
+      await expect(add("saved_meal.favourite_set")).rejects.toMatchObject(refused);
+      await throwaway.migrateAll();
+      const meals = await throwaway.client.query("SELECT name, favourite_at FROM saved_meals");
+      expect(meals.rows).toEqual([{ name: "Chicken bowl", favourite_at: null }]);
+      await expect(add("saved_meal.favourite_set")).resolves.toBeDefined();
+      await expect(add("saved_meal.favourite_unset")).resolves.toBeDefined();
+      await expect(add("saved_meal.starred")).rejects.toMatchObject(refused);
+      const { rows } = await throwaway.client.query("SELECT action FROM assistant_changes");
+      expect(rows.map((r) => r.action).sort()).toEqual([
+        "saved_meal.archived",
+        "saved_meal.favourite_set",
+        "saved_meal.favourite_unset",
+      ]);
+    } finally {
+      await throwaway.drop();
+    }
+  });
+
   it("refuse a Fineli portion unit the API does not name", async () => {
     const throwaway = await createThrowawayDb(name("units"));
     try {

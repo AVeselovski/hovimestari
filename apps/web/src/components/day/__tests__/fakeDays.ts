@@ -357,6 +357,7 @@ export class FakeDays {
       source: body.source,
       figures: body.figures,
       archived: false,
+      favourite: false,
       lastCount: null,
     };
     this.meals.set(meal.id, meal);

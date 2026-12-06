@@ -86,6 +86,7 @@ const soup: SavedMeal = {
   source: null,
   figures: { energyKcal: 300, proteinG: 20, carbsG: 30, fatG: 10 },
   archived: false,
+  favourite: false,
   lastCount: null,
 };
 const borscht = recipeSummaryOf(recipeOf("Borscht", 4, [{ name: "Beetroot" }]));

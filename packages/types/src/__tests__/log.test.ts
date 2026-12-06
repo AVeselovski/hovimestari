@@ -37,8 +37,9 @@ describe("RecentItemSchema", () => {
     expect(RecentItemSchema.parse(recipe)).toEqual(recipe);
   });
 
-  it("still parses a list of the kinds it held before", () => {
-    expect(RecentListSchema.parse({ items: [meal] })).toEqual({ items: [meal] });
+  it("still parses a list of the kinds it held before, a meal without its favourite mark as no favourite", () => {
+    const read = { ...meal, meal: { ...meal.meal, favourite: false } };
+    expect(RecentListSchema.parse({ items: [meal] })).toEqual({ items: [read] });
   });
 
   it("refuses a recipe with a meal's amount, and a kind it does not know", () => {

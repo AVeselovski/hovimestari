@@ -1,3 +1,4 @@
+import { ASSISTANT_CHANGE_ACTIONS } from "@hovimestari/types";
 import { describe, expect, it } from "@jest/globals";
 import { journal, readMigration } from "./support/throwawayDb.js";
 
@@ -27,5 +28,22 @@ describe("the grocery owner migration", () => {
     for (const table of GROCERY_TABLES) expect(inside).toContain(`ALTER TABLE ${table} OWNER TO schema_admin;`);
     // Nothing changes an owner outside the block.
     expect(owner.replace(block![0], "")).not.toMatch(/OWNER TO/i);
+  });
+});
+
+// The record's CHECK is regenerated whenever an action is added. The last
+// migration that writes it must name every action the API names, and no other.
+describe("the record of changes' action CHECK", () => {
+  const latest = [...journal.entries]
+    .reverse()
+    .map((e) => readMigration(e.tag))
+    .find((sql) => sql.includes('ADD CONSTRAINT "assistant_changes_action"'));
+
+  it("names exactly the actions in ASSISTANT_CHANGE_ACTIONS, in the last migration that writes it", () => {
+    expect(latest).toBeDefined();
+    const check = /ADD CONSTRAINT "assistant_changes_action" CHECK \(.*? IN \(([^)]*)\)\)/.exec(latest!);
+    expect(check).not.toBeNull();
+    const named = check![1].split(",").map((v) => v.trim().replace(/^'|'$/g, ""));
+    expect([...named].sort()).toEqual([...ASSISTANT_CHANGE_ACTIONS].sort());
   });
 });
