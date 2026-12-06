@@ -226,6 +226,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | a line, merging, units, grams in all             | `features/groceries.md#lines-and-amounts`           | `### Lines and amounts`           |
 | aisles, Fineli classes, moving a line, left off  | `features/groceries.md#aisles`                      | `### Aisles`                      |
 | ticks, removals, holds until the plan needs more | `features/groceries.md#ticks`                       | `### Ticks`                       |
+| the grocery list and an assistant, its record    | `features/groceries.md#the-list-and-an-assistant`   | `### The list and an assistant`   |
 | store links, search words, the store setting     | `features/groceries.md#store-links`                 | `### Store links`                 |
 | `buildGroceryList`, the list in code             | `features/groceries.md#the-list-in-code`            | `### The list in code`            |
 | the grocery writes, their locks and races        | `features/groceries.md#writes-and-locks`            | `### Writes and locks`            |
