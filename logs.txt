@@ -1211,3 +1211,7 @@
 [reviewer DONE] (2026-12-06T09:48:34Z) G3b: pass with fixes, no blocker; 7 should-fix (clear and a failed remove can lose waiting ticks, steppers across two recipes, failed Undo untested, Undo rules in the feature doc, two extractions), 11 nits
 [validator DONE] (2026-12-06T09:50:34Z) G3b: FAIL on four should-fix, no blocker (a retried Add can add twice, a TODO and a doc line wrong about one Undo, the faked server kinder than the real one, two Undo paths untested); gates green: web 258 / 3065, types 485, backend 136 / 1861 none skipped, docs:check 0
 [frontend-engineer STARTED] (2026-12-06T09:50:34Z) G3b fix batch from the validator and the reviewer; the browser check's findings follow
+[ui-validator DONE] (2026-12-06T10:00:01Z) G3b in a browser: pass; two should-fix (the recipes sheet's failure line off screen, a failed store save moving the Settings page 20 px), five nits
+[frontend-engineer DONE] (2026-12-06T12:08:34Z) G3b fix batch at b6df1a8: every validator, reviewer and browser finding closed or filed; web 261 suites / 3079 tests; the failure line and the Settings lines measured 0 px
+[validator STARTED] (2026-12-06T12:08:34Z) G3b confirm, cycle 2, pinned
+[reviewer STARTED] (2026-12-06T12:08:34Z) G3b confirm review, read-only
