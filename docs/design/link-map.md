@@ -218,18 +218,26 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 
 ## Groceries
 
-| Concept                                          | Home                                                | Heading                           |
-| ------------------------------------------------ | --------------------------------------------------- | --------------------------------- |
-| the grocery list, its days, a new list           | `features/groceries.md#the-list-and-its-days`       | `### The list and its days`       |
-| what the list is built from                      | `features/groceries.md#what-the-list-is-built-from` | `### What the list is built from` |
-| whole batches, the batch count                   | `features/groceries.md#whole-batches`               | `### Whole batches`               |
-| a line, merging, units, grams in all             | `features/groceries.md#lines-and-amounts`           | `### Lines and amounts`           |
-| aisles, Fineli classes, moving a line, left off  | `features/groceries.md#aisles`                      | `### Aisles`                      |
-| ticks, removals, holds until the plan needs more | `features/groceries.md#ticks`                       | `### Ticks`                       |
-| the grocery list and an assistant, its record    | `features/groceries.md#the-list-and-an-assistant`   | `### The list and an assistant`   |
-| store links, search words, the store setting     | `features/groceries.md#store-links`                 | `### Store links`                 |
-| `buildGroceryList`, the list in code             | `features/groceries.md#the-list-in-code`            | `### The list in code`            |
-| the grocery writes, their locks and races        | `features/groceries.md#writes-and-locks`            | `### Writes and locks`            |
+| Concept                                                           | Home                                                | Heading                            |
+| ----------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------- |
+| the grocery list, its days, a new list                            | `features/groceries.md#the-list-and-its-days`       | `### The list and its days`        |
+| what the list is built from                                       | `features/groceries.md#what-the-list-is-built-from` | `### What the list is built from`  |
+| whole batches, the batch count                                    | `features/groceries.md#whole-batches`               | `### Whole batches`                |
+| a line, merging, units, grams in all                              | `features/groceries.md#lines-and-amounts`           | `### Lines and amounts`            |
+| aisles, Fineli classes, moving a line, left off                   | `features/groceries.md#aisles`                      | `### Aisles`                       |
+| ticks, removals, holds until the plan needs more                  | `features/groceries.md#ticks`                       | `### Ticks`                        |
+| a tick waiting on the device, held back, retried                  | `features/groceries.md#ticks-on-a-device`           | `### Ticks on a device`            |
+| Groceries, the third tab, the list on screen                      | `app/groceries.md`                                  | Doc                                |
+| the list's head, the recipe chips, Copy as text, the waiting line | `app/groceries.md#the-head`                         | `### The head`                     |
+| a grocery line's row, its tick mark and store link                | `app/groceries.md#the-aisles`                       | `### The aisles`                   |
+| Left off on screen, Put back                                      | `app/groceries.md#left-off`                         | `### Left off`                     |
+| the days sheet, the new-list warning                              | `app/groceries.md#the-days-sheet`                   | `### The days sheet`               |
+| the Groceries tab offline or failing to load                      | `app/groceries.md#loading-failure-and-offline`      | `### Loading, failure and offline` |
+| the grocery list and an assistant, its record                     | `features/groceries.md#the-list-and-an-assistant`   | `### The list and an assistant`    |
+| store links, search words, the store setting                      | `features/groceries.md#store-links`                 | `### Store links`                  |
+| `buildGroceryList`, the list in code                              | `features/groceries.md#the-list-in-code`            | `### The list in code`             |
+| the tick outbox, `TickOutboxProvider`, stored presses             | `features/groceries.md#the-tick-outbox`             | `### The tick outbox`              |
+| the grocery writes, their locks and races                         | `features/groceries.md#writes-and-locks`            | `### Writes and locks`             |
 
 ## Connected AI
 
