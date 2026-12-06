@@ -4,6 +4,7 @@ import { AisleField, AmountField, NameField, useGroceryForm } from "@/components
 import type { GroceryActions } from "@/components/groceries/useGroceryActions";
 import { FormSheet, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { useFormDirty } from "@/hooks/useFormDirty";
+import { getErrorCode } from "@/lib/errors";
 import { newId } from "@/lib/newId";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactElement } from "react";
@@ -16,7 +17,9 @@ import { useId, useState, type ReactElement } from "react";
 //
 // The item's id is chosen once per sheet, so an Add pressed again after an
 // answer that was lost sends the same item, which the server answers as a
-// replay rather than a second item.
+// replay rather than a second item. Changed fields under that id are another
+// item, which the server refuses: the list is read again, so the first item
+// shows, and the sheet takes a new id, so the next press adds this one.
 // ---------------------------------------------------------------------------
 
 export interface AddItemSheetProps extends FormSheetCallerProps {
@@ -37,7 +40,7 @@ export function AddItemSheet({
   const fieldId = (f: "name" | "amount" | "aisle") => `${id}-${f}`;
   const form = useGroceryForm({ name: "", amount: "", aisle: "other" }, true, fieldId);
   const { values, errors, change } = form;
-  const [itemId] = useState(newId);
+  const [itemId, setItemId] = useState(newId);
   const [saving, setSaving] = useState(false);
   const { dirty } = useFormDirty(JSON.stringify(values), true);
 
@@ -53,6 +56,7 @@ export function AddItemSheet({
     });
     if (!done.ok) {
       setSaving(false);
+      if (getErrorCode(done.cause) === "grocery_item_id_taken") setItemId(newId());
       form.refused(done);
       return;
     }

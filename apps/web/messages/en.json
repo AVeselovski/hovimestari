@@ -1421,7 +1421,7 @@
       "tickFailed": "Could not save the tick on {name}.",
       "ticksDropped": "{count, plural, one {The list changed, so # tick was not saved.} other {The list changed, so # ticks were not saved.}}",
       "removed": "Removed {name}.",
-      "added": "Added {name} to {aisle}.",
+      "added": "Added to {aisle}: {name}",
       "cleared": "Cleared the list.",
       "leftOff": "Left {name} off your lists."
     },

@@ -3,18 +3,21 @@ import { deferred } from "@/__tests__/helpers/queryClient";
 import { openSheet, pressOutsideSheet } from "@/__tests__/sheet";
 import type { AuthContextValue } from "@/contexts/AuthContext";
 import { setGroceryBatches } from "@/lib/api/groceries";
+import { queryKeys } from "@/lib/queryKeys";
 import type { GroceryList } from "@hovimestari/types";
+import { useQueryClient } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError } from "axios";
 import { fakeAuth } from "../../../__tests__/helpers/auth";
 import { clockFrom } from "../../../__tests__/helpers/clock";
-import { refusal, renderTab, settle } from "./groceriesTabHarness";
-import { day, idOf, LIST_ID, NOW } from "./groceryFixtures";
-import { serve } from "./groceryServer";
+import { renderTab, settle } from "./groceriesTabHarness";
+import { day, idOf, LIST_ID, NOW, OTHER_LIST_ID } from "./groceryFixtures";
+import { serve, server } from "./groceryServer";
 
 // The recipes sheet's batch steppers, from the Groceries tab against a faked
 // server that builds its answers with `buildGroceryList`: the bounds at 0
 // and 100, quick presses, sends on two recipes, a sheet closed with a send
-// on its way, and a send that fails.
+// on its way, a send that fails, and a list replaced with a count waiting.
 
 jest.mock("@/lib/api/groceries", () => ({
   getGroceryList: jest.fn(),
@@ -65,9 +68,19 @@ const stepper = (sheet: HTMLElement, way: "Fewer" | "More", name: string) =>
 const count = (sheet: HTMLElement, name: string) =>
   within(sheet).getByRole("group", { name }).querySelector("[data-batch-count]")!.textContent;
 const sentCounts = () => sendBatches.mock.calls.map(([, body]) => body.batches);
-/** The failure line's words, without the room it holds unseen. */
-const failureText = (sheet: HTMLElement) =>
-  sheet.ownerDocument.querySelector("[data-batch-failure] > span:not([aria-hidden])")!.textContent;
+/** A recipe's row in the sheet. */
+const recipeRow = (sheet: HTMLElement, name: string) =>
+  sheet.querySelector<HTMLElement>(`[data-grocery-recipe="${idOf(`recipe:${name}`)}"]`)!;
+/** The line in a recipe's row that says why its last send failed. */
+const failureLine = (sheet: HTMLElement, name: string) =>
+  recipeRow(sheet, name).querySelector<HTMLElement>("[data-batch-failure]")!;
+/** Reads the list again from beside the tab, as a refetch on focus does. */
+let readAgain: () => Promise<void> = async () => undefined;
+function Reader(): null {
+  const client = useQueryClient();
+  readAgain = () => client.invalidateQueries({ queryKey: queryKeys.groceryList() });
+  return null;
+}
 /** Holds the next send's answer until `release`: the server takes the count at once, as a slow answer does. */
 function holdNextAnswer(): { release: () => Promise<void> } {
   const gate = deferred<void>();
@@ -138,19 +151,31 @@ describe("the batch steppers", () => {
     expect(count(sheet, "Lohikeitto")).toBe("4");
   });
 
-  it("puts the list's count back and says why when a send fails, and the next press clears the line", async () => {
+  it("puts the list's count back and says why in that recipe's figures line, and its next press clears it", async () => {
     serve();
     renderTab();
     const sheet = await openRecipes("Lohikeitto ×1");
-    sendBatches.mockRejectedValueOnce(refusal(500, "internal_error"));
+    expect(sheet.querySelector("[data-sheet-footer]")).toBeNull();
+    // No answer: the short form, which fits the room the figures line holds.
+    sendBatches.mockRejectedValueOnce(new AxiosError("Network Error", "ERR_NETWORK"));
     fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
-    const line = sheet.querySelector<HTMLElement>("[data-sheet-footer] [data-batch-failure]")!;
+    const line = failureLine(sheet, "Lohikeitto");
+    const figures = recipeRow(sheet, "Lohikeitto").querySelector<HTMLElement>("[data-batch-line]")!;
     expect(line).toHaveAttribute("role", "alert");
-    expect(failureText(sheet)).toBe("");
-    await waitFor(() => expect(failureText(sheet)).not.toBe(""));
+    expect(line).toBeEmptyDOMElement();
+    await waitFor(() => expect(line).toHaveTextContent("Could not confirm. Try again."));
+    // In the room the figures hold, which give way to it while it shows.
+    expect(line.parentElement).toBe(figures.parentElement);
+    expect(line.className.split(" ")).toContain("[grid-area:1/1]");
+    expect(figures.className.split(" ")).toContain("invisible");
+    expect(failureLine(sheet, "Shakshuka")).toBeEmptyDOMElement();
     expect(count(sheet, "Lohikeitto")).toBe("1");
+    // A press on another recipe leaves the line. The next press on this one clears it.
+    fireEvent.click(stepper(sheet, "More", "Shakshuka"));
+    expect(line).not.toBeEmptyDOMElement();
     fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
-    expect(failureText(sheet)).toBe("");
+    expect(line).toBeEmptyDOMElement();
+    expect(figures.className.split(" ")).not.toContain("invisible");
     await screen.findByRole("button", { name: "Lohikeitto ×2", hidden: true });
   });
 
@@ -189,5 +214,28 @@ describe("the batch steppers", () => {
     await first.release();
     await waitFor(() => expect(sentCounts()).toEqual([2, 3]));
     await screen.findByRole("button", { name: "Lohikeitto ×3", hidden: true });
+  });
+
+  it("never sends a count still waiting to a list another device put in place of the one it was pressed on", async () => {
+    serve();
+    renderTab(<Reader />);
+    const sheet = await openRecipes("Lohikeitto ×1");
+    const gate = deferred<void>();
+    const real = sendBatches.getMockImplementation()!;
+    sendBatches.mockImplementationOnce((...args) => gate.promise.then(() => real(...args)));
+    fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
+    fireEvent.click(stepper(sheet, "More", "Shakshuka"));
+    await settle();
+    expect(sentCounts()).toEqual([2]);
+    // Another device moves the list to days that share none: a new list with the same recipes stands in its place.
+    server.listId = OTHER_LIST_ID;
+    await act(() => readAgain());
+    await settle();
+    // The count on its way meets the new list and is refused. Shakshuka's count was pressed on the old list.
+    await act(async () => gate.resolve());
+    await settle();
+    await settle();
+    expect(sendBatches.mock.calls.map(([id]) => id)).not.toContain(OTHER_LIST_ID);
+    expect(server.batches.find((b) => b.recipeId === idOf("recipe:Shakshuka"))?.batches ?? 1).toBe(1);
   });
 });

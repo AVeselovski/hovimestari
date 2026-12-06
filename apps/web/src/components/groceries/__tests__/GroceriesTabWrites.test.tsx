@@ -20,9 +20,9 @@ import { serve, server } from "./groceryServer";
 
 // Writes from the Groceries tab that do not go through the first time,
 // against a faked server that builds its answers with `buildGroceryList` and
-// refuses as the real one does: an Add sent again, a press that lands after
-// Clear, a Clear that meets a list another device replaced, and a Clear or a
-// removal that fails with a tick held back.
+// refuses as the real one does: an Add sent again, as it was or changed, a
+// press that lands after Clear, a Clear that meets a list another device
+// replaced, and a Clear or a removal that fails with a tick held back.
 
 jest.mock("@/lib/api/groceries", () => ({
   getGroceryList: jest.fn(),
@@ -78,6 +78,23 @@ async function confirmClear(): Promise<HTMLElement> {
   fireEvent.click(within(dialog).getByRole("button", { name: "Clear list" }));
   return dialog;
 }
+/** Opens Add item and presses Add with `name`, leaving the sheet open for what follows. */
+async function addNamed(name: string): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+  const sheet = await sheetTitled("Add an item");
+  fireEvent.change(within(sheet).getByLabelText("Name", { selector: "input" }), { target: { value: name } });
+  fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
+  return sheet;
+}
+const addedIds = () => jest.mocked(addGroceryItem).mock.calls.map(([, body]) => body.id);
+/** The first Add lands on the server and its answer is lost on the way back. */
+function loseFirstAddAnswer(): void {
+  const real = jest.mocked(addGroceryItem).getMockImplementation()!;
+  jest.mocked(addGroceryItem).mockImplementationOnce(async (...args) => {
+    await real(...args);
+    throw lost();
+  });
+}
 /** Presses Sipuli while its send fails for want of a connection, so its tick waits to be tried again. */
 async function holdTickOnSipuli(): Promise<void> {
   jest.mocked(setGroceryTicks).mockRejectedValueOnce(lost());
@@ -89,25 +106,56 @@ describe("Add item sent again", () => {
   it("sends the same item when the first Add landed but its answer was lost, so it is on the list once", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Pantry" });
-    const real = jest.mocked(addGroceryItem).getMockImplementation()!;
-    jest.mocked(addGroceryItem).mockImplementationOnce(async (...args) => {
-      await real(...args);
-      throw lost();
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Add item" }));
-    const sheet = await sheetTitled("Add an item");
-    fireEvent.change(within(sheet).getByLabelText("Name", { selector: "input" }), { target: { value: "Foil" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
+    loseFirstAddAnswer();
+    const sheet = await addNamed("Foil");
     expect(
       await within(sheet).findByText("Could not confirm. Check your connection and try again."),
     ).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
-    await screen.findByText("Added Foil to Other.");
-    const ids = jest.mocked(addGroceryItem).mock.calls.map(([, body]) => body.id);
+    await screen.findByText("Added to Other: Foil");
+    const ids = addedIds();
     expect(ids).toHaveLength(2);
     expect(ids[1]).toBe(ids[0]);
     expect(server.items.map((i) => i.name)).toEqual(["Foil"]);
     expect(rowStates().filter((r) => r.name === "Foil")).toHaveLength(1);
+  });
+
+  it("takes a new id when Add is pressed with a changed name after the first landed, so the next press adds it", async () => {
+    renderTab();
+    await screen.findByRole("heading", { name: "Pantry" });
+    loseFirstAddAnswer();
+    const sheet = await addNamed("Foil");
+    await within(sheet).findByText("Could not confirm. Check your connection and try again.");
+    const before = reads();
+    fireEvent.change(within(sheet).getByLabelText("Name", { selector: "input" }), {
+      target: { value: "Baking paper" },
+    });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
+    expect(await within(sheet).findByText("Something went wrong. Try again.")).toBeInTheDocument();
+    // The list is read again, so the item the first Add put there shows.
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await waitFor(() => expect(rowStates().map((r) => r.name)).toContain("Foil"));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
+    await screen.findByText("Added to Other: Baking paper");
+    const ids = addedIds();
+    expect(ids).toHaveLength(3);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(server.items.map((i) => i.name).sort()).toEqual(["Baking paper", "Foil"]);
+  });
+
+  it("gives each item added one after the other its own id", async () => {
+    renderTab();
+    await screen.findByRole("heading", { name: "Pantry" });
+    await addNamed("Foil");
+    await screen.findByText("Added to Other: Foil");
+    await waitFor(() => expect(openSheet("Add an item")).toBeNull());
+    await addNamed("Baking paper");
+    await screen.findByText("Added to Other: Baking paper");
+    const ids = addedIds();
+    expect(ids).toHaveLength(2);
+    expect(ids[1]).not.toBe(ids[0]);
+    expect(server.items.map((i) => i.name).sort()).toEqual(["Baking paper", "Foil"]);
   });
 });
 
@@ -131,19 +179,22 @@ describe("Clear list", () => {
     expect(server.marks).toEqual([]);
   });
 
-  it("says the list changed, not that it was cleared, when another device replaced the list first", async () => {
+  it("closes and says the list changed, not that it was cleared, when another device replaced the list first", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Pantry" });
     // Another device moved the list to days that share none with these: a new list stands in its place.
     server.listId = OTHER_LIST_ID;
-    const dialog = await confirmClear();
-    expect(await within(dialog).findByText("The list changed. It now shows as it is.")).toBeInTheDocument();
+    await confirmClear();
+    // What was confirmed is gone: the dialog closes, and a toast says why.
+    expect(await screen.findByText("The list changed. It now shows as it is.")).toBeInTheDocument();
+    await waitFor(() => expect(openSheet("Clear the list?")).toBeNull());
     expect(clearGroceryList).toHaveBeenCalledWith(LIST_ID);
     expect(server.cleared).toBe(false);
     expect(screen.queryByText("Cleared the list.")).not.toBeInTheDocument();
-    // The list read again is the one there is now.
+    // The list read again is the one there is now, and focus is on its Clear list.
     await waitFor(() => expect(document.querySelector("[data-grocery-line]")).not.toBeNull());
     expect((await jest.mocked(getGroceryList).mock.results.at(-1)!.value).list.id).toBe(OTHER_LIST_ID);
+    await waitFor(() => expect(document.activeElement).toBe(document.querySelector("[data-clear-list]")));
   });
 
   it("keeps the ticks held back when the clear fails, and sends them once back online", async () => {

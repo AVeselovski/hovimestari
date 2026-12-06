@@ -1,5 +1,12 @@
 import { AxiosError, CanceledError, type AxiosResponse } from "axios";
-import { AuthRequestError, getErrorCode, getErrorLine, getErrorStatus, getErrorValues } from "../errors";
+import {
+  AnsweredRefusal,
+  AuthRequestError,
+  getErrorCode,
+  getErrorLine,
+  getErrorStatus,
+  getErrorValues,
+} from "../errors";
 
 function answered(status: number, data: unknown): AxiosError {
   return new AxiosError("failed", "ERR_BAD_REQUEST", undefined, undefined, { status, data } as AxiosResponse);
@@ -24,6 +31,10 @@ describe("getErrorCode", () => {
     const err = await AuthRequestError.from(new Response(JSON.stringify({ code: "email_taken" }), { status: 409 }));
     expect(getErrorCode(err)).toBe("email_taken");
     expect(getErrorStatus(err)).toBe(409);
+  });
+
+  it("reads the code of a refusal the app read from an answer without one", () => {
+    expect(getErrorCode(new AnsweredRefusal("grocery_list_changed"))).toBe("grocery_list_changed");
   });
 
   it("survives a refusal without a JSON body", async () => {

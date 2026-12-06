@@ -16,7 +16,7 @@ import {
   setGroceryRemovals,
   setGroceryTicks,
 } from "@/lib/api/groceries";
-import { getErrorCode } from "@/lib/errors";
+import { AnsweredRefusal, getErrorCode } from "@/lib/errors";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { newId } from "@/lib/newId";
 import { queryKeys } from "@/lib/queryKeys";
@@ -50,8 +50,8 @@ import { useCallback, useMemo, useRef } from "react";
 //
 // Clear answers nothing, also for a list another device replaced, which it
 // leaves as it is. So a clear is followed by a read: a list there means the
-// clear met another list, which is shown as a refusal for a list that
-// changed.
+// clear met another list, which answers a refusal for a list that changed,
+// with that code on its cause.
 //
 // Undo. A removal and a leave off answer a toast with Undo, which puts back
 // what the line showed, ticks included, in one request, and for a ticked
@@ -275,9 +275,14 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
       const done = await write(() => addGroceryItem(listId, item));
       // The item may land far down the list: the toast says which aisle it went to.
       if (done.ok) toast.show({ message: t("added", { name: item.name, aisle: tAisles(item.aisle) }) });
+      // The id holds another item: an earlier Add of it landed with an answer that was lost. The list is
+      // read again, so that item shows, and the sheet takes a new id for the next press.
+      if (!done.ok && getErrorCode(done.cause) === "grocery_item_id_taken") {
+        void client.invalidateQueries({ queryKey: queryKeys.groceryList() });
+      }
       return done;
     },
-    [t, tAisles, toast, write],
+    [client, t, tAisles, toast, write],
   );
 
   const removeLine = useCallback(
@@ -373,8 +378,8 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
       }
       if (now?.list) {
         // Another device replaced the list before the clear reached it: the clear changed nothing.
-        const cause = new Error("The list was replaced before the clear reached it");
-        return { ok: false, failure: forCode("grocery_list_changed"), cause };
+        const cause = new AnsweredRefusal("grocery_list_changed");
+        return { ok: false, failure: forCode(cause.code), cause };
       }
       toast.show({ message: t("cleared") });
       return done;

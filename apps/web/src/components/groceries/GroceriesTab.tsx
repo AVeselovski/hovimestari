@@ -8,9 +8,11 @@ import { useGroceryList } from "@/components/groceries/useGroceryList";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PageContainer } from "@/components/ui/PageContainer";
 import { btnPrimary, btnSecondary } from "@/components/ui/styles";
+import { useToast } from "@/components/ui/Toast";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
+import { getErrorCode } from "@/lib/errors";
 import { restoreFocus } from "@/lib/lastInputModality";
 import type { GroceryList } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
@@ -26,8 +28,12 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Re
 //   or add items. With recipes planned and nothing to buy, a line says so.
 // - The days sheet and Clear's confirmation live here, so a save that starts
 //   the first list, or a clear that ends one, never unmounts them mid-slide.
-// - Focus never falls to the page: after the first list is saved it lands on
-//   the days button, and after a clear on Choose days.
+// - Focus never falls to the page: after days are saved it lands on the
+//   days button, also on a new list, and after a clear on Choose days.
+// - A clear that met a list another device put in its place has nothing
+//   left to confirm: the dialog closes, a toast says the list changed, and
+//   focus lands on the new list's Clear list.
+// - One list view per list, keyed by its id (see GroceryListView).
 // - Before the first read lands: the head's frame, quiet, in its place. A
 //   read that fails says so with Try again. Offline with nothing read, the
 //   page says the list needs a connection, whether the read waits or failed,
@@ -95,8 +101,8 @@ export function GroceriesTab(): ReactElement {
   // One days sheet for both states, so a save that starts the first list never unmounts the sheet mid-slide.
   // It opens on the list as it was at the press.
   const days = useSheetTarget<GroceryList>();
-  // The first list saved from Choose days: the button that opened the sheet has gone with the no-list
-  // state, so focus lands on the days button once it is on the page.
+  // Days saved: the button that opened the sheet may have gone, with the no-list state or with a list that
+  // days sharing none replaced, so focus lands on the days button once it is on the page.
   const daysButtonRef = useRef<HTMLButtonElement>(null);
   const focusDays = useRef(false);
   useEffect(() => {
@@ -116,6 +122,15 @@ export function GroceriesTab(): ReactElement {
     focusChoose.current = false;
     restoreFocus(chooseRef.current);
   });
+  // A clear that met another list: the button that opened the dialog went with the list it was on.
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
+  const focusClear = useRef(false);
+  useEffect(() => {
+    if (!focusClear.current || clear.isOpen || !clearButtonRef.current) return;
+    focusClear.current = false;
+    restoreFocus(clearButtonRef.current);
+  });
+  const toast = useToast();
   async function confirmClear(): Promise<void> {
     const shown = clear.shown?.value;
     if (clearing || !shown) return;
@@ -124,6 +139,13 @@ export function GroceriesTab(): ReactElement {
     const done = await actions.clear(shown);
     setClearing(false);
     if (!done.ok) {
+      if (getErrorCode(done.cause) === "grocery_list_changed") {
+        // The list confirmed is gone, and the page shows the one there is now.
+        toast.show({ message: done.failure });
+        focusClear.current = true;
+        clear.close();
+        return;
+      }
       setClearError(done.failure);
       return;
     }
@@ -136,6 +158,7 @@ export function GroceriesTab(): ReactElement {
     const onDays = (opener: HTMLElement) => days.open(opener, data);
     body = data.list ? (
       <GroceryListView
+        key={data.list.id}
         list={data}
         onDays={onDays}
         onClear={(opener) => {
@@ -143,6 +166,7 @@ export function GroceriesTab(): ReactElement {
           clear.open(opener, data);
         }}
         daysButtonRef={daysButtonRef}
+        clearButtonRef={clearButtonRef}
       />
     ) : (
       <NoList onDays={onDays} chooseRef={chooseRef} />
@@ -175,7 +199,7 @@ export function GroceriesTab(): ReactElement {
           returnFocusTo={days.shown.opener}
           onClose={days.close}
           onSaved={() => {
-            if (days.shown?.value.list === null) focusDays.current = true;
+            focusDays.current = true;
           }}
           list={days.shown.value}
           actions={actions}

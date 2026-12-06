@@ -26,6 +26,9 @@ import { useCallback, useEffect, useRef, useState, type ReactElement, type RefOb
 // line, a new item. Clear's confirmation lives with the tab, so it slides
 // out over the no-list state the clear leads to.
 //
+// The tab mounts one view per list, keyed by its id, so what a view holds,
+// such as a batch count on its way, never reaches a list that replaced it.
+//
 // Focus never falls to the page when what held it leaves:
 //
 // - After a change from a line's sheet, on ⋯ again, also in the line's new
@@ -68,11 +71,13 @@ export function GroceryListView({
   onDays,
   onClear,
   daysButtonRef,
+  clearButtonRef,
 }: {
   list: GroceryList;
   onDays: (opener: HTMLElement) => void;
   onClear: (opener: HTMLElement) => void;
   daysButtonRef: RefObject<HTMLButtonElement | null>;
+  clearButtonRef: RefObject<HTMLButtonElement | null>;
 }): ReactElement {
   const words = useGroceryWords();
   const ticks = useTick(list);
@@ -165,7 +170,7 @@ export function GroceryListView({
         persistent={ticks.persistent}
         onDays={onDays}
         onRecipes={(opener) => {
-          steps.clearFailure();
+          steps.clearFailures();
           recipes.open(opener);
         }}
         onCopy={copy}
@@ -199,7 +204,13 @@ export function GroceryListView({
           />
         )}
         <div>
-          <button type="button" data-clear-list="" onClick={(e) => onClear(e.currentTarget)} className={btnTextDanger}>
+          <button
+            ref={clearButtonRef}
+            type="button"
+            data-clear-list=""
+            onClick={(e) => onClear(e.currentTarget)}
+            className={btnTextDanger}
+          >
             {t("clear.button")}
           </button>
         </div>

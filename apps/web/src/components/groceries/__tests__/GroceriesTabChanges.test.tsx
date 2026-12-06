@@ -234,7 +234,7 @@ describe("adding an item and moving a line", () => {
     fireEvent.change(within(sheet).getByLabelText("Name", { selector: "input" }), { target: { value: "Foil" } });
     fireEvent.change(within(sheet).getByLabelText("Aisle", { selector: "select" }), { target: { value: "pantry" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
-    await toast("Added Foil to Pantry.");
+    await toast("Added to Pantry: Foil");
     const pantry = screen.getByRole("heading", { name: "Pantry" }).closest("section")!;
     const names = [...pantry.querySelectorAll("[data-line-name]")].map((n) => n.textContent);
     expect(names).toContain("Foil");

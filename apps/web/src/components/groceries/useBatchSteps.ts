@@ -1,6 +1,7 @@
 "use client";
 
 import type { GroceryActions } from "@/components/groceries/useGroceryActions";
+import { useFailureLine } from "@/hooks/useFailureLine";
 import type { GroceryList, GroceryRecipe } from "@hovimestari/types";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -21,7 +22,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 //
 // A pressed count shows while sends are on their way, and after, until the
 // list shows it. A send that fails puts the list's own count back for that
-// recipe and answers the failure's line. A press clears the line.
+// recipe and keeps the failure's line for it. The next press on that recipe
+// clears the line. The line is the short form a status line says, such as
+// "Could not confirm. Try again.": it shows in the room of the recipe's
+// figures line, which is one line from 375 pixels wide, and the full form
+// takes two there.
 // ---------------------------------------------------------------------------
 
 export interface BatchSteps {
@@ -29,15 +34,16 @@ export interface BatchSteps {
   countOf: (recipe: GroceryRecipe) => number;
   /** A press on a stepper: shows `next` and sends it. */
   step: (recipe: GroceryRecipe, next: number) => void;
-  /** Why the last send failed, or null. */
-  failure: string | null;
-  /** Clears the failure's line, as the sheet opens. */
-  clearFailure: () => void;
+  /** Why the last send of a recipe's count failed, or null. */
+  failureOf: (recipe: GroceryRecipe) => string | null;
+  /** Clears every failure's line, as the sheet opens. */
+  clearFailures: () => void;
 }
 
 export function useBatchSteps(list: GroceryList, actions: GroceryActions): BatchSteps {
   const [pending, setPending] = useState<ReadonlyMap<string, number>>(new Map());
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map());
+  const failureLine = useFailureLine("status");
   /** Whether a send is on its way: a pressed count shows while one is. */
   const [sending, setSending] = useState(false);
   /** The latest list, for a send that starts after another answered. */
@@ -53,6 +59,13 @@ export function useBatchSteps(list: GroceryList, actions: GroceryActions): Batch
 
   // With no send on its way, a pressed count goes once the list shows it, or once the list changed after the
   // send ended, which is the answer, so a count another device set meanwhile is not hidden behind it.
+  //
+  // The last send's answer is in the cache when the loop ends, and it renders in either order with `sending`:
+  // - The answer renders first. `endedOn` is then that list, so `moved` is false, and each pressed count goes
+  //   as the list shows it.
+  // - `sending` turns false first. `endedOn` is then the list before the answer, so `moved` is false and the
+  //   pressed counts stay. The answer renders next, `moved` is true, and they all go, now shown by the list.
+  // A pressed count never gives way to the list from before its answer, so no count flickers back.
   useEffect(() => {
     const shown = new Map(list.recipes.map((r) => [r.recipe.id, r.batches]));
     for (const [id, count] of held.current) if (shown.get(id) === count) held.current.delete(id);
@@ -103,7 +116,8 @@ export function useBatchSteps(list: GroceryList, actions: GroceryActions): Batch
         }
         const done = await actions.setBatches(latest.current, recipe, target);
         if (!done.ok) {
-          setFailure(done.failure);
+          const line = failureLine(done.cause);
+          setFailures((prev) => new Map(prev).set(id, line));
           drop(id);
           continue;
         }
@@ -114,12 +128,17 @@ export function useBatchSteps(list: GroceryList, actions: GroceryActions): Batch
       endedOn.current = latest.current;
       setSending(false);
     }
-  }, [actions, drop]);
+  }, [actions, drop, failureLine]);
 
   const step = useCallback(
     (recipe: GroceryRecipe, next: number) => {
       const id = recipe.recipe.id;
-      setFailure(null);
+      setFailures((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Map(prev);
+        next.delete(id);
+        return next;
+      });
       wanted.current.set(id, next);
       setPending((prev) => new Map(prev).set(id, next));
       void run();
@@ -135,7 +154,8 @@ export function useBatchSteps(list: GroceryList, actions: GroceryActions): Batch
     [pending],
   );
 
-  const clearFailure = useCallback(() => setFailure(null), []);
+  const failureOf = useCallback((recipe: GroceryRecipe) => failures.get(recipe.recipe.id) ?? null, [failures]);
+  const clearFailures = useCallback(() => setFailures(new Map()), []);
 
-  return { countOf, step, failure, clearFailure };
+  return { countOf, step, failureOf, clearFailures };
 }

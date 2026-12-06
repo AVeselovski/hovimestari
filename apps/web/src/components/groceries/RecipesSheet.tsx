@@ -18,20 +18,22 @@ import { useId, useState, type ReactElement } from "react";
 // recipe's figures line keeps the room of its longest form, the one at 100
 // batches, so a count changing rewraps nothing. The line "You set…" keeps
 // its room for the sheet's life once a recipe has shown it, so the count
-// that ends it moves nothing under it. A failure shows in a line pinned in
-// the sheet's footer, in sight however far the list is scrolled. The line
-// keeps the room of the longest usual failure whether it shows one or not,
-// so a failure arriving moves nothing.
+// that ends it moves nothing under it. A send that fails says why in its
+// recipe's figures line, beside the stepper just pressed, in the room that
+// line holds, so the failure arriving and leaving moves nothing.
 // ---------------------------------------------------------------------------
 
 /** One recipe: its name, the stepper, its figures and the count set before the plan changed. */
 function RecipeRow({
   recipe,
   count,
+  failure,
   onStep,
 }: {
   recipe: GroceryRecipe;
   count: number;
+  /** Why the last send of this recipe's count failed, shown in place of its figures. */
+  failure: string | null;
   onStep: (next: number) => void;
 }): ReactElement {
   const t = useTranslations("groceries.recipes");
@@ -83,10 +85,18 @@ function RecipeRow({
             </button>
           </div>
         </div>
-        {/* The line at 100 batches holds the room, unseen, so a count of any size wraps the same. */}
+        {/* The line at 100 batches holds the room, unseen, so a count of any size wraps the same. A failure's
+            short line fits that room in every row at 320, 375, 390 and 1280 pixels wide, measured. */}
         <p className="mt-1 grid text-sm text-ink-muted">
-          <span data-batch-line="" className="[grid-area:1/1]">
+          <span
+            data-batch-line=""
+            aria-hidden={failure !== null || undefined}
+            className={`[grid-area:1/1] ${failure !== null ? "invisible" : ""}`}
+          >
             {line(count)}
+          </span>
+          <span role="alert" data-batch-failure="" className={`[grid-area:1/1] ${errorTextClass}`}>
+            {failure ?? ""}
           </span>
           <span aria-hidden="true" className="invisible [grid-area:1/1]">
             {line(MAX_GROCERY_BATCHES)}
@@ -117,7 +127,6 @@ export function RecipesSheet({
   steps: BatchSteps;
 }): ReactElement {
   const t = useTranslations("groceries");
-  const tCommon = useTranslations("common");
   return (
     <BottomSheet
       open={open}
@@ -125,20 +134,17 @@ export function RecipesSheet({
       title={t("recipes.title")}
       returnFocusTo={returnFocusTo}
       panelClassName="md:max-w-md"
-      footer={
-        <p role="alert" data-batch-failure="" className={`grid text-sm ${errorTextClass}`}>
-          <span className="[grid-area:1/1]">{steps.failure ?? ""}</span>
-          {/* The room of the longest usual failure, unseen. */}
-          <span aria-hidden="true" data-batch-failure-room="" className="invisible [grid-area:1/1]">
-            {tCommon("unconfirmed")}
-          </span>
-        </p>
-      }
     >
       <SheetDescription className="text-base text-ink-muted">{t("recipes.note")}</SheetDescription>
       <ul className={`${rowList} mt-4 border-t border-rule`}>
         {list.recipes.map((r) => (
-          <RecipeRow key={r.recipe.id} recipe={r} count={steps.countOf(r)} onStep={(n) => steps.step(r, n)} />
+          <RecipeRow
+            key={r.recipe.id}
+            recipe={r}
+            count={steps.countOf(r)}
+            failure={steps.failureOf(r)}
+            onStep={(n) => steps.step(r, n)}
+          />
         ))}
       </ul>
       <p className="mt-4 text-sm text-ink-muted">{t("recipes.footnote")}</p>
