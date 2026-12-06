@@ -74,7 +74,9 @@ The server sends reset links to this address and answers the browser only from i
 
 ### 4. Check the production branch
 
-Vercel deploys a project's production branch to the address above, and every other branch to a preview address of its own. For a repository without a `main` branch it picks `master`. Check it: open the project's **Settings**, then **Environments**, then **Production**, then **Branch Tracking**. It must name `master`. If it names another branch, change it to `master` and choose **Save**.
+Vercel deploys a project's production branch to the address above. For a repository without a `main` branch it picks `master`. Check it: open the project's **Settings**, then **Environments**, then **Production**, then **Branch Tracking**. It must name `master`. If it names another branch, change it to `master` and choose **Save**.
+
+A push to any other branch deploys nothing, because `apps/web/vercel.json` switches deployments on for `master` alone. The Hobby plan allows 100 deployments a day. A deployment for every push to every branch uses them up, and a merge to `master` then waits a day to go live.
 
 ### 5. Add the shared secret, for production only
 
@@ -146,4 +148,4 @@ After the server's first deploy, signing in works, as step 9 of [the go-live run
 - Keep `BFF_SECRET` out of Preview and Development for as long as previews are open to anyone with the link.
 - On the Hobby plan, a private repository deploys only commits whose author owns the Vercel account. The repository is public. If it becomes private, commits that Claude authored may stop deploying.
 
-Checked on 2026-11-30 against Vercel's pages on monorepos, configuring a build, environment variables and their Secret type, deploying from Git and the production branch, and supported Node.js versions. The page on supported Node.js versions was read again on 2026-12-02.
+Checked on 2026-11-30 against Vercel's pages on monorepos, configuring a build, environment variables and their Secret type, deploying from Git and the production branch, and supported Node.js versions. The page on supported Node.js versions was read again on 2026-12-02. The page on Git configuration in `vercel.json` was read on 2026-12-06.
