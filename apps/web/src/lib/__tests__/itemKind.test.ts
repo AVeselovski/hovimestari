@@ -9,7 +9,7 @@ import {
   type FoodSummary,
   type Suggestion,
 } from "@hovimestari/types";
-import { entryKind, foodKind, suggestionKind } from "../itemKind";
+import { entryKind, foodKind, sourceKind, suggestionKind } from "../itemKind";
 
 const food = (source: FoodSource): Entry["food"] => ({ id: "f", source, retired: false, deleted: false });
 const entry = (kind: Entry["kind"], source?: FoodSource): Pick<Entry, "kind" | "food"> => ({
@@ -25,6 +25,23 @@ describe("itemKind", () => {
   ])("maps a food from %s to %s", (source, kind) => {
     expect(foodKind({ source })).toBe(kind);
     expect(entryKind(entry("food", source))).toBe(kind);
+  });
+
+  it.each<[FoodSource, string]>([
+    ["fineli", "fineliFood"],
+    ["open_food_facts", "offFood"],
+    ["user", "ownFood"],
+  ])("marks a food row from %s as %s, by its source", (source, kind) => {
+    expect(sourceKind({ source })).toBe(kind);
+  });
+
+  it("keeps a Fineli food and an Open Food Facts product one unmarked kind on the Day tab and in From your library", () => {
+    const of = (s: unknown): Suggestion => s as Suggestion;
+    for (const source of ["fineli", "open_food_facts"] as const) {
+      expect(entryKind(entry("food", source))).toBe("food");
+      expect(suggestionKind(of({ kind: "food", food: { source } }))).toBe("food");
+      expect(sourceKind({ source })).not.toBe("food");
+    }
   });
 
   it("never takes an Open Food Facts or a Fineli food for the person's own, nor an own food for the catalogue", () => {
@@ -73,6 +90,7 @@ describe("itemKind", () => {
 
     it.each(shapes)("%s: its fixture keeps the kind and isOwn in step", (_name, food) => {
       expect(foodKind(food) === "ownFood").toBe(food.isOwn);
+      expect(sourceKind(food) === "ownFood").toBe(food.isOwn);
     });
 
     it("covers every source, so a new one fails until its kind is decided", () => {

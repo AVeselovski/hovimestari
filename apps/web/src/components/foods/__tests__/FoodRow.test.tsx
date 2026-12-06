@@ -3,6 +3,7 @@ import { expectKindSlots } from "@/__tests__/helpers/kindSlots";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, queryWrapper, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
+import { ICONS } from "@/components/Icon";
 import { LogAgainButton } from "@/components/log/LogAgainButton";
 import { rowEdgeStart, rowEdges, rowList } from "@/components/ui/styles";
 import { queryKeys } from "@/lib/queryKeys";
@@ -150,23 +151,71 @@ describe("FoodRow", () => {
   });
 
   it.each([
-    ["a Fineli food", fineliFood("Rahka")],
-    ["an Open Food Facts food", offFood("Skyr", "6410405000123")],
-  ])("gives %s no slot and no spoken kind, so its line starts where its name does", (_n, food) => {
+    ["an own food", ownFood("Oma rahka"), "ownFood", ICONS.kindOwnFood, "Your food"],
+    ["a Fineli food", fineliFood("Rahka"), "fineliFood", ICONS.kindFineliFood, "Fineli food"],
+    [
+      "an Open Food Facts product",
+      offFood("Skyr", "6410405000123"),
+      "offFood",
+      ICONS.kindOffFood,
+      "Open Food Facts product",
+    ],
+  ] as const)(
+    "marks %s by its source, with its own glyph and its word after the name",
+    (_n, food, kind, path, word) => {
+      const view = renderRow(food);
+      const slot = view.container.querySelector<HTMLElement>("[data-kind-slot]")!;
+      expect(slot).toHaveAttribute("data-kind-slot", kind);
+      expect(slot).toHaveAttribute("aria-hidden", "true");
+      expect(slot.querySelector("svg path")!.getAttribute("d")).toBe(path);
+      expect(screen.getByRole("button")).toHaveAccessibleName(new RegExp(`^${food.name} , ${word}, `));
+    },
+  );
+
+  it("marks each source in one list apart, every slot of one class, so every line starts at one x", () => {
     const client = registerTestQueryClient(createTestQueryClient());
     const view = render(
       <ul data-testid="list">
-        <FoodRow food={food} onOpen={jest.fn()} />
-        <FoodRow food={ownFood("Oat bake")} onOpen={jest.fn()} />
+        <FoodRow food={ownFood("Oma rahka")} onOpen={jest.fn()} />
+        <FoodRow food={offFood("Skyr", "6410405000123")} onOpen={jest.fn()} meta="Last 2 × Medium piece · 110 g" />
+        <FoodRow food={fineliFood("Rahka")} onOpen={jest.fn()} />
       </ul>,
       { wrapper: queryWrapper(client) },
     );
-    expect(expectKindSlots(screen.getByTestId("list"))).toEqual(["food", "ownFood"]);
-    const [row] = screen.getAllByRole("button");
-    expect(row!.querySelector("[data-kind-slot]")).toBeNull();
-    expect(view.container.querySelectorAll("[data-kind-slot]")).toHaveLength(1);
-    expect(row!.querySelector("[data-kind-word]")).toBeNull();
-    expect(row).not.toHaveAccessibleName(/Your food|Recipe|Saved meal|Food$/);
+    expect(expectKindSlots(screen.getByTestId("list"))).toEqual(["ownFood", "offFood", "fineliFood"]);
+    // Three glyphs, no two alike.
+    const paths = [...view.container.querySelectorAll("[data-kind-slot] svg path")].map((p) => p.getAttribute("d"));
+    expect(new Set(paths).size).toBe(3);
+    // A shape in muted ink, never a hue: the slot's colour is the ink token alone.
+    for (const slot of view.container.querySelectorAll("[data-kind-slot]")) {
+      expect(slot.className.split(/\s+/).filter((c) => c.startsWith("text-"))).toEqual(["text-ink-muted"]);
+    }
+  });
+
+  it("keeps the same mark in the same place while the row's detail loads and after it lands", () => {
+    const client = registerTestQueryClient(createTestQueryClient());
+    const food = fineliFood("Rahka");
+    const row = (busy: boolean, isFavourite: boolean) => (
+      <ul>
+        <FoodRow food={{ ...food, isFavourite }} onOpen={jest.fn()} busy={busy} />
+      </ul>
+    );
+    const view = render(row(false, false), { wrapper: queryWrapper(client) });
+    const slot = view.container.querySelector("[data-kind-slot]")!;
+    const line = slot.parentElement!;
+    const before = { slot: slot.outerHTML, line: line.className, first: line.firstElementChild };
+    for (const [busy, fav] of [
+      [true, false],
+      [false, true],
+      [false, false],
+    ] as const) {
+      view.rerender(row(busy, fav));
+      // The very same element, first in the same line, drawn the same: nothing in the line moves.
+      expect(view.container.querySelector("[data-kind-slot]")).toBe(slot);
+      expect(slot.outerHTML).toBe(before.slot);
+      expect(line.className).toBe(before.line);
+      expect(line.firstElementChild).toBe(before.first);
+    }
   });
 
   it("shows a busy row on screen with a ring in the star's slot, the slot the same, the star still named", () => {
