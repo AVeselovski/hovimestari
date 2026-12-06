@@ -137,10 +137,12 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | food search, search ranking                               | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | basic food, one-food dish, recipe uses                    | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | word forms in search, a search's second list (`near`)     | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
+| own foods apart in a search (`own`)                       | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | own food                                                  | `features/foods.md#your-own-foods`                | `### Your own foods`                |
 | portions, household measures, a new food's portions       | `features/foods.md#portions`                      | `### Portions`                      |
 | favourites                                                | `features/foods.md#favourites`                    | `### Favourites`                    |
 | scanning a barcode, a read, the camera stops, the decoder | `features/foods.md#scanning-a-barcode`            | `### Scanning a barcode`            |
+| recently scanned products, list_scanned_foods             | `features/foods.md#recently-scanned`              | `### Recently scanned`              |
 | food-name language                                        | `features/foods.md#food-name-language`            | `### Food-name language`            |
 | Fineli, its credit and licence                            | `features/foods.md#fineli`                        | `### Fineli`                        |
 | Fineli import, Fineli release                             | `features/foods.md#the-fineli-import`             | `### The Fineli import`             |
