@@ -45,6 +45,25 @@ await describeWithDb("groceryMarks", (suite) => {
     expect(g.lineIn(await g.read(user), key)).toMatchObject({ ticked: true, more: null });
   });
 
+  it("keeps the seen of a tick for a food the plan does not hold now, so a second tick with another seen stores nothing", async () => {
+    const user = await signUp(suite.client);
+    const onion = await d.ownFood(user, PER_100G, "Sipuli");
+    const chili = await g.planned(user, onion, { planned: 0 });
+    const id = await g.started(user);
+    const key = `f:${onion}`;
+    const seenOf = async () =>
+      (await suite.client.query("SELECT seen FROM grocery_marks WHERE list_id = $1", [id])).rows[0].seen;
+    const at = (steps: number) => ({
+      ...g.week(),
+      recipes: [{ recipeId: chili.id, amounts: [{ unit: "g", steps }] }],
+    });
+    await g.ticks(user, id, { ticked: true, lines: [{ key, seen: at(3000) }] });
+    const first = await seenOf();
+    expect((await g.ticks(user, id, { ticked: true, lines: [{ key, seen: at(9000) }] })).status).toBe(204);
+    expect(await seenOf()).toEqual(first);
+    expect(g.lineIn(await g.read(user), key)).toBeUndefined();
+  });
+
   it("skips a tick or a removal for an item that does not exist, so Undo brings back no stray tick", async () => {
     const user = await signUp(suite.client);
     const id = await g.started(user);
