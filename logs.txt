@@ -1209,3 +1209,5 @@
 [ui-validator STARTED] (2026-12-06T09:40:04Z) G3b at cf33d03 in a browser at 320, 375, 390 and 1280, light and dark
 [reviewer STARTED] (2026-12-06T09:44:39Z) G3b at cf33d03, read-only
 [reviewer DONE] (2026-12-06T09:48:34Z) G3b: pass with fixes, no blocker; 7 should-fix (clear and a failed remove can lose waiting ticks, steppers across two recipes, failed Undo untested, Undo rules in the feature doc, two extractions), 11 nits
+[validator DONE] (2026-12-06T09:50:34Z) G3b: FAIL on four should-fix, no blocker (a retried Add can add twice, a TODO and a doc line wrong about one Undo, the faked server kinder than the real one, two Undo paths untested); gates green: web 258 / 3065, types 485, backend 136 / 1861 none skipped, docs:check 0
+[frontend-engineer STARTED] (2026-12-06T09:50:34Z) G3b fix batch from the validator and the reviewer; the browser check's findings follow
