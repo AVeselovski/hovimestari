@@ -1208,3 +1208,4 @@
 [validator STARTED] (2026-12-06T09:40:04Z) G3b at cf33d03 in a pinned worktree
 [ui-validator STARTED] (2026-12-06T09:40:04Z) G3b at cf33d03 in a browser at 320, 375, 390 and 1280, light and dark
 [reviewer STARTED] (2026-12-06T09:44:39Z) G3b at cf33d03, read-only
+[reviewer DONE] (2026-12-06T09:48:34Z) G3b: pass with fixes, no blocker; 7 should-fix (clear and a failed remove can lose waiting ticks, steppers across two recipes, failed Undo untested, Undo rules in the feature doc, two extractions), 11 nits
