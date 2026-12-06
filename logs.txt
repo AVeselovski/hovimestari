@@ -1254,3 +1254,9 @@
 [documentation-specialist STARTED] (2026-12-06T08:42:14Z) G3a: docs of the grocery screen against the standard
 [reviewer DONE] (2026-12-06T08:46:23Z) G3a second fix batch confirm: pass, every finding closed; 1 nit (a long comment line), fixed by the orchestrator
 [documentation-specialist DONE] (2026-12-06T08:46:23Z) G3a: docs trued to the code in one commit (4a0fb44); new home heading The tick outbox; docs:check 0 findings, appRules 47
+[frontend-engineer STARTED] (2026-12-06T13:43:52Z) Make the slow web tests cheap without weakening them: DayTab's 130-entry marking test first
+[frontend-engineer DONE] (2026-12-06T17:32:08Z) jsdom 26 for cached getComputedStyle, mark-all batching shown on the hook, docs and TODO; all gates green
+[validator STARTED] (2026-12-06T17:32:50Z) slow web tests: validation of e41467f..9271ccd (jsdom 26 override, the 130-entry case split into a hook test and a tab test)
+[validator DONE] (2026-12-06T17:50:43Z) Slow web tests: PASS. Root cause confirmed (jsdom 20 vs 26, same test code 7.8 s vs 2.0 s), no test weakened (mutation markAll(planned.slice(0,100)) still caught by the 250-row tab case), override reaches tests only. Two README wordings fixed by the orchestrator. Report: scratchpad/validation-slowtests.md (145k tokens)
+[reviewer STARTED] (2026-12-06T17:50:43Z) Slow web tests diff
+[reviewer DONE] (2026-12-06T17:53:32Z) Slow web tests: PASS, three nits. Renamed the mock to leave and named Jest 30 as what removes the override. Fixture sizes stay literal behind the MAX_ENTRY_BATCH guard. Report: scratchpad/review-slowtests.md (81k tokens)
