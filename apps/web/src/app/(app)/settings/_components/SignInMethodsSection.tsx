@@ -9,7 +9,7 @@ import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { removeSignInMethod, startGoogleLink } from "@/lib/api/auth";
 import { getErrorCode } from "@/lib/errors";
-import { isGoogleLinkResult, type GoogleLinkResult } from "@/lib/googleLink";
+import { isGoogleLinkResult, leaveForGoogle, type GoogleLinkResult } from "@/lib/googleLink";
 import { afterAccountChange } from "@/lib/invalidation";
 import { meQuery, providersQuery } from "@/lib/queryOptions";
 import type { ErrorCode, Me } from "@hovimestari/types";
@@ -121,7 +121,7 @@ export function SignInMethods({ me }: { me: Me }): ReactElement {
     try {
       const { url } = await startGoogleLink();
       // Stays busy while the browser leaves for Google.
-      window.location.assign(url);
+      leaveForGoogle(url);
     } catch (err) {
       setNotice({ text: errors.forError(err), failed: true });
       setLinking(false);

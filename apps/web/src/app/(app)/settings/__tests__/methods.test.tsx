@@ -2,6 +2,7 @@ import { confirmArmed } from "@/__tests__/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { addPassword, getProviders, removeSignInMethod, startGoogleLink } from "@/lib/api/auth";
 import { getMe } from "@/lib/api/users";
+import { leaveForGoogle } from "@/lib/googleLink";
 import { queryKeys } from "@/lib/queryKeys";
 import type { Me } from "@hovimestari/types";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -25,21 +26,20 @@ const BOTH: Me = { ...TEST_USER, hasPassword: true, hasGoogle: true };
 const GOOGLE_ONLY: Me = { ...TEST_USER, hasPassword: false, hasGoogle: true };
 const PASSWORD_ONLY: Me = { ...TEST_USER, hasPassword: true, hasGoogle: false };
 
-const assign = jest.fn();
-beforeAll(() => {
-  Object.defineProperty(window, "location", {
-    configurable: true,
-    value: { ...window.location, assign, search: "" },
-  });
-});
+jest.mock("@/lib/googleLink", () => ({
+  ...jest.requireActual<typeof import("@/lib/googleLink")>("@/lib/googleLink"),
+  leaveForGoogle: jest.fn(),
+}));
+const leave = jest.mocked(leaveForGoogle);
 
+/** Puts `search` on the page's address, as the browser does on arrival. */
 function setSearch(search: string): void {
-  (window.location as { search: string }).search = search;
+  window.history.replaceState(null, "", `/settings${search}`);
 }
 
 beforeEach(() => {
   setSearch("");
-  assign.mockReset();
+  leave.mockReset();
   mockReplace.mockReset();
   jest.mocked(useAuth).mockReturnValue(fakeAuth("authenticated"));
   jest.mocked(getProviders).mockReset().mockResolvedValue({ google: true, passwordReset: true });
@@ -183,7 +183,7 @@ describe("linking Google", () => {
     jest.mocked(startGoogleLink).mockResolvedValue({ url: "https://accounts.google.test/consent" });
     render(<SignInMethods me={PASSWORD_ONLY} />);
     fireEvent.click(await screen.findByRole("button", { name: "Link Google account" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://accounts.google.test/consent"));
+    await waitFor(() => expect(leave).toHaveBeenCalledWith("https://accounts.google.test/consent"));
     expect(screen.getByRole("button", { name: "Opening Google…" })).toBeDisabled();
   });
 
@@ -195,7 +195,7 @@ describe("linking Google", () => {
       "Hovimestari cannot be reached right now. Try again in a moment.",
     );
     expect(screen.getByRole("button", { name: "Link Google account" })).toBeEnabled();
-    expect(assign).not.toHaveBeenCalled();
+    expect(leave).not.toHaveBeenCalled();
   });
 
   it.each([
