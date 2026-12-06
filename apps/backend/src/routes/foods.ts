@@ -5,12 +5,13 @@ import {
   OwnFoodBodySchema,
   OwnFoodUpdateBodySchema,
   PortionBodySchema,
+  ScannedFoodsQuerySchema,
 } from "@hovimestari/types";
 import { Router, type Router as IRouter } from "express";
 import { parseBody, parseQuery } from "../lib/parseBody.js";
 import { contextFor } from "../lib/requestContext.js";
 import { authenticate } from "../middleware/authenticate.js";
-import { getFood, listFavouriteFoods, listOwnFoods, searchFoods } from "../services/reads/foods.js";
+import { getFood, listFavouriteFoods, listOwnFoods, listScannedFoods, searchFoods } from "../services/reads/foods.js";
 import { lookupBarcode, sharedLookupDeps } from "../services/writes/barcode.js";
 import {
   addPortion,
@@ -41,6 +42,11 @@ foodsRouter.get("/favourites", async (req, res) => {
 foodsRouter.get("/own", async (req, res) => {
   const query = parseQuery(FoodListQuerySchema, req.query);
   res.status(200).json(await listOwnFoods(await contextFor(req), query));
+});
+
+foodsRouter.get("/scanned", async (req, res) => {
+  const query = parseQuery(ScannedFoodsQuerySchema, req.query);
+  res.status(200).json(await listScannedFoods(await contextFor(req), query));
 });
 
 // A POST, because a lookup may store a product. The barcode is in the body,

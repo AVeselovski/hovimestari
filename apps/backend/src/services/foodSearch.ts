@@ -1,4 +1,4 @@
-import { and, asc, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { foods } from "../db/schema/index.js";
 import type { Db } from "../db/types.js";
 import { byName, displayName, isFavourite, summaryColumns } from "./foodRows.js";
@@ -13,6 +13,25 @@ export const MAX_WORDS = 8;
 export const NEAR_BELOW = 8;
 /** The most foods the near list holds. */
 export const NEAR_LIMIT = 8;
+
+/**
+ * Which foods a search reads: every food the user can see, only their own
+ * foods, or every other one (Fineli foods and scanned products).
+ */
+export type SearchScope = "all" | "own" | "catalogue";
+
+/** The test on a food's source that `scope` adds. Every food read still applies `visibleTo` on top. */
+function inScope(scope: SearchScope): SQL | undefined {
+  if (scope === "own") return eq(foods.source, "user");
+  if (scope === "catalogue") return ne(foods.source, "user");
+  return undefined;
+}
+
+/**
+ * How a ranked query is bounded: at most `limit` foods, from `scope`, and
+ * only those that also meet `where`. Each narrows the foods before the limit.
+ */
+export type SearchOptions = { limit: number; scope?: SearchScope; where?: SQL };
 
 /**
  * The words of a search query: normalised by the same SQL function that
@@ -99,7 +118,7 @@ function holds(word: string): SQL {
  * is the test on the words. A word a food does not hold has a NULL `t`, which
  * LEAST and GREATEST skip, so the rank is over the words the food does hold.
  */
-function ranked(db: Db, userId: string, words: string[], held: SQL, limit: number) {
+function ranked(db: Db, userId: string, words: string[], held: SQL, { limit, scope = "all", where }: SearchOptions) {
   const display = displayName(userId);
   const t = (i: number) => sql.raw(`"t"."t${i}"`);
   const all = (fn: (i: number) => SQL) =>
@@ -127,7 +146,7 @@ function ranked(db: Db, userId: string, words: string[], held: SQL, limit: numbe
     .from(foods)
     .crossJoin(perWord)
     .crossJoin(perFood)
-    .where(and(visibleTo(userId), isNull(foods.retiredAt), held))
+    .where(and(visibleTo(userId), isNull(foods.retiredAt), inScope(scope), where, held))
     .orderBy(
       // 1 The group.
       sql`CASE WHEN ${s} = 0 AND NOT ${dish} THEN 0 WHEN ${s} = 0 AND ${best} <= 1 THEN 1 WHEN ${s} = 1 AND NOT ${dish} THEN 2
@@ -168,22 +187,26 @@ function ranked(db: Db, userId: string, words: string[], held: SQL, limit: numbe
  * 5. Among basic foods, the one more of Fineli's recipes use.
  * 6. Fewer parts in the display name, the shorter display name, the display
  *    name in Finnish alphabetical order, then the id.
+ *
+ * `scope` and `where` narrow the foods read before the limit, so a narrowed
+ * list is the whole search's order with the other foods taken out.
  */
-export function searchQuery(db: Db, userId: string, words: string[], limit: number) {
-  return ranked(db, userId, words, and(...words.map(holds))!, limit);
+export function searchQuery(db: Db, userId: string, words: string[], opts: SearchOptions) {
+  return ranked(db, userId, words, and(...words.map(holds))!, opts);
 }
 
 /**
  * The foods that hold all of `words` (two at least) but exactly one, ranked
  * by the search rule over the words each does hold, at most `limit`. A food
  * that holds every word is never among them. It reads every visible food.
- * The service takes the default. The script that builds the tests' sample
- * reads deeper.
+ * The limit is `NEAR_LIMIT` unless `opts` names one: the script that builds
+ * the tests' sample reads deeper. `scope` and `where` narrow the foods read,
+ * as in `searchQuery`.
  */
-export function nearQuery(db: Db, userId: string, words: string[], limit = NEAR_LIMIT) {
+export function nearQuery(db: Db, userId: string, words: string[], opts: Partial<SearchOptions> = {}) {
   const count = sql.join(
     words.map((w) => sql`${holds(w)}::int`),
     sql` + `,
   );
-  return ranked(db, userId, words, sql`(${count}) = ${words.length - 1}`, limit);
+  return ranked(db, userId, words, sql`(${count}) = ${words.length - 1}`, { ...opts, limit: opts.limit ?? NEAR_LIMIT });
 }

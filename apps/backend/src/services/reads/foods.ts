@@ -6,13 +6,13 @@ import {
   type FoodSearchResult,
   type Portion,
 } from "@hovimestari/types";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { foodFavourites, foodPortions, foods } from "../../db/schema/index.js";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { foodFavourites, foodLookups, foodPortions, foods } from "../../db/schema/index.js";
 import { appError } from "../../lib/errors.js";
 import { isUuid } from "../../lib/isUuid.js";
 import { byName, displayName, portionOf, summaryColumns, summaryOf } from "../foodRows.js";
 import { portionVisibleTo, visibleFood, visibleTo } from "../foodScope.js";
-import { NEAR_BELOW, nearQuery, searchQuery, searchWords } from "../foodSearch.js";
+import { NEAR_BELOW, nearQuery, searchQuery, searchWords, type SearchScope } from "../foodSearch.js";
 import type { ReadContext } from "./context.js";
 import { lastAmountsOf } from "./log.js";
 
@@ -22,17 +22,30 @@ import { lastAmountsOf } from "./log.js";
  * `min(limit, NEAR_BELOW)` hold them all, `near` lists the foods that hold all
  * words but one. A query with no word of two characters or more answers
  * neither.
+ *
+ * With `own`, the user's own foods that hold every word come apart in `own`,
+ * at most `limit`, and `foods` and `near` read the other foods only. The near
+ * list is read on the two lists counted together, so it is read for exactly
+ * the searches that read it without `own`. An own food that holds all words but
+ * one is in no list. Every caller passes the pool, never a transaction, so
+ * the two ranked lists run at once.
  */
 export async function searchFoods(
   ctx: ReadContext,
-  { q, limit }: { q: string; limit: number },
+  { q, limit, own }: { q: string; limit: number; own?: boolean },
 ): Promise<FoodSearchResult> {
   const words = await searchWords(ctx.db, q);
-  if (words.length === 0) return { foods: [], near: [] };
-  const rows = await searchQuery(ctx.db, ctx.userId, words, limit);
-  const few = words.length >= 2 && rows.length < Math.min(limit, NEAR_BELOW);
-  const near = few ? await nearQuery(ctx.db, ctx.userId, words) : [];
-  return { foods: rows.map(summaryOf), near: notAmong(rows, near).map(summaryOf) };
+  const empty = { foods: [], near: [] };
+  if (words.length === 0) return own ? { ...empty, own: [] } : empty;
+  const scope: SearchScope = own ? "catalogue" : "all";
+  const [mine, rows] = await Promise.all([
+    own ? searchQuery(ctx.db, ctx.userId, words, { limit, scope: "own" }) : [],
+    searchQuery(ctx.db, ctx.userId, words, { limit, scope }),
+  ]);
+  const few = words.length >= 2 && mine.length + rows.length < Math.min(limit, NEAR_BELOW);
+  const near = few ? notAmong(rows, await nearQuery(ctx.db, ctx.userId, words, { scope })) : [];
+  const answer = { foods: rows.map(summaryOf), near: near.map(summaryOf) };
+  return own ? { ...answer, own: mine.map(summaryOf) } : answer;
 }
 
 /**
@@ -71,6 +84,23 @@ export async function listOwnFoods(ctx: ReadContext, { limit }: { limit: number 
     .from(foods)
     .where(and(eq(foods.source, "user"), eq(foods.userId, ctx.userId), visibleTo(ctx.userId)))
     .orderBy(byName(displayName(ctx.userId)), asc(foods.id))
+    .limit(limit);
+  return { foods: rows.map(summaryOf) };
+}
+
+/**
+ * The Open Food Facts products the user, or their assistant, looked up by
+ * barcode, the latest lookup first, at most `limit`. A lookup that found one
+ * of the user's own foods kept no row, so own foods are never here. A product
+ * retired since, or one the user can no longer see, is left out.
+ */
+export async function listScannedFoods(ctx: ReadContext, { limit }: { limit: number }): Promise<FoodList> {
+  const rows = await ctx.db
+    .select(summaryColumns(ctx.userId))
+    .from(foodLookups)
+    .innerJoin(foods, eq(foods.id, foodLookups.foodId))
+    .where(and(eq(foodLookups.userId, ctx.userId), visibleTo(ctx.userId), isNull(foods.retiredAt)))
+    .orderBy(desc(foodLookups.lookedUpAt), asc(foods.id))
     .limit(limit);
   return { foods: rows.map(summaryOf) };
 }

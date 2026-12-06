@@ -302,7 +302,7 @@ await describeWithDb("foodSearch", (suite) => {
     expect(answer).toEqual(await searchAs(suite, reader, eight));
     // The statement is the eight-word one: a longer text adds no pattern to it.
     const paramsOf = async (q: string) =>
-      searchQuery(suite.db, reader.id, await searchWords(suite.db, q), 30).toSQL().params;
+      searchQuery(suite.db, reader.id, await searchWords(suite.db, q), { limit: 30 }).toSQL().params;
     expect(await paramsOf(nine)).toEqual(await paramsOf(eight));
   });
 
@@ -332,10 +332,13 @@ await describeWithDb("foodSearch", (suite) => {
     await suite.client.query("VACUUM ANALYZE foods");
 
     const { searchQuery } = await import("../foodSearch.js");
-    for (const word of ["rah", "nauta"]) {
-      const query = searchQuery(suite.db, reader.id, [word], 30).toSQL();
-      const plan = await suite.client.query(`EXPLAIN ${query.sql}`, query.params);
-      expect(plan.rows.map((r) => r["QUERY PLAN"]).join("\n")).toContain("foods_search_all_trgm");
+    // Also the split search's two lists, the person's own foods and the rest.
+    for (const scope of ["all", "catalogue", "own"] as const) {
+      for (const word of ["rah", "nauta"]) {
+        const query = searchQuery(suite.db, reader.id, [word], { limit: 30, scope }).toSQL();
+        const plan = await suite.client.query(`EXPLAIN ${query.sql}`, query.params);
+        expect(plan.rows.map((r) => r["QUERY PLAN"]).join("\n")).toContain("foods_search_all_trgm");
+      }
     }
 
     const times: number[] = [];

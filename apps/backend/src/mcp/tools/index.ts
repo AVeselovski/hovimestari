@@ -6,6 +6,7 @@ import {
   listFavouriteFoodsTool,
   listOwnFoodsTool,
   listRecentItemsTool,
+  listScannedFoodsTool,
   lookUpBarcodeTool,
   searchFoodsTool,
 } from "./foods.js";
@@ -31,6 +32,7 @@ export const READ_TOOLS: readonly AnyTool[] = [
   getFoodTool,
   listFavouriteFoodsTool,
   listOwnFoodsTool,
+  listScannedFoodsTool,
   listRecentItemsTool,
   listSavedMealsTool,
   getSavedMealTool,

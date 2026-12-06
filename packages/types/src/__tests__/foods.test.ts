@@ -8,6 +8,7 @@ import {
   OwnFoodUpdateBodySchema,
   Per100gSchema,
   PortionBodySchema,
+  ScannedFoodsQuerySchema,
   SettingsBodySchema,
 } from "../index.js";
 
@@ -272,6 +273,19 @@ describe("FoodSearchQuerySchema", () => {
     },
   );
 
+  it("reads own as a flag, and leaves it out when it is not sent", () => {
+    expect(FoodSearchQuerySchema.parse({ q: "rahka", own: "true" })).toEqual({ q: "rahka", limit: 30, own: true });
+    expect(FoodSearchQuerySchema.parse({ q: "rahka", own: "false" })).toEqual({ q: "rahka", limit: 30, own: false });
+    expect("own" in FoodSearchQuerySchema.parse({ q: "rahka" })).toBe(false);
+  });
+
+  it.each(["x", "1", "yes", "TRUE", "", ["true", "true"]])(
+    "refuses own=%j, a value that is not true or false",
+    (own) => {
+      expect(FoodSearchQuerySchema.safeParse({ q: "rahka", own }).success).toBe(false);
+    },
+  );
+
   it.each(["jäätelö", "rahka 🍓", "👨\u200D👩\u200D👧", "rahka\tvl", "rahka\nvl", "kevyt\u00ADmaito"])(
     "accepts %j: accents, emoji, the zero-width joiner, white space between words and a soft hyphen",
     (q) => {
@@ -299,6 +313,28 @@ describe("FoodSearchResultSchema", () => {
 
   it("refuses an answer without near", () => {
     expect(FoodSearchResultSchema.safeParse({ foods: [food] }).success).toBe(false);
+  });
+
+  it("holds own only when the answer has it", () => {
+    expect(FoodSearchResultSchema.parse({ foods: [], near: [], own: [food] })).toEqual({
+      foods: [],
+      near: [],
+      own: [food],
+    });
+    expect("own" in FoodSearchResultSchema.parse({ foods: [], near: [] })).toBe(false);
+    expect(FoodSearchResultSchema.safeParse({ foods: [], near: [], own: null }).success).toBe(false);
+  });
+});
+
+describe("ScannedFoodsQuerySchema", () => {
+  it("defaults the limit to 5 and takes 1 to 20", () => {
+    expect(ScannedFoodsQuerySchema.parse({})).toEqual({ limit: 5 });
+    expect(ScannedFoodsQuerySchema.parse({ limit: "1" })).toEqual({ limit: 1 });
+    expect(ScannedFoodsQuerySchema.parse({ limit: "20" })).toEqual({ limit: 20 });
+  });
+
+  it.each(["0", "21", "2.5", "x", ["1", "2"]])("refuses limit=%j", (limit) => {
+    expect(ScannedFoodsQuerySchema.safeParse({ limit }).success).toBe(false);
   });
 });
 
