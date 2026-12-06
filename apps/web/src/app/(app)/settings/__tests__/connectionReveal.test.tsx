@@ -33,12 +33,14 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 // The layout's own gate and shell are beside the point here: they render their children.
+// The shell keeps the one thing it gives what it holds, the toast provider.
 jest.mock("@/components/targets/TargetsGate", () => ({
   TargetsGate: ({ children }: { children: ReactNode }) => children,
 }));
-jest.mock("@/components/shell/AppShell", () => ({
-  AppShell: ({ children }: { children: ReactNode }) => children,
-}));
+jest.mock("@/components/shell/AppShell", () => {
+  const { ToastProvider } = jest.requireActual<typeof import("@/components/ui/Toast")>("@/components/ui/Toast");
+  return { AppShell: ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider> };
+});
 
 let server: FakeConnectionsServer;
 

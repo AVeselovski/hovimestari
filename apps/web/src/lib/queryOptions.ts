@@ -3,6 +3,7 @@ import { getConnectionChanges, getConnections } from "@/lib/api/connections";
 import { getDay, getDaySummaries } from "@/lib/api/days";
 import { getFavouriteFoods, getFood, getOwnFoods, searchFoods } from "@/lib/api/foods";
 import { getSuggestions } from "@/lib/api/gap";
+import { getGroceryList } from "@/lib/api/groceries";
 import { getRecents } from "@/lib/api/log";
 import { getRecipe, getRecipes } from "@/lib/api/recipes";
 import { getSavedMeals } from "@/lib/api/savedMeals";
@@ -227,6 +228,22 @@ export function recipesQuery(archived: boolean) {
   return queryOptions({
     queryKey: queryKeys.recipeList(archived),
     queryFn: ({ signal }) => getRecipes(archived, { signal }),
+  });
+}
+
+/**
+ * The person's one grocery list, worked out from the plan on every read. Read
+ * again when the page is shown, so a tick from another phone shows when the
+ * person looks again, and as soon as the connection returns. A tick waiting on
+ * this device is drawn over it (components/groceries/tickOutbox.ts).
+ */
+export function groceryListQuery() {
+  return queryOptions({
+    queryKey: queryKeys.groceryList(),
+    queryFn: ({ signal }) => getGroceryList({ signal }),
+    staleTime: STALE.live,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 }
 

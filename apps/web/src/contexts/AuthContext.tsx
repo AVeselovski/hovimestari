@@ -3,6 +3,7 @@
 import { injectAuthHandlers } from "@/lib/api";
 import { endAllSessions } from "@/lib/api/auth";
 import { AuthRequestError } from "@/lib/errors";
+import { forgetStoredTicks } from "@/lib/groceryTicks";
 import { markSession } from "@/lib/sessionMarker";
 import { forgetShownDay } from "@/lib/shownDay";
 import {
@@ -259,6 +260,8 @@ export function AuthProvider({ children }: { children: ReactNode }): React.React
     accessTokenRef.current = null;
     // The next account starts on today.
     forgetShownDay();
+    // Ticks still waiting for the server go with the session.
+    forgetStoredTicks();
     markSession(false);
     setUser(null);
     setStatus("unauthenticated");

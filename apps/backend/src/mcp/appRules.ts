@@ -60,7 +60,7 @@ gap is what a day with targets, today or later, still lacks with everything on i
 
 ## 11. The grocery list
 *(Sources: groceries.md)*
-get_grocery_list answers the person's one grocery list: its days, each planned recipe with its servings planned and the whole batches bought, lines by aisle, and lines the person left off their lists. Planned servings count; eaten servings and servings from a logged batch do not, and saved meals, foods and estimates are never on it. A line's amounts are added per unit and set side by side, with a food's grams in all. Quote them as given. A tick, a removal or a batch count holds until the plan needs more; then more says what is still to buy. When the app cannot know whether what was bought is still there, it asks again. storeUrl opens the store's own search; the app knows no prices.
+get_grocery_list answers the person's one grocery list: its days, each planned recipe with its servings planned and the whole batches bought, lines by aisle, and lines the person left off their lists. Planned servings count; eaten servings and servings from a logged batch do not, and saved meals, foods and estimates are never on it. A line's amounts are added per unit and set side by side, with a food's grams in all. Quote them as given. A tick, a removal or a batch count holds until the plan needs more; then more says what is still to buy. When the app cannot know whether what was bought is still there, it asks again. storeUrl opens the store's own search; the app knows no prices. A tick the person pressed with no connection reaches the list only once their device is back online, so the list may not show it yet.
 
 ## 12. What this connection cannot see or do
 *(Sources: connected-ai.md, authentication.md, appearance.md, installable-app.md)*
@@ -107,7 +107,7 @@ export const APP_RULES_SOURCES: Record<string, string> = {
   "connected-ai.md": "b45f39712313aa5a28e5cd0de0a72af74b9a0958e079cd47ffedbdd451d26e78",
   "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
   "foods.md": "bb736265e65b4939c9fa62220dd58ffd035ebfbcabd3bff4e52e72eb200d670f",
-  "groceries.md": "3e3f390b468c97f5183b688bb30eb5583b11ca549b6fe2202fedadb7f365bd3e",
+  "groceries.md": "191e598f32c768f879a1199e7af8d2fd6262af331a95c50282206cb5b6eaf9e4",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "2a649386e70ba6df4193911fafe9a64c316fc04cee478bd684e55ea5facafc0d",
   "recipes.md": "d0ab1f8021448469a5090a8a83a661a355fe5eded842536d69c7b730fa5418de",

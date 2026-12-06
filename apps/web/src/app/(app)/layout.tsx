@@ -2,6 +2,7 @@
 
 import { AuthGuard } from "@/components/AuthGuard";
 import { ConnectionRevealProvider } from "@/components/ConnectionRevealProvider";
+import { TickOutboxProvider } from "@/components/groceries/TickOutboxProvider";
 import { QueryProvider } from "@/components/QueryProvider";
 import { AppShell } from "@/components/shell/AppShell";
 import { TargetsGate } from "@/components/targets/TargetsGate";
@@ -14,7 +15,9 @@ import type { ReactElement, ReactNode } from "react";
  * new, empty one. The reveal store for a new connection key lives under the
  * same key, so a key shown to one user is gone when another signs in. The
  * first-run gate sits between the query cache and the shell: an account
- * without targets sees the first-run page in its place.
+ * without targets sees the first-run page in its place. The grocery ticks
+ * waiting for the server are sent from inside the shell, under the same key,
+ * so a tick keeps going on any tab and its toasts show.
  */
 function UserQueryScope({ children }: { children: ReactNode }): ReactElement {
   const { user } = useAuth();
@@ -30,7 +33,9 @@ export default function AppLayout({ children }: { children: ReactNode }): ReactE
     <AuthGuard>
       <UserQueryScope>
         <TargetsGate>
-          <AppShell>{children}</AppShell>
+          <AppShell>
+            <TickOutboxProvider>{children}</TickOutboxProvider>
+          </AppShell>
         </TargetsGate>
       </UserQueryScope>
     </AuthGuard>

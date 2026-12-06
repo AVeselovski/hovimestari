@@ -598,7 +598,7 @@
     "cook_entries_required": "Choose at least one serving from this batch.",
     "cook_entry_invalid": "One of these servings can no longer be added to this batch. Close this and open it again.",
     "written_amount_invalid": "Enter an amount above zero, with at most two decimals.",
-    "grocery_days_invalid": "Choose up to 14 days, with the last on or after the first.",
+    "grocery_days_invalid": "Choose 1 to 14 days, in order.",
     "grocery_list_changed": "The list changed. It now shows as it is.",
     "grocery_recipe_not_on_list": "That recipe is no longer planned on these days.",
     "grocery_line_not_found": "That line is no longer on the list.",
@@ -1296,6 +1296,19 @@
     }
   },
   "groceries": {
+    "none": {
+      "body": "Choose the days you shop for. The list gathers what the recipes planned on them need, in whole batches.",
+      "choose": "Choose days"
+    },
+    "head": {
+      "daysLabel": "Days",
+      "days": "{from} to {to}",
+      "daysSpoken": "Days to shop for: {from} to {to}. Change",
+      "chip": "{name} ×{batches, number}",
+      "copy": "Copy as text",
+      "waiting": "{count, plural, one {# tick not saved yet.} other {# ticks not saved yet.}}",
+      "waitingMemory": "{count, plural, one {# tick not saved. Keep the app open.} other {# ticks not saved. Keep the app open.}}"
+    },
     "aisles": {
       "produce": "Fruit and vegetables",
       "bakery": "Bread",
@@ -1305,6 +1318,81 @@
       "pantry": "Pantry",
       "drinks": "Drinks",
       "other": "Other"
+    },
+    "units": {
+      "g": "{n} g",
+      "kg": "{n} kg",
+      "ml": "{n} ml",
+      "dl": "{n} dl",
+      "l": "{n} l",
+      "tbsp": "{n} tbsp",
+      "tsp": "{n} tsp",
+      "pinch": "{count, plural, one {{n} pinch} other {{n} pinches}}",
+      "handful": "{count, plural, one {{n} handful} other {{n} handfuls}}",
+      "piece": "{count, plural, one {{n} piece} other {{n} pieces}}",
+      "clove": "{count, plural, one {{n} clove} other {{n} cloves}}",
+      "slice": "{count, plural, one {{n} slice} other {{n} slices}}",
+      "can": "{count, plural, one {{n} can} other {{n} cans}}",
+      "pack": "{count, plural, one {{n} pack} other {{n} packs}}",
+      "jar": "{count, plural, one {{n} jar} other {{n} jars}}",
+      "bunch": "{count, plural, one {{n} bunch} other {{n} bunches}}",
+      "portion": "{n} × {portion}"
+    },
+    "line": {
+      "plus": "{amounts} + {amount}",
+      "allGrams": "{amounts} · {grams} in all",
+      "own": "{own} · plan {amounts}",
+      "more": "{more} more · {amounts} in all",
+      "moreOwn": "{more} more · plan {amounts}",
+      "spoken": "{name}, {amount}",
+      "allGramsSpoken": "{amounts}, {grams} in all",
+      "ownSpoken": "{own}, plan {amounts}",
+      "moreSpoken": "{more} more, {amounts} in all",
+      "moreOwnSpoken": "{more} more, plan {amounts}",
+      "waiting": "Waiting for a connection.",
+      "link": "Search {store} for {name}"
+    },
+    "stores": {
+      "s_kaupat": "S-kaupat"
+    },
+    "empty": "No recipes are planned on these days. Plan them on the Day tab.",
+    "nothingToBuy": "Nothing to buy on these days.",
+    "failed": "The list did not load.",
+    "offline": "The list needs a connection.",
+    "tryAgain": "Try again",
+    "leftOff": {
+      "summary": "Left off ({count, number})",
+      "putBack": "Put back",
+      "putBackName": "Put {name} back"
+    },
+    "recipes": {
+      "title": "Recipes on the list",
+      "note": "Whole batches of what is planned on these days.",
+      "line": "{planned, plural, one {# serving planned} other {# servings planned}} · {batches, plural, =0 {0 batches} one {# batch makes {buys, number} servings} other {# batches make {buys, number} servings}}",
+      "setBefore": "You set {count, number} before the plan changed.",
+      "footnote": "Eaten servings and servings from a logged batch are not counted."
+    },
+    "days": {
+      "title": "Days to shop for",
+      "from": "From",
+      "to": "To",
+      "hint": "Up to 14 days.",
+      "newList": "These days share none with the list's days, so a new list starts. This list's ticks, changes and items go.",
+      "startNew": "Start new list",
+      "save": "Save",
+      "saving": "Saving…"
+    },
+    "text": {
+      "heading": "Groceries, {from} to {to}",
+      "line": "{name}: {amount}"
+    },
+    "toast": {
+      "copied": "{count, plural, one {Copied # line.} other {Copied # lines.}}",
+      "copyFailed": "Could not copy the list.",
+      "copyNothing": "Nothing left to buy.",
+      "putBack": "Put {name} back on your lists.",
+      "tickFailed": "Could not save the tick on {name}.",
+      "ticksDropped": "{count, plural, one {The list changed, so # tick was not saved.} other {The list changed, so # ticks were not saved.}}"
     }
   },
   "session": {
