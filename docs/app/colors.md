@@ -96,7 +96,7 @@ On a phone a sheet with another stacked on it shrinks to `--sheet-stack-scale` (
 
 ### Layers
 
-One ladder, in `apps/web/src/components/ui/styles.ts`: the page at the default, a page header that stays in view while its page scrolls under it at 20 (`zPageHeader`, the Day tab's date bar and launcher), the header, tab bar and side rail at 30 (`zShell`), the toast at 40 (`zToast`), and a sheet with its scrim at 50 (`zSheet`). The tab bar and the toast sit under every sheet. A new layer takes its class from the ladder, never a number of its own.
+One ladder, in `apps/web/src/components/ui/styles/base.ts`: the page at the default, a page header that stays in view while its page scrolls under it at 20 (`zPageHeader`, the Day tab's date bar and launcher), the header, tab bar and side rail at 30 (`zShell`), the toast at 40 (`zToast`), and a sheet with its scrim at 50 (`zSheet`). The tab bar and the toast sit under every sheet. A new layer takes its class from the ladder, never a number of its own.
 
 ### Type
 
@@ -126,7 +126,7 @@ The fonts are the three variable `woff2` files in `apps/web/src/app/fonts/`, loa
 - Safe areas: `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left`, the device's insets.
 - Rows: `--row-wash` is the colour a pressed, hovered or busy row takes, a surface that differs from the one under the row. It is `--color-surface-raised` on the page and in a sheet, and `--color-surface` in a sheet stacked on another, which is raised. `--row-bleed-l` and `--row-bleed-r` are how far a list reaches past its container's padding to that container's edges. They are 0 at the root. A page sets them to its gutter on a phone and to `--row-bleed-column` (0.75rem) past its column from `md`, a sheet to `--sheet-pad-x` and a card to its padding. [The row primitives](shell.md#the-row-primitives) use them.
 - The page's side gutter: `--page-pad-left` and `--page-pad-right`, 1rem past the side insets on a phone and 2rem from `md`, where the left side takes no inset beside the rail. A page's chip row bleeds through them to the screen's edges.
-- Class recipes in `apps/web/src/components/ui/styles.ts` compose the tokens into buttons, fields, notices, panels and the focus ring, so a view never repeats a raw value. A field that runs over several lines, such as a recipe's method, is `textareaClass`: the field's border, surface and focus ring, at least 128 pixels tall, growing as the person drags it.
+- Class recipes in `apps/web/src/components/ui/styles/`, one file per area, compose the tokens into buttons, fields, notices, panels and the focus ring, so a view never repeats a raw value. A field that runs over several lines, such as a recipe's method, is `textareaClass`: the field's border, surface and focus ring, at least 128 pixels tall, growing as the person drags it.
 
 ### Adding a token
 
