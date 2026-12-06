@@ -67,7 +67,7 @@ src/
 │   ├── writeBrake.ts           The per-minute window on write calls, keyed by user, and the hourly limit's numbers
 │   ├── appRules.ts             The app rules text, the write rules, appRulesFor and APP_RULES_SOURCES, the feature docs' stamps
 │   └── tools/
-│       ├── index.ts            READ_TOOLS, the 18 tools every key lists
+│       ├── index.ts            READ_TOOLS, the 19 tools every key lists
 │       ├── context.ts          get_context: the key's access, today, the targets and the rules
 │       ├── days.ts             get_targets, get_day and get_days, a range or the week of a date
 │       ├── gap.ts              get_suggestions, the day's gap and the person's library ranked against it

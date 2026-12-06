@@ -91,8 +91,8 @@ async function sampleText(client: pg.Client): Promise<string> {
   const keep = new Set<string>();
   const run = async (userId: string, q: string) => {
     const words = await searchWords(db, q);
-    for (const row of await searchQuery(db, userId, words, TOP)) keep.add(row.id);
-    if (words.length >= 2) for (const row of await nearQuery(db, userId, words, TOP)) keep.add(row.id);
+    for (const row of await searchQuery(db, userId, words, { limit: TOP })) keep.add(row.id);
+    if (words.length >= 2) for (const row of await nearQuery(db, userId, words, { limit: TOP })) keep.add(row.id);
   };
   const reader = async (language: "fi" | "en") => {
     const { rows } = await client.query(
