@@ -7,3 +7,4 @@
 - [A db suite that prints skipped did not run](db-suites-skip.md): set TEST_DATABASE_URL on the same command line as the test run.
 - [Weakening a recorded write's user lock may survive every test](lock-mutations.md): the service's own lock hides it, hold the call open to prove it.
 - [A web helper given its translator binds it to a typed alias](web-orphan-translator.md): or the orphan-keys sweep calls its keys orphans.
+- [A CHECK change needs a plain db:generate](custom-migration-snapshot.md): `--custom` leaves the snapshot behind, and the next generate repeats the change.

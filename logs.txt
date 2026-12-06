@@ -1181,3 +1181,19 @@
 [documentation-specialist STARTED] (2026-12-06T03:00:42Z) Grocery list slice G2: the docs in the slice against the standard and the code
 [documentation-specialist STARTED] (2026-12-06T03:01:09Z) docs pass for slice G2, the grocery list assistant
 [documentation-specialist DONE] (2026-12-06T03:03:35Z) G2 docs pass: groceries record wording, Activity lines, smoke order, catalog line, TODO owners, rules re-stamped (tokens unknown)
+[backend-engineer STARTED] (2026-12-06T05:07:46Z) gap slice (c): filling days and the batch write, backend and MCP, stacked on the grocery assistant slice
+[backend-engineer DONE] (2026-12-06T05:45:07Z) gap slice (c): fill rule, /fills routes, POST /entries/plan, propose_fill, get_fill_alternatives, plan_entries, migration 0016, Activity line, docs; all gates green, smoke 110 checks (tokens unknown)
+[validator STARTED] (2026-12-06T05:46:09Z) gap slice (c) at 5770136
+[reviewer STARTED] (2026-12-06T05:46:09Z) gap slice (c) at 5770136
+[reviewer DONE] (2026-12-06T05:52:54Z) gap slice (c): pass with changes, seven should-fix (import cycle, copied id checks, three copies of the add shape, silent refusals, two rule trims, a doc sentence, recipe-only generated libraries), ten nits; review-gapc.md
+[validator DONE] (2026-12-06T06:02:42Z) gap slice (c) fill backend: PASS, 2 should-fix (TODO item on the second proposal is incomplete; app rules never ask the assistant to name the days a fill leaves open), 5 nits; gates green, none skipped (260k tokens)
+[backend-engineer STARTED] (2026-12-06T06:02:42Z) gap slice (c): one fix batch from the review (S1 to S7, N1 to N10) and the validation (S1, S2, N1 to N4)
+[backend-engineer DONE] (2026-12-06T06:21:57Z) gap slice (c) fix batch: every review and validation finding applied in 4 commits; also fixed copy ids comparing by case (a retried copy after Undo brought entries back); gates green (types 514, backend 140 suites / 1896, web 2861, smoke 110)
+[validator STARTED] (2026-12-06T06:21:57Z) gap slice (c): confirm the fix batch
+[reviewer STARTED] (2026-12-06T06:21:57Z) gap slice (c): confirm the fix batch
+[reviewer DONE] (2026-12-06T07:10:19Z) gap slice (c) confirm: pass, every finding closed, 5 nits (a test id with no letters, a length check for the derived plan schema, a copied uniqueIds, one refusal sentence, one doc pronoun)
+[validator DONE] (2026-12-06T07:17:01Z) gap slice (c) confirm: PASS, every finding closed, gates green none skipped; 1 nit (no test creates entries from new upper-case ids)
+[backend-engineer STARTED] (2026-12-06T07:17:01Z) gap slice (c): six nits from the confirm checks
+[backend-engineer DONE] (2026-12-06T07:22:11Z) gap slice (c): six nits closed in 2 commits (d76f305, c8d2d44); types 515, backend 140 suites / 1897, none skipped
+[documentation-specialist STARTED] (2026-12-06T07:22:11Z) gap slice (c): docs of the fill backend against the standard
+[documentation-specialist DONE] (2026-12-06T07:26:14Z) gap slice (c): docs aligned with the code in one commit (b9d14f7); docs:check 0 findings, appRules 49; flagged two requirement wordings for Artur, now in TODO.md
