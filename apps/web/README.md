@@ -93,7 +93,7 @@ src/
 │   │   ├── useBarcodeMode.tsx  The search in barcode mode: text of 8 to 14 digits puts the barcode block in place of the lists
 │   │   ├── BarcodeResult.tsx   The barcode block: "Barcode {code}", Look up, the lookup's answer or failure, and the ways on from a miss
 │   │   ├── useBarcodeLookup.ts The lookup of the held code, sent on a press, with its answer kept true to the foods
-│   │   ├── FoodRow.tsx         One food in a list: names, energy and protein per 100 g or a meta line after the kind mark, the star, and a trailing control
+│   │   ├── FoodRow.tsx         One food in a list: names, energy and protein per 100 g or a meta line after the food's source mark, the star, and a trailing control
 │   │   ├── FoodDetail.tsx      A food's view: the header with Back, the name and the star, and the detail with figures, portions and Copy to my foods
 │   │   ├── CopyToOwnButton.tsx Copy to my foods, the one button both hosts show on a Fineli or Open Food Facts food, labelled by whether a barcode is carried
 │   │   ├── Per100gFigures.tsx  The four figures per 100 g, through MacroFigures
@@ -146,7 +146,7 @@ src/
 │   ├── GuestGuard.tsx          Renders a guest page, or sends a signed-in visitor on
 │   ├── FullPageSpinner.tsx     What shows while the session is restored
 │   ├── GoogleSignInButton.tsx  "Continue with Google", when the deployment offers it
-│   ├── Icon.tsx                The outline icon set: Heroicons, and three Lucide glyphs for the kind marks
+│   ├── Icon.tsx                The outline icon set: Heroicons, and Lucide glyphs for the kind marks
 │   ├── items/                  What kind a row stands for:
 │   │   └── KindMark.tsx        What kind a row is: the mark at the start of its amount line, the word only a screen reader hears, and the heading or segment label with its mark
 │   ├── QueryProvider.tsx       The query client for one signed-in user
@@ -271,7 +271,7 @@ src/
 │   ├── targetFormat.ts         formatTarget(): a target's figure, with no digit grouping
 │   ├── foodFormat.ts           formatKcal(), formatMacroGrams() and formatGrams() for display, and formatDecimalForField() for a saved value as typed
 │   ├── entryFormat.ts          formatCount(): a portion or meal count for display
-│   ├── itemKind.ts             What kind an entry, a food or a library item is: recipe, saved meal, own food, catalogue food or estimate
+│   ├── itemKind.ts             What kind an entry, a food or a library item is: recipe, saved meal, own food, Fineli food, Open Food Facts product, unmarked food or estimate
 │   ├── deviceTimeZone.ts       Stores the device's time zone on the account once per app start, failures dropped quietly
 │   ├── providers.ts            Reads GET /auth/providers on the server
 │   ├── queryClient.ts          The query client's defaults
@@ -363,7 +363,7 @@ The rules that bind you:
 - A second control spreads `rowControlProps`, so its attribute and its class come together. Its press, its focus and any busy ring draw on the shape inside it: `rowControlShape` for a round icon control, `rowControlButtonShape` for an outlined text button. Its send never marks the main control busy.
 - The `<li>` has no gap. The second control pads its own side towards the main control, so every point of the row presses one of the two.
 - `data-row-main` is a marker tests find the main control by. No style reads it.
-- A row that stands for an entry or an item of the library starts its amount line with `KindLine` from `src/components/items/KindMark.tsx`, and puts `KindWord` after its name for a screen reader. A kind with no glyph, a catalogue food, draws no slot, so its line starts where its name does. [What kind a row is](../../docs/app/shell.md#what-kind-a-row-is) says what each mark means.
+- A row that stands for an entry or an item of the library starts its amount line with `KindLine` from `src/components/items/KindMark.tsx`, and puts `KindWord` after its name for a screen reader. A food row takes its kind from `sourceKind` in `src/lib/itemKind.ts`, so a food row has a glyph for its source, and a food from a source the build does not know has none. An entry and a library suggestion take theirs from `entryKind` and `suggestionKind`, where a catalogue food is the kind `food`, which has no glyph and draws no slot, so its line starts where its name does. [What kind a row is](../../docs/app/shell.md#what-kind-a-row-is) says what each mark means, and [a food's source mark](../../docs/features/foods.md#a-foods-source-mark) which source gets which.
 - A recipe's or a saved meal's row draws its figures with `PerOneFiguresLine` from `src/components/figures/`, the figures of one serving or one meal. It never draws a figures line of its own. [What kind a row is](../../docs/app/shell.md#what-kind-a-row-is) says how the line gives way where it is narrow.
 - Words in a row's line that must not split, such as "· 110 g" in a food's "Last" line (`log/lastLine.tsx`) or "per 100 g" on a food row, go in a rich-text tag that renders a `whitespace-nowrap` span.
 - Never put a background on a row or on its main control. The wash is `--row-wash`.

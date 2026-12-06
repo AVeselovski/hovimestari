@@ -134,6 +134,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | Concept                                                   | Home                                              | Heading                             |
 | --------------------------------------------------------- | ------------------------------------------------- | ----------------------------------- |
 | food catalogue, food source, retired food                 | `features/foods.md#the-food-catalogue`            | `### The food catalogue`            |
+| source mark, a food row's mark                            | `features/foods.md#a-foods-source-mark`           | `### A food's source mark`          |
 | food search, search ranking                               | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | basic food, one-food dish, recipe uses                    | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | word forms in search, a search's second list (`near`)     | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
