@@ -4,6 +4,7 @@ import {
   EntryPatchBodySchema,
   EntryRemoveManyBodySchema,
   EntryStatusBodySchema,
+  PlanEntriesBodySchema,
   type AssistantChangeSummary,
   type AssistantEntryLine,
   type AssistantFieldChange,
@@ -12,6 +13,7 @@ import {
   type EntryPatchBody,
   type EntryStatus,
   type FoodAmount,
+  type SuggestionAdd,
   type TypedFigures,
 } from "@hovimestari/types";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -20,10 +22,18 @@ import { entries } from "../../../db/schema/index.js";
 import type { Tx } from "../../../db/types.js";
 import { entriesOf, selectEntries } from "../../entryRows.js";
 import type { ReadContext } from "../../reads/context.js";
-import { getDays, getEntry } from "../../reads/days.js";
+import { entriesStillThere, getDays, getEntry } from "../../reads/days.js";
 import { fieldChanges, recordedWrite, type AssistantActor, type ChangeRecord, type Replay } from "../changeRecord.js";
 import type { WriteContext } from "../context.js";
-import { addEntry, copyEntries, removeEntries, restoreEntry, setEntriesStatus, updateEntry } from "../entries.js";
+import {
+  addEntry,
+  copyEntries,
+  planEntries,
+  removeEntries,
+  restoreEntry,
+  setEntriesStatus,
+  updateEntry,
+} from "../entries.js";
 
 // ---------------------------------------------------------------------------
 // The entry writes an assistant makes (design d.4), one function per tool.
@@ -267,6 +277,28 @@ export async function recordedCopyEntries(
   });
 }
 
+/** One entry of a plan as the assistant sends it: the date and the add fields of a proposal's item. */
+export type PlanArgs = SuggestionAdd & { date: string };
+
+export async function recordedPlanEntries(ctx: WriteContext, via: AssistantActor, args: { entries: PlanArgs[] }) {
+  const body = PlanEntriesBodySchema.parse({ entries: args.entries.map((e) => ({ ...e, id: randomUUID() })) });
+  return recordedWrite(ctx, via, {
+    userLock: "key share",
+    before: none,
+    run: (tx) => planEntries(tx, body),
+    record: (_before, result): ChangeRecord | null => {
+      // The ids are new, so a plan that inserted nothing has nothing to record.
+      if (result.outcome !== "created") return null;
+      const planned = result.value.entries;
+      return {
+        action: "entries.planned",
+        entityIds: planned.map((entry) => entry.id),
+        summary: { entity: "entries", entries: planned.map(lineOf), toDate: null },
+      };
+    },
+  });
+}
+
 export async function recordedRemoveEntries(ctx: WriteContext, via: AssistantActor, args: { entryIds: string[] }) {
   const { entryIds } = EntryRemoveManyBodySchema.parse(args);
   return recordedWrite(ctx, via, {
@@ -359,10 +391,21 @@ export async function replayEntryBatch(ctx: ReadContext, replay: Replay): Promis
 /** Each copy that is still there, in the record's order, and the day copied to. */
 export async function replayCopies(ctx: ReadContext, replay: Replay): Promise<{ entries: Entry[]; days: Day[] }> {
   const recorded = entriesSummaryOf(replay);
-  const copies = await Promise.all(replay.entityIds.map((id) => getEntry(ctx, id)));
   const toDate = recorded.toDate ?? recorded.entries[0]?.date;
   return {
-    entries: copies.filter((copy): copy is Entry => copy !== null),
+    entries: await entriesStillThere(ctx, replay.entityIds),
     days: await getDays(ctx, toDate ? [toDate] : []),
+  };
+}
+
+/** Each planned entry that is still there, in the record's order, and the days the plan recorded, now. */
+export async function replayPlans(ctx: ReadContext, replay: Replay): Promise<{ entries: Entry[]; days: Day[] }> {
+  const recorded = entriesSummaryOf(replay);
+  return {
+    entries: await entriesStillThere(ctx, replay.entityIds),
+    days: await getDays(
+      ctx,
+      recorded.entries.map((line) => line.date),
+    ),
   };
 }

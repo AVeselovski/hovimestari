@@ -348,6 +348,85 @@ await describeWithDb("mcp entry writes", (suite) => {
       });
     });
 
+    describe("plan_entries", () => {
+      it("plans every entry in one recorded change, and a replay answers in the same shape, without what was removed since", async () => {
+        const before = (await records()).length;
+        const requestKey = newRequestKey();
+        const entries = [
+          { kind: "saved_meal", savedMealId: mealId, count: 1, date: TOMORROW },
+          { kind: "food", foodId: food.id, amount: { portionId: food.portionId, count: 1 }, date: "today" },
+          { kind: "food", foodId: food.id, amount: { grams: 80 }, date: TOMORROW },
+        ];
+        const first = await call(client, "plan_entries", { requestKey, entries });
+        expect(first.data).toMatchObject({ outcome: "created", note: RECORDED });
+        const planned = first.data.entries as { id: string; date: string; status: string; name: string }[];
+        expect(planned.map((e) => [e.date, e.status])).toEqual([
+          [TOMORROW, "planned"],
+          [TODAY, "planned"],
+          [TOMORROW, "planned"],
+        ]);
+        expect(first.data.days).toEqual([await restDay(TODAY), await restDay(TOMORROW)]);
+        expect(Object.keys(first.data).sort()).toEqual(["days", "entries", "note", "outcome"]);
+
+        const rows = await records();
+        expect(rows).toHaveLength(before + 1);
+        expect(rows.at(-1)).toMatchObject({
+          action: "entries.planned",
+          entityIds: planned.map((e) => e.id),
+          requestKey,
+          summary: {
+            entity: "entries",
+            toDate: null,
+            entries: [
+              { name: "Lounas", date: TOMORROW, status: "planned", amount: { count: 1 } },
+              { date: TODAY, status: "planned", amount: { count: 1, grams: 200 } },
+              { date: TOMORROW, status: "planned", amount: { grams: 80 } },
+            ],
+          },
+        });
+
+        // Undo of one entry from the screen, then a retry of the same call.
+        expect((await d.remove(w.user, planned[1].id)).status).toBe(200);
+        const count = await d.entryCount(w.user.id);
+        const again = await call(client, "plan_entries", { requestKey, entries });
+        expect(again.data).toMatchObject({ outcome: "replayed", note: REPLAYED });
+        // The same fields as the first answer, besides what every replay adds about the first call.
+        const fields = (data: object) =>
+          Object.keys(data).filter((k) => !["note", "firstCallAt", "recorded"].includes(k));
+        expect(fields(again.data).sort()).toEqual(["days", "entries", "outcome"]);
+        expect(again.data.entries.map((e: { id: string }) => e.id)).toEqual([planned[0].id, planned[2].id]);
+        expect(again.data.days).toEqual([await restDay(TODAY), await restDay(TOMORROW)]);
+        expect(await d.entryCount(w.user.id)).toBe(count);
+        expect(await records()).toHaveLength(before + 1);
+      });
+
+      it("plans nothing and records nothing when one source is gone", async () => {
+        const rows = (await records()).length;
+        const count = await d.entryCount(w.user.id);
+        const refused = await call(client, "plan_entries", {
+          requestKey: newRequestKey(),
+          entries: [
+            { kind: "saved_meal", savedMealId: mealId, count: 1, date: TOMORROW },
+            { kind: "recipe", recipeId: randomUUID(), servings: 1, date: TOMORROW },
+          ],
+        });
+        expect(refused).toMatchObject({ isError: true, text: expect.stringContaining("recipe_not_found") });
+        expect(await d.entryCount(w.user.id)).toBe(count);
+        expect(await records()).toHaveLength(rows);
+      });
+
+      it("refuses a status, an estimate and an empty list", async () => {
+        for (const entries of [
+          [{ kind: "saved_meal", savedMealId: mealId, count: 1, date: TOMORROW, status: "eaten" }],
+          [{ kind: "estimate", name: "x", figures: ESTIMATE, date: TOMORROW }],
+          [],
+        ]) {
+          const refused = await call(client, "plan_entries", { requestKey: newRequestKey(), entries });
+          expect(refused.isError).toBe(true);
+        }
+      });
+    });
+
     describe("remove_entries and restore_entry", () => {
       it("removes entries and records what they were, then restores one, and a second restore changes nothing", async () => {
         const a = await estimate(TODAY, "Gone one");
@@ -428,6 +507,11 @@ await describeWithDb("mcp entry writes", (suite) => {
           ["restore_entry", (id) => ({ entryId: id }), theirRemoved.id],
           ["log_food", (id) => ({ foodId: id, amount: { grams: 100 }, date: TODAY, status: "eaten" }), theirFood],
           ["log_saved_meal", (id) => ({ savedMealId: id, count: 1, date: TODAY, status: "eaten" }), theirMeal],
+          [
+            "plan_entries",
+            (id) => ({ entries: [{ kind: "saved_meal", savedMealId: id, count: 1, date: TODAY }] }),
+            theirMeal,
+          ],
         ];
         for (const [tool, args, id] of calls) {
           const withTheirs = await call(client, tool, { requestKey: newRequestKey(), ...args(id) });

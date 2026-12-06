@@ -16,17 +16,15 @@ import { isUuid } from "../../lib/isUuid.js";
 import { isForeignKeyViolation, isUniqueViolation, pgCodeOf } from "../../lib/pgErrors.js";
 import { basisColumnsOf } from "../entryRows.js";
 import { getDay, getDays, getEntry } from "../reads/days.js";
-import { readCookForEntry, readRecipeForEntry } from "../recipeValues.js";
-import { gramsOf, lockUserForWrite, readFoodForEntry, readMealForEntry, restoreCutoff } from "../sourceValues.js";
+import { gramsOf, lockUserForWrite, restoreCutoff } from "../sourceValues.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
+import { sourceRefused, valuesFor, type EntryInsert } from "./entryValues.js";
 
 // Every entry write runs in one transaction that first takes the user's row
 // (lockUserForWrite), then answers the days it changed, read through getDay
 // after the write. An entry's basis is written once, by addEntry from its
 // source. Nothing else here writes it, except an estimate's own figures.
 // Adds and copies take a client-chosen id, so a repeated request applies once.
-
-type EntryInsert = typeof entries.$inferInsert;
 
 /** 400 `entry_eaten_in_future` for an eaten entry dated after the user's today. */
 function refuseEatenInFuture(ctx: WriteContext, date: string, status: EntryStatus | undefined): void {
@@ -40,57 +38,6 @@ async function removedOwnerOf(db: Db, id: string): Promise<string | undefined> {
     .from(removedEntries)
     .where(eq(removedEntries.id, id));
   return row?.userId;
-}
-
-/**
- * A foreign-key failure on an entry insert as what it names, never a 500.
- * Each is a second line of defence that no test reaches: the user lock comes
- * first, and the source is read FOR SHARE (a recipe through `ownRecipe`)
- * until the insert commits, so no delete lands between the read and the insert.
- */
-function sourceRefused(err: unknown): never {
-  if (isForeignKeyViolation(err, "entries_user_id_users_id_fk")) throw appError("user_not_found", 404);
-  if (isForeignKeyViolation(err, "entries_food_id_foods_id_fk")) throw appError("food_not_found", 404);
-  if (isForeignKeyViolation(err, "entries_saved_meal_user_fk")) throw appError("saved_meal_not_found", 404);
-  if (isForeignKeyViolation(err, "entries_recipe_user_fk")) throw appError("recipe_not_found", 404);
-  if (isForeignKeyViolation(err, "entries_cook_fk")) throw appError("cook_not_found", 404);
-  throw err;
-}
-
-/** The row to insert for `body`, with its basis read from its source. */
-async function valuesFor(tx: Tx, ctx: WriteContext, body: AddEntryBody): Promise<EntryInsert> {
-  const common = {
-    id: body.id,
-    userId: ctx.userId,
-    date: body.date,
-    status: body.status,
-    eatenAt: body.status === "eaten" ? ctx.now : null,
-    kind: body.kind,
-    createdAt: ctx.now,
-    updatedAt: ctx.now,
-  };
-  switch (body.kind) {
-    case "food": {
-      const basis = await readFoodForEntry(tx, ctx, body.foodId);
-      const amount = await gramsOf(tx, ctx, body.foodId, body.amount);
-      return { ...common, foodId: body.foodId, ...amount, ...basisColumnsOf(basis) };
-    }
-    case "saved_meal": {
-      const basis = await readMealForEntry(tx, ctx, body.savedMealId);
-      return { ...common, savedMealId: body.savedMealId, mealCount: body.count, ...basisColumnsOf(basis) };
-    }
-    case "recipe": {
-      // Servings from a logged batch take the cook's basis, which every entry from it shares.
-      const cookId = body.cookId ?? null;
-      const basis =
-        cookId === null
-          ? await readRecipeForEntry(tx, ctx, body.recipeId)
-          : await readCookForEntry(tx, ctx, body.recipeId, cookId);
-      return { ...common, recipeId: body.recipeId, servings: body.servings, cookId, ...basisColumnsOf(basis) };
-    }
-    case "estimate":
-      return { ...common, name: body.name, note: body.note, ...basisColumnsOf(body.figures) };
-  }
 }
 
 /**
@@ -398,5 +345,6 @@ export async function restoreEntry(ctx: WriteContext, id: string): Promise<Write
   return { value: { entry, days: [await getDay(ctx, entry.date)], outcome }, outcome };
 }
 
-// Kept here so every importer, and the suites that count the screen's write paths, find it where the other entry writes are.
+// Kept here so every importer, and the suites that count the screen's write paths, find them where the other entry writes are.
 export { copyEntries } from "./entryCopies.js";
+export { planEntries } from "./entryPlans.js";

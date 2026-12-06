@@ -74,6 +74,7 @@ export const EVERY_ACTION: Record<AssistantChangeAction, () => AssistantChange> 
     }),
   "entries.marked": () => change("entries.marked", { entity: "entries", entries: [porridge], toDate: null }),
   "entries.copied": () => change("entries.copied", { entity: "entries", entries: [porridge], toDate: "2026-11-24" }),
+  "entries.planned": () => change("entries.planned", { entity: "entries", entries: [porridge], toDate: null }),
   "entries.removed": () => change("entries.removed", { entity: "entries", entries: [porridge], toDate: null }),
   "entry.restored": () => change("entry.restored", { entity: "entry", entry: porridge, changes: [] }),
   "food.created": () =>

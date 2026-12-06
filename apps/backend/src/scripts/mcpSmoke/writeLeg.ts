@@ -13,7 +13,10 @@ import { groceryWrite } from "./groceryLeg.js";
 // and leave two record rows, the food's and the entry's. The three changes
 // must read back through GET /connections/:id/changes, two a page, and as
 // the connection's count in GET /connections. Last, an item added to the
-// grocery list through add_grocery_item (groceryLeg.ts).
+// grocery list through add_grocery_item (groceryLeg.ts). Between them, two
+// foods planned on tomorrow through plan_entries must give the entries and
+// the day POST /entries/plan gives, in the order sent, and one record row
+// that a retry does not repeat.
 
 export interface SmokeSession {
   rest: (method: string, path: string, body?: unknown) => Promise<Json>;
@@ -115,9 +118,43 @@ export async function writeLeg(s: SmokeSession, foodId: string, today: string): 
     const listed = (await s.rest("GET", "/connections")).connections.find((c: Json) => c.id === id);
     same("GET /connections counts the changes", listed?.changeCount, 3);
 
+    await planLeg(s, client, [foodId, made.food.id], today);
     await groceryWrite(client, s.callOn, s.rest, s.recordRows);
   } finally {
     await client.close();
   }
   return created.connection.id as string;
+}
+
+/** plan_entries against POST /entries/plan, the record and a retry. */
+async function planLeg(s: SmokeSession, client: Client, foodIds: string[], today: string): Promise<void> {
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const items = foodIds.map((foodId, i) => ({ kind: "food", date: tomorrow, foodId, amount: { grams: 60 + i * 20 } }));
+  const before = (await s.recordRows()).length;
+  const args = { requestKey: `smoke_${randomBytes(9).toString("base64url")}`, entries: items };
+  const tool = await s.callOn(client, "plan_entries", args);
+  same("plan_entries outcome", tool.outcome, "created");
+  same("plan_entries days = GET /days/:date", tool.days, [await s.rest("GET", `/days/${tomorrow}`)]);
+
+  const rest = await s.rest("POST", "/entries/plan", { entries: items.map((item) => ({ ...item, id: randomUUID() })) });
+  const fields = (e: Json) => [e.kind, e.date, e.status, e.name, e.grams, e.figures];
+  same("plan_entries entries = POST /entries/plan entries", tool.entries.map(fields), rest.entries.map(fields));
+  same(
+    "plan_entries keeps the order sent",
+    tool.entries.map((e: Json) => e.grams),
+    [60, 80],
+  );
+  same(
+    "get_day after both = POST /entries/plan day",
+    await s.callOn(client, "get_day", { date: tomorrow }),
+    rest.days[0],
+  );
+
+  const ids = tool.entries.map((e: Json) => e.id);
+  same("one record row for the plan", (await s.recordRows()).slice(before), [
+    { action: "entries.planned", entityIds: ids },
+  ]);
+  const again = await s.callOn(client, "plan_entries", args);
+  same("plan_entries retry replays", [again.outcome, again.entries.map((e: Json) => e.id)], ["replayed", ids]);
+  same("a plan retry records nothing", (await s.recordRows()).length, before + 1);
 }

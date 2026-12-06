@@ -13,6 +13,8 @@ export const READ_TOOL_NAMES = [
   "get_day",
   "get_days",
   "get_suggestions",
+  "propose_fill",
+  "get_fill_alternatives",
   "search_foods",
   "get_food",
   "list_favourite_foods",

@@ -210,6 +210,16 @@ await describeWithDb("entriesRemove", (suite) => {
       expect(retry.status).toBe(200);
       expect(retry.body.outcome).toBe("replayed");
       expect(await dayOf(user, target)).toEqual(targetDay);
+
+      // Nor does one that sends the ids in upper case: a uuid is the same id in either case.
+      const shouted = await d.copy(
+        user,
+        target,
+        pairs.map((p) => ({ ...p, id: p.id.toUpperCase() })),
+      );
+      expect(shouted.status).toBe(200);
+      expect(shouted.body.outcome).toBe("replayed");
+      expect(await dayOf(user, target)).toEqual(targetDay);
     });
   });
 

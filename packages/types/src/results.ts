@@ -28,6 +28,13 @@ export const CopyEntriesResultSchema = z.object({
   outcome: z.enum(["created", "replayed"]),
 });
 
+/** What `POST /entries/plan` answers: the planned entries in request order, and every day they are on. */
+export const PlanEntriesResultSchema = z.object({
+  entries: z.array(EntrySchema),
+  days: z.array(DaySchema),
+  outcome: z.enum(["created", "replayed"]),
+});
+
 /** What `DELETE /entries/:id` answers. */
 export const EntryRemoveResultSchema = z.object({ days: z.array(DaySchema) });
 
@@ -45,6 +52,7 @@ export const SaveAndLogResultSchema = z.object({
 export type EntryWriteResult = z.infer<typeof EntryWriteResultSchema>;
 export type EntryStatusResult = z.infer<typeof EntryStatusResultSchema>;
 export type CopyEntriesResult = z.infer<typeof CopyEntriesResultSchema>;
+export type PlanEntriesResult = z.infer<typeof PlanEntriesResultSchema>;
 export type EntryRemoveResult = z.infer<typeof EntryRemoveResultSchema>;
 export type EntryRemoveManyResult = z.infer<typeof EntryRemoveManyResultSchema>;
 export type SaveAndLogResult = z.infer<typeof SaveAndLogResultSchema>;

@@ -199,6 +199,49 @@ await describeWithDb("mcp read tools", (suite) => {
         expect((await call("get_suggestions", { date: TODAY, limit: 0 })).isError).toBe(true);
       });
 
+      it("propose_fill answers POST /fills/propose, with today read as the person's today", async () => {
+        const post = async (path: string, body: object) => {
+          const res = await api().post(`/api/v1${path}`).set(user.auth).send(body);
+          expect(res.status).toBe(200);
+          return res.body as unknown;
+        };
+        const dates = [TODAY, "2026-11-21", "2026-11-22"];
+        const proposed = (await data("propose_fill", { dates: ["2026-11-22", "today", "2026-11-21"] })) as {
+          days: { date: string; items: { add: object }[] }[];
+        };
+        expect(proposed).toEqual(await post("/fills/propose", { dates }));
+        expect(proposed.days.map((day) => day.date)).toEqual(dates);
+        expect(proposed.days.flatMap((day) => day.items).length).toBeGreaterThan(0);
+
+        const shownBefore = proposed.days.flatMap((day) =>
+          day.items.map((item) => {
+            const add = item.add as { kind: string; foodId?: string; savedMealId?: string; recipeId?: string };
+            return { kind: add.kind, id: add.foodId ?? add.savedMealId ?? add.recipeId, date: day.date };
+          }),
+        );
+        const again = { dates, shownBefore };
+        expect(await data("propose_fill", { ...again, dates: ["today", ...dates.slice(1)] })).toEqual(
+          await post("/fills/propose", again),
+        );
+
+        const proposal = proposed.days.flatMap((day) => day.items.map((item) => ({ date: day.date, add: item.add })));
+        const first = shownBefore[0];
+        const body = { date: first.date, proposal, replace: { kind: first.kind, id: first.id } };
+        const asToday = proposal.map((p) => (p.date === TODAY ? { ...p, date: "today" } : p));
+        expect(
+          await data("get_fill_alternatives", {
+            ...body,
+            date: first.date === TODAY ? "today" : first.date,
+            proposal: asToday,
+          }),
+        ).toEqual(await post("/fills/alternatives", body));
+
+        const past = await call("propose_fill", { dates: [YESTERDAY] });
+        expect(past.isError).toBe(true);
+        expect(past.content[0].text).toContain("fill_date_past");
+        expect((await call("propose_fill", { dates: ["today", TODAY] })).isError).toBe(true);
+      });
+
       it("get_days { weekOf } reads Monday to Sunday of that week, today included", async () => {
         const week = await route("/days", { from: "2026-11-16", to: "2026-11-22" });
         const of19 = (await data("get_days", { weekOf: "2026-11-19" })) as { days: { date: string }[] };

@@ -2,7 +2,7 @@
 
 The gap is what a day's plan still lacks once everything on it is eaten: the protein to the floor and the calories to the range, with the room left to the upper bound. It is worked out for today and every later day that has [targets](targets.md#setting-your-targets).
 
-Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. The Day tab shows the list under the day's entries, where an item goes on the plan in one press. A connected assistant reads the gap with every day it reads, and the list for today or any later day.
+Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. The Day tab shows the list under the day's entries, where an item goes on the plan in one press. The same rule fills the days the person chooses with a proposal, which goes on the plan in one write once they accept it. A connected assistant reads the gap with every day it reads, the list for today or any later day, and a proposal for the days it is asked to fill.
 
 ## In detail
 
@@ -50,6 +50,30 @@ On the day above, which lacks 78 g of protein and 870 kcal, take three items tha
 
 The rule looks only at the day's planned total and its targets, and at the days each item is on. A day planned from nothing and a day planned around fixed meals that come to the same total rank items the same way, apart from the fixed meals themselves, which are already on the day.
 
+### Filling days
+
+A fill proposes items for the days the person chooses, today or later. It takes up to 14 days, all within 42 days, the first and the last both counted. It leaves every entry already on a day where it is and only adds.
+
+Each day is filled in date order by the list's rule. The fill takes the first item in the list that fits under the upper bound and covers some of the protein to the floor or of the calories to the lower bound. It adds that item to the day's planned total and ranks the list again. An item the fill has added counts as used on that day, so the next day ranks it as recent. A day takes each item once and at most 6 items. A day without targets gets no items.
+
+The fill stops on a day when nothing that fits covers any of what is still open, or when the day holds 6 items. A day that reaches the protein floor and the lower bound of the calories has nothing open, so the fill stops there.
+
+Each day of a proposal comes with its planned total before, its targets and gap, the items with their amounts and figures, the planned total after, the gap after, and whether the day closes. A recipe proposed on two days or more is named once in the repeats, with its dates, so the person can decline the repeat.
+
+A proposal stores nothing. It goes on the plan only when the person accepts it, as [one write of planned entries](quick-logging.md#planning-a-fill) in the order proposed. If one item can no longer be planned, because its food, recipe or saved meal is gone, nothing goes on the plan. The entries it adds are ordinary planned entries, changed, marked and removed like any other.
+
+### A different proposal and swapping
+
+A connected assistant can ask for a different proposal, and for alternatives to any one item. For a different proposal, the items of the proposals already shown count as used on their days, so the fill starts its choice elsewhere within each quarter. The quarters themselves stay as they were, so a different proposal can repeat an item when nothing else covers as much.
+
+The alternatives to an item are the list for that day, ranked with the rest of the day's proposal added, with the whole proposal counted as used and without the items already proposed for that day. Up to 5 alternatives are given, each that fits under the upper bound. When an item the proposal keeps on that day is no longer in the library at its proposed amount, the swap is refused with "Something in this proposal is no longer in your library. Ask for a different proposal."
+
+### When the fill leaves a day open
+
+A day the fill leaves open is one whose items do not bring the planned total to the protein floor and the lower bound of the calories. The day keeps the items the fill reached and says it does not close. Its gap after them states what is still open: the protein to the floor and the calories to the lower bound. A day where nothing fits under the upper bound gets no items.
+
+An open day is as near as the rule gets, one item at a time. Another set of items from the same library can sometimes close it.
+
 ## How it works
 
 ### The gap in code
@@ -68,19 +92,35 @@ The rule looks only at the day's planned total and its targets, and at the days 
 
 `getSuggestions` reads the day, the candidates and the uses at once, and ranks them. A past day answers at once, without a read.
 
+### The fill in code
+
+`proposeFill` in `packages/types/src/gapFill.ts` is the fill. It takes the days with their planned readings and targets, the candidates, the uses and the items shown before. For each day in date order it calls `rankCandidates` with the day's items excluded and the fill's own items counted as uses, and takes the first suggestion that fits and covers some of an open need. `fillOutcome(before, targets, items)` gives the planned figures after, placed against the targets, the gap after, and `closes`. `fillAlternatives` places a day's kept items with it, and a client works a day out again with it after a swap or a removal. `repeatsOf(days)` lists the recipes on two days or more, by their first date and then by name. `gapItemAt(item, add)` rebuilds an item at the amount a proposal gives it. A food proposed as a count of a portion is rebuilt only when the library's last amount is that portion at that count.
+
+`proposeFillFor` in `apps/backend/src/services/reads/gap.ts` reads the days, the candidates and the uses at once and calls `proposeFill`. `fillAlternatives` rebuilds the items the day keeps from the library through `gapItemAt` and ranks the rest of it against that day. Both refuse a date before today.
+
+`fixtures/gapLibrary.ts` next to the tests holds the invented library of 18 items and its targets, and the tests fill five weekdays from it. The tests pin the fill's invariants on that week and on 100 generated libraries of recipes, saved meals and foods: no day goes past its upper bound, each item once a day, at most 6, only adds, every item covers some open need, and `fillOutcome` agrees with the proposal.
+
+### Planning in code
+
+`planEntries` in `apps/backend/src/services/writes/entryPlans.ts` plans up to 100 entries in one transaction, all or nothing. Each entry is planned, takes the id the caller chose and takes its figures from its food, saved meal or recipe now, as adding one entry does. It reads every source and holds it before the first insert, in kind and id order, so an edit of a recipe or of a food on it waits for the plan, or the plan waits for the edit and reads what it left. The entries then go in in request order, so each takes the next position on its day. An id the person already holds is skipped, and so is one they removed, so a late retry never brings back what Undo took. Another person's id answers 409 `entry_id_taken`. `newIds` in `entryValues.ts` compares ids without case, as Postgres compares them, so an id sent in upper case is the same id.
+
 ### API
 
 All under `/api/v1`, all Bearer. A refused request answers `{ message, code }`.
 
-| Method | Path                      | Answers                                                                                                                                                                                                                              |
-| ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/days/:date/suggestions` | 200 `{ date, gap, suggestions, overCount }`. `:date` is a date or `today`. `includeOver`, `true` or `false`, is false by default. `limit`, 1 to 50, is 20 by default. 400 `invalid_date` for a date, `invalid_request` for the query |
+| Method | Path                      | Answers                                                                                                                                                                                                                                                                                               |
+| ------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/days/:date/suggestions` | 200 `{ date, gap, suggestions, overCount }`. `:date` is a date or `today`. `includeOver`, `true` or `false`, is false by default. `limit`, 1 to 50, is 20 by default. 400 `invalid_date` for a date, `invalid_request` for the query                                                                  |
+| POST   | `/fills/propose`          | Takes `{ dates, shownBefore }`: 1 to 14 distinct dates within 42 days, both ends counted, and up to 200 `{ kind, id, date }` already shown. 200 `{ days, repeats }`, days in date order. 400 `fill_date_past` for a date before today, `invalid_request`                                              |
+| POST   | `/fills/alternatives`     | Takes `{ date, proposal, replace }`: up to 100 `{ date, add }`, and `{ kind, id }`, an item of the proposal on `date`. 200 `{ alternatives }`, at most 5. 400 `fill_date_past`, `invalid_request`. 404 `fill_item_not_found` for an item the day keeps that is no longer in the library at its amount |
 
 A past day or a day without targets answers `gap` null, no suggestions and `overCount` 0.
 
-`gap` is `{ proteinToFloorG, energyToLowerKcal, energyToUpperKcal, energyPastUpperKcal, closed, includesEstimate }`, and every day of [the days API](days.md#api) carries it too. A suggestion has `kind` and its item: `recipe`, a recipe as `GET /recipes` lists it, `meal`, a saved meal, or `food`, a favourite food with its `lastAmount`. Then `add`, the fields `POST /entries` takes for it without the id, date and status, `figures`, `after`, `fits` and `nearestUse`. A food's suggestion also has `amount`, `{ grams, portion }`, where `portion` is `{ id, unit, name, count }` or null. The shapes are in `packages/types/src/dayGap.ts` and `gap.ts`.
+`gap` is `{ proteinToFloorG, energyToLowerKcal, energyToUpperKcal, energyPastUpperKcal, closed, includesEstimate }`, and every day of [the days API](days.md#api) carries it too. A suggestion has `kind` and its item: `recipe` with `recipe`, as `GET /recipes` lists it, `saved_meal` with `meal`, or `food` with `food`, a favourite food with its `lastAmount`. Then `add`, the fields `POST /entries` takes for it without the id, date and status, `figures`, `after`, `fits` and `nearestUse`. A food's suggestion also has `amount`, `{ grams, portion }`, where `portion` is `{ id, unit, name, count }` or null. The shapes are in `packages/types/src/dayGap.ts` and `gap.ts`.
 
-A connected assistant reads the same answer with `get_suggestions`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes.
+`POST /fills/propose` and `POST /fills/alternatives` write nothing and are safe to repeat. A day of a proposal is `{ date, before, targets, gap, items, after, afterGap, closes }`. An item is a suggestion without `after`, `fits` and `nearestUse`. `repeats` holds `{ recipeId, name, dates }` for each recipe on two days or more. The shapes are in `packages/types/src/gapFill.ts`. An accepted proposal goes on the plan through `POST /entries/plan`, in [the entries API](quick-logging.md#api).
+
+A connected assistant reads the same answers with `get_suggestions`, `propose_fill` and `get_fill_alternatives`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes. It plans an accepted proposal with `plan_entries`, which calls `planEntries` and is recorded as one change.
 
 ### The list in the web app
 
@@ -88,15 +128,15 @@ The web app reads the list through `suggestionsQuery(date, includeOver)` in `app
 
 ### Data
 
-The gap and the list store nothing. Both are worked out on every read from the day, the library and the entries.
+The gap, the list and a proposal store nothing. Each is worked out on every read from the days, the library and the entries. An accepted proposal is stored as ordinary planned entries.
 
 ### Known gaps
 
 - Two plans with the same gap look the same to the web app. Once Planned is past the protein floor, a change of protein alone leaves the gap as it was, so a row's "Planned becomes" protein can be a read behind until the next read lands.
 
-Requirements: FR-GAP-01 to FR-GAP-07, FR-AI-06 (requirements 3.8 and 3.10)
+Requirements: FR-GAP-01 to FR-GAP-11, FR-AI-06 (requirements 3.8 and 3.10)
 
 ## Where it appears
 
 - [Day](../app/day.md#from-your-library): "From your library" lists the items under the entries on today and later days, each added in one press or opened in the log sheet.
-- [Settings](../app/settings.md#connected-ai): a connection made there lets the person's assistant read the gap and the list.
+- [Settings](../app/settings.md#connected-ai): a connection made there lets the person's assistant read the gap and the list, propose a fill and plan it.
