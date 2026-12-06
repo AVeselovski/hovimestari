@@ -2,6 +2,7 @@
 
 import { OwnFoodSheet } from "@/components/foods/OwnFoodSheet";
 import { SearchField } from "@/components/foods/SearchField";
+import { KindLabel } from "@/components/items/KindMark";
 import { sourcesOf } from "@/components/log/mealFilter";
 import { MEAL_ROW_ATTRIBUTE } from "@/components/log/SavedMealRow";
 import { SavedMealSheet, type EditSavedMeal } from "@/components/log/SavedMealSheet";
@@ -29,6 +30,7 @@ import { getErrorCode } from "@/lib/errors";
 import { OfflineError } from "@/lib/failure";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
 import { afterFoodGone, afterSavedMealGone } from "@/lib/invalidation";
+import type { ItemKind } from "@/lib/itemKind";
 import { isFreshRead } from "@/lib/queryClient";
 import { foodDetailQuery, savedMealsQuery } from "@/lib/queryOptions";
 import { markOpenedInApp, readListPlace, scrollPageToTop, takeFocusAfterDelete } from "@/lib/recipeNav";
@@ -47,8 +49,8 @@ import { SavedMealsSection } from "./SavedMealsSection";
 
 // ---------------------------------------------------------------------------
 // RecipesTab: the Library, where a person keeps their recipes, their saved
-// meals and their own foods. Three segments, Recipes, Meals and Foods, one
-// list at a time, the segment in the address (`?show=recipes|meals|foods`,
+// meals and their own foods. Three segments, Recipes, Meals and Foods, each
+// after its kind's glyph (components/items/KindMark.tsx), one list at a time, the segment in the address (`?show=recipes|meals|foods`,
 // written with `replace`, so Back and a reload keep it). The segments, the
 // segment's one action (New recipe, New meal or New food) and its search
 // field are one height, 48px, and sit in the same place whatever the
@@ -88,6 +90,9 @@ import { SavedMealsSection } from "./SavedMealsSection";
 
 const SEGMENTS = ["recipes", "meals", "foods"] as const;
 export type Segment = (typeof SEGMENTS)[number];
+
+/** The kind each segment lists, whose glyph stands before its name. */
+const SEGMENT_KIND: Record<Segment, ItemKind> = { recipes: "recipe", meals: "meal", foods: "ownFood" };
 
 /** The segment an address names, recipes by default. */
 export function segmentOf(show: string | null): Segment {
@@ -277,7 +282,9 @@ export function RecipesTab(): ReactElement {
               {...roving.optionProps(key)}
               className={`${segmentButton} ${segmentButtonFieldHeight} ${segment === key ? segmentActive : segmentInactive}`}
             >
-              {tSegments(key)}
+              <KindLabel kind={SEGMENT_KIND[key]} tone="inherit">
+                {tSegments(key)}
+              </KindLabel>
             </button>
           ))}
         </div>

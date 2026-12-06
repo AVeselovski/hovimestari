@@ -16,7 +16,7 @@ A Nordic kitchen counter. By day, warm paper with dark forest-green ink and one 
 | `--color-surface`        | `#efe6d2`  | `#1a251e`    | Panels, the tab bar, the side rail                                                       |
 | `--color-surface-raised` | `#fbf6ec`  | `#223027`    | Fields, segmented controls, a secondary button, a pressed row on the page or a sheet     |
 | `--color-ink`            | `#1d2e22`  | `#ece4d2`    | Text and icons                                                                           |
-| `--color-ink-muted`      | `#6b604b`  | `#a39880`    | Secondary text: section labels, hints, the tabs that are not current                     |
+| `--color-ink-muted`      | `#6b604b`  | `#a39880`    | Secondary text: section labels, hints, the tabs that are not current, a row's kind mark  |
 | `--color-rule`           | `#d8c9aa`  | `#34402f`    | Panel borders and the dashed header rule, as decoration                                  |
 | `--color-field-rule`     | `#8a7a5c`  | `#727d6a`    | A field's border and a secondary button's, which must be found without their fill        |
 | `--color-accent`         | `#a13838`  | `#de7b75`    | The primary action, the current tab, the chosen option, error lines, destructive actions |

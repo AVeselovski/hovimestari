@@ -1,16 +1,19 @@
 "use client";
 
+import { KindLabel } from "@/components/items/KindMark";
 import { AgainButton } from "@/components/log/AgainButton";
 import { foodAgainItem } from "@/components/log/againItems";
 import { useAmountLabels } from "@/components/log/amountLabel";
 import type { BrowseLogging } from "@/components/log/browseLogging";
 import { CreateActions } from "@/components/log/CreateActions";
 import { ListsGuard, useHeldList, useListsReady } from "@/components/log/heldList";
+import { useLastLine } from "@/components/log/lastLine";
 import { activeSource, mealFilter } from "@/components/log/mealFilter";
 import { RecentList } from "@/components/log/RecentList";
 import { RecipeBrowseList, RecipeRows, type RecipeBrowsing } from "@/components/log/RecipeRows";
 import { MealRows, SavedMealList } from "@/components/log/SavedMealList";
 import { btnSecondary, btnWide, fieldHintClass, rowList, sectionTitle } from "@/components/ui/styles";
+import type { ItemKind } from "@/lib/itemKind";
 import { favouriteFoodsQuery, ownFoodsQuery, recentsQuery } from "@/lib/queryOptions";
 import {
   filterRecipes,
@@ -22,7 +25,7 @@ import {
 } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { FoodRow } from "./FoodRow";
 import type { ResultsLead } from "./useFoodFinder";
 
@@ -70,9 +73,9 @@ export interface BrowseProps {
 
 export function Browse({ onOpen, onAddOwn, logging, meals, recipes }: BrowseProps): ReactElement {
   const t = useTranslations("foods.sheet");
-  const tBrowse = useTranslations("log.browse");
   const tLists = useTranslations("lists");
   const labels = useAmountLabels();
+  const lastLine = useLastLine();
   const favourites = useQuery(favouriteFoodsQuery());
   const own = useQuery(ownFoodsQuery());
   // When the recent items cannot be read either, their line already names the saved meals.
@@ -107,7 +110,7 @@ export function Browse({ onOpen, onAddOwn, logging, meals, recipes }: BrowseProp
                 if (food.lastAmount === null) return {};
                 const again = foodAgainItem(food, food.lastAmount, labels);
                 return {
-                  meta: tBrowse("last", { amount: again.amount }),
+                  meta: lastLine(food.lastAmount),
                   trailing: <AgainButton item={again} logging={logging} />,
                 };
               }}
@@ -126,6 +129,7 @@ export function Browse({ onOpen, onAddOwn, logging, meals, recipes }: BrowseProp
           <FoodList
             list="own"
             title={tLists("myFoods")}
+            kind="ownFood"
             empty={t("ownFoodsEmpty")}
             foods={own.data?.foods}
             onOpen={onOpen}
@@ -146,22 +150,25 @@ export function FoodList<F extends FoodSummary>({
   foods,
   onOpen,
   rowExtras,
+  kind,
 }: {
   /** The list's name, so focus can find the row opened from it among the others. */
   list: string;
   title: string;
+  /** The kind every row of the list is, such as the person's own foods: its glyph stands before the title. */
+  kind?: ItemKind;
   empty: string;
   /** Undefined while the list loads. */
   foods: F[] | undefined;
   onOpen: (food: F, opener: HTMLElement) => void;
   /** A row's meta line and trailing control, if any. */
-  rowExtras?: (food: F) => { meta?: string; trailing?: ReactElement };
+  rowExtras?: (food: F) => { meta?: ReactNode; trailing?: ReactElement };
 }): ReactElement {
   // The order this list showed holds while it can be pressed (heldList.tsx).
   const rows = useHeldList(foods, (food) => food.id);
   return (
     <section aria-label={title} data-list={list}>
-      <h3 className={`${sectionTitle} mb-1`}>{title}</h3>
+      <h3 className={`${sectionTitle} mb-1`}>{kind ? <KindLabel kind={kind}>{title}</KindLabel> : title}</h3>
       {rows === undefined ? null : rows.length === 0 ? (
         <p className="py-3 text-base text-ink-muted">{empty}</p>
       ) : (
@@ -212,13 +219,17 @@ export function LeadResults({
       </p>
       {recipes.length > 0 && (
         <section aria-label={tBrowse("recipes")} data-list="recipe-results">
-          <h3 className={`${sectionTitle} mb-1`}>{tBrowse("recipes")}</h3>
+          <h3 className={`${sectionTitle} mb-1`}>
+            <KindLabel kind="recipe">{tBrowse("recipes")}</KindLabel>
+          </h3>
           <RecipeRows recipes={recipes} logging={logging} />
         </section>
       )}
       {found.length > 0 ? (
         <section aria-label={tLists("myMeals")} data-list="meal-results">
-          <h3 className={`${sectionTitle} mb-1`}>{tLists("myMeals")}</h3>
+          <h3 className={`${sectionTitle} mb-1`}>
+            <KindLabel kind="meal">{tLists("myMeals")}</KindLabel>
+          </h3>
           <MealRows meals={found} logging={logging} />
         </section>
       ) : (

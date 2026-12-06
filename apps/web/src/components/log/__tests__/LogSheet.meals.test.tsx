@@ -1,5 +1,6 @@
 import { stubPhone } from "@/__tests__/formSheet";
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { shownText } from "@/__tests__/helpers/kindSlots";
 import { controlSheetAnimations, holdSheetExits } from "@/__tests__/sheet";
 import { renderDay, rowNames, seededClient } from "@/components/day/__tests__/harness";
 import { uuid } from "@/components/foods/__tests__/support";
@@ -120,7 +121,7 @@ const region = (name: string) => within(sheet()).getByRole("region", { name });
 const rowsOf = (name: string) =>
   within(region(name))
     .queryAllByRole("listitem")
-    .map((li) => li.querySelector("button")!.textContent ?? "");
+    .map((li) => shownText(li.querySelector("button")));
 const field = (label: string) =>
   within(screen.getAllByRole("dialog").at(-1)!).getByLabelText(label, { selector: "input" }) as HTMLInputElement;
 const searchField = () => within(sheet()).getByLabelText("Search foods, meals and recipes") as HTMLInputElement;

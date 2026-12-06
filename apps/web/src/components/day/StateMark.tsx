@@ -27,6 +27,9 @@ import type { ReactElement } from "react";
 /**
  * The room between the mark and the row's button, as the mark's own padding,
  * so a press between the two lands on the mark and no strip presses nothing.
+ * It is 4 px because the row held the mark and the button 4 px apart
+ * (`gap-1`) before the row form: the padding keeps the mark's circle and the
+ * name where they sat, so nothing moved.
  */
 const MARK_END = "pr-1";
 

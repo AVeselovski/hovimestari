@@ -139,7 +139,9 @@ describe("EntryList, a recipe entry's row", () => {
       recipeEntry("Pea soup", 1, batch),
     ]);
     render(list(entries));
-    const meta = (name: string) => screen.getByText(name).nextElementSibling?.textContent;
+    // The amount line's own text, after the kind slot.
+    const meta = (name: string) =>
+      screen.getByText(name).closest("li")!.querySelector("[data-kind-line] > :last-child")?.textContent;
     // Said once, in the amount line, and the figures are the batch's.
     expect(meta("Shakshuka")).toBe("2 servings · batch with changes");
     expect(document.querySelectorAll("li")[0].textContent?.match(/batch with changes/g)).toHaveLength(1);
@@ -164,7 +166,9 @@ describe("EntryList, a recipe entry's row", () => {
       foodEntry("Oats", 80),
     ]);
     render(list(entries));
-    const line = (name: string) => screen.getByText(name).nextElementSibling as HTMLElement;
+    // The amount's own text, after the kind slot.
+    const line = (name: string) =>
+      screen.getByText(name).closest("li")!.querySelector<HTMLElement>("[data-kind-line] > :last-child")!;
 
     const changed = line("Shakshuka");
     expect(changed.textContent).toBe("1 serving · batch with changes");
@@ -184,7 +188,9 @@ describe("EntryList, a recipe entry's row", () => {
       expect(line(name).querySelector("[data-batch-mark]")).toBeNull();
     }
     // The row's button still reads the whole line as one text.
-    expect(screen.getByRole("button", { name: /Shakshuka 1 serving · batch with changes/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Shakshuka , Recipe, 1 serving · batch with changes/ }),
+    ).toBeInTheDocument();
   });
 });
 

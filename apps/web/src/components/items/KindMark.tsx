@@ -1,0 +1,150 @@
+"use client";
+
+import { Icon, type IconName } from "@/components/Icon";
+import type { ItemKind } from "@/lib/itemKind";
+import { useTranslations } from "next-intl";
+import type { ReactElement, ReactNode } from "react";
+
+// ---------------------------------------------------------------------------
+// What kind a row stands for, at the start of its amount line.
+//
+// - `KindMark`: the 16 px slot, 6 px before the line's text. A cooking pot
+//   for a recipe, a fork and knife for a saved meal, a person for an own
+//   food, "≈" in the mono face for an estimate. Ink-muted and hidden from
+//   assistive tech. A catalogue food (Fineli or Open Food Facts) has no
+//   glyph, and draws no slot and no gap: its line is as wide as it would be
+//   with no marks at all. The catalogue food is the most common row, and an
+//   empty slot cost a second line on nearly every food row at 375 px. So in
+//   a list that mixes kinds, a marked row's text starts 22 px to the right of
+//   a catalogue food's, and every marked row's text starts at one x.
+// - `KindLine`: an amount line with the slot in front when the kind has one.
+//   The line's own classes (truncate, wrap, the mono face) go on its text, so
+//   the slot never takes part in them.
+// - `KindWord`: the kind spoken after the row's name, between commas:
+//   "Shakshuka, Recipe, 1.5 servings". Nothing for a catalogue food, and
+//   nothing for an estimate, whose amount line already says "Estimate".
+// - `KindLabel`: the legend. The glyph before a word that names the kind,
+//   such as the Library's segment Recipes or the entry sheet's "Saved meal".
+//
+// `KINDS` is the one table of what each kind draws and whether it is said.
+// The glyphs are muted ink in both themes. No glyph takes a macro's hue or
+// the accent.
+//
+// `kindSlot` and `kindLine` are class recipes, and recipes normally live in
+// components/ui/styles.ts. These two stay here: only this file and the test
+// helper that checks a list's slots read them, and styles.ts is past its
+// length limit, with its split filed in TODO.md.
+// ---------------------------------------------------------------------------
+
+interface KindDrawing {
+  /** What the slot holds: an icon, "≈" in the mono face, or nothing. */
+  glyph: IconName | "approx" | null;
+  /** Whether a row says the kind after its name. */
+  spoken: boolean;
+}
+
+const KINDS: Record<ItemKind, KindDrawing> = {
+  recipe: { glyph: "kindRecipe", spoken: true },
+  meal: { glyph: "kindMeal", spoken: true },
+  ownFood: { glyph: "kindOwnFood", spoken: true },
+  food: { glyph: null, spoken: false },
+  estimate: { glyph: "approx", spoken: false },
+};
+
+/** Whether the kind draws a glyph. A catalogue food draws none. */
+export function hasGlyph(kind: ItemKind): boolean {
+  return KINDS[kind].glyph !== null;
+}
+
+/** The slot: 16 px wide, one small line tall, the glyph centred in it. */
+export const kindSlot = "flex h-5 w-4 shrink-0 items-center justify-center text-ink-muted";
+
+/** An amount line with the slot in front: 6 px between the slot and the text. With no slot, the gap is not drawn. */
+export const kindLine = "flex items-start gap-1.5";
+
+function Glyph({ kind }: { kind: ItemKind }): ReactNode {
+  const t = useTranslations("figures");
+  const glyph = KINDS[kind].glyph;
+  if (glyph === null) return null;
+  if (glyph === "approx") return <span className="font-mono text-sm leading-5">{t("approx")}</span>;
+  return <Icon name={glyph} className="size-4" />;
+}
+
+/** The slot with the kind's glyph. Nothing at all for a kind with no glyph, so its line starts where its row's text does. */
+export function KindMark({ kind }: { kind: ItemKind }): ReactElement | null {
+  if (!hasGlyph(kind)) return null;
+  return (
+    <span aria-hidden="true" data-kind-slot={kind} className={kindSlot}>
+      <Glyph kind={kind} />
+    </span>
+  );
+}
+
+export interface KindLineProps {
+  kind: ItemKind;
+  /** The line's place in its row, such as `mt-1`. */
+  className?: string;
+  /** The text's own classes, such as `truncate` or the mono face. */
+  textClassName?: string;
+  /** The text's id, for a control that names its detail by it. */
+  textId?: string;
+  children: ReactNode;
+}
+
+export function KindLine({ kind, className = "", textClassName = "", textId, children }: KindLineProps): ReactElement {
+  return (
+    <span data-kind-line={kind} className={`${kindLine} ${className}`}>
+      <KindMark kind={kind} />
+      <span id={textId} className={`block min-w-0 flex-1 ${textClassName}`}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+/** The kind, heard after the row's name between commas. Renders nothing for a catalogue food and an estimate. */
+export function KindWord({ kind }: { kind: ItemKind }): ReactElement | null {
+  const t = useTranslations("items");
+  const tKind = useTranslations("items.kind");
+  if (!KINDS[kind].spoken) return null;
+  return (
+    <span data-kind-word="" className="sr-only">
+      {t("kindSpoken", { kind: tKind(kind) })}
+    </span>
+  );
+}
+
+/** The word a row's kind is said with, for a sentence built from the catalog. Empty for a catalogue food and an estimate. */
+export function useKindWord(kind: ItemKind): string {
+  const t = useTranslations("items.kind");
+  return KINDS[kind].spoken ? t(kind) : "";
+}
+
+export interface KindLabelProps {
+  kind: ItemKind;
+  /**
+   * `muted` (the default) draws the glyph in muted ink. `inherit` draws it in
+   * the word's own colour, for a control whose colour says its state, such
+   * as a segment, chosen or not.
+   */
+  tone?: "muted" | "inherit";
+  children: ReactNode;
+}
+
+/**
+ * The glyph before a word that names the kind. A catalogue food has no glyph, and the word stands alone.
+ * Top-aligned, so the inline box adds no descent under the line: a heading or the entry sheet's line
+ * keeps its height with the glyph, measured in the browser.
+ */
+export function KindLabel({ kind, tone = "muted", children }: KindLabelProps): ReactElement {
+  return (
+    <span data-kind-label={kind} className="inline-flex items-center gap-1.5 align-top">
+      {hasGlyph(kind) && (
+        <span aria-hidden="true" className={`flex shrink-0 items-center${tone === "muted" ? " text-ink-muted" : ""}`}>
+          <Glyph kind={kind} />
+        </span>
+      )}
+      <span>{children}</span>
+    </span>
+  );
+}

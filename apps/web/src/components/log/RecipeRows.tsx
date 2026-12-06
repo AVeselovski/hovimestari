@@ -1,7 +1,8 @@
 "use client";
 
+import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { Icon } from "@/components/Icon";
-import { RecipeFiguresLine } from "@/components/recipes/RecipeFiguresLine";
+import { KindLabel, KindLine, KindWord } from "@/components/items/KindMark";
 import { btnText, fieldHintClass, listRow, rowList, rowMain, rowMainEdges, sectionTitle } from "@/components/ui/styles";
 import { recipesQuery } from "@/lib/queryOptions";
 import { sortRecipes, type RecipeSummary } from "@hovimestari/types";
@@ -19,7 +20,8 @@ import { useHeldList, useListsReady } from "./heldList";
 //
 // - `LogRecipeRow`: one recipe, a button that opens its recipe view. Built
 //   like a food row: at least 56 px tall, the name wrapping rather than
-//   running out of the row, one line under it, and a `trailing` control
+//   running out of the row, one line under it after the recipe's kind mark
+//   (components/items/KindMark.tsx), and a `trailing` control
 //   beside the button inside the same `<li>`, the "+" that logs it. A
 //   favourite's star sits at the end of the name's line, and every row keeps
 //   that column, so a star never narrows a name. The line under the name
@@ -46,7 +48,7 @@ export const LOG_RECIPE_ROW_ATTRIBUTE = "data-log-recipe-row";
 export interface LogRecipeRowProps {
   recipe: RecipeSummary;
   onOpen: (recipe: RecipeSummary, opener: HTMLElement) => void;
-  /** The line under the name: "Last 1 serving", or the figures of one serving. */
+  /** The line under the name, after the kind mark: "Last 1 serving", or the figures of one serving. Plain text, or a line that sets no margin of its own: the kind line gives it its type and place. */
   meta: ReactNode;
   /** A control beside the row's button, such as "+". It is the row's last control: it carries `rowEdgeEnd`, and pads its start by the room between it and the row's button, so no strip between the two presses nothing. */
   trailing?: ReactNode;
@@ -65,6 +67,7 @@ export function LogRecipeRow({ recipe, onOpen, meta, trailing }: LogRecipeRowPro
       >
         <span className="flex items-start gap-3">
           <span className="block min-w-0 flex-1 text-base font-medium break-words text-ink">{recipe.name}</span>
+          <KindWord kind="recipe" />
           <span data-recipe-star="" className="flex shrink-0 pt-0.5">
             <span className={`size-5 text-accent${recipe.favourite ? "" : " invisible"}`}>
               {recipe.favourite && (
@@ -76,7 +79,9 @@ export function LogRecipeRow({ recipe, onOpen, meta, trailing }: LogRecipeRowPro
             </span>
           </span>
         </span>
-        {meta}
+        <KindLine kind="recipe" className="mt-1 text-sm text-ink-muted" textClassName="break-words">
+          {meta}
+        </KindLine>
       </button>
       {trailing}
     </li>
@@ -98,7 +103,7 @@ export function RecipeRows({
         <LogRecipeRow
           key={recipe.id}
           recipe={recipe}
-          meta={<RecipeFiguresLine recipe={recipe} />}
+          meta={<PerOneFiguresLine figures={recipe.perServing} per="serving" />}
           onOpen={(r, opener) => logging.onOpenRecipe(r, opener, r.lastServings)}
           trailing={<AgainButton item={recipeAgainItem(recipe, recipe.lastServings, labels)} logging={logging} />}
         />
@@ -157,7 +162,9 @@ export function RecipeBrowseList({
 
   return (
     <section ref={sectionRef} aria-label={t("recipes")} data-list="recipes">
-      <h3 className={`${sectionTitle} mb-1`}>{t("recipes")}</h3>
+      <h3 className={`${sectionTitle} mb-1`}>
+        <KindLabel kind="recipe">{t("recipes")}</KindLabel>
+      </h3>
       {recipes === undefined ? (
         unavailable && sayUnavailable && <p className={fieldHintClass}>{tList("unavailable")}</p>
       ) : recipes.length === 0 ? (

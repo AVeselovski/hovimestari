@@ -1,10 +1,19 @@
 import { describeFormSheetContract } from "@/__tests__/formSheet";
 import { clockFrom } from "@/__tests__/helpers/clock";
+import { expectKindSlots } from "@/__tests__/helpers/kindSlots";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { openSheet } from "@/__tests__/sheet";
-import { TODAY, dayOf, fakeEntryActions, foodEntry, recipeEntry } from "@/components/day/__tests__/support";
+import {
+  TODAY,
+  dayOf,
+  estimateEntry,
+  fakeEntryActions,
+  foodEntry,
+  mealEntry,
+  recipeEntry,
+} from "@/components/day/__tests__/support";
 import type { CopyDone } from "@/hooks/useEntryActions";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
 import { getDay } from "@/lib/api/days";
@@ -132,17 +141,42 @@ describe("CopyEntriesSheet", () => {
     client.setQueryData(queryKeys.day(TODAY), dayOf([recipeEntry("Shakshuka", 1, basis, { cook }), oats]));
     renderSheet();
     const detail = (name: string) => document.getElementById(box(name).getAttribute("aria-describedby")!)!;
-    const line = (name: string) => detail(name).firstElementChild as HTMLElement;
+    // The amount's own text, after the kind slot.
+    const line = (name: string) => detail(name).firstElementChild!.lastElementChild as HTMLElement;
 
-    expect(line("Shakshuka").textContent).toBe("1 serving · batch with changes");
-    expect(tokens(line("Shakshuka"))).not.toContain("truncate");
-    const mark = line("Shakshuka").querySelector<HTMLElement>("[data-batch-mark]")!;
+    expect(line("Shakshuka , Recipe,").textContent).toBe("1 serving · batch with changes");
+    expect(tokens(line("Shakshuka , Recipe,"))).not.toContain("truncate");
+    const mark = line("Shakshuka , Recipe,").querySelector<HTMLElement>("[data-batch-mark]")!;
     expect(mark.textContent).toBe("· batch with changes");
     expect(tokens(mark)).toContain("whitespace-nowrap");
-    expect(box("Shakshuka")).toHaveAccessibleDescription(/^1 serving · batch with changes\s*240\skcal$/);
+    expect(box("Shakshuka , Recipe,")).toHaveAccessibleDescription(/^1 serving · batch with changes\s*240\skcal$/);
 
     expect(tokens(line("Oats"))).toContain("truncate");
     expect(line("Oats").querySelector("[data-batch-mark]")).toBeNull();
+  });
+
+  it("starts every marked amount line with the entry's kind slot, one class for all, a catalogue food's with none, and names the kind after the name", () => {
+    const basis = { energyKcal: 240, proteinG: 17, carbsG: 8, fatG: 15 };
+    const own = foodEntry("Oma rahka", 200, { food: { id: "own-1", source: "user", retired: false, deleted: false } });
+    client.setQueryData(
+      queryKeys.day(TODAY),
+      dayOf([
+        recipeEntry("Shakshuka", 1, basis),
+        mealEntry("Burrito bowl", 1, basis),
+        own,
+        oats,
+        estimateEntry("Lunch out", basis),
+      ]),
+    );
+    renderSheet();
+    const list = sheet().querySelector<HTMLElement>("[data-copy-list] ul")!;
+    expect(expectKindSlots(list)).toEqual(["recipe", "meal", "ownFood", "food", "estimate"]);
+    expect(box("Shakshuka , Recipe,")).toBeInTheDocument();
+    expect(box("Burrito bowl , Saved meal,")).toBeInTheDocument();
+    expect(box("Oma rahka , Your food,")).toBeInTheDocument();
+    // A catalogue food and an estimate are named by their names alone.
+    expect(box("Oats")).toBeInTheDocument();
+    expect(box("Lunch out")).toBeInTheDocument();
   });
 
   it("All entries shows a dash for some, clears all, and ticks all again", () => {

@@ -11,22 +11,24 @@ import { foodAgainItem, mealAgainItem, recipeAgainItem } from "./againItems";
 import { useAmountLabels } from "./amountLabel";
 import type { BrowseLogging } from "./browseLogging";
 import { useHeldList, useListsReady } from "./heldList";
+import { useLastLine } from "./lastLine";
 import { LogRecipeRow } from "./RecipeRows";
 import { SavedMealRow } from "./SavedMealRow";
 
 // ---------------------------------------------------------------------------
 // RecentList: the foods, saved meals and recipes eaten most recently, newest
-// first, up to 12, each with "Last 200 g" and the "+" that logs it again with
-// that amount. A food opens its food view, a meal its meal view and a recipe
-// its recipe view. While the list
-// loads only its title shows, as the other lists do. The Day tab reads it
-// ahead, so the sheet normally opens with it. Its order holds while it can
-// be pressed (heldList.tsx).
+// first, up to 12, each with "Last 200 g" (a food's from lastLine.tsx) and the
+// "+" that logs it again with that amount. A food opens its food view, a meal
+// its meal view and a recipe its recipe view. While the list loads only its
+// title shows, as the other lists do. The Day tab reads it ahead, so the
+// sheet normally opens with it. Its order holds while it can be pressed
+// (heldList.tsx).
 // ---------------------------------------------------------------------------
 
 export function RecentList({ logging }: { logging: BrowseLogging }): ReactElement {
   const t = useTranslations("log.browse");
   const labels = useAmountLabels();
+  const lastLine = useLastLine();
   const recents = useQuery(recentsQuery());
   // The order this list showed holds while it can be pressed (heldList.tsx).
   const items = useHeldList(recents.data?.items, (item) =>
@@ -54,7 +56,7 @@ export function RecentList({ logging }: { logging: BrowseLogging }): ReactElemen
                 <FoodRow
                   key={`food-${item.food.id}`}
                   food={item.food}
-                  meta={t("last", { amount: again.amount })}
+                  meta={lastLine(item.last)}
                   onOpen={(food, opener) => logging.onOpenFood(food, opener, item.last)}
                   trailing={<AgainButton item={again} logging={logging} />}
                 />
@@ -66,11 +68,7 @@ export function RecentList({ logging }: { logging: BrowseLogging }): ReactElemen
                 <LogRecipeRow
                   key={`recipe-${item.recipe.id}`}
                   recipe={item.recipe}
-                  meta={
-                    <span className="mt-1 block text-sm break-words text-ink-muted">
-                      {t("last", { amount: again.amount })}
-                    </span>
-                  }
+                  meta={t("last", { amount: again.amount })}
                   onOpen={(recipe, opener) => logging.onOpenRecipe(recipe, opener, item.last.servings)}
                   trailing={<AgainButton item={again} logging={logging} />}
                 />

@@ -159,7 +159,9 @@ const rowBleedSheet = "[--row-bleed-l:var(--sheet-pad-x)] [--row-bleed-r:var(--s
 /**
  * The outermost list of rows (a `<ul>`, a `<details>`, a `<fieldset>`): it
  * reaches past its column by the bleed, so its own rules and its rows' rules
- * run to the edges. A list nested inside one does not take it again.
+ * run to the edges. A list nested inside one does not take it again. The
+ * bleed variables default to 0 (globals.css), so a list outside a page, a
+ * card or a sheet reaches nowhere: it is a plain column.
  */
 export const rowList = "-ml-(--row-bleed-l) -mr-(--row-bleed-r)";
 
@@ -525,9 +527,13 @@ export const cardClass = "rounded-card border border-rule bg-surface";
  * surface colour, one stacked on another on the raised one.
  */
 export const cardInSheetClass = "rounded-card border border-rule bg-(--sheet-card)";
-/** A card's padding. A list of rows in it reaches the card's border (`rowList`). */
+/**
+ * A card's padding. A list of rows in it reaches the card's border (`rowList`).
+ * Only the row primitives read the bleed variables it sets.
+ */
 export const cardPadClass =
   "p-5 md:p-6 [--row-bleed-l:--spacing(5)] [--row-bleed-r:--spacing(5)] md:[--row-bleed-l:--spacing(6)] md:[--row-bleed-r:--spacing(6)]";
+/** A dense card's padding, set as `cardPadClass` is. Only the row primitives read the bleed variables it sets. */
 export const cardPadDenseClass = "p-4 [--row-bleed-l:--spacing(4)] [--row-bleed-r:--spacing(4)]";
 export const panelHeadClass = "mb-4 flex items-center justify-between gap-3";
 export const sectionTitle = "section-label";
@@ -553,15 +559,27 @@ export const busyRing = "animate-spin rounded-pill border-2 border-transparent b
 export const midDot = "mx-1";
 
 /**
- * A row's line of figures after their dots, in the monospaced face, one line
- * tall at every width. Its pieces wrap as words do, and what wraps is out of
- * sight, so a piece that does not fit leaves whole and no word is cut. Put
- * the pieces that must stay first.
+ * A row's line of figures after their dots, in the monospaced face. Its
+ * pieces wrap as words do, and nothing in it is cut: a line too narrow for
+ * its figures takes a second line. Words that may leave go in a
+ * `figuresLineRest` after the figures.
  */
 export const figuresLine =
-  "flex h-5 flex-wrap content-start items-center gap-x-2 overflow-hidden font-mono text-sm whitespace-nowrap text-ink-muted tabular-nums";
+  "flex flex-wrap items-center gap-x-2 font-mono text-sm whitespace-nowrap text-ink-muted tabular-nums";
 /** A figure after its dot in a `figuresLine`. */
 export const figuresLinePiece = "inline-flex h-5 shrink-0 items-center gap-1.5";
+/**
+ * The end of a `figuresLine`: a figure, then the words that may leave, each
+ * its own piece. It is one line tall, and what wraps inside it is out of
+ * sight, so the last piece leaves first, whole. `grow basis-0` starts it at
+ * no width and gives it the room the line has left, so it moves to the next
+ * line only when its widest piece does not fit, and the words leave before
+ * the figure moves down. `overflow-hidden` makes a flex item's automatic
+ * minimum width zero, so `min-w-min` sets it back to its widest piece.
+ * Without it the box would shrink and cut its figure.
+ */
+export const figuresLineRest =
+  "flex h-5 min-w-min grow basis-0 flex-wrap content-start items-center gap-x-2 overflow-hidden";
 
 /**
  * A choice chip, such as a unit or a meal's source: a pill 44 pixels tall

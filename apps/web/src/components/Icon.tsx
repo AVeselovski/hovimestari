@@ -1,10 +1,17 @@
 import type { ReactElement } from "react";
 
 // ---------------------------------------------------------------------------
-// Icon: the app's outline icons, drawn from one path set in a 24-unit
-// viewBox. Each icon is decorative (aria-hidden): the control that holds it
-// carries the accessible name. The Google mark is a brand mark in its own
-// colours and lives in GoogleSignInButton.
+// Icon: the app's outline icons, each one path in a 24-unit viewBox, drawn
+// at stroke 1.5. Each icon is decorative (aria-hidden): the control that
+// holds it carries the accessible name. The Google mark is a brand mark in
+// its own colours and lives in GoogleSignInButton.
+//
+// Two sets. Most icons are Heroicons v2 outline paths (MIT licence,
+// Tailwind Labs). Heroicons has no pot, cutlery or person-as-owner glyph that
+// reads at 16 px, so the three kind marks (`kindRecipe`, `kindMeal`,
+// `kindOwnFood`) are Lucide's `cooking-pot`, `utensils` and `user-round`
+// (ISC licence, Lucide contributors), each joined into one path and drawn
+// to sit in Heroicons' frame at 16 px and stroke 1.5.
 // ---------------------------------------------------------------------------
 
 export const ICONS = {
@@ -46,6 +53,14 @@ export const ICONS = {
   /** A filled circle with a check cut out of it: an eaten entry's mark. Drawn solid. */
   checkCircle:
     "M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z",
+  /** A recipe's kind mark: a cooking pot with its lid lifted (Lucide `cooking-pot`). */
+  kindRecipe:
+    "M2.75 12h18.5M19.75 12v7.75a2 2 0 0 1-2 2H6.25a2 2 0 0 1-2-2V12M4.25 8.25l15.5-3.875M8.86 7.1l-.4-1.6a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.4 1.6",
+  /** A saved meal's kind mark: a fork and a knife (Lucide `utensils`). */
+  kindMeal:
+    "M3.75 2.75v6.5c0 1.1.9 2 2 2h3a2 2 0 0 0 2-2v-6.5M7.25 2.75v18.5M20.25 14.75v-12a4.5 4.5 0 0 0-4.5 4.5v5.5a2 2 0 0 0 2 2h2.5Zm0 0v6.5",
+  /** An own food's kind mark: a person (Lucide `user-round`). */
+  kindOwnFood: "M16.5 7.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM19.5 21.25a7.5 7.5 0 0 0-15 0",
 } as const;
 
 /** Icons drawn as one solid shape with holes, not as an outline. */

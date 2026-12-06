@@ -1,4 +1,5 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { shownText } from "@/__tests__/helpers/kindSlots";
 import { deferred } from "@/__tests__/helpers/queryClient";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, openSheet, viewHoldPassed } from "@/__tests__/sheet";
@@ -119,7 +120,7 @@ const region = (name: string) => within(sheet()).getByRole("region", { name });
 const rowsOf = (name: string) =>
   within(region(name))
     .queryAllByRole("listitem")
-    .map((li) => li.querySelector("button")!.textContent ?? "");
+    .map((li) => shownText(li.querySelector("button")));
 const field = (label: string) =>
   within(screen.getAllByRole("dialog").at(-1)!).getByLabelText(label, { selector: "input" }) as HTMLInputElement;
 const searchField = () => within(sheet()).getByLabelText("Search foods, meals and recipes") as HTMLInputElement;

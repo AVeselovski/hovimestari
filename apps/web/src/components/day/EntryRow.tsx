@@ -1,8 +1,10 @@
 "use client";
 
 import { MacroDot } from "@/components/figures/MacroDot";
+import { KindLine, KindWord } from "@/components/items/KindMark";
 import { listRow, rowEdgeEnd, rowMain } from "@/components/ui/styles";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
+import { entryKind } from "@/lib/itemKind";
 import type { Entry } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactElement } from "react";
@@ -14,7 +16,8 @@ import { StateMark, type MarkKind } from "./StateMark";
 // siblings: the 44 px state mark (eaten from the circle, planned again from
 // the check) and the row's main button, which opens the entry sheet, so no
 // button sits inside another. The main button shows the name, one meta line
-// (the amount, or "Estimate", with a meal's source) and the entry's kcal
+// (the amount, or "Estimate", with a meal's source, after the entry's kind
+// mark, components/items/KindMark.tsx) and the entry's kcal
 // over its protein. A changed batch's batch mark drops to a second meta line
 // when the row is too narrow for it. Nothing in a row but the state mark
 // depends on its state, so marking it changes no height.
@@ -67,6 +70,7 @@ export function EntryRow({
   }, [focusKey]);
 
   const amount = meta(entry);
+  const itemKind = entryKind(entry);
   const kind: MarkKind = entry.status === "eaten" ? "eaten" : future ? "future" : "planned";
   const approx = entry.isEstimate ? (
     <>
@@ -94,7 +98,10 @@ export function EntryRow({
       >
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-base break-words text-ink">{entry.name}</span>
-          <span className={`block text-sm text-ink-muted ${entryMetaLineClass(amount)}`}>{amount.text}</span>
+          <KindWord kind={itemKind} />
+          <KindLine kind={itemKind} className="text-sm text-ink-muted" textClassName={entryMetaLineClass(amount)}>
+            {amount.text}
+          </KindLine>
         </span>
         <span className="mr-1 shrink-0 space-y-0.5 text-right font-mono text-sm text-ink tabular-nums">
           <span className="flex items-center justify-end gap-1.5">

@@ -1099,3 +1099,37 @@
 [frontend-engineer STARTED] (2026-12-05T22:37:05Z) Slice 4: one test for focus after Put back on a changed line
 [frontend-engineer STARTED] (2026-12-05T22:37:30Z) slice 4 focus test gap
 [frontend-engineer DONE] (2026-12-05T22:40:14Z) slice 4 focus test gap: Put back and a refusal on a changed line focus its body; the validator's attribute mutation turns both red
+[frontend-engineer STARTED] (2026-12-05T21:39:39Z) UI feedback slice 3: a kind mark on every row that stands for an entry or a library item, and its legend
+[frontend-engineer DONE] (2026-12-05T22:44:02Z) slice 3 kind marks built: KindMark, itemKind, three Lucide glyphs, legend on segments, headings, entry sheet and source line; Yours removed; all gates green; rows that newly wrap logged in TODO.md for Artur
+[frontend-engineer DONE] (2026-12-05T22:46:07Z) UI feedback slice 3 (kind marks) built at 9e1f613; gates green; one open point: the mark's 22 px makes some amount lines wrap (224k tokens)
+[validator STARTED] (2026-12-05T22:46:07Z) UI feedback slice 3 (kind marks) at pinned 9e1f613
+[ui-validator STARTED] (2026-12-05T22:46:07Z) UI feedback slice 3 (kind marks) at pinned 9e1f613, with the wrapped lines to judge
+[reviewer STARTED] (2026-12-05T22:46:07Z) UI feedback slice 3 (kind marks) at pinned 9e1f613
+[reviewer DONE] (2026-12-05T22:49:06Z) UI feedback slice 3 (kind marks) at 9e1f613: PASS WITH FINDINGS, four minors (one glyph table, the spoken kind's pause, a README line, two callers passing styling the line owns) and five nits; keep the wrap as built, keep the styles.ts split filed
+[validator DONE] (2026-12-05T22:58:43Z) UI feedback slice 3 (kind marks) at 9e1f613: PASS; 12 of 13 mutations caught; two minor test gaps (which glyph a kind draws; the slot check on the log sheet's My meals, My foods and results); the wrap is the orchestrator's to decide
+[ui-validator DONE] (2026-12-05T23:14:36Z) UI feedback slice 3 (kind marks) at 9e1f613: FAIL on one gate, the slot adds a line to saved meal rows at 390 and 393 in the log sheet and to food lines at 375; everything else passes; recommends leaving out "per meal" below md as recipes leave out "per serving", and keeping "per 100 g" unbroken (263k tokens)
+[frontend-engineer STARTED] (2026-12-05T23:15:16Z) UI feedback slice 3 fix batch on the rebased branch: the saved meal line's basis below md, per 100 g unbroken, the review's minors and nits, two test gaps
+[frontend-engineer DONE] (2026-12-06T02:21:35Z) kind marks fix batch: meal figures share the recipe figures line (basis from md), per 100 g unbreakable, one KINDS table, kind spoken between commas, glyph and slot test gaps closed, measured at 320-1280 both themes, docs and TODO updated (tokens not known)
+[ui-validator STARTED] (2026-12-06T02:23:15Z) UI feedback slice 3 re-check at pinned fcb1ef8: figures lines at phone widths, the shared figures line, the spoken kind
+[reviewer STARTED] (2026-12-06T02:23:15Z) UI feedback slice 3 fix batch at pinned fcb1ef8, the diff from 4625990
+[reviewer DONE] (2026-12-06T02:29:04Z) UI feedback slice 3 fix batch at fcb1ef8: pass with findings, no blocker or major; two doc minors (recipes.md names a deleted file; the TODO item needs splitting in two with options) and six nits
+[ui-validator DONE] (2026-12-06T02:40:58Z) UI feedback slice 3 re-check at fcb1ef8: the failed gate passes, saved meal figures hold one line from 375; FAIL on a new major, the shared figures line hides the protein figure on archived meal rows at 320; nearly every food row wraps "per 100 g" at 375 because of the empty slot (206k tokens)
+[frontend-engineer STARTED] (2026-12-06T02:40:58Z) UI feedback slice 3 second fix batch: no slot on a row without a glyph, the figures line never hides a figure, the Last line's dot, doc corrections
+[frontend-engineer STARTED] (2026-12-06T02:41:44Z) Slice 3 fix batch 2: empty slot, figures line, Last dot, review nits
+[frontend-engineer DONE] (2026-12-06T03:17:41Z) Slice 3 fix batch 2: catalogue food draws no slot, figures line never hides a figure, Last line keeps its dot, review nits, docs measured (tokens unknown)
+[frontend-engineer DONE] (2026-12-06T03:20:53Z) kind marks second fix batch handed back at 3aa56df; pushed
+[validator STARTED] (2026-12-06T03:20:53Z) narrow re-check of the kind marks second fix batch at 3aa56df
+[ui-validator STARTED] (2026-12-06T03:20:53Z) third browser check of kind marks at 3aa56df
+[reviewer STARTED] (2026-12-06T03:20:53Z) review of d9a083a..3aa56df
+[reviewer DONE] (2026-12-06T03:24:56Z) pass with changes on d9a083a..3aa56df: one should-fix (basis and 'protein' leave as one piece from md, docs say otherwise), six nits; report in scratchpad review-slice3-r3.md (117k tokens)
+[validator DONE] (2026-12-06T03:28:45Z) PASS on d9a083a..3aa56df, two nits (stale test descriptions); gates green, web 2835; report in scratchpad validation-slice3-r2.md
+[ui-validator DONE] (2026-12-06T03:43:30Z) PASS at 3aa56df: archived figures whole at every width, catalogue rows equal to master, states hold; one doc line wrong (log-sheet.md:52), md-range early wrap latent; report in scratchpad uiv-slice3-r3.md
+[frontend-engineer STARTED] (2026-12-06T03:43:30Z) kind marks third (last, small) fix batch: basis leaves before 'protein', doc corrections, nits
+[frontend-engineer DONE] (2026-12-06T03:58:49Z) kind marks fix batch 3: basis its own figures-line piece (basis, word, figure leave in order from md, nothing moved below md), log-sheet and day docs corrected to measurements, FoodRow null meta, nits, two TODO items
+[reviewer STARTED] (2026-12-06T03:59:28Z) confirm S1 and nits closed in badb3fb..2bd8965
+[validator STARTED] (2026-12-06T03:59:28Z) short confirm of badb3fb..2bd8965
+[documentation-specialist STARTED] (2026-12-06T03:59:28Z) docs pass on the kind marks slice
+[documentation-specialist STARTED] (2026-12-06T04:00:09Z) docs pass on kind marks slice
+[documentation-specialist DONE] (2026-12-06T04:02:03Z) kind marks docs pass: shell figures line wording and md thresholds, log-sheet protein claim, widths in one home, README rules and helper, TODO tightened, docs:check 0
+[reviewer DONE] (2026-12-06T04:02:40Z) pass at 2bd8965, two doc nits folded into the docs pass; review-slice3-r4.md
+[validator DONE] (2026-12-06T04:02:40Z) PASS at 2bd8965, no findings; validation-slice3-r3.md

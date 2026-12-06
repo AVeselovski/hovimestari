@@ -128,7 +128,8 @@ const mainButton = (name: string) => within(rowOf(name)).getByRole("button", { n
 /** A row's amount line and its two figures as shown. */
 function rowShows(name: string): string[] {
   const button = mainButton(name);
-  const meta = button.querySelector(".line-clamp-2")!.nextElementSibling!.textContent;
+  // The amount line's text, after the kind slot that starts it.
+  const meta = button.querySelector("[data-kind-line] > :last-child")!.textContent;
   const figures = [...button.querySelectorAll(".font-mono > span")].map((line) => {
     const copy = line.cloneNode(true) as Element;
     for (const spoken of copy.querySelectorAll(".sr-only")) spoken.remove();

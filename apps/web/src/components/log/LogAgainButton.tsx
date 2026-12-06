@@ -48,6 +48,8 @@ export function LogAgainButton({ label, busy, unavailable, onPress }: LogAgainBu
       onClick={() => {
         if (!off) onPress();
       }}
+      // pl-2: the row held the body and "+" 8 px apart (`gap-2`) before the row form. As "+"'s own padding
+      // it keeps the circle where it sat, so nothing moved, and a press between the two lands on "+".
       {...rowControlProps(
         `${rowEdgeEnd} flex pl-2 text-ink aria-disabled:cursor-not-allowed ${busy ? "" : "aria-disabled:opacity-60"}`,
       )}
