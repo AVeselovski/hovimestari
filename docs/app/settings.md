@@ -1,6 +1,6 @@
 # Settings
 
-The fourth tab. It holds the choices a person makes rarely: their daily targets, the language of food names, how the app looks, the AI assistants they connect, how they sign in, and their account. It ends with the credit for the food data. Each part is a panel with a small-caps label.
+The fourth tab. It holds the choices a person makes rarely: their daily targets, the language of food names, the store the grocery list links to, how the app looks, the AI assistants they connect, how they sign in, and their account. It ends with the credit for the food data. Each part is a panel with a small-caps label.
 
 ## In detail
 
@@ -25,7 +25,11 @@ The sheet [holds still](shell.md#the-sheet-primitives) while it is open. Each of
 
 ### Food names
 
-Two equal segments, **Finnish** and **English**, the chosen one filled with the accent. A choice is saved at once and shows at once. When the save fails, the choice goes back and the line under the segments says why. Otherwise that line says "Food names show in this language. Search finds a food in either one." [Food-name language](../features/foods.md#food-name-language) says what the choice changes.
+Two equal segments, **Finnish** and **English**, the chosen one filled with the accent. A choice is saved at once and shows at once. When the save fails, the choice goes back and the line under the segments says why. Otherwise that line says "Food names show in this language. Search finds a food in either one." The line keeps the room of that hint whichever it shows, so a failure moves nothing under it. [Food-name language](../features/foods.md#food-name-language) says what the choice changes.
+
+### Groceries
+
+**Store links** is the platform's own select, with **S-kaupat** and **No store links**. A choice is saved at once and shows at once, and the grocery list is read again, so its rows gain or lose their links. When the save fails, the choice goes back and the line under the select says why. Otherwise that line says "Each line on the list opens the store's own search for it." The line keeps the room of that hint whichever it shows. [Store links](../features/groceries.md#store-links) says what the link searches.
 
 ### Appearance
 
@@ -140,7 +144,7 @@ The panels fill the width, and every button is a full-width 48 pixel target. Act
 
 ### Route and entry
 
-`/settings`, in `apps/web/src/app/(app)/settings/`. The page composes seven sections from its `_components/` folder: `TargetsSection`, `FoodNamesSection`, `AppearanceSection`, `ConnectedAiSection`, `SignInMethodsSection`, `AccountSection` and `FoodDataSection`. The food data panel carries the id `food-data`, so `/settings#food-data` lands on it. The sheets are `ChangePasswordSheet` and `AddPasswordSheet` beside them, `DeleteAccountSheet` with the Sign out and Delete account buttons in `apps/web/src/components/account/`, and `TargetsSheet` in `apps/web/src/components/targets/`. Each sheet is a [`FormSheet`](shell.md#the-sheet-primitives), `CreateConnectionSheet` included. The key reveal, `KeyRevealSheet`, is a `BottomSheet` that cannot be dismissed. It is mounted once, in `ConnectedAiSection`, and opens while `ConnectionRevealProvider` in `apps/web/src/components/` holds a key. A connection's record is `ConnectionActivitySheet`, a `BottomSheet` with no field, also mounted once in `ConnectedAiSection`. The removals, revoking a connection and sign-out on all devices use `ConfirmDialog`. Removing a targets change stacks its confirmation on the targets sheet.
+`/settings`, in `apps/web/src/app/(app)/settings/`. The page composes eight sections from its `_components/` folder: `TargetsSection`, `FoodNamesSection`, `GroceriesSection`, `AppearanceSection`, `ConnectedAiSection`, `SignInMethodsSection`, `AccountSection` and `FoodDataSection`. Food names and Groceries save through `useSettingChoice` in `apps/web/src/hooks/`, and each shows its hint or its failure in `SettingLine`. The food data panel carries the id `food-data`, so `/settings#food-data` lands on it. The sheets are `ChangePasswordSheet` and `AddPasswordSheet` beside them, `DeleteAccountSheet` with the Sign out and Delete account buttons in `apps/web/src/components/account/`, and `TargetsSheet` in `apps/web/src/components/targets/`. Each sheet is a [`FormSheet`](shell.md#the-sheet-primitives), `CreateConnectionSheet` included. The key reveal, `KeyRevealSheet`, is a `BottomSheet` that cannot be dismissed. It is mounted once, in `ConnectedAiSection`, and opens while `ConnectionRevealProvider` in `apps/web/src/components/` holds a key. A connection's record is `ConnectionActivitySheet`, a `BottomSheet` with no field, also mounted once in `ConnectedAiSection`. The removals, revoking a connection and sign-out on all devices use `ConfirmDialog`. Removing a targets change stacks its confirmation on the targets sheet.
 
 ### Layout
 
@@ -154,7 +158,7 @@ The sections show the account the session already carries, and read `GET /users/
 
 Connected AI reads `GET /connections`, which also says whether the server offers connecting and keys that can make changes, and reads it again when the page is shown. **Create key** sends `POST /connections`, and its answer goes only to the reveal store. The list is read again after **I have copied it**, and after any create that fails. **Revoke** and **Remove** send `DELETE /connections/<id>`, and the list is read again. **Activity** reads `GET /connections/<id>/changes` afresh on each open, a page at a time, with **Show more** sending the cursor of the page before. Opening it also reads the list again, so the row's count agrees with the record. The setup steps point at `/mcp` on the backend's origin.
 
-Targets read `GET /targets`, the same read as the first-run gate. The sheet opened from a row fills its fields from that change in that answer. Saving sends `PUT /targets/<date>`, removing `DELETE /targets/<date>`, and both refresh every targets read. Food names send `PATCH /users/me/settings`, drop every food read not on screen, so nothing shows in the old language, and refresh the account and the rest. Dates show in the device's language, and figures never group digits, so what shows can be typed back into a field.
+Targets read `GET /targets`, the same read as the first-run gate. The sheet opened from a row fills its fields from that change in that answer. Saving sends `PUT /targets/<date>`, removing `DELETE /targets/<date>`, and both refresh every targets read. Food names send `PATCH /users/me/settings`, drop every food read not on screen, so nothing shows in the old language, and refresh the account and the rest. The store sends the same request and refreshes the account and the grocery list, through `afterGroceryStoreChange`. Dates show in the device's language, and figures never group digits, so what shows can be typed back into a field.
 
 Each account action calls the backend: `PUT /users/me/password`, `POST /auth/link/password`, `DELETE /auth/unlink/:method`, `POST /auth/logout-all` and `DELETE /users/me`. Linking Google goes through the app's own `POST /api/auth/google/link/start`. [Authentication](../features/authentication.md) holds the rules behind each.
 
@@ -166,6 +170,7 @@ Each account action calls the backend: `PUT /users/me/password`, `POST /auth/lin
 
 - [Targets](../features/targets.md): the ranges, dated changes, which days a change covers, and removing one.
 - [Foods](../features/foods.md): the food-name language and the credit for Fineli's and Open Food Facts' data.
+- [Grocery list](../features/groceries.md): the store the list's lines link to.
 - [Appearance](../features/appearance.md): what the theme choice does and where it is kept.
 - [Connected AI](../features/connected-ai.md): connection keys, their access and lifetime, the switches on the server, showing a new key once, and the record of changes.
 - [Authentication](../features/authentication.md): the sign-in methods, changing the password, signing out everywhere, linking Google and deleting the account.
