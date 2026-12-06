@@ -1181,3 +1181,25 @@
 [documentation-specialist STARTED] (2026-12-06T03:00:42Z) Grocery list slice G2: the docs in the slice against the standard and the code
 [documentation-specialist STARTED] (2026-12-06T03:01:09Z) docs pass for slice G2, the grocery list assistant
 [documentation-specialist DONE] (2026-12-06T03:03:35Z) G2 docs pass: groceries record wording, Activity lines, smoke order, catalog line, TODO owners, rules re-stamped (tokens unknown)
+[frontend-engineer STARTED] (2026-12-06T04:52:21Z) G3a: the grocery list on screen, stacked on the assistant slice
+[frontend-engineer DONE] (2026-12-06T05:57:53Z) G3a grocery list screen: list by aisle, tick outbox, days sheet, Copy as text, Put back, docs and app rules re-stamp; gates green
+[validator STARTED] (2026-12-06T05:59:02Z) G3a grocery screen at ec0f478
+[ui-validator STARTED] (2026-12-06T05:59:02Z) G3a grocery screen at ec0f478
+[reviewer STARTED] (2026-12-06T05:59:02Z) G3a grocery screen at ec0f478
+[reviewer DONE] (2026-12-06T06:06:20Z) G3a grocery screen: changes required (small): 1 blocker (a 401 drops a waiting tick), 7 should-fix at the outbox's edges, 12 nits; seams for G3b clean
+[validator DONE] (2026-12-06T06:10:29Z) G3a grocery screen: PASS, 4 should-fix (one outbox test failed once under load; feature doc misses last-press-wins and FR-GROC-09; empty state chosen from aisles while recipes are planned; two outbox rules untested), 7 nits
+[ui-validator DONE] (2026-12-06T07:12:22Z) G3a grocery screen: PASS with should-fixes; all eight between-state properties 0 px at 320, 375, 390, 1280 in both themes; 7 should-fix (offline strip moves the page 37 px, waiting line scrolls away, empty copy, copy of 0 lines, two focus losses, head density), 5 nits
+[frontend-engineer STARTED] (2026-12-06T07:12:22Z) G3a grocery screen: one fix batch from the review, the validation and the browser check
+[frontend-engineer DONE] (2026-12-06T08:05:13Z) G3a fix batch: every finding applied in 3 commits (d55a69e, 80a7fab, 712539e); cue only on a stalled press; 96-step sweep 0 px; web 251 suites / 2976
+[validator STARTED] (2026-12-06T08:05:13Z) G3a: confirm the fix batch
+[ui-validator STARTED] (2026-12-06T08:05:13Z) G3a: confirm the fix batch in a browser
+[reviewer STARTED] (2026-12-06T08:05:13Z) G3a: confirm the fix batch
+[reviewer DONE] (2026-12-06T08:09:49Z) G3a confirm: pass with changes; 3 should-fix (stored presses not removed after a quota error, a new press on a stalled line loses its cue, every row redraws on any outbox change), 7 nits
+[validator DONE] (2026-12-06T08:20:10Z) G3a confirm: PASS, every finding closed or deferred as decided; 2 nits (no test unmounts while a retry sleeps; first-run page does not send waiting ticks, unfiled); web 251 suites / 2976
+[ui-validator DONE] (2026-12-06T08:23:55Z) G3a confirm: PASS, 96 between-state steps 0 px, the cue never shows on an online tick, focus never falls to body, other tabs unchanged; 2 nits (an invalid span can show the new-list warning; one doc line)
+[frontend-engineer STARTED] (2026-12-06T08:23:55Z) G3a: second, small fix batch from the confirm checks
+[frontend-engineer DONE] (2026-12-06T08:42:14Z) G3a second fix batch: all items closed in 2 commits (78e7d7b, 0038d5c); web 253 suites / 2987; sweep 0 px
+[reviewer STARTED] (2026-12-06T08:42:14Z) G3a: confirm the second fix batch
+[documentation-specialist STARTED] (2026-12-06T08:42:14Z) G3a: docs of the grocery screen against the standard
+[reviewer DONE] (2026-12-06T08:46:23Z) G3a second fix batch confirm: pass, every finding closed; 1 nit (a long comment line), fixed by the orchestrator
+[documentation-specialist DONE] (2026-12-06T08:46:23Z) G3a: docs trued to the code in one commit (4a0fb44); new home heading The tick outbox; docs:check 0 findings, appRules 47
