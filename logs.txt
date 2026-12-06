@@ -1222,3 +1222,5 @@
 [frontend-engineer STARTED] (2026-12-06T12:32:24Z) G3b last small batch from the three confirm reports
 [frontend-engineer DONE] (2026-12-06T13:15:31Z) G3b last batch: confirm dialog failure line above its buttons, Clear on a replaced list, recipe failures in the row, re-Add id, list keyed by id; gates green at 435fa8a
 [reviewer STARTED] (2026-12-06T13:15:31Z) G3b confirm of the last batch at 435fa8a, shared ConfirmDialog included
+[reviewer DONE] (2026-12-06T13:23:06Z) G3b last batch: CHANGES NEEDED. Blocker: the list view's key closes open sheets on a replaced list. Should-fix: AnsweredRefusal read as unconfirmed, refusal line room in the recipe row. Report review-g3b3.md
+[frontend-engineer STARTED] (2026-12-06T13:23:06Z) G3b: drop the view key and scope per-list state, AnsweredRefusal in failure.ts, wording nits
