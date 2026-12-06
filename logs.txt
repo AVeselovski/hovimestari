@@ -1133,3 +1133,11 @@
 [documentation-specialist DONE] (2026-12-06T04:02:03Z) kind marks docs pass: shell figures line wording and md thresholds, log-sheet protein claim, widths in one home, README rules and helper, TODO tightened, docs:check 0
 [reviewer DONE] (2026-12-06T04:02:40Z) pass at 2bd8965, two doc nits folded into the docs pass; review-slice3-r4.md
 [validator DONE] (2026-12-06T04:02:40Z) PASS at 2bd8965, no findings; validation-slice3-r3.md
+[frontend-engineer STARTED] (2026-12-06T04:15:20Z) split styles.ts by area, plus two carries from the #110 review
+[frontend-engineer DONE] (2026-12-06T04:25:21Z) styles.ts split into components/ui/styles/ (12 files, index re-exports), figuresLine* beside PerOneFiguresLine, 144 exports identical by name and value, built CSS byte-identical; foodKind/isOwn pin test; notices TODO
+[validator STARTED] (2026-12-06T04:26:03Z) styles split at 914a664
+[reviewer STARTED] (2026-12-06T04:26:03Z) styles split at 914a664
+[reviewer DONE] (2026-12-06T04:33:49Z) pass with changes: statusLineClass belongs in sheets.ts, the foodKind test title claims more than it checks, seven nits; review-styles.md
+[validator DONE] (2026-12-06T04:33:49Z) PASS: 144 exports, 0 differences, CSS sha equal, gates green (web 2844); validation-styles.md
+[frontend-engineer STARTED] (2026-12-06T04:33:49Z) review fixes on the styles split
+[frontend-engineer DONE] (2026-12-06T04:39:06Z) review fixes: statusLineClass to sheets.ts, tag recipes to chips.ts, figures recipes unexported, itemKind block retitled, docs and TODO; 141 public exports identical, CSS unchanged
