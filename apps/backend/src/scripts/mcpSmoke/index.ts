@@ -16,7 +16,8 @@
 // comparisons are written out here, not shared with the tools' code, so they
 // cannot agree with the code by construction. The write leg (writeLeg.ts)
 // logs a food through the tool and through POST /entries and reads the
-// record, then makes a food through create_own_food and logs it. At the end it revokes both keys, checks the next call is refused,
+// record, then makes a food through create_own_food and logs it, and adds an
+// item to the grocery list (groceryLeg.ts). At the end it revokes both keys, checks the next call is refused,
 // and deletes the user, which takes every row it made with it.
 //
 // It reaches nothing outside this machine: every secret it needs and lacks
@@ -32,6 +33,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { READ_TOOL_NAMES, same, tally, withoutRouting, type Json } from "./checks.js";
+import { groceryRead } from "./groceryLeg.js";
 import { smokeTarget } from "./localOnly.js";
 
 const optOut = {
@@ -184,6 +186,8 @@ async function main(): Promise<void> {
       })),
       add: [{ id: randomUUID(), date: tomorrow, status: "planned", servings: 1 }],
     });
+    // A grocery list over today and tomorrow: the recipe's planned servings today are on it.
+    await rest("PUT", "/groceries/list", { id: randomUUID(), ifList: null, from: today, to: tomorrow });
 
     // --- the read leg --------------------------------------------------------
     console.log("\n== read leg");
@@ -298,6 +302,7 @@ async function main(): Promise<void> {
       await call("look_up_barcode", { barcode: BARCODE }),
       await rest("POST", "/foods/lookup", { barcode: BARCODE }),
     );
+    await groceryRead(call, rest, recipe.id);
     same("look_up_barcode finds the own food", (await call("look_up_barcode", { barcode: BARCODE })).food?.id, food.id);
 
     // --- the write leg -------------------------------------------------------

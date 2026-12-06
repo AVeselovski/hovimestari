@@ -109,6 +109,107 @@ await describeWithDb("groceryMarks", (suite) => {
     expect(g.lineIn(await g.read(user), key)).toBeUndefined();
   });
 
+  it("skips a removal of a line left off, so putting it back brings it back to its aisle", async () => {
+    const user = await signUp(suite.client);
+    const onion = await d.ownFood(user, PER_100G, "Sipuli");
+    await g.planned(user, onion);
+    const id = await g.started(user);
+    const key = `f:${onion}`;
+    const list = await g.read(user);
+    const at = g.seenOf(list, g.lineIn(list, key)!);
+    expect((await g.line(user, id, { key, leftOff: true })).status).toBe(200);
+    const removed = await g.removals(user, id, { removed: true, lines: [{ key, seen: at }] });
+    expect(removed.status).toBe(200);
+    expect(await marksOf(id)).toEqual([]);
+    const back = await g.line(user, id, { key, leftOff: false });
+    expect(back.body.aisles.flatMap((a: { lines: { key: string }[] }) => a.lines.map((l) => l.key))).toContain(key);
+  });
+
+  it("keeps the seen of a tick the list shows holding, and replaces a lapsed one", async () => {
+    const user = await signUp(suite.client);
+    const onion = await d.ownFood(user, PER_100G, "Sipuli");
+    await g.planned(user, onion);
+    const id = await g.started(user);
+    const key = `f:${onion}`;
+    const seenOf = async () =>
+      (await suite.client.query("SELECT seen FROM grocery_marks WHERE list_id = $1", [id])).rows[0].seen;
+    const list = await g.read(user);
+    const at = g.seenOf(list, g.lineIn(list, key)!);
+    await g.ticks(user, id, { ticked: true, lines: [{ key, seen: at }] });
+    const first = await seenOf();
+    const more = { ...at, recipes: at.recipes.map((r) => ({ ...r, amounts: [{ unit: "g", steps: 9000 }] })) };
+    await g.ticks(user, id, { ticked: true, lines: [{ key, seen: more }] });
+    expect(await seenOf()).toEqual(first);
+    // Lohikeitto adds onion, so the tick lapses, and a tick sent now takes what the list shows.
+    await g.planned(user, onion, { grams: 150, name: "Lohikeitto" });
+    const lapsed = await g.read(user);
+    expect(g.lineIn(lapsed, key)).toMatchObject({ ticked: false });
+    const now = g.seenOf(lapsed, g.lineIn(lapsed, key)!);
+    await g.ticks(user, id, { ticked: true, lines: [{ key, seen: now }] });
+    expect((await seenOf()).recipes).toHaveLength(2);
+    expect(g.lineIn(await g.read(user), key)).toMatchObject({ ticked: true });
+  });
+
+  it("keeps a removal the list shows holding, so the line comes back as it would without a second removal", async () => {
+    // Two people remove onion the same way. One sends the removal again with a larger seen. Then Chili doubles.
+    const removedOnion = async (again: boolean) => {
+      const user = await signUp(suite.client);
+      const onion = await d.ownFood(user, PER_100G, "Sipuli");
+      const chili = await g.planned(user, onion);
+      const id = await g.started(user);
+      const key = `f:${onion}`;
+      const list = await g.read(user);
+      const at = g.seenOf(list, g.lineIn(list, key)!);
+      await g.removals(user, id, { removed: true, lines: [{ key, seen: at }] });
+      if (again) {
+        const larger = { ...at, recipes: at.recipes.map((r) => ({ ...r, amounts: [{ unit: "g", steps: 9000 }] })) };
+        expect((await g.removals(user, id, { removed: true, lines: [{ key, seen: larger }] })).status).toBe(200);
+      }
+      expect(g.lineIn(await g.read(user), key)).toBeUndefined();
+      await d.added(user, recipeEntryBody(chili.id, helsinkiToday(), { servings: 4 }));
+      // What the list shows of the line, without the ids that differ between the two people.
+      const { name, ticked, more, need, aisle } = g.lineIn(await g.read(user), key)! as Record<string, unknown>;
+      return { name, ticked, more, need, aisle };
+    };
+    const once = await removedOnion(false);
+    expect(once).toMatchObject({ ticked: false, more: { amounts: [expect.objectContaining({ steps: 3000 })] } });
+    expect(await removedOnion(true)).toEqual(once);
+  });
+
+  it("replaces a removal the list shows lapsed, so the line leaves the list again", async () => {
+    const user = await signUp(suite.client);
+    const onion = await d.ownFood(user, PER_100G, "Sipuli");
+    await g.planned(user, onion);
+    const id = await g.started(user);
+    const key = `f:${onion}`;
+    const list = await g.read(user);
+    await g.removals(user, id, { removed: true, lines: [{ key, seen: g.seenOf(list, g.lineIn(list, key)!) }] });
+    await g.planned(user, onion, { grams: 150, name: "Lohikeitto" });
+    const lapsed = await g.read(user);
+    expect(g.lineIn(lapsed, key)).toMatchObject({ more: expect.anything() });
+    const now = g.seenOf(lapsed, g.lineIn(lapsed, key)!);
+    await g.removals(user, id, { removed: true, lines: [{ key, seen: now }] });
+    expect(g.lineIn(await g.read(user), key)).toBeUndefined();
+  });
+
+  it("replaces a lapsed tick on a line left off, so the line shows ticked there again", async () => {
+    const user = await signUp(suite.client);
+    const onion = await d.ownFood(user, PER_100G, "Sipuli");
+    await g.planned(user, onion);
+    const id = await g.started(user);
+    const key = `f:${onion}`;
+    const list = await g.read(user);
+    await g.ticks(user, id, { ticked: true, lines: [{ key, seen: g.seenOf(list, g.lineIn(list, key)!) }] });
+    await g.line(user, id, { key, leftOff: true });
+    await g.planned(user, onion, { grams: 150, name: "Lohikeitto" });
+    const leftOff = async () => (await g.read(user)).leftOff;
+    const [lapsed] = await leftOff();
+    expect(lapsed).toMatchObject({ key, ticked: false, more: expect.anything() });
+    const now = g.seenOf(await g.read(user), lapsed);
+    await g.ticks(user, id, { ticked: true, lines: [{ key, seen: now }] });
+    expect(await leftOff()).toEqual([expect.objectContaining({ key, ticked: true, more: null })]);
+  });
+
   it("stores a name equal to the plan's own name as no name of the person's own", async () => {
     const user = await signUp(suite.client);
     const onion = await d.ownFood(user, PER_100G, "Sipuli");

@@ -119,7 +119,7 @@ describe("APP_RULES", () => {
 
   it("names every kind of change a writing key can make, and sets targets only with the person's numbers", () => {
     expect(WRITE_RULES).toContain(
-      "add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, and change targets.",
+      "add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, change targets and the grocery list.",
     );
     expect(WRITE_RULES).toContain("Values the person reads from a label go in with create_own_food.");
     expect(WRITE_RULES).toContain("Set them only with the numbers the person gave, from the date they gave");
@@ -181,6 +181,12 @@ describe("APP_RULES", () => {
     expect(units.split(", ").map((named) => named.split(" ")[0])).toEqual([...FINELI_PORTION_UNITS]);
     expect(foods).toContain("A food copied into the person's own is a new own food");
     expect(WRITE_RULES).toContain("So does a copy of a food, with the person's changes.");
+  });
+
+  it("opens the grocery list to a connection and says a tick holds until the plan needs more", () => {
+    expect(APP_RULES).toContain("one person's targets, days, foods, saved meals, recipes and grocery list.");
+    expect(APP_RULES).not.toContain("The grocery list is not open to connections yet.");
+    expect(APP_RULES).toContain("A tick, a removal or a batch count holds until the plan needs more");
   });
 
   it("gives a read key the estimate rule too", () => {

@@ -90,7 +90,7 @@ await describeWithDb("mcp read tools", (suite) => {
 
     describe("the list", () => {
       // Their annotations are pinned in router.test.ts, which needs no database.
-      it("is exactly the 17 read tools", async () => {
+      it("is exactly the read tools", async () => {
         const { READ_TOOLS } = await import("../tools/index.js");
         const { tools } = await client.listTools();
         expect(tools.map((t) => t.name).sort()).toEqual([...READ_TOOL_NAMES].sort());

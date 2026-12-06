@@ -277,7 +277,6 @@ describe("/mcp through the MCP client", () => {
     const client = await connect(server.url, READ_KEY, era);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(READ_TOOLS.map((t) => t.name));
-    expect(tools).toHaveLength(17);
     await client.close();
   });
 
@@ -288,7 +287,6 @@ describe("/mcp through the MCP client", () => {
       const client = await connect(server.url, WRITE_KEY, era);
       const { tools } = await client.listTools();
       expect(tools.map((t) => t.name)).toEqual([...READ_TOOLS, ...WRITE_TOOLS].map((t) => t.name));
-      expect(tools).toHaveLength(42);
       await client.close();
     },
   );
@@ -298,7 +296,7 @@ describe("/mcp through the MCP client", () => {
     const client = await connect(server.url, WRITE_KEY);
     const { tools } = await client.listTools();
     const writes = tools.filter((t) => WRITE_TOOLS.some((w) => w.name === t.name));
-    expect(writes).toHaveLength(25);
+    expect(writes).toHaveLength(WRITE_TOOLS.length);
     const destructive = [
       "update_entry",
       "set_entries_status",
@@ -313,6 +311,11 @@ describe("/mcp through the MCP client", () => {
       "log_cook",
       "set_targets",
       "remove_targets",
+      "set_grocery_days",
+      "tick_grocery_lines",
+      "change_grocery_line",
+      "remove_grocery_lines",
+      "clear_grocery_list",
     ];
     for (const tool of writes) {
       expect(tool.annotations).toEqual({

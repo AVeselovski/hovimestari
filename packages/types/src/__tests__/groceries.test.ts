@@ -10,7 +10,9 @@ import {
   GroceryDaysBodySchema,
   GroceryKeySchema,
   groceryNameKey,
+  GroceryRemovalsBodySchema,
   GroceryTicksBodySchema,
+  MAX_GROCERY_LINES,
   searchWordsOf,
   storeSearchUrl,
 } from "../index.js";
@@ -450,6 +452,24 @@ describe("bodies a write takes", () => {
     expect(tick(day(7), day(20))).toBe(true);
     expect(tick(day(7), day(21))).toBe(false);
     expect(tick(day(13), day(7))).toBe(false);
+  });
+
+  it("a tick or a removal names 1 to MAX_GROCERY_LINES lines, each key once", () => {
+    const lines = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `n:asia ${i}` }));
+    for (const parse of [
+      (l: { key: string }[]) => GroceryTicksBodySchema.safeParse({ ticked: false, lines: l }).success,
+      (l: { key: string }[]) => GroceryRemovalsBodySchema.safeParse({ removed: false, lines: l }).success,
+    ]) {
+      expect([0, 1, MAX_GROCERY_LINES, MAX_GROCERY_LINES + 1].map((n) => parse(lines(n)))).toEqual([
+        false,
+        true,
+        true,
+        false,
+      ]);
+      expect(parse([{ key: "n:salt" }, { key: "n:pepper" }])).toBe(true);
+      expect(parse([{ key: "n:salt" }, { key: "n:salt" }])).toBe(false);
+    }
+    expect(MAX_GROCERY_LINES).toBe(100);
   });
 
   it("the list's days are 1 to 14, the last on or after the first", () => {

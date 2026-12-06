@@ -11,6 +11,15 @@ import {
   updateEntryTool,
 } from "./entries.js";
 import { addPortionTool, createOwnFoodTool, setFavouriteTool, updateOwnFoodTool, updatePortionTool } from "./foods.js";
+import {
+  addGroceryItemTool,
+  changeGroceryLineTool,
+  clearGroceryListTool,
+  removeGroceryLinesTool,
+  setGroceryBatchesTool,
+  setGroceryDaysTool,
+  tickGroceryLinesTool,
+} from "./groceries.js";
 import { createSavedMealTool, setSavedMealArchivedTool, updateSavedMealTool } from "./meals.js";
 import { createRecipeTool, setRecipeArchivedTool, setRecipeFavouriteTool, updateRecipeTool } from "./recipes.js";
 import type { WriteTool } from "./run.js";
@@ -50,4 +59,11 @@ export const WRITE_TOOLS: readonly AnyWriteTool[] = [
   saveCookAsRecipeTool,
   setTargetsTool,
   removeTargetsTool,
+  setGroceryDaysTool,
+  setGroceryBatchesTool,
+  tickGroceryLinesTool,
+  addGroceryItemTool,
+  changeGroceryLineTool,
+  removeGroceryLinesTool,
+  clearGroceryListTool,
 ];

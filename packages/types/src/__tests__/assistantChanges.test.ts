@@ -78,3 +78,43 @@ describe("the cook.logged summary", () => {
     expect(AssistantChangeSummarySchema.safeParse({ ...recipe, fromCook }).success).toBe(true);
   });
 });
+
+// The grocery list's record: one form per action, inside the record's one
+// union by entity, each told apart by what it changed.
+describe("the grocery list summaries", () => {
+  const days = { from: "2026-12-07", to: "2026-12-13" };
+  const forms = {
+    days: { entity: "grocery_list", change: "days", days, before: null, started: true },
+    cleared: { entity: "grocery_list", change: "cleared", days },
+    batches: { entity: "grocery_list", change: "batches", recipeName: "Chili con carne", from: 1, to: 2 },
+    ticks: { entity: "grocery_list", change: "ticks", ticked: true, lines: ["Sipuli"] },
+    item: { entity: "grocery_list", change: "item", name: "Tiskiaine", amount: null, aisle: "other" },
+    line: {
+      entity: "grocery_list",
+      change: "line",
+      name: "Sipuli",
+      item: false,
+      changes: [
+        { field: "name", from: "Sipuli", to: "Punasipuli" },
+        { field: "amount", from: null, to: "2 kpl" },
+        { field: "aisle", from: "produce", to: "other" },
+        { field: "leftOff", from: false, to: true },
+      ],
+    },
+    removed: { entity: "grocery_list", change: "removed", lines: ["Sipuli", "Tiskiaine"] },
+  };
+
+  it.each(Object.entries(forms))("takes the %s form whole", (_, form) => {
+    expect(AssistantChangeSummarySchema.parse(form)).toEqual(form);
+  });
+
+  it.each([
+    ["a change it does not know", { ...forms.ticks, change: "sorted" }],
+    ["an aisle it does not know", { ...forms.item, aisle: "garden" }],
+    ["a negative batch count", { ...forms.batches, to: -1 }],
+    ["a line change of a field it does not know", { ...forms.line, changes: [{ field: "price", from: 1, to: 2 }] }],
+    ["days without a start", { ...forms.cleared, days: { to: "2026-12-13" } }],
+  ])("refuses %s", (_, form) => {
+    expect(AssistantChangeSummarySchema.safeParse(form).success).toBe(false);
+  });
+});

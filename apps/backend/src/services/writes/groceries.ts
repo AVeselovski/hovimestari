@@ -195,13 +195,25 @@ async function dropEmptyMarks(tx: Tx, listId: string, keys: string[]): Promise<v
     );
 }
 
+/**
+ * The lines of a tick or a removal, each with its `seen`. Their body's schema
+ * refuses a line without one before a write runs, so this only gives the type
+ * what the schema checked. A line without one here is a fault in the caller.
+ */
+function withSeen(lines: { key: string; seen?: GrocerySeen }[]): { key: string; seen: GrocerySeen }[] {
+  return lines.map(({ key, seen }) => {
+    if (seen === undefined) throw new Error(`A grocery line reached its write without the seen its schema requires`);
+    return { key, seen };
+  });
+}
+
 /** Stores `state` with what was seen on each line of `lines`, upserting its mark. */
 async function markLines(
   tx: Tx,
   ctx: WriteContext,
   listId: string,
   state: "ticked" | "removed",
-  lines: { key: string; seen?: GrocerySeen }[],
+  lines: { key: string; seen: GrocerySeen }[],
 ): Promise<void> {
   if (lines.length === 0) return;
   await checkMarkRoom(
@@ -217,7 +229,7 @@ async function markLines(
         userId: ctx.userId,
         key: l.key,
         state,
-        seen: seenToKeep(l.seen!),
+        seen: seenToKeep(l.seen),
         stateAt: ctx.now,
       })),
     )
@@ -253,8 +265,10 @@ async function unmarkLines(
  * Ticks or unticks lines. A tick is stored for a food or a name whatever the
  * plan holds now, since a line the plan dropped while a phone waited may come
  * back and its `seen` then judges it. A tick for an item that does not exist
- * is skipped. Unticking a removed line changes nothing. Answers the keys whose
- * tick changed, for the record of an assistant's change.
+ * is skipped. Unticking a removed line changes nothing. A line already ticked
+ * keeps the tick it has, unless the list shows that tick lapsed: then the new
+ * `seen` replaces it. Answers the keys whose tick changed: a tick where there
+ * was none, a lapsed tick sent again, or a tick taken away.
  */
 export async function setGroceryTicks(
   ctx: WriteContext,
@@ -272,21 +286,59 @@ export async function setGroceryTicks(
     const keys = lines.map((l) => l.key);
     if (keys.length === 0) return [];
     if (!body.ticked) return unmarkLines(tx, ctx, list.id, "ticked", keys);
-    const before = await tx
-      .select({ key: groceryMarks.key })
-      .from(groceryMarks)
-      .where(and(eq(groceryMarks.listId, list.id), inArray(groceryMarks.key, keys), eq(groceryMarks.state, "ticked")));
-    await markLines(tx, ctx, list.id, "ticked", lines);
-    const was = new Set(before.map((b) => b.key));
-    return keys.filter((k) => !was.has(k));
+    const held = await heldMarks(tx, ctx, list, "ticked", keys);
+    const ticks = withSeen(lines.filter((l) => !held.has(l.key)));
+    await markLines(tx, ctx, list.id, "ticked", ticks);
+    return ticks.map((l) => l.key);
   });
   return { value: changed, outcome: changed.length > 0 ? "changed" : "unchanged" };
 }
 
 /**
+ * The keys among `keys` with a mark of `state` stored that still holds. A
+ * mark has lapsed when the list shows its line asking for more: a ticked line
+ * shown not ticked, a removed line back in its aisle, either one left off. A
+ * mark whose line the list does not show at all is dormant, and holds. The
+ * list is built only when a key has such a mark.
+ */
+async function heldMarks(
+  tx: Tx,
+  ctx: WriteContext,
+  list: GroceryListRow,
+  state: "ticked" | "removed",
+  keys: string[],
+): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  const stored = await tx
+    .select({ key: groceryMarks.key })
+    .from(groceryMarks)
+    .where(and(eq(groceryMarks.listId, list.id), inArray(groceryMarks.key, keys), eq(groceryMarks.state, state)));
+  if (stored.length === 0) return new Set();
+  const shown = buildGroceryList(await groceryInputOf(tx, ctx.userId, ctx.today, list));
+  const lapsed = new Set(
+    [...shown.aisles.flatMap((a) => a.lines), ...shown.leftOff].filter((l) => l.more !== null).map((l) => l.key),
+  );
+  return new Set(stored.map((m) => m.key).filter((k) => !lapsed.has(k)));
+}
+
+/** The keys among `keys` of lines the person leaves off their lists. */
+async function leftOffKeys(tx: Tx, userId: string, keys: string[]): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  const rows = await tx
+    .select({ key: groceryChoices.key })
+    .from(groceryChoices)
+    .where(and(eq(groceryChoices.userId, userId), inArray(groceryChoices.key, keys), eq(groceryChoices.choice, "off")));
+  return new Set(rows.map((r) => r.key));
+}
+
+/**
  * Removes lines, or puts removed lines back (the Undo of a removal). A removed
  * item is deleted with its mark. Any other line is marked removed with what
- * was seen, and comes back when the plan needs more of it.
+ * was seen, and comes back when the plan needs more of it. A line already
+ * removed keeps the removal it has, unless the list shows that removal lapsed:
+ * then the new `seen` replaces it. A line left off the person's lists is not
+ * among the list's lines, so there is nothing to remove: it is skipped, and
+ * putting it back brings it back.
  */
 export async function setGroceryRemovals(
   ctx: WriteContext,
@@ -314,12 +366,25 @@ export async function setGroceryRemovals(
       );
       await tx.delete(groceryItems).where(and(eq(groceryItems.listId, list.id), inArray(groceryItems.id, itemIds)));
     }
+    const planLines = body.lines.filter((l) => !l.key.startsWith("h:"));
+    const off = await leftOffKeys(
+      tx,
+      ctx.userId,
+      planLines.map((l) => l.key),
+    );
+    const held = await heldMarks(
+      tx,
+      ctx,
+      list,
+      "removed",
+      planLines.map((l) => l.key),
+    );
     await markLines(
       tx,
       ctx,
       list.id,
       "removed",
-      body.lines.filter((l) => !l.key.startsWith("h:")),
+      withSeen(planLines.filter((l) => !off.has(l.key) && !held.has(l.key))),
     );
   });
   return answer(ctx, "changed");
