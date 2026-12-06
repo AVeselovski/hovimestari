@@ -135,3 +135,19 @@ export const rowTrailSlotEdge = `w-[calc(--spacing(17)+var(--row-bleed-r))] shri
  */
 export const rowMainSlotGap = "gap-2";
 export const rowMainSlotPad = "pr-2";
+
+/**
+ * A row's favourite star (`RowStar`), laid over the slot its main control
+ * keeps for the static star: absolute at the row's end, 44px tall, the glyph
+ * at the start of its box. It dims while writes wait. Its place in the row
+ * comes from the row's star slot, one of the `rowStarPlace*` recipes.
+ */
+export const rowStarControl =
+  "absolute right-0 flex h-11 items-center justify-start aria-disabled:cursor-not-allowed aria-disabled:opacity-60";
+
+/**
+ * Where the star lies in a row whose star slot is 24px wide, centred on the
+ * row's height: the glyph's centre 12px before the row's content edge, so the
+ * button's box runs from 22px before it to the row's end edge.
+ */
+export const rowStarPlaceCentred24 = "inset-y-0 my-auto w-[calc(var(--row-bleed-r)+--spacing(8.5))]";

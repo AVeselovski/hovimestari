@@ -295,6 +295,19 @@ describe("The recipe page", () => {
     expect(screen.getByText("Archived. It can still be logged.")).toBeInTheDocument();
   });
 
+  it("shows the page as gone, with a toast, when its star finds the recipe deleted elsewhere", async () => {
+    renderPage();
+    const star = await screen.findByRole("button", { name: "Favourite" });
+    await waitFor(() => expect(star).not.toHaveAttribute("aria-disabled"));
+    const toasts = recordToasts();
+    recipes.recipes.delete(shak.id);
+    fireEvent.click(star);
+    expect(await screen.findByRole("button", { name: "Back to recipes" })).toBeInTheDocument();
+    await waitFor(() => expect(toasts.shown.some((t) => t.includes("This recipe is no longer available."))).toBe(true));
+    expect(screen.queryByRole("button", { name: "Favourite" })).toBeNull();
+    toasts.stop();
+  });
+
   it("sends no archive and no favourite while the app asks the server for today, and says nothing", async () => {
     const shown = recordToasts();
     render(
@@ -571,6 +584,25 @@ describe("The recipe page", () => {
     await waitFor(() => expect(star).toHaveAttribute("aria-pressed", "false"));
     // What the server holds is not known after a failure: the page asks.
     await waitFor(() => expect(jest.mocked(getRecipe).mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it("sends the opposite of the star it shows when the cached list is older than the page's read", async () => {
+    // The Library was read with the recipe not a favourite, then it was marked elsewhere.
+    const client = seededClient();
+    client.setQueryData<RecipeList>(queryKeys.recipeList(false), {
+      recipes: [{ ...recipeSummaryOf(shak), favourite: false }],
+    });
+    recipes.recipes.set(shak.id, { ...shak, favourite: true });
+    renderPage(shak.id, client);
+    const star = await screen.findByRole("button", { name: "Favourite" });
+    await waitFor(() => expect(star).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(star).not.toHaveAttribute("aria-disabled"));
+    fireEvent.click(star);
+    await waitFor(() => expect(setRecipeFavourite).toHaveBeenCalledTimes(1));
+    expect(setRecipeFavourite).toHaveBeenCalledWith(shak.id, false);
+    await waitFor(() => expect(star).toHaveAttribute("aria-pressed", "false"));
+    await waitFor(() => expect(recipes.recipes.get(shak.id)!.favourite).toBe(false));
+    expect(star).toHaveAttribute("aria-pressed", "false");
   });
 
   it("keeps focus on the minus when stepping down to 1, and says the new figures aloud", async () => {

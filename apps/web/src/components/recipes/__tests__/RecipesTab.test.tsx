@@ -369,8 +369,10 @@ describe("Recipes in the Library", () => {
     expect(row.getAttribute("href")).toMatch(/^\/recipes\/[0-9a-f-]+$/);
     // Read aloud once in full. On screen, "per serving" shows from md only, so a phone's row keeps one line of figures.
     expect(shownText(row).replace(/[\u00a0\u2002]/g, " ")).toBe(
-      "ShakshukaServes 2 · 25 min365 kcal · 21.8 g protein per serving365 kcal21.8 gprotein per servingFavourite",
+      "ShakshukaServes 2 · 25 min365 kcal · 21.8 g protein per serving365 kcal21.8 gprotein per serving",
     );
+    // The favourite is said by the row's own star, a control beside the link (RecipeList.stars.test.tsx).
+    expect(screen.getByRole("button", { name: "Favourite, Shakshuka" }).getAttribute("aria-pressed")).toBe("true");
     const figures = row.querySelector('[data-figures-line="serving"]')!;
     // The two figures come first and the words last, so the words are what leaves a narrow row, never a figure
     // and never half a word (the rule itself: PerOneFiguresLine.test.tsx).

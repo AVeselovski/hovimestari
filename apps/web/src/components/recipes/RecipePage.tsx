@@ -48,6 +48,7 @@ import { RecipeLogSheet } from "./RecipeLogSheet";
 import { useCookSheet } from "./useCookSheet";
 import { useRecipeActions } from "./useRecipeActions";
 import { useRecipeDelete } from "./useRecipeDelete";
+import { toastFailure } from "./useRecipeFavourite";
 import { useRecipeMeta } from "./useRecipeMeta";
 
 // ---------------------------------------------------------------------------
@@ -273,11 +274,15 @@ export function RecipePage({ id }: { id: string }): ReactElement {
               <FavouriteButton
                 on={summary.favourite}
                 held={actions.held}
-                onToggle={() =>
-                  void actions.setFavourite(summary, !summary.favourite).then((outcome) => {
-                    if (!outcome.ok && outcome.failure !== null) toast.show({ message: outcome.failure });
-                  })
-                }
+                onToggle={() => {
+                  const press = actions.toggleFavourite(summary);
+                  toastFailure(press, toast);
+                  // As with Edit, a recipe found gone shows as gone on the page: the page reads it again.
+                  if (!press.sent) return;
+                  void press.answer.then((answer) => {
+                    if (!answer.ok && answer.gone) void query.refetch();
+                  });
+                }}
               />
             )}
           </div>

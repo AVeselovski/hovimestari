@@ -3,21 +3,20 @@
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
 import { useToday } from "@/hooks/useToday";
-import { setRecipeArchived, setRecipeFavourite } from "@/lib/api/recipes";
+import { setRecipeArchived } from "@/lib/api/recipes";
 import { OfflineError } from "@/lib/failure";
-import { afterRecipeArchived, afterRecipeFavourite } from "@/lib/invalidation";
-import { queryKeys } from "@/lib/queryKeys";
-import { putRecipeFavourite } from "@/lib/recipeCache";
+import { afterRecipeArchived } from "@/lib/invalidation";
 import type { RecipeSummary } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
+import { useRecipeFavourite, type FavouritePress } from "./useRecipeFavourite";
 
 // ---------------------------------------------------------------------------
 // useRecipeActions: a recipe's favourite mark and its archive, one at a
 // time, from its page and its editor.
 //
 // - The star turns at once, in the recipe's row and on its page, and turns
-//   back with the failure's line when the write fails.
+//   back with the failure's line when the write fails (`useRecipeFavourite`).
 // - Archive and Restore wait for the answer, then move the recipe between
 //   the active and archived lists, in place, and the lists are read again
 //   without the press waiting for them.
@@ -41,8 +40,8 @@ export interface RecipeActions {
   busyId: string | null;
   /** Writes wait: the app is asking the server for today. */
   held: boolean;
-  /** Marks or clears the favourite. */
-  setFavourite: (recipe: RecipeSummary, favourite: boolean) => Promise<RecipeOutcome>;
+  /** Turns the favourite: the opposite of the star the caller drew from, or of the last press of the recipe still out. */
+  toggleFavourite: (recipe: RecipeSummary) => FavouritePress;
   /** Archives or restores. */
   setArchived: (recipe: RecipeSummary, archived: boolean) => Promise<RecipeOutcome>;
 }
@@ -54,27 +53,7 @@ export function useRecipeActions(): RecipeActions {
   const { holding } = useToday();
   const [busyId, setBusyId] = useState<string | null>(null);
   const busy = useRef(false);
-
-  const setFavourite = useCallback(
-    async (recipe: RecipeSummary, favourite: boolean): Promise<RecipeOutcome> => {
-      if (holding) return NOT_SENT;
-      if (offline) return { ok: false, failure: failureLine(new OfflineError()) };
-      // A read already out would answer the old mark over the new one.
-      await client.cancelQueries({ queryKey: queryKeys.recipes() });
-      putRecipeFavourite(client, recipe.id, favourite);
-      try {
-        await setRecipeFavourite(recipe.id, favourite);
-      } catch (err) {
-        putRecipeFavourite(client, recipe.id, !favourite);
-        // What the server holds now is not known, after two presses least of all: it is read again.
-        void afterRecipeFavourite(client, recipe.id);
-        return { ok: false, failure: failureLine(err) };
-      }
-      void afterRecipeFavourite(client, recipe.id);
-      return DONE;
-    },
-    [client, failureLine, holding, offline],
-  );
+  const toggleFavourite = useRecipeFavourite();
 
   const setArchived = useCallback(
     async (recipe: RecipeSummary, archived: boolean): Promise<RecipeOutcome> => {
@@ -97,5 +76,5 @@ export function useRecipeActions(): RecipeActions {
     [client, failureLine, holding, offline],
   );
 
-  return { busyId, held: holding, setFavourite, setArchived };
+  return { busyId, held: holding, toggleFavourite, setArchived };
 }

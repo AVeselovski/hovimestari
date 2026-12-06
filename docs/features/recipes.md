@@ -62,7 +62,9 @@ A recipe can be copied into a new one. The copy starts from the recipe as it is 
 
 ### Tags and favourites
 
-Tags are the person's own words, each 1 to 30 characters, kept as typed. A recipe holds a tag once, compared without case: "Brunch" and "brunch" are one tag, and the first spelling stays. On screen a tag shows once by the same comparison, so two tags that differ by an accent, such as "Häät" and "Haat", are two tags with a chip each. [The recipe search](#finding-a-recipe) is looser and finds both under either. The limit of 10 counts the tags as sent, a repeat included. A recipe can be marked as a favourite and taken off again.
+Tags are the person's own words, each 1 to 30 characters, kept as typed. A recipe holds a tag once, compared without case: "Brunch" and "brunch" are one tag, and the first spelling stays. On screen a tag shows once by the same comparison, so two tags that differ by an accent, such as "Häät" and "Haat", are two tags with a chip each. [The recipe search](#finding-a-recipe) is looser and finds both under either. The limit of 10 counts the tags as sent, a repeat included. A recipe can be marked as a favourite and taken off again, on [its page](../app/recipe.md) or from its row in [the Library](../app/recipes.md#recipes), without opening it.
+
+The star turns at once, on the recipe's row, on its page and among the recent items. A quick second press sends the opposite of the first, and one recipe's changes reach the server in the order they were pressed, so the server keeps the last press. When a change cannot be saved, the star turns back to what the server last confirmed and a toast says why. A later press of the same recipe still on its way decides instead, with no toast, and every other star stays as pressed. With no connection the star stays as it is and a toast says why. The recipe lists, and the page of each recipe marked, are read again once every favourite change, of any recipe, has its answer. A recipe found deleted leaves every list and the recent items, with the toast "This recipe is no longer available." On its own page the page then says the same, with **Back to recipes**.
 
 ### Finding a recipe
 
@@ -175,7 +177,7 @@ Requirements: FR-REC-01 to FR-REC-12, FR-REC-14, FR-DAY-02, FR-DAY-07, FR-AI-06,
 
 ## Where it appears
 
-- [The Library](../app/recipes.md): the recipes and the archived ones, found by words, favourites, tags and figures per serving, in any of the four orders, and the editor that makes and changes a recipe from foods.
+- [The Library](../app/recipes.md): the recipes and the archived ones, found by words, favourites, tags and figures per serving, in any of the four orders, each active recipe marked or unmarked as a favourite from its row, and the editor that makes and changes a recipe from foods.
 - [A recipe's page](../app/recipe.md): the recipe, its figures at any number of servings, logging servings on a day, duplicating, archiving and deleting.
 - [The Day tab](../app/day.md): a recipe's entries, each with its servings, a batch's serving marked while the batch differs, and Open recipe and Log a batch in an entry's sheet.
 - [The batch sheet](../app/batch-sheet.md): logging one batch, with its own lines and servings, and the days its servings are on.

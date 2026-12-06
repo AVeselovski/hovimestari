@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { useHeldMembership } from "@/components/items/useHeldMembership";
 import {
   btnText,
   chip,
@@ -12,6 +13,7 @@ import {
   pageChipRow,
   rowList,
 } from "@/components/ui/styles";
+import { useToast } from "@/components/ui/Toast";
 import { useToday } from "@/hooks/useToday";
 import { formatDayShort } from "@/lib/localDate";
 import { recipesQuery } from "@/lib/queryOptions";
@@ -26,10 +28,12 @@ import {
 import { filterRecipes, MAX_RECIPE_TAGS, sortRecipes, type RecipeSummary } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useId, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 import { boundCount, NO_FILTER, type ListFilter } from "./recipeListFilter";
 import { RECIPE_ROW_ATTRIBUTE, RecipeRow } from "./RecipeRow";
 import { sameTag, tagsInUse } from "./tags";
+import { useRecipeActions } from "./useRecipeActions";
+import { toastFailure } from "./useRecipeFavourite";
 
 // ---------------------------------------------------------------------------
 // RecipeList: the Library's recipes segment, under its action and its
@@ -44,6 +48,15 @@ import { sameTag, tagsInUse } from "./tags";
 // `filterRecipes` and `sortRecipes` as each key is typed, then Archived
 // recipes, by name, opened in place and read on its first open. In the order
 // of the latest day, a row says that day.
+//
+// Each active row has a star that marks or clears the favourite without
+// opening the recipe (`useRecipeActions`). The star turns at once, and turns
+// back with a toast that says why when the write fails, the held row drawn
+// as it went back. A recipe found gone lets its row go. Nothing else moves
+// when a star is pressed (`useHeldMembership`): the rows hold their order while the
+// search, the chips, the order and the bounds stay as they are, and a recipe
+// whose star was pressed off with Favourites on stays in its place, its star
+// empty, until one of those changes or the tab is left.
 //
 // A row pressed keeps the list as it is for the way back: the search, the
 // chips, the order and the bounds, whether Archived recipes is open, the
@@ -108,6 +121,8 @@ export function RecipeList({
   const [archivedOpen, setArchivedOpen] = useState(place?.archivedOpen ?? false);
   const { today } = useToday();
   const rootRef = useRef<HTMLDivElement>(null);
+  const actions = useRecipeActions();
+  const toast = useToast();
 
   // A kept place is used only when the recipes are there as the list first shows.
   const [placeInTime] = useState(recipes !== undefined);
@@ -159,6 +174,26 @@ export function RecipeList({
           }),
           filter.sort,
         );
+  // Everything that decides which recipes the list holds, and their order.
+  const holdKey = JSON.stringify([query, favourites, tags, filter.sort, filter.bounds]);
+  const { rows, pressed, forget } = useHeldMembership(shown, recipeId, holdKey);
+  const { toggleFavourite: sendToggle, held: writesWait } = actions;
+  const toggleFavourite = useCallback(
+    (recipe: RecipeSummary): void => {
+      const press = sendToggle(recipe);
+      toastFailure(press, toast);
+      if (!press.sent) return;
+      pressed({ ...recipe, favourite: press.favourite });
+      void press.answer.then((answer) => {
+        if (answer.ok) return;
+        // A recipe gone has left the lists: its row goes too. Otherwise the row is drawn as the star went back.
+        if (answer.gone) forget(recipe.id);
+        else if (answer.back !== null) pressed({ ...recipe, favourite: answer.back });
+      });
+    },
+    [forget, pressed, sendToggle, toast],
+  );
+
   /** The row's third line while the list is in the order of the latest day. */
   const lastOn = (recipe: RecipeSummary): string | undefined =>
     filter.sort !== "lastPutOn"
@@ -215,13 +250,13 @@ export function RecipeList({
           {t("title")}
         </h2>
         <p aria-live="polite" className="sr-only">
-          {shown !== undefined && (query.trim() !== "" || narrowed) ? t("count", { count: shown.length }) : ""}
+          {rows !== undefined && (query.trim() !== "" || narrowed) ? t("count", { count: rows.length }) : ""}
         </p>
-        {shown === undefined ? (
+        {rows === undefined ? (
           <div className={listLineFrame}>{unavailable && <p className={fieldHintClass}>{t("unavailable")}</p>}</div>
         ) : recipes!.length === 0 ? (
           <p className={listLine}>{t("empty")}</p>
-        ) : shown.length === 0 ? (
+        ) : rows.length === 0 ? (
           <div className="flex flex-col items-start gap-1 py-3">
             <p className="text-base text-ink">{t("noMatch")}</p>
             <button type="button" onClick={clearAll} className={btnText}>
@@ -230,8 +265,14 @@ export function RecipeList({
           </div>
         ) : (
           <ul data-list="recipes" className={rowList}>
-            {shown.map((recipe) => (
-              <RecipeRow key={recipe.id} recipe={recipe} onLeave={leave} lastOn={lastOn(recipe)} />
+            {rows.map((recipe) => (
+              <RecipeRow
+                key={recipe.id}
+                recipe={recipe}
+                onLeave={leave}
+                lastOn={lastOn(recipe)}
+                star={{ held: writesWait, onToggle: () => toggleFavourite(recipe) }}
+              />
             ))}
           </ul>
         )}
@@ -253,6 +294,8 @@ export function RecipeList({
     </div>
   );
 }
+
+const recipeId = (recipe: RecipeSummary): string => recipe.id;
 
 /** The archived recipes, by name, read when first opened, filtered by the same search. */
 function ArchivedRecipes({ query, onLeave }: { query: string; onLeave: (recipeId: string) => void }): ReactElement {
