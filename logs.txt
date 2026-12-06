@@ -1205,3 +1205,5 @@
 [documentation-specialist DONE] (2026-12-06T08:46:23Z) G3a: docs trued to the code in one commit (4a0fb44); new home heading The tick outbox; docs:check 0 findings, appRules 47
 [frontend-engineer STARTED] (2026-12-06T08:47:31Z) G3b: changing the grocery list (line sheet, add item, removal, clear, batch steppers, the store links setting)
 [frontend-engineer DONE] (2026-12-06T09:38:19Z) G3b built: line sheet, add item, removal with Undo, clear, batch steppers, store setting; web 258 suites / 3065 tests; f.2 sweep 0 px with the row control present (357k tokens)
+[validator STARTED] (2026-12-06T09:40:04Z) G3b at cf33d03 in a pinned worktree
+[ui-validator STARTED] (2026-12-06T09:40:04Z) G3b at cf33d03 in a browser at 320, 375, 390 and 1280, light and dark
