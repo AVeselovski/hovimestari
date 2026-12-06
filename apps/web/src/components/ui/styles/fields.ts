@@ -161,6 +161,14 @@ export const refusalLine = `${errorTextClass} md:min-h-10`;
  */
 export const footerRefusal = `${refusalLine} mb-2 max-md:empty:mb-0`;
 
+/**
+ * A confirm dialog's refusal, in its footer above the buttons. It keeps no
+ * room at any width while empty, so a dialog at rest is as it always is. On
+ * a phone the footer grows upward into the held sheet, so the line is in
+ * sight over the buttons. From `md` the dialog grows downward by the line.
+ */
+export const confirmRefusal = `${errorTextClass} mb-2 empty:mb-0`;
+
 /** A note above a form, such as "Password updated." */
 export const noticeClass = "rounded-control border border-rule bg-surface px-4 py-3 text-sm text-ink";
 
