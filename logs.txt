@@ -1215,3 +1215,5 @@
 [frontend-engineer DONE] (2026-12-06T12:08:34Z) G3b fix batch at b6df1a8: every validator, reviewer and browser finding closed or filed; web 261 suites / 3079 tests; the failure line and the Settings lines measured 0 px
 [validator STARTED] (2026-12-06T12:08:34Z) G3b confirm, cycle 2, pinned
 [reviewer STARTED] (2026-12-06T12:08:34Z) G3b confirm review, read-only
+[reviewer DONE] (2026-12-06T12:11:17Z) G3b confirm review: pass, every finding closed; four nits (a comment or derivation in useBatchSteps, the borrowed string holding the failure line's room, the held-room cell in two copies, an error code on the replaced-list cause)
+[ui-validator STARTED] (2026-12-06T12:11:17Z) G3b confirm in a browser, pinned
