@@ -1160,3 +1160,24 @@
 [documentation-specialist STARTED] (2026-12-05T22:27:38Z) Grocery list slice G1: the feature doc, catalog, link map, READMEs and runbooks against the standard and the code
 [documentation-specialist STARTED] (2026-12-05T22:28:08Z) Docs pass for grocery list slice G1
 [documentation-specialist DONE] (2026-12-05T22:31:56Z) Grocery list G1 docs trued to the code: groceries.md, foods.md, catalog, fineli-import runbook, TODO; app rules re-stamped; docs:check 0 findings in 45 files
+[backend-engineer STARTED] (2026-12-05T22:59:20Z) Grocery list slice G2 (the assistant): tools, records and their CHECK migration, app rules, smoke, Activity lines; cut from the G1 tip 38cfdd6 while PR #109 waits on the role check
+[backend-engineer DONE] (2026-12-05T23:28:13Z) G2 grocery list assistant: 8 tools, 7 recorded actions, migration 0015, Activity lines, docs and stamps; all gates and smoke green (tokens n/a)
+[validator STARTED] (2026-12-05T23:29:08Z) Grocery list slice G2 (the assistant) at pinned 0752adf
+[ui-validator STARTED] (2026-12-05T23:29:08Z) Grocery list slice G2 at pinned 0752adf: the Activity sheet's grocery lines
+[reviewer STARTED] (2026-12-05T23:29:08Z) Grocery list slice G2 at pinned 0752adf
+[reviewer DONE] (2026-12-05T23:35:30Z) Grocery list slice G2 at 0752adf: pass with changes, two majors (a tick on a removed line and a removal of a left-off line change the list and answer unchanged with no record; tick_grocery_lines names a field the read no longer has) and seven minors
+[ui-validator DONE] (2026-12-05T23:39:02Z) Grocery list slice G2 at 0752adf: PASS; every Activity line reads as designed from real records at four widths and both themes; low findings: an added item's aisle has no label, a wrong test file name in the design, the shared sheet's title edge mid-scroll
+[validator DONE] (2026-12-05T23:42:23Z) Grocery list slice G2 at 0752adf: FAIL on one medium finding, a removal of a left-off line is stored, not recorded, and later keeps the line off the list; the tool and REST round trip holds byte for byte; 20 of 22 mutations caught
+[backend-engineer STARTED] (2026-12-05T23:42:23Z) Grocery list slice G2 fix batch: no stored mark without a record, tool descriptions, an added item's aisle label, docs and TODO corrections
+[backend-engineer STARTED] (2026-12-06T02:08:55Z) G2 fix batch: items 1 to 15 from validation, review and browser check (tokens n/a)
+[backend-engineer DONE] (2026-12-06T02:26:48Z) G2 fix batch: items 1 to 15 done, mutations killed, all gates and smoke green (tokens n/a)
+[validator STARTED] (2026-12-06T02:27:38Z) Grocery list slice G2 re-validation at pinned 5ef5b56: the fix diff from 16b9b4f
+[validator DONE] (2026-12-06T02:39:47Z) Grocery list slice G2 re-validation at 5ef5b56: FAIL on one medium finding, a removal with a stale seen changes the list and answers unchanged; ticks hold; 7 of 10 mutations caught (the shared lines rule and lapsedTicks on left-off lines are unpinned)
+[backend-engineer STARTED] (2026-12-06T02:39:47Z) Grocery list slice G2 second fix batch: removals held as ticks are, a change counted by what the list shows, two test pins
+[backend-engineer STARTED] (2026-12-06T02:40:31Z) G2 fix batch 2: removals held as ticks, change counted by what the list shows
+[backend-engineer DONE] (2026-12-06T02:51:48Z) G2 fix batch 2: removals held as ticks via heldMarks, recorded tick and removal count changes by what the list shows, lines schema and left-off tick pinned, docs and TODO (tokens n/a)
+[validator STARTED] (2026-12-06T02:52:29Z) Grocery list slice G2 third check at pinned 48b8eeb: the second fix diff from 43faea3
+[validator DONE] (2026-12-06T03:00:42Z) Grocery list slice G2 third check at 48b8eeb: PASS; no tool write answers unchanged over a changed list; 7 of 8 mutations caught, the survivor equivalent; two nits for the docs pass
+[documentation-specialist STARTED] (2026-12-06T03:00:42Z) Grocery list slice G2: the docs in the slice against the standard and the code
+[documentation-specialist STARTED] (2026-12-06T03:01:09Z) docs pass for slice G2, the grocery list assistant
+[documentation-specialist DONE] (2026-12-06T03:03:35Z) G2 docs pass: groceries record wording, Activity lines, smoke order, catalog line, TODO owners, rules re-stamped (tokens unknown)
