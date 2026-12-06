@@ -41,11 +41,13 @@ src/
 │   ├── AuthGuard.tsx           Renders the app when signed in, or offline on a device with a known session, else the guest side or sign-in
 │   ├── account/                SignOutButton, DeleteAccountButton and DeleteAccountSheet, for Settings
 │   ├── day/                    The Day tab:
-│   │   ├── DayTab.tsx          One day: the date from ?date= or today, the state frame, the entry, week and copy sheets' mounts
+│   │   ├── DayTab.tsx          One day: the date from ?date= or today, the state frame, the entry, week, copy and fill sheets' mounts
 │   │   ├── DayHeader.tsx       The date bar and the launcher, kept at the top while the day scrolls under them, with the hairline
 │   │   ├── DateBar.tsx         Previous day, the day's label over the native date input, Next day
 │   │   ├── DayLauncher.tsx     "Log food" or "Add to plan", the log sheet's one mount, and useLogSheet, its open state, which can start on an item
 │   │   ├── DaySummary.tsx      Both readings, the distances or the words for a past reading with nothing recorded, carbohydrates and fat, and the two notes, each line in its reserved room
+│   │   ├── distanceCopy.ts     A distance in the summary's words, both distances of a reading as shown and as spoken, and their longest forms
+│   │   ├── Distances.tsx       Both distances of a reading, each kept on one line, alone or with the spoken form for a screen reader
 │   │   ├── noTargets.ts        Whether a day, loaded or still loading, shows without targets, and the week's line on when targets start
 │   │   ├── Gauge.tsx           Draws one gauge from gaugeGeometry (track, band, fills, end-cap, ticks), and AverageGauge, the week's average as a ring under the ticks and a dot over them, with the band and ticks shared
 │   │   ├── gaugeGeometry.ts    Every position on a gauge and on the average gauge, in per cent of the track, as pure functions
@@ -59,8 +61,14 @@ src/
 │   │   ├── StateMark.tsx       The 44px state mark: the circle that marks eaten, the check that marks planned, the dashed circle
 │   │   ├── GapSection.tsx      "From your library": the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
 │   │   ├── SuggestionRow.tsx   One item of the list: the body that opens the log sheet on it, its figures, what Planned becomes, and "+"
+│   │   ├── SuggestionRowBody.tsx  What a library item's row shows wherever it is listed: its lines, its figures, what Planned becomes and its spoken name
 │   │   ├── gapLine.ts          The Planned line's figure, a row's key, name, amount and add, useHeldRows, which holds the rows' order for one plan, and useRowOrderKey, the key the rows' presses wait on
 │   │   ├── useGapList.ts       The section's two reads of the list, without and with the items past the bound, and whether the one on screen is for the plan on screen
+│   │   ├── FillSheet.tsx       "Fill days": a tall FormSheet with the days and the proposal, its requests, its ids for the open and the swap sheet stacked on it
+│   │   ├── FillDays.tsx        The fill sheet's days: the shown day and the six after it, each with its box and its planned distances or why it cannot be filled
+│   │   ├── FillProposal.tsx    The fill sheet's proposal: Days and Different proposal, the count, and each day's item rows with Swap and remove, result line and note
+│   │   ├── fillState.ts        The proposal as the sheet holds it, each item with its slot and id, and the plain changes a removal or a swap makes
+│   │   ├── SwapSheet.tsx       "Instead of Chicken curry": up to five alternatives to one item, stacked on the fill sheet
 │   │   └── useRowFocusKeeper.ts  Keeps focus in a list whose rows a new answer takes away
 │   ├── entries/                The entry sheet, the copy sheet and their fields:
 │   │   ├── EntrySheet.tsx      A FormSheet on one entry: Eaten or Planned, the amount, its figures, the date, Remove entry
@@ -212,7 +220,7 @@ src/
 │   │   ├── NotAdviceNote.tsx   The note that the app gives no nutrition or medical advice
 │   │   ├── targetForm.ts       parseTargetFields(): the fields through parseDecimalInput and the shared schema
 │   │   └── targetLines.ts      Which days a save or a removal changes, from the list of changes
-│   └── ui/                     Card, EmptyState, PageContainer, StableLabel, ThemeToggle, the class recipes, the fields and the overlays:
+│   └── ui/                     Card, EmptyState, PageContainer, StableLabel, Reserved, ThemeToggle, the class recipes, the fields and the overlays:
 │       ├── styles/             The class recipes, one file per area, all imported as `@/components/ui/styles`:
 │       │   ├── index.ts        Re-exports every area file. Recipe files import each other directly, never through it
 │       │   ├── base.ts         The focus ring, the touch target and hit area, and the z-index ladder
@@ -224,7 +232,7 @@ src/
 │       │   ├── lists.ts        A list's one line in place of its rows, the Day tab's Entries head and the lines inside a row
 │       │   ├── rows.ts         The one form every list of rows takes: the bleed, the row, its main and second controls
 │       │   ├── segmented.ts    A segmented control's tray and options
-│       │   ├── sheets.ts       The parts of a sheet: backdrop, viewport, popup, handle, header and its status line, body, footer and its actions
+│       │   ├── sheets.ts       The parts of a sheet: backdrop, viewport, popup, handle, header and its status line, body, footer and its actions, and a group's heading and closing line inside a body
 │       │   ├── toasts.ts       The toast's viewport, box, line and action
 │       │   └── shared.ts       Pieces two area files share, which the index does not export
 │       ├── ExternalLink.tsx    A link to another site over https, in a new tab, that tells a screen reader so, with a longer name when its words are short
@@ -236,6 +244,7 @@ src/
 │       ├── closingSheet.ts     A closing sheet swallows presses: every one until its exit ends, then one near the closing press for 500 ms
 │       ├── ConfirmDialog.tsx   A BottomSheet that asks before a consequential action
 │       ├── FormSheet.tsx       A BottomSheet that holds one form: every form sheet is one
+│       ├── Reserved.tsx        Text that keeps the room of its longest forms, strings or elements, whatever it shows
 │       ├── Toast.tsx           ToastProvider, ToastRegion and useToast: one toast at a time, under the sheets
 │       ├── PromptSheetBody.tsx A form sheet's body, which takes focus on a phone so no keyboard rises mid-slide
 │       └── FormSheetActions.tsx  Cancel, the submit button and the secondary action's row in a form sheet's footer
@@ -245,11 +254,14 @@ src/
 │   └── ProvidersContext.tsx    Whether the guest pages show Google and the reset link
 ├── hooks/                      useErrorCopy, useOnlineStatus, useRovingChoice, useMediaQuery, useIsMobile, useDebouncedValue, useFoodNameLanguage, and:
 │   ├── useToday.ts             The app's today and the state of the check that keeps it current
+│   ├── useDayWord.ts           dayWordOf, a date as Today, Yesterday, Tomorrow or its short date in each caller's words, and useDayWord, the day's name the date bar and the fill sheet show
+│   ├── useSentIds.ts           The ids the copy sheet or the fill sheet has sent while open, and the earlier ones a new send leaves out
 │   ├── useDocumentTitle.ts     Names the browser's title after what a page shows, such as a recipe
 │   ├── useEntryActions.ts      Every write to an entry from the Day tab and the log sheet, its cache update, its toast and its undo
-│   ├── entryActions.ts         The types and plain helpers useEntryActions shares
+│   ├── entryActions.ts         The types and plain helpers useEntryActions shares, and removeSent and finishBatch, the end a copy and a fill share
 │   ├── useAddActions.ts        The adds of useEntryActions: an entry, Save and log, a batch, their toasts (with changes only when the batch differs) and undo
 │   ├── useCopyActions.ts       Copying entries, composed into useEntryActions: the send, the removal of superseded ids, its toast and undo
+│   ├── useFillActions.ts       Planning a fill, composed into useEntryActions: the one request, the removal of superseded ids, its toast and undo
 │   ├── useKnownOffline.ts      Whether the app knows it is offline: no network, or the server out of reach
 │   ├── useCameraApi.ts         Whether the browser can ask for a camera, so the camera button and Scan again show
 │   ├── useFailureLine.ts       The line for a failed write, in a form or on the log sheet's status line
@@ -273,7 +285,7 @@ src/
 │   └── useScrollHold.ts        Keeps a scrolled container still when its content shrinks
 ├── lib/
 │   ├── api.ts                  The axios client: bearer token, one shared renewal on a 401
-│   ├── api/                    The calls, one file per area: auth.ts, users.ts, targets.ts, settings.ts, foods.ts, days.ts, entries.ts, log.ts, savedMeals.ts, recipes.ts, cooks.ts, connections.ts, gap.ts
+│   ├── api/                    The calls, one file per area: auth.ts, users.ts, targets.ts, settings.ts, foods.ts, days.ts, entries.ts, log.ts, savedMeals.ts, recipes.ts, cooks.ts, connections.ts, gap.ts, fills.ts
 │   ├── mcpConnection.ts        The assistant's server address and the Claude Code and Claude Desktop setup snippets, with mcp-remote pinned
 │   ├── barcode.ts              barcodeOf() reads a typed barcode with the shared schema, sameBarcode() from the shared types, and openFoodFactsUrl()
 │   ├── newId.ts                A new version 4 UUID, built by hand where the browser has no randomUUID, as over plain http
@@ -396,6 +408,9 @@ To add a form sheet, such as the estimate sheet:
 2. Put other `BottomSheet` options in `sheet`, and a secondary action in `footerStart`, with `tone: "neutral"` to draw it in ink rather than the accent. It takes one of two forms:
    - `{ label, onPress }` for an action that opens something, such as a delete that asks first. `onPress` gets the button, for a confirmation to return focus to.
    - `{ label, busy, submit }` for a second submit of the same form, such as "Save meal" beside "Save and log". `onSubmit` receives `submit` as its mode. Save and Enter call it with no mode.
+
+   A form with no text field above it can hold its second submit in the body instead: a `<button type="submit" data-submit-mode="…">`, such as the fill sheet's **Different proposal**. `onSubmit` receives the mode, through the same guard, and the footer's submit stays at rest while it runs, so the body's button shows its own busy label. The mode is read on the press and cleared after it, so a press cancelled on its way submits nothing in that mode.
+
 3. In the caller, keep it mounted with `useSheetTarget`: render it while `shown` is set, with `key={shown.key}`, `open={isOpen}` and `returnFocusTo={shown.opener}`. A sheet that opens on something takes it as `useSheetTarget<T>()`, `open(opener, value)` and `shown.value`.
 4. Pass `held` while the sheet's writes must wait, such as while `useToday()` reports `holding`. Save and the secondary action then ignore a press, and Cancel and every dismissal stay free.
 5. Run `describeFormSheetContract` from `src/__tests__/formSheet.tsx` in its test. A sheet with no field that raises the keyboard, such as one of a date and boxes, passes `keyboardField: null`, and the contract then checks that it holds none.
@@ -485,7 +500,7 @@ Tests live in `__tests__/` next to the source. Jest 29 through `next/jest`, with
 - A rule that lives in a hook is shown on plain data through `renderHook`. A test through a whole tab keeps to what only the tab can show, such as which entries it hands the hook, on as few rows as show it.
 - Route handler suites start with `/** @jest-environment node */` and build requests with `browserRequest()` from `src/app/api/auth/__tests__/support.ts`.
 - `src/app/__tests__/safeAreas.test.ts` fails when a file other than `globals.css` reads the safe-area insets.
-- `components/day/__tests__/harness.tsx` renders the Day tab with its providers and reads its rows and toasts. It runs against `fakeDays.ts`, a fake of the entry and saved meal routes that keeps the server's rules that show on screen. It holds the recipes a test puts in its `recipes`, so a recipe entry can be added, and answers `GET /recipes` from its `recipeSummaries`. `components/log/__tests__/logHarness.tsx` builds the log sheet's worlds: `logWorld()`, and `recipeLogWorld()` with two recipes, one of them a recent item.
+- `components/day/__tests__/harness.tsx` renders the Day tab with its providers and reads its rows and toasts. It runs against `fakeDays.ts`, a fake of the entry and saved meal routes that keeps the server's rules that show on screen. It holds the recipes a test puts in its `recipes`, so a recipe entry can be added, and answers `GET /recipes` from its `recipeSummaries`. `fakeLibrary.ts` lists its library as the server's candidates and counts uses in the server's window. `fakeFills.ts` answers the fill's routes against it through the functions the server answers with, all or none as the server does, and `fillHarness.ts` builds the fill suites' world and reads the fill sheet. `components/log/__tests__/logHarness.tsx` builds the log sheet's worlds: `logWorld()`, and `recipeLogWorld()` with two recipes, one of them a recent item.
 - `components/recipes/__tests__/recipeServer.ts` is a fake of the recipe routes that keeps the rules a screen can see: a create applied once, an edit that keeps the id of an identical line, and a refused line named by its index. `recipeFixtures.ts` builds recipes whose figures come from `recipeBasis` and `entryFigures`, never typed by hand. `cookServer.ts` is a fake of `POST /cooks` over the fake days and recipe servers, which answers a second request under one id as a replay. It computes a batch's figures and what it changed with the shared functions too, so a suite's "the figures equal the server's" compares the sheet's reading of its lines with the request it sends. A browser walk against the real backend is what shows the two agree.
 - A tap on a guarded surface is `tap(el)` from `src/__tests__/helpers/tap.ts`: a pointerdown, a pointerup and a click with `detail` 1. A bare `fireEvent.click` has `detail` 0, which the press guards read as Enter or a screen reader, so it walks the keyboard's path and not a tap's.
 - `src/__tests__/sheet.ts` drives sheets through Base UI's own code: `swipeSheetDown`, `pressOutsideSheet`, `holdSheetExits`, `controlSheetAnimations`, `confirmArmed`, `guardArmed`, `trackFocus`. `formSheet.tsx` has `describeFormSheetContract` and `stubPhone`.

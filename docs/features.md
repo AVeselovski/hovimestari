@@ -28,7 +28,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 ## The gap
 
-- **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule, and a proposal by the same rule that fills the days the person chooses, to plan in one write. The Day tab lists them under the entries, and a connected assistant reads them, proposes a fill and plans it.
+- **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule, and a proposal by the same rule that fills the days the person chooses, to plan in one write. The Day tab lists them under the entries and fills the days the person ticks, with swaps, removals and a different proposal, and a connected assistant reads them, proposes a fill and plans it.
 
 ## Groceries
 
@@ -46,7 +46,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 ## Pages
 
 - **[The app shell](app/shell.md)**: the frame every signed-in screen sits in, with the four tabs, the sheets and the toasts.
-- **[Day](app/day.md)**: one day, its two readings against the person's targets, its entries to mark, change and remove, and the person's library ranked against its gap, to add to the plan in one press.
+- **[Day](app/day.md)**: one day, its two readings against the person's targets, its entries to mark, change and remove, and the person's library ranked against its gap, to add to the plan in one press or to fill the coming week's days in one go.
 - **[Library](app/recipes.md)**: the second tab, with the recipes, the saved meals and your own foods, each a segment with its search, to make, add, edit, archive and delete, and the recipes' chips, filter sheet and orders.
 - **[A recipe](app/recipe.md)**: one recipe, its figures at any number of servings, and putting servings on a day.
 - **[The batch sheet](app/batch-sheet.md)**: logging one batch of a recipe with its own ingredients and servings, changed or as written, on one day or several.
