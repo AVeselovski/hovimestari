@@ -10,8 +10,9 @@ import type { ReactElement, Ref } from "react";
 
 // ---------------------------------------------------------------------------
 // ListHead: the top of a list. The days it shops for, as a row that opens the
-// days sheet; the recipes on it as chips; Copy as text; and the line that
-// counts the ticks this device has not saved yet.
+// days sheet; the recipes on it as chips; Add item and Copy as text, one row
+// of two buttons; and the line that counts the ticks this device has not
+// saved yet.
 //
 // The waiting line keeps its one line of room while nothing waits, so its
 // words appearing or going move nothing under it. Each of its forms fits
@@ -37,6 +38,8 @@ export interface ListHeadProps {
   onDays: (opener: HTMLElement) => void;
   onRecipes: (opener: HTMLElement) => void;
   onCopy: () => void;
+  /** Opens the add item sheet, returning focus to `opener`. */
+  onAdd: (opener: HTMLElement) => void;
   /** The days button, for focus to land on once the first list is saved. */
   daysButtonRef?: Ref<HTMLButtonElement>;
 }
@@ -55,6 +58,7 @@ export function ListHead({
   onDays,
   onRecipes,
   onCopy,
+  onAdd,
   daysButtonRef,
 }: ListHeadProps): ReactElement {
   const t = useTranslations("groceries");
@@ -81,7 +85,17 @@ export function ListHead({
         </div>
       </div>
       {list.recipes.length > 0 && <RecipeChips recipes={list.recipes} onOpen={onRecipes} />}
-      <div className="flex">
+      <div className="flex flex-wrap justify-between gap-3">
+        <button
+          type="button"
+          data-add-item=""
+          aria-haspopup="dialog"
+          onClick={(e) => onAdd(e.currentTarget)}
+          className={btnSecondary}
+        >
+          <Icon name="plus" className="size-5" />
+          {t("head.add")}
+        </button>
         <button type="button" data-copy-text="" onClick={onCopy} className={btnSecondary}>
           {t("head.copy")}
         </button>

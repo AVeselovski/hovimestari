@@ -92,7 +92,7 @@ describe("the list by aisle", () => {
     getList.mockResolvedValue(build());
     renderTab();
     expect(
-      await screen.findByText("No recipes are planned on these days. Plan them on the Day tab."),
+      await screen.findByText("No recipes are planned on these days. Plan them on the Day tab, or add items here."),
     ).toBeInTheDocument();
     expect(rows()).toEqual([]);
     expect(screen.queryByText("Nothing to buy on these days.")).not.toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("the list by aisle", () => {
     expect(screen.getByRole("button", { name: "Chili con carne ×0" })).toBeInTheDocument();
   });
 
-  it("opens the recipes on the list from a chip, read only", async () => {
+  it("opens the recipes on the list from a chip, with a stepper for each", async () => {
     renderTab();
     fireEvent.click(await screen.findByRole("button", { name: "Lohikeitto ×1" }));
     const sheet = await waitFor(() => {
@@ -141,7 +141,7 @@ describe("the list by aisle", () => {
     expect(within(sheet).getByText("Whole batches of what is planned on these days.")).toBeInTheDocument();
     expect(within(sheet).getAllByText("4 servings planned · 1 batch makes 4 servings")).toHaveLength(2);
     expect(within(sheet).getByText("2 servings planned · 1 batch makes 2 servings")).toBeInTheDocument();
-    expect(within(sheet).queryAllByRole("button", { name: /batches of/ })).toEqual([]);
+    expect(sheet.querySelectorAll("[data-batch-step]")).toHaveLength(2 * 3);
   });
 });
 

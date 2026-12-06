@@ -104,12 +104,13 @@ describe("useConfirmedDelete", () => {
     let dialog = await openFor("Alpha");
     await confirmArmed();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await within(dialog).findByRole("alert");
+    await waitFor(() => expect(within(dialog).getByRole("alert")).not.toBeEmptyDOMElement());
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     dialog = await openFor("Alpha");
-    expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    // The line is there, empty: it says nothing until a confirm fails.
+    expect(within(dialog).getByRole("alert")).toBeEmptyDOMElement();
   });
 
   it("after a delete focus moves to the next row and stays there once the deleted row leaves", async () => {

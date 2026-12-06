@@ -24,6 +24,9 @@ import type { GrocerySeen } from "@hovimestari/types";
 //   offline, or a send failed and waits to be tried again. Only a stalled
 //   entry shows the waiting cue, so a tick that goes straight through never
 //   flashes it.
+// - A line that leaves the list by the person's own change (removed, left
+//   off, or the whole list cleared) drops its press with no toast
+//   (`discard`, `dropList`): the change replaces whatever the press asked.
 // - Storage that is missing or throws, as in a private window or when full,
 //   keeps entries in memory only (`persistent` false), and the screen says to
 //   keep the app open.
@@ -327,6 +330,19 @@ export class TickOutbox {
     return true;
   }
 
+  /**
+   * Drops the line's press, whatever its state, from memory and storage, with
+   * no answer from the server: the line is leaving the list (removed or left
+   * off), so a press still waiting must never replay onto it. A send already
+   * out finds its press gone and ends.
+   */
+  discard(listId: string, key: string): void {
+    if (!this.get(listId, key)) return;
+    this.remove(listId, key);
+    this.unstore(listId, key);
+    this.changed();
+  }
+
   /** Drops every entry of `listId`, which the server no longer has. Answers how many were waiting. */
   dropList(listId: string): number {
     const list = this.lists.get(listId);
@@ -364,23 +380,28 @@ export class TickOutbox {
    * Another tab changed a stored item. A new press there shows here too,
    * `stalled` when this device is offline. An item another tab removed was
    * confirmed or refused there, so this tab's copy of that press stops
-   * waiting, and goes with the next read. An item that cannot be read changes nothing.
+   * waiting, and goes with the next read. This tab cannot tell which answer
+   * it was, so it answers true, and the caller reads the list again. A press
+   * that arrived from another tab is sent by that tab, or replayed from
+   * storage on the next load, and this tab only draws it. An item that
+   * cannot be read changes nothing.
    */
-  onStorage(itemKey: string | null, oldValue: string | null, newValue: string | null, stalled: boolean): void {
-    if (itemKey === null) return;
+  onStorage(itemKey: string | null, oldValue: string | null, newValue: string | null, stalled: boolean): boolean {
+    if (itemKey === null) return false;
     const where = this.place(itemKey);
-    if (!where) return;
+    if (!where) return false;
     const mine = this.get(where.listId, where.key);
     if (newValue !== null) {
       const next = parsePress(newValue);
-      if (!next || (mine && mine.at >= next.at)) return;
+      if (!next || (mine && mine.at >= next.at)) return false;
       this.set(where.listId, where.key, { ...next, state: "waiting", stalled, confirmedAt: null });
       this.changed();
-      return;
+      return false;
     }
     const gone = parsePress(oldValue);
-    if (!mine || mine.state !== "waiting" || (gone && gone.at !== mine.at)) return;
+    if (!mine || mine.state !== "waiting" || (gone && gone.at !== mine.at)) return false;
     this.set(where.listId, where.key, { ...mine, state: "sent", stalled: false, confirmedAt: ++this.clock });
     this.changed();
+    return true;
   }
 }

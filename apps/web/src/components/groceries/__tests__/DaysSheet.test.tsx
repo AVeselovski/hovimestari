@@ -12,7 +12,7 @@ import { fireEvent, render, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { fakeAuth } from "../../../__tests__/helpers/auth";
 import { clockFrom } from "../../../__tests__/helpers/clock";
-import { build, day, keyOf, lineOf, NOW, tickMark, week } from "./groceryFixtures";
+import { build, day, fakeActions, keyOf, lineOf, NOW, tickMark, week } from "./groceryFixtures";
 
 // The days sheet on its own, with the list's writes faked: the frame every
 // form sheet keeps, the days it opens on, and the warning before days that
@@ -29,7 +29,7 @@ beforeEach(() => {
   clockFrom(NOW);
   setTestLocale("en-GB");
   mockAuth = fakeAuth("authenticated");
-  actions = { setDays: jest.fn().mockResolvedValue(DONE), putBack: jest.fn() };
+  actions = { ...fakeActions(), setDays: jest.fn().mockResolvedValue(DONE) };
 });
 afterEach(() => jest.restoreAllMocks());
 

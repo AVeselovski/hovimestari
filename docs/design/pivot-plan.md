@@ -56,7 +56,7 @@ Each step is one or more PRs through the full pipeline. A step is usable on its 
 5. **Recipes.** The editor with food-linked ingredients, computed figures, scaling, tags, cover image and logging a cook as made (FR-REC), with their MCP tools. From here an assistant can turn a recipe photo into a recipe.
 6. **Barcode scanning.** Camera scan, Open Food Facts lookup, label entry (FR-SCAN).
 7. **The gap.** Gap figures, the automatic ranked list and the fill action (FR-GAP). Before this step Artur's assistant can already plan a weekend through MCP, once recipes exist.
-8. **Grocery list.** From planned recipes, with the salvaged merge and S-kaupat linking (FR-GROC).
+8. **Grocery list.** From planned recipes, with the salvaged merge and S-kaupat linking (FR-GROC). Built in four slices, G1, G2, G3a and G3b, designed in `docs/design/grocery-list.md`.
 
 ## What to lift from finanssiappisV2
 

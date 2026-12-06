@@ -3,6 +3,7 @@ import { TickOutboxProvider } from "@/components/groceries/TickOutboxProvider";
 import { ToastProvider, ToastRegion } from "@/components/ui/Toast";
 import { act, render, screen } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
+import type { ReactNode } from "react";
 
 // ---------------------------------------------------------------------------
 // The Groceries tab as its suites render it, with the real outbox and
@@ -10,11 +11,13 @@ import { AxiosError, type AxiosResponse } from "axios";
 // `@/lib/api/groceries` and `@/contexts/AuthContext` itself.
 // ---------------------------------------------------------------------------
 
-export function renderTab(): void {
+/** The tab, with `beside` in the same tree and query client, such as a settings section that changes it. */
+export function renderTab(beside?: ReactNode): void {
   render(
     <ToastProvider>
       <TickOutboxProvider>
         <GroceriesTab />
+        {beside}
       </TickOutboxProvider>
       <ToastRegion />
     </ToastProvider>,

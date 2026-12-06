@@ -36,12 +36,27 @@ export class AuthRequestError extends Error {
 }
 
 /**
+ * A refusal the app reads from an answer that carries no code itself, such as
+ * a clear the server answered with no content while another list stood in
+ * its place. It carries the code the refusal is shown by.
+ */
+export class AnsweredRefusal extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode) {
+    super(code);
+    this.name = "AnsweredRefusal";
+    this.code = code;
+  }
+}
+
+/**
  * The error code of a failed call: the code the server answered with, or
  * `server_unreachable` for a request that never got an answer. Undefined for
  * an answer without a known code, which shows the generic line.
  */
 export function getErrorCode(err: unknown): ErrorCode | undefined {
-  if (err instanceof AuthRequestError) return err.code;
+  if (err instanceof AuthRequestError || err instanceof AnsweredRefusal) return err.code;
   if (axios.isAxiosError(err)) {
     if (!err.response) return err.code === "ERR_CANCELED" ? undefined : "server_unreachable";
     const code = (err.response.data as { code?: unknown } | undefined)?.code;

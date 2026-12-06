@@ -77,6 +77,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | number fields, date fields, parseDecimalInput                    | `../apps/web/README.md#numbers-and-dates`                               | `## Numbers and dates`                           |
 | targets sheet, change targets, remove a change                   | `app/settings.md#targets`                                               | `### Targets`                                    |
 | food names setting, Finnish or English choice                    | `app/settings.md#food-names`                                            | `### Food names`                                 |
+| store links setting, S-kaupat or no store                        | `app/settings.md#groceries`                                             | `### Groceries`                                  |
 | food data credit in Settings, Fineli attribution                 | `app/settings.md#food-data`                                             | `### Food data`                                  |
 | Connected AI panel in Settings, connect an assistant             | `app/settings.md#connected-ai`                                          | `### Connected AI`                               |
 | Activity sheet, a connection's changes, Show more                | `app/settings.md#activity`                                              | `### Activity`                                   |
@@ -238,10 +239,14 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | aisles, Fineli classes, moving a line, left off                   | `features/groceries.md#aisles`                      | `### Aisles`                       |
 | ticks, removals, holds until the plan needs more                  | `features/groceries.md#ticks`                       | `### Ticks`                        |
 | a tick waiting on the device, held back, retried                  | `features/groceries.md#ticks-on-a-device`           | `### Ticks on a device`            |
+| Undo of a removal or a leave off, what it puts back               | `features/groceries.md#undo`                        | `### Undo`                         |
 | Groceries, the third tab, the list on screen                      | `app/groceries.md`                                  | Doc                                |
 | the list's head, the recipe chips, Copy as text, the waiting line | `app/groceries.md#the-head`                         | `### The head`                     |
 | a grocery line's row, its tick mark and store link                | `app/groceries.md#the-aisles`                       | `### The aisles`                   |
 | Left off on screen, Put back                                      | `app/groceries.md#left-off`                         | `### Left off`                     |
+| the recipes sheet, the batch steppers                             | `app/groceries.md#the-recipes-sheet`                | `### The recipes sheet`            |
+| the line sheet, Leave off my lists, Remove and Undo               | `app/groceries.md#the-line-sheet`                   | `### The line sheet`               |
+| Add item, the add item sheet                                      | `app/groceries.md#the-add-item-sheet`               | `### The add item sheet`           |
 | the days sheet, the new-list warning                              | `app/groceries.md#the-days-sheet`                   | `### The days sheet`               |
 | the Groceries tab offline or failing to load                      | `app/groceries.md#loading-failure-and-offline`      | `### Loading, failure and offline` |
 | the grocery list and an assistant, its record                     | `features/groceries.md#the-list-and-an-assistant`   | `### The list and an assistant`    |
