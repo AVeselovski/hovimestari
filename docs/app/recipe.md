@@ -8,7 +8,7 @@ One recipe on a page of its own: what goes in it, what one serving and all its s
 
 **Back** at the start of the first row, and **Edit** at its end, a lower button than the page's full ones. Back returns to where the page was opened from, as it was left. The Library shows its search, its chips, its archived list if that was open and its scroll, with focus on the row that was pressed. The day shows where it was scrolled, with focus on the entry whose sheet held **Open recipe**. The browser's own back does the same. A page opened by its address goes back to the Library. **Edit** opens [the recipe editor](recipes.md#the-recipe-editor) on the recipe as the server holds it. A recipe read in the last 30 seconds and not changed since opens at once. Otherwise it is read first, and the button shows it is busy meanwhile.
 
-Then the name in the display face, with the favourite star at its end, which marks the recipe at once. The name takes focus as the page arrives, and the browser's title names the recipe. Under it "Serves 2 · 25 min" and the tags. An archived recipe says "Archived. It can still be logged." under them.
+Then the name in the display face, with the favourite star at its end, which marks the recipe at once by [the favourite's rules](../features/recipes.md#tags-and-favourites). The name takes focus as the page arrives, and the browser's title names the recipe. Under it "Serves 2 · 25 min" and the tags. An archived recipe says "Archived. It can still be logged." under them.
 
 The star and **Archive recipe** wait while the app asks the server for today, and dim meanwhile.
 
@@ -47,7 +47,7 @@ At the end, three text buttons: **Duplicate**, **Archive recipe** or **Restore r
 
 ### Route and entry
 
-The page is `/recipes/[id]`, `apps/web/src/app/(app)/recipes/[id]/page.tsx`, which renders `RecipePage.tsx` in `apps/web/src/components/recipes/`. [The tab bar](shell.md#the-tabs) shows it under Library. `RecipeLogSheet.tsx` is its log sheet, `useCookSheet.tsx` opens [the batch sheet](batch-sheet.md#route-and-entry), and `useRecipeActions.ts` and `useRecipeDelete.ts` its favourite, archive and delete. `apps/web/src/lib/recipeNav.ts` keeps whether the page was opened from inside the app, and the place of the page that was left. A place is written on the browser's history entry of that page as the press leaves it, so it is there when that entry shows again and nowhere else. The page that comes back reads its place as it mounts and takes it off the entry once used. It uses the place only when its data is there as it first shows. A page that answers later opens at its top, so a scroll and a focus never land on a person already using it. Any other way to the list or the day, such as the tab bar, is a new entry with no place, and opens fresh.
+The page is `/recipes/[id]`, `apps/web/src/app/(app)/recipes/[id]/page.tsx`, which renders `RecipePage.tsx` in `apps/web/src/components/recipes/`. [The tab bar](shell.md#the-tabs) shows it under Library. `RecipeLogSheet.tsx` is its log sheet, `useCookSheet.tsx` opens [the batch sheet](batch-sheet.md#route-and-entry), and `useRecipeActions.ts`, `useRecipeFavourite.ts` and `useRecipeDelete.ts` its favourite, archive and delete. `apps/web/src/lib/recipeNav.ts` keeps whether the page was opened from inside the app, and the place of the page that was left. A place is written on the browser's history entry of that page as the press leaves it, so it is there when that entry shows again and nowhere else. The page that comes back reads its place as it mounts and takes it off the entry once used. It uses the place only when its data is there as it first shows. A page that answers later opens at its top, so a scroll and a focus never land on a person already using it. Any other way to the list or the day, such as the tab bar, is a new entry with no place, and opens fresh.
 
 ### Layout
 
@@ -63,7 +63,7 @@ Under **Delete recipe** the page keeps half the tallest toast's room, 58 pixels.
 
 ### Data and refresh
 
-The page reads `GET /recipes/:id` and scales on the device with `scaleRecipe` and `entryFigures` on the recipe's basis, which is how [the server scales](../features/recipes.md#another-number-of-servings). The log sheet's add goes through `useEntryActions`, so the day it lands on is in the cache when the Day tab opens it. Every entry write reads the recipe again. The favourite turns at once, and on a failure turns back and the recipe is read again. An archive or a restore shows as soon as its answer is in. A delete keeps the page's own read from running again while the page leaves. `apps/web/src/hooks/useDocumentTitle.ts` names the browser's title.
+The page reads `GET /recipes/:id` and scales on the device with `scaleRecipe` and `entryFigures` on the recipe's basis, which is how [the server scales](../features/recipes.md#another-number-of-servings). The log sheet's add goes through `useEntryActions`, so the day it lands on is in the cache when the Day tab opens it. Every entry write reads the recipe again. A star press that finds the recipe deleted reads the page again, so it shows as gone. An archive or a restore shows as soon as its answer is in. A delete keeps the page's own read from running again while the page leaves. `apps/web/src/hooks/useDocumentTitle.ts` names the browser's title.
 
 ### Known gaps
 

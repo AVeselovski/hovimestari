@@ -630,9 +630,16 @@ export function afterRecipeArchived(
   ]);
 }
 
-/** After a favourite mark has settled: the lists and the page are read again, for the rest of what they show. */
-export async function afterRecipeFavourite(client: QueryClient, id: string): Promise<void> {
-  await refresh(client, [queryKeys.recipeList(false), queryKeys.recipeList(true), queryKeys.recipeDetail(id)]);
+/**
+ * After the last favourite mark out has settled: the lists and the pages of
+ * the recipes marked are read again, for the rest of what they show.
+ */
+export async function afterRecipeFavourite(client: QueryClient, ids: Iterable<string>): Promise<void> {
+  await refresh(client, [
+    queryKeys.recipeList(false),
+    queryKeys.recipeList(true),
+    ...[...ids].map((id) => queryKeys.recipeDetail(id)),
+  ]);
 }
 
 /**
