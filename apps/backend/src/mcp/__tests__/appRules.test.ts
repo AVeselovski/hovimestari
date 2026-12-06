@@ -180,6 +180,7 @@ describe("APP_RULES", () => {
     // English labels live only in the web catalog (foods.portionUnits).
     expect(units.split(", ").map((named) => named.split(" ")[0])).toEqual([...FINELI_PORTION_UNITS]);
     expect(foods).toContain("A food copied into the person's own is a new own food");
+    expect(foods).toContain("list_scanned_foods lists the products looked up by barcode, newest first.");
     expect(WRITE_RULES).toContain("So does a copy of a food, with the person's changes.");
   });
 

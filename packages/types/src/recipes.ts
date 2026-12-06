@@ -5,6 +5,7 @@ import { ERROR_CODES } from "./errors.js";
 import { FiguresSchema } from "./figures.js";
 import { FOOD_SOURCES } from "./foods.js";
 import { hasAtMostDecimals } from "./numbers.js";
+import { queryFlag } from "./query.js";
 
 /**
  * The units a recipe's own words for an amount may use, as written beside
@@ -312,9 +313,6 @@ export const RecipeFilterSchema = z.object({
   favourites: z.boolean().optional(),
   sort: z.enum(RECIPE_SORTS).default("name"),
 });
-
-/** A query string flag, as SavedMealsQuerySchema takes `archived`: "true" or "false", never Boolean(value). */
-const queryFlag = z.enum(["true", "false"]).transform((v) => v === "true");
 
 /**
  * The query of `GET /recipes`, as Express hands it over: strings, and a

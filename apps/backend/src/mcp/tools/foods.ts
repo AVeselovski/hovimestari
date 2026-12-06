@@ -1,6 +1,18 @@
-import { BarcodeSchema, FoodListQuerySchema, FoodSearchQuerySchema, RecentsQuerySchema } from "@hovimestari/types";
+import {
+  BarcodeSchema,
+  FoodListQuerySchema,
+  FoodSearchQuerySchema,
+  RecentsQuerySchema,
+  ScannedFoodsQuerySchema,
+} from "@hovimestari/types";
 import { z } from "zod";
-import { getFood, listFavouriteFoods, listOwnFoods, searchFoods } from "../../services/reads/foods.js";
+import {
+  getFood,
+  listFavouriteFoods,
+  listOwnFoods,
+  listScannedFoods,
+  searchFoods,
+} from "../../services/reads/foods.js";
 import { listRecents } from "../../services/reads/log.js";
 // The one write service a read tool calls: a lookup keeps a public product and
 // makes it visible to the person, so it turns up in their search from then on,
@@ -11,20 +23,22 @@ import { defineTool } from "../result.js";
 
 // Foods, recent items and the barcode lookup (design d.3), through the
 // services GET /foods/search, /foods/:id, /foods/favourites, /foods/own,
-// /log/recents and POST /foods/lookup call, with the routes' own query
-// schemas. Each answers the route's own fields.
+// /foods/scanned, /log/recents and POST /foods/lookup call, with the routes'
+// own query schemas. Each answers the route's own fields.
 
 const { q, limit: searchLimit } = FoodSearchQuerySchema.shape;
 const { limit: listLimit } = FoodListQuerySchema.shape;
 const { limit: recentsLimit } = RecentsQuerySchema.shape;
+const { limit: scannedLimit } = ScannedFoodsQuerySchema.shape;
 
 export const searchFoodsTool = defineTool({
   name: "search_foods",
   description:
-    "Foods whose Finnish or English name holds every word of q. Among foods that match as strongly, basic foods come before dishes. Within each of the two, the person's favourites, own foods and scanned products come first, and then, among basic foods, one that more of Fineli's recipes use. For meats and a few staples, a Finnish base form also finds its genitive and the reverse, such as nauta and naudan. near lists up to 8 foods that hold all words but one, when q has two words or more and few foods hold them all: fewer than 8, or fewer than limit when limit is under 8. Each with its source and its figures per 100 g.",
+    "Foods whose Finnish or English name holds every word of q. Among foods that match as strongly, basic foods come before dishes. Within each of the two, the person's favourites, own foods and scanned products come first, and then, among basic foods, one that more of Fineli's recipes use. For meats and a few staples, a Finnish base form also finds its genitive and the reverse, such as nauta and naudan. near lists up to 8 foods that hold all words but one, when q has two words or more and few foods hold them all: fewer than 8, or fewer than limit when limit is under 8. Each with its source and its figures per 100 g. With own true, own lists the person's own foods that match, and foods and near leave them out.",
   inputSchema: z.strictObject({
     q: q.describe("The words to find, 1 to 100 characters."),
     limit: searchLimit.describe("At most this many foods, 1 to 50."),
+    own: z.boolean().optional().describe("True to list the person's own foods apart, in own."),
   }),
   run: (args, { service }) => searchFoods(service, args),
 });
@@ -50,6 +64,14 @@ export const listOwnFoodsTool = defineTool({
   description: "The person's own foods, typed from a label, in alphabetical order.",
   inputSchema: z.strictObject({ limit: listLimit.describe("At most this many foods, 1 to 200.") }),
   run: (args, { service }) => listOwnFoods(service, args),
+});
+
+export const listScannedFoodsTool = defineTool({
+  name: "list_scanned_foods",
+  description:
+    "The Open Food Facts products the person or their assistant looked up by barcode, the most recent first, each with its figures per 100 g.",
+  inputSchema: z.strictObject({ limit: scannedLimit.describe("At most this many foods, 1 to 20.") }),
+  run: (args, { service }) => listScannedFoods(service, args),
 });
 
 export const listRecentItemsTool = defineTool({

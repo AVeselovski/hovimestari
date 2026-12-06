@@ -16,6 +16,7 @@ export * from "./groceryList.js";
 export * from "./gtin.js";
 export * from "./log.js";
 export * from "./numbers.js";
+export * from "./query.js";
 export * from "./recipeFigures.js";
 export * from "./recipeFilter.js";
 export * from "./recipes.js";
