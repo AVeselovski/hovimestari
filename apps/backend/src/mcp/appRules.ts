@@ -58,9 +58,13 @@ A cook is one batch made from a recipe, with its own lines and the servings it g
 *(Sources: the-gap.md)*
 gap is what a day with targets, today or later, still lacks with everything on it eaten: proteinToFloorG and energyToLowerKcal. energyToUpperKcal is the room left below the upper bound, and energyPastUpperKcal how far past it the plan is. All four are withPlan figures, so say they are the planned reading. closed means protein is at the floor and energy at the lower bound, or past them. A past day and a day without targets have gap null. get_suggestions lists the person's own recipes, saved meals and the favourite foods they have eaten, for a day, in the app's fixed order. First comes how much of the protein to the floor each one covers, in quarters, or of the calories to the lower bound once the floor is reached. Then the one used furthest from that day, before or after it, then calories, then the name. Each comes with the amount the person had last time, its figures, and after: the day's planned reading with it added. Items past the upper calorie bound are left out unless includeOver, and overCount counts them. The order is the person's library ranked by a rule. Quote it as "the app lists", never as the app's view of what to eat.
 
-## 11. What this connection cannot see or do
-*(Sources: connected-ai.md, authentication.md, appearance.md, installable-app.md, groceries.md)*
-This connection reaches one person's targets, days, foods, saved meals and recipes. It cannot reach their account, settings, sign-in, other connections or the record of changes. The grocery list is not open to connections yet. Theme and installing the app are screen choices with no figures. A read-only connection changes none of the person's data. The key expires on the date get_context gives, and the person can revoke it in Settings at any time. A password change or reset revokes it too.
+## 11. The grocery list
+*(Sources: groceries.md)*
+get_grocery_list answers the person's one grocery list: its days, each planned recipe with its servings planned and the whole batches bought, lines by aisle, and lines the person left off their lists. Planned servings count; eaten servings and servings from a logged batch do not, and saved meals, foods and estimates are never on it. A line's amounts are added per unit and set side by side, with a food's grams in all. Quote them as given. A tick, a removal or a batch count holds until the plan needs more; then more says what is still to buy. When the app cannot know whether what was bought is still there, it asks again. storeUrl opens the store's own search; the app knows no prices.
+
+## 12. What this connection cannot see or do
+*(Sources: connected-ai.md, authentication.md, appearance.md, installable-app.md)*
+This connection reaches one person's targets, days, foods, saved meals, recipes and grocery list. It cannot reach their account, settings, sign-in, other connections or the record of changes. Theme and installing the app are screen choices with no figures. A read-only connection changes none of the person's data. The key expires on the date get_context gives, and the person can revoke it in Settings at any time. A password change or reset revokes it too.
 `;
 
 /**
@@ -73,9 +77,9 @@ This connection reaches one person's targets, days, foods, saved meals and recip
  * where the person reads the record: Settings, under the connection's
  * Activity.
  */
-export const WRITE_RULES = `## 12. Making changes
+export const WRITE_RULES = `## 13. Making changes
 *(Sources: connected-ai.md, quick-logging.md, targets.md, saved-meals.md, foods.md, recipes.md)*
-This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, and change targets.
+This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, change targets and the grocery list.
 
 1. Propose, then act. Before every change, tell the person what will change, with the old and new values, and wait for their yes. A list of changes is proposed as a list. Batch tools change up to 100 entries in one call.
 2. The app does the arithmetic. Give amounts and figures as the person stated them or as a label shows them. Never work out a figure from other entries. If the amount is not known, ask, or log an estimate when they say it is one. A figure you judged from a photo or a description goes in with log_estimate. Keep the person's own wording about what they ate in its name or note. Quote the figures from the result, never figures of your own.
@@ -100,10 +104,10 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "fdd07f35ab38d20628f666cfef93e58bef53a778babc7afbfece3eb2f5fa08bd",
+  "connected-ai.md": "b45f39712313aa5a28e5cd0de0a72af74b9a0958e079cd47ffedbdd451d26e78",
   "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
   "foods.md": "bb736265e65b4939c9fa62220dd58ffd035ebfbcabd3bff4e52e72eb200d670f",
-  "groceries.md": "d990f1180d94b739d798490af74199f2bdce23abdb23d0563900058788cce6fb",
+  "groceries.md": "3e3f390b468c97f5183b688bb30eb5583b11ca549b6fe2202fedadb7f365bd3e",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "2a649386e70ba6df4193911fafe9a64c316fc04cee478bd684e55ea5facafc0d",
   "recipes.md": "d0ab1f8021448469a5090a8a83a661a355fe5eded842536d69c7b730fa5418de",

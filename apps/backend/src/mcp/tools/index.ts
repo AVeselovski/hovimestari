@@ -10,6 +10,7 @@ import {
   searchFoodsTool,
 } from "./foods.js";
 import { getSuggestionsTool } from "./gap.js";
+import { getGroceryListTool } from "./groceries.js";
 import { getSavedMealTool, listSavedMealsTool } from "./meals.js";
 import { getCookTool, getRecipeTool, listRecipesTool, previewRecipeTool } from "./recipes.js";
 
@@ -38,4 +39,5 @@ export const READ_TOOLS: readonly AnyTool[] = [
   previewRecipeTool,
   getCookTool,
   lookUpBarcodeTool,
+  getGroceryListTool,
 ];

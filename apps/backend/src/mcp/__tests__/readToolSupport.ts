@@ -25,6 +25,7 @@ export const READ_TOOL_NAMES = [
   "preview_recipe",
   "get_cook",
   "look_up_barcode",
+  "get_grocery_list",
 ];
 
 export const FOOD_GONE = "This food is no longer available. (food_not_found)";

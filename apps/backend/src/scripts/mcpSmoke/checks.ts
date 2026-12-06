@@ -26,6 +26,7 @@ export const READ_TOOL_NAMES = [
   "preview_recipe",
   "get_cook",
   "look_up_barcode",
+  "get_grocery_list",
 ];
 
 export const WRITE_TOOL_NAMES = [
@@ -54,6 +55,13 @@ export const WRITE_TOOL_NAMES = [
   "save_cook_as_recipe",
   "set_targets",
   "remove_targets",
+  "set_grocery_days",
+  "set_grocery_batches",
+  "tick_grocery_lines",
+  "add_grocery_item",
+  "change_grocery_line",
+  "remove_grocery_lines",
+  "clear_grocery_list",
 ];
 
 /** Every comparison made and every one that failed, across both legs. */

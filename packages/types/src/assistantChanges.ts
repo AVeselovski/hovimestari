@@ -3,6 +3,7 @@ import { IsoDateSchema } from "./dates.js";
 import { ENTRY_KINDS, ENTRY_STATUSES } from "./entries.js";
 import { FiguresSchema } from "./figures.js";
 import { FINELI_PORTION_UNITS } from "./foods.js";
+import { GroceryAisleSchema } from "./groceries.js";
 import { INGREDIENT_UNITS } from "./recipes.js";
 import { TargetRangesSchema } from "./targets.js";
 
@@ -37,6 +38,13 @@ export const ASSISTANT_CHANGE_ACTIONS = [
   "recipe.favourite_set",
   "recipe.favourite_unset",
   "cook.logged",
+  "grocery_list.days_set",
+  "grocery_list.cleared",
+  "grocery_list.batches_set",
+  "grocery_list.ticks_set",
+  "grocery_list.item_added",
+  "grocery_list.line_changed",
+  "grocery_list.lines_removed",
 ] as const;
 
 export const AssistantChangeActionSchema = z.enum(ASSISTANT_CHANGE_ACTIONS);
@@ -173,6 +181,57 @@ export const CookFieldChangeSchema = z.discriminatedUnion("field", [
 /** An entry a batch fed: `attached` when it was already on its day and the batch took it, false when the batch added it. */
 export const CookEntryLineSchema = AssistantEntryLineSchema.extend({ attached: z.boolean() });
 
+/** A grocery list's days, as the record names them. */
+const GroceryDaysRecordSchema = z.object({ from: IsoDateSchema, to: IsoDateSchema });
+
+/**
+ * One part of a grocery line a change set, from before to after. A name is
+ * the name the line showed. An amount is the person's own words, null for
+ * the plan's amount on a line of the plan and for no amount on an item.
+ * `leftOff` is whether the food or name is left off the person's lists.
+ */
+export const GroceryLineFieldChangeSchema = z.discriminatedUnion("field", [
+  z.object({ field: z.literal("name"), from: z.string(), to: z.string() }),
+  z.object({ field: z.literal("amount"), from: z.string().nullable(), to: z.string().nullable() }),
+  z.object({ field: z.literal("aisle"), from: GroceryAisleSchema, to: GroceryAisleSchema }),
+  z.object({ field: z.literal("leftOff"), from: z.boolean(), to: z.boolean() }),
+]);
+
+const grocery = <C extends string, F extends z.ZodRawShape>(change: C, fields: F) =>
+  z.object({ entity: z.literal("grocery_list"), change: z.literal(change), ...fields });
+
+/**
+ * A change to the grocery list, one form per action, each read from the
+ * list before and after the change. Lines are named as the list showed them.
+ */
+export const GroceryChangeSummarySchema = z.discriminatedUnion("change", [
+  // grocery_list.days_set: the days now and the days before, null when there
+  // was no list. `started` when a new list began, in place of the one
+  // before when there was one.
+  grocery("days", {
+    days: GroceryDaysRecordSchema,
+    before: GroceryDaysRecordSchema.nullable(),
+    started: z.boolean(),
+  }),
+  // grocery_list.cleared: the days of the list cleared.
+  grocery("cleared", { days: GroceryDaysRecordSchema }),
+  // grocery_list.batches_set: a recipe's batches in use, before and after.
+  grocery("batches", {
+    recipeName: z.string(),
+    from: z.number().int().nonnegative(),
+    to: z.number().int().nonnegative(),
+  }),
+  // grocery_list.ticks_set: the lines that now read ticked, or unticked.
+  grocery("ticks", { ticked: z.boolean(), lines: z.array(z.string()) }),
+  // grocery_list.item_added
+  grocery("item", { name: z.string(), amount: z.string().nullable(), aisle: GroceryAisleSchema }),
+  // grocery_list.line_changed: the line by the name it showed before, and
+  // `item` for an item the person added rather than a line of the plan.
+  grocery("line", { name: z.string(), item: z.boolean(), changes: z.array(GroceryLineFieldChangeSchema) }),
+  // grocery_list.lines_removed: the lines that left the list.
+  grocery("removed", { lines: z.array(z.string()) }),
+]);
+
 /**
  * What a person needs to read one line of the record. Values as the change's
  * answer had them, never a value the record computes. Names are data.
@@ -231,6 +290,7 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
     kind: z.enum(["own_food", "saved_meal"]),
     name: z.string(),
   }),
+  GroceryChangeSummarySchema,
 ]);
 
 /** One change in the record, as a person reads it. The ids it touched stay out: only a replay reads them. */
@@ -277,6 +337,8 @@ export type RecipeLineChange = z.infer<typeof RecipeLineChangeSchema>;
 export type RecipeFieldChange = z.infer<typeof RecipeFieldChangeSchema>;
 export type CookFieldChange = z.infer<typeof CookFieldChangeSchema>;
 export type CookEntryLine = z.infer<typeof CookEntryLineSchema>;
+export type GroceryLineFieldChange = z.infer<typeof GroceryLineFieldChangeSchema>;
+export type GroceryChangeSummary = z.infer<typeof GroceryChangeSummarySchema>;
 export type AssistantChangeSummary = z.infer<typeof AssistantChangeSummarySchema>;
 export type AssistantChange = z.infer<typeof AssistantChangeSchema>;
 export type AssistantChangePageQuery = z.input<typeof AssistantChangePageQuerySchema>;

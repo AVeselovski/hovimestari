@@ -2,7 +2,7 @@
 
 The grocery list is one list over the days a person picks. It gathers the recipes planned on those days, buys each in whole batches, and merges their ingredients by food into lines sorted by aisle. Each line links to the store's own search. Ticks live on the server, so every device reads them, and a tick holds until the plan needs more. A person adds items of their own, renames a line, gives it their own amount, moves it to another aisle, leaves a line off their lists for good and clears the list.
 
-The list's lines are worked out from the plan on every read, and what the person did is kept beside them. So a recipe planned, eaten or moved shows on the list at once. The server keeps the list and answers it through the API. No screen shows it yet, and no assistant tool reaches it.
+The list's lines are worked out from the plan on every read, and what the person did is kept beside them. So a recipe planned, eaten or moved shows on the list at once. The server keeps the list and answers it through the API. A connected assistant reads and changes it too. No screen shows it yet.
 
 ## In detail
 
@@ -93,9 +93,21 @@ A person ticks a line as it goes in the basket. Every device reads the same tick
 
 When the plan shrinks back, the tick holds again. Grams in all are shown and never tested: a recipe edit that changes a clove's weight buys no more cloves. Raising a batch count after a tick asks for the new batch.
 
-Removing a line follows the same rule. The line leaves the list while the plan asks no more of it, and comes back unticked when the plan needs more, saying how much more. Removing an item of the person's own deletes it, and adding it again brings it back.
+Removing a line follows the same rule. The line leaves the list while the plan asks no more of it, and comes back unticked when the plan needs more, saying how much more. Removing an item of the person's own deletes it, and adding it again brings it back. Removing a line that is already removed keeps the removal it has, while the line stays off the list. A removal that lapsed is replaced by the new one. A line left off is not among the list's lines, so there is nothing to remove, and putting it back brings it back.
+
+Ticking a line that shows ticked keeps the tick it has. A tick that lapsed is replaced by the new one. Ticking a removed line brings it back, ticked.
 
 A tick or a removal is kept for a line the plan does not hold at that moment. When the line comes back, it is judged by what that tick saw. A list holds at most 500 ticks, removals and changes.
+
+### The list and an assistant
+
+A connected assistant reads the list as the API answers it, and makes every change a person makes: it sets the days, sets a batch count, ticks and unticks lines, adds an item, changes a line, removes lines and clears the list. [What an assistant can change](connected-ai.md#what-an-assistant-can-change) names the tools. Each change names the list the assistant read, so a change to a list cleared or replaced meanwhile is refused, and the assistant reads the list again. Clearing is the exception. Clearing a list that is already gone changes nothing, and the answer shows the list there is now.
+
+A tick, a removal and a batch count send back what the assistant read, as the screen does. So the tick holds against the plan the person was shown, and asks again when the plan needs more.
+
+Each change the assistant makes is recorded and reads in Settings under [Activity](../app/settings.md#activity). A change counts by what the list shows of each line it names: where the line sits, whether it is ticked, and how much more it asks for. A change that leaves all of that as it was records nothing: a tick on a line already ticked, a removal of a line already removed, a count already in use, or the days the list already has. The record follows what the list shows, not what is kept behind it. So a tick or a removal on a key the list does not show at all records nothing, though it is kept for when the line comes back.
+
+A tick or a removal sent with what the assistant read, after the plan has grown past it, lapses at once. The line then stays on the list unticked, asking for more. When that changes what the list shows of the line, it is recorded as the tick or the removal it was.
 
 ### Store links
 
@@ -121,13 +133,15 @@ A line's key names it: `f:<food id>` for a food, `n:<name key>` for an ingredien
 
 `apps/backend/src/services/writes/groceries.ts` holds the writes, and `services/reads/groceries.ts` the read. Every write but the days takes the user's row `FOR KEY SHARE`, then the user's list `FOR UPDATE`, then checks that the list in the path is that list. When it is not, a write answers 409 `grocery_list_changed`, and `clearGroceryList` deletes nothing and answers 204. Two devices' writes to one list run one after the other, and the last tick to land stands.
 
-- `setGroceryDays` takes the user's row `FOR NO KEY UPDATE`, since a first list has no row to lock. Two first creates queue, and the second answers `grocery_list_changed`. The list's own id is a replay. An id another account's list holds answers `grocery_list_changed` too.
+- `setGroceryDays` takes the user's row `FOR NO KEY UPDATE`, since a first list has no row to lock. Two first creates queue, and the second answers `grocery_list_changed`. The list's own id is a replay, which keeps the days the list has, whatever days it carries. An assistant's call sends a new id every time, so its answer always holds the days now in force. An id another account's list holds answers `grocery_list_changed` too.
 - `setGroceryBatches` stores the count against the servings and days the person saw, never what the server reads at that moment. A count equal to the plan's own deletes the row.
-- `setGroceryTicks` and `setGroceryRemovals` store a mark for an `f:` or `n:` key whatever the plan holds, and skip an `h:` key whose item is gone, so an item's Undo brings back no stray tick. A write that would pass 500 marks is refused whole. A mark's `seen` is stored with recipe ids in lower case and without the recipes that give the line no amounts.
+- `setGroceryTicks` and `setGroceryRemovals` store a mark for an `f:` or `n:` key whatever the plan holds, and skip an `h:` key whose item is gone, so an item's Undo brings back no stray tick. Both keep a mark of their own state already stored unless the list shows it lapsed, which takes building the list. A mark has lapsed when its line, in an aisle or left off, asks for more. `setGroceryRemovals` skips a key the person leaves off. A write that would pass 500 marks is refused whole. A mark's `seen` is stored with recipe ids in lower case and without the recipes that give the line no amounts.
 - `addGroceryItem` takes the client's id. The same id with the same fields is a replay.
 - `changeGroceryLine` stores a plan line's own name and amount on its mark, an aisle or `off` as the person's choice, and an item's changes on the item. A plan line must be on the list now, in an aisle or left off, else 404 `grocery_line_not_found`, so a removed line that holds cannot be changed. A name equal to the plan's own is stored as none.
 
 Every write is a set or carries a client id, so a retry changes nothing twice. Every write but a tick and Clear answers the whole list.
+
+`apps/backend/src/services/writes/recorded/groceries.ts` runs each write for an assistant inside the record of changes. Its before-read holds the list's row `FOR UPDATE`, as the service does, and reads the list as it shows. The record is what differs between that list and the list after the write. A tick and a removal record the lines the list shows otherwise after the write: where the line sits, whether it is ticked, or its `more`. A line change records each field that changed.
 
 ### API
 
@@ -173,3 +187,5 @@ Requirements: FR-GROC-01 to FR-GROC-08 (requirements 3.9)
 ## Where it appears
 
 No page shows the list yet. The API answers it, and the account carries the store setting.
+
+- [Settings](../app/settings.md#activity): an assistant's changes to the list read under Activity.

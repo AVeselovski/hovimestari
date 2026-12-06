@@ -46,6 +46,10 @@ const DYNAMIC_KEY_NAMESPACES = [
   // tKind(kind), where the kind is an ItemKind from lib/itemKind.ts. tsc
   // checks every kind has a line.
   "items.kind",
+  // app/(app)/settings/_components/groceryChangeText.ts: aisles(change.from)
+  // and aisles(s.aisle), where the key is a GroceryAisle. tsc checks every
+  // aisle has a line.
+  "groceries.aisles",
 ];
 
 type MessageTree = { readonly [key: string]: string | MessageTree };

@@ -240,6 +240,15 @@
           "targetsSet": "Set targets from {date}",
           "targetsRemoved": "Removed the targets from {date}",
           "deletionRequested": "Asked to delete {name}",
+          "groceryStarted": "Started a grocery list for {days}",
+          "groceryDaysSet": "Set the grocery list to {days}",
+          "groceryCleared": "Cleared the grocery list",
+          "groceryBatches": "{count, plural, one {Set {name} to # batch} other {Set {name} to # batches}}",
+          "groceryTicked": "{count, plural, one {Ticked # line} other {Ticked # lines}}",
+          "groceryUnticked": "{count, plural, one {Unticked # line} other {Unticked # lines}}",
+          "groceryItemAdded": "Added {name} to the grocery list",
+          "groceryLineChanged": "Changed {name} on the grocery list",
+          "groceryLinesRemoved": "{count, plural, one {Removed # line from the grocery list} other {Removed # lines from the grocery list}}",
           "unreadable": "Made a change"
         },
         "part": {
@@ -289,7 +298,14 @@
           "anotherFood": "another food",
           "asWritten": "as written {from} to {to}",
           "moreLines": "{count, plural, one {And # more ingredient} other {And # more ingredients}}",
-          "moreLineChanges": "{count, plural, one {And # more ingredient change} other {And # more ingredient changes}}"
+          "moreLineChanges": "{count, plural, one {And # more ingredient change} other {And # more ingredient changes}}",
+          "daysTo": " to ",
+          "groceryDaysWere": "Was {days}",
+          "groceryInPlaceOf": "In place of the list for {days}",
+          "groceryBatchesWere": "{count, plural, one {Was # batch} other {Was # batches}}",
+          "planAmount": "the plan's amount",
+          "leftOff": "Left off your lists",
+          "putBack": "Put back on your lists"
         },
         "field": {
           "date": "Date",
@@ -307,7 +323,8 @@
           "lines": "Ingredients",
           "steps": "Method",
           "notes": "Notes",
-          "tags": "Tags"
+          "tags": "Tags",
+          "aisle": "Aisle"
         },
         "label": {
           "before": "{field}, before",
@@ -1276,6 +1293,18 @@
       "mostServings": "A batch takes {count, number} servings at most.",
       "tryAgain": "This could not be logged. Try again.",
       "loggedAsFirstSent": "This batch was already logged as it was first sent. Press Cancel to see it on the day."
+    }
+  },
+  "groceries": {
+    "aisles": {
+      "produce": "Fruit and vegetables",
+      "bakery": "Bread",
+      "meat-fish": "Meat and fish",
+      "dairy": "Dairy and eggs",
+      "frozen": "Frozen",
+      "pantry": "Pantry",
+      "drinks": "Drinks",
+      "other": "Other"
     }
   },
   "session": {

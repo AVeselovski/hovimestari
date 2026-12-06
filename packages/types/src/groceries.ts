@@ -194,24 +194,29 @@ export const GroceryBatchesBodySchema = z.object({
     .refine(isListSpan, { when: (payload) => payload.issues.length === 0 }),
 });
 
-const SeenLines = z
-  .array(z.object({ key: GroceryKeySchema, seen: GrocerySeenSchema.optional() }))
-  .min(1)
-  .max(100);
-const distinctKeys = (lines: { key: string }[]) => new Set(lines.map((l) => l.key)).size === lines.length;
+/** The most lines one tick or removal names. */
+export const MAX_GROCERY_LINES = 100;
+
+/** The lines of a tick or a removal: 1 to 100, each key once. The assistant's tools build theirs from it too. */
+export const groceryLinesSchema = <L extends z.ZodType<{ key: string }>>(line: L) =>
+  z
+    .array(line)
+    .min(1)
+    .max(MAX_GROCERY_LINES)
+    .refine((lines) => new Set(lines.map((l) => l.key)).size === lines.length, { error: "Give each key once." });
+
+const SeenLines = groceryLinesSchema(z.object({ key: GroceryKeySchema, seen: GrocerySeenSchema.optional() }));
 
 /** `PUT /groceries/list/:id/ticks`. A tick carries what it saw. */
 export const GroceryTicksBodySchema = z
   .object({ ticked: z.boolean(), lines: SeenLines })
-  .refine((b) => distinctKeys(b.lines) && (!b.ticked || b.lines.every((l) => l.seen !== undefined)));
+  .refine((b) => !b.ticked || b.lines.every((l) => l.seen !== undefined));
 
 /** `PUT /groceries/list/:id/removals`. A removal carries what it saw. An item is put back by adding it again. */
 export const GroceryRemovalsBodySchema = z
   .object({ removed: z.boolean(), lines: SeenLines })
-  .refine(
-    (b) =>
-      distinctKeys(b.lines) &&
-      (b.removed ? b.lines.every((l) => l.seen !== undefined) : b.lines.every((l) => !l.key.startsWith("h:"))),
+  .refine((b) =>
+    b.removed ? b.lines.every((l) => l.seen !== undefined) : b.lines.every((l) => !l.key.startsWith("h:")),
   );
 
 /** `POST /groceries/list/:id/items`. The client chooses the id, so a repeated add applies once. */
