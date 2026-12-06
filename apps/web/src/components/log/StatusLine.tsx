@@ -1,8 +1,8 @@
 "use client";
 
 import { errorTextClass, statusLineClass } from "@/components/ui/styles";
+import { dayWordOf } from "@/hooks/useDayWord";
 import { useToday } from "@/hooks/useToday";
-import { dayLabel, formatDayShort } from "@/lib/localDate";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
 
@@ -29,12 +29,9 @@ export interface StatusMessage {
 export function useStatusText(date: string): string {
   const t = useTranslations("log.status");
   const { today } = useToday();
-  const word = today === null ? null : dayLabel(date, today);
-  if (word === "today") return t("today");
-  if (word === "yesterday") return t("yesterday");
-  if (word === "tomorrow") return t("tomorrow");
-  const shown = formatDayShort(date, undefined, today ?? undefined);
-  return today !== null && date > today ? t("planDate", { date: shown }) : t("logDate", { date: shown });
+  return dayWordOf(date, today, { today: t("today"), yesterday: t("yesterday"), tomorrow: t("tomorrow") }, (shown) =>
+    today !== null && date > today ? t("planDate", { date: shown }) : t("logDate", { date: shown }),
+  );
 }
 
 /** A message for the status line, cleared after its time, or at the next press or keystroke anywhere. */

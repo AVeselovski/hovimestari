@@ -88,6 +88,15 @@ export const sheetHeader = "shrink-0 px-(--sheet-pad-x) pt-4 md:pt-6";
 export const sheetTitle = "font-display text-2xl font-medium text-balance text-ink";
 
 /**
+ * A heading inside a sheet's body that opens a group of rows, such as one
+ * day of the fill's proposal: the title's face, a step smaller.
+ */
+export const sheetGroupHeading = "font-display text-xl font-medium text-ink";
+
+/** The line that closes a sheet's group of rows, such as a day's result: ink on a rule. */
+export const sheetGroupEnd = "border-t border-rule pt-2 text-sm font-medium text-ink";
+
+/**
  * The first line of a sheet's header that says where the sheet's work goes,
  * or for a moment what a press did: one line, its room always kept, cut with
  * an ellipsis, so what is under it never moves.

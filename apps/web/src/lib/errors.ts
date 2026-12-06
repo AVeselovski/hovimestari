@@ -85,3 +85,16 @@ export function getErrorStatus(err: unknown): number | undefined {
   if (axios.isAxiosError(err)) return err.response?.status;
   return undefined;
 }
+
+/**
+ * The codes a write answers for an item no longer in the person's library:
+ * a food, a saved meal, a recipe, or the portion an amount is counted in.
+ * A screen that sends library items it showed earlier, such as the fill's
+ * Add to plan, says them all with one line.
+ */
+export const LIBRARY_ITEM_GONE: ReadonlySet<string> = new Set([
+  "food_not_found",
+  "saved_meal_not_found",
+  "recipe_not_found",
+  "portion_not_found",
+]);

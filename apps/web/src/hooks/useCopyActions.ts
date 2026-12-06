@@ -1,14 +1,23 @@
 "use client";
 
-import type { ToastApi, ToastPress } from "@/components/ui/Toast";
-import { copyEntries, removeEntries } from "@/lib/api/entries";
+import type { ToastApi } from "@/components/ui/Toast";
+import { copyEntries } from "@/lib/api/entries";
 import { getErrorCode } from "@/lib/errors";
 import { queryKeys } from "@/lib/queryKeys";
-import type { Day } from "@hovimestari/types";
 import type { Query, QueryClient } from "@tanstack/react-query";
 import type { useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
-import { chunksOf, type CopyDone, type CopyRequest, type SentCopy, type UndoOptions } from "./entryActions";
+import {
+  chunksOf,
+  finishBatch,
+  removeSent,
+  type ApplyDays,
+  type CopyDone,
+  type CopyRequest,
+  type CountedSend,
+  type SentCopy,
+  type UndoOptions,
+} from "./entryActions";
 
 // ---------------------------------------------------------------------------
 // Copying entries, composed into `useEntryActions`: ticked entries of a day
@@ -47,8 +56,8 @@ export interface CopyDeps {
   t: ToastT;
   /** Throws `OfflineError` while known offline, false (send nothing) while holding. */
   ready: () => boolean;
-  counted: <R>(dates: readonly (string | null | undefined)[], send: (zone: number) => Promise<R>) => Promise<R>;
-  apply: (days: readonly Day[], zone: number) => Promise<void>;
+  counted: CountedSend;
+  apply: ApplyDays;
   undo: (send: () => Promise<void>, options?: UndoOptions) => void;
   /** "tomorrow", or a short date, for the toast. */
   dayWord: (date: string) => string;
@@ -95,19 +104,8 @@ export function useCopyActions({ client, toast, t, ready, counted, apply, undo, 
     [client],
   );
 
-  /** Removes the listed copies, 100 at a time, each request counted against the dates it may change. */
   const removeCopies = useCallback(
-    async (copies: readonly SentCopy[]): Promise<void> => {
-      for (const chunk of chunksOf(copies)) {
-        await counted(
-          chunk.map((c) => c.date),
-          async (zone) => {
-            const res = await removeEntries(chunk.map((c) => c.id));
-            await apply(res.days, zone);
-          },
-        );
-      }
-    },
+    (copies: readonly SentCopy[]): Promise<void> => removeSent(counted, apply, copies),
     [apply, counted],
   );
 
@@ -126,26 +124,16 @@ export function useCopyActions({ client, toast, t, ready, counted, apply, undo, 
         if (getErrorCode(err) === "entry_not_found") readDaysAgain([fromDate]);
         throw err;
       }
-      if (stale.length > 0) {
-        try {
-          await removeCopies(stale);
-        } catch {
-          readDaysAgain(stale.map((c) => c.date));
-        }
-      }
-      // Exactly the ids this open sent, whatever the sheet does after it closes.
-      const undoes = sent.map((c) => ({ ...c }));
-      const message = t("copied", { count: entries.length, day: dayWord(toDate) });
-      const announce = (): void => {
-        toast.show({
-          message,
-          action: {
-            label: t("undo"),
-            onPress: (press: ToastPress) => undo(() => removeCopies(undoes), { fromKeyboard: press.fromKeyboard }),
-          },
-        });
-      };
-      return { announce };
+      return finishBatch({
+        stale,
+        sent,
+        message: t("copied", { count: entries.length, day: dayWord(toDate) }),
+        undoLabel: t("undo"),
+        remove: removeCopies,
+        readAgain: readDaysAgain,
+        toast,
+        undo,
+      });
     },
     [apply, counted, dayWord, readDaysAgain, ready, removeCopies, t, toast, undo],
   );

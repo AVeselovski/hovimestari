@@ -30,11 +30,8 @@ import {
   EntryRemoveManyBodySchema,
   averageOfDays,
   entryFigures,
-  foodGapItem,
   gramsForPortion,
-  mealGapItem,
   rankCandidates,
-  recipeGapItem,
   type AddEntryBody,
   type CopyEntriesBody,
   type Day,
@@ -46,8 +43,6 @@ import {
   type FavouriteFood,
   type Figures,
   type FoodSummary,
-  type GapItem,
-  type ItemUse,
   type RecentItem,
   type RecipeSummary,
   type SaveAndLogBody,
@@ -57,6 +52,7 @@ import {
   type SuggestionList,
   type TargetChange,
 } from "@hovimestari/types";
+import { candidatesOf, useWindow, usesOf } from "./fakeLibrary";
 import { RANGES, TODAY, dayOf } from "./support";
 
 // ---------------------------------------------------------------------------
@@ -307,25 +303,8 @@ export class FakeDays {
   suggestions(date: string, includeOver: boolean): SuggestionList {
     const day = this.day(date);
     if (day.gap === null || day.targets === null) return { date, gap: null, suggestions: [], overCount: 0 };
-    const candidates: GapItem[] = [
-      ...this.recipeSummaries.filter((r) => !r.archived).flatMap((r) => recipeGapItem(r) ?? []),
-      ...[...this.meals.values()].filter((m) => !m.archived).map((m) => mealGapItem(m)),
-      ...this.favourites.flatMap((food) => {
-        // The portion as it is now: its name and unit as last eaten, its weight from `portionGrams`.
-        const last = food.lastAmount?.portion ?? null;
-        const id = last?.id ?? null;
-        const grams = id === null ? undefined : this.portionGrams.get(id);
-        const portion =
-          last === null || id === null || grams === undefined ? null : { id, unit: last.unit, name: last.name, grams };
-        return foodGapItem(food, portion) ?? [];
-      }),
-    ];
-    const uses: ItemUse[] = this.entries.flatMap((e): ItemUse[] => {
-      if (e.recipe) return [{ kind: "recipe", id: e.recipe.id, date: e.date }];
-      if (e.savedMeal) return [{ kind: "saved_meal", id: e.savedMeal.id, date: e.date }];
-      if (e.food) return [{ kind: "food", id: e.food.id, date: e.date }];
-      return [];
-    });
+    const candidates = candidatesOf(this);
+    const uses = usesOf(this, useWindow([date]));
     const ranked = rankCandidates({
       date,
       planned: day.withPlan,

@@ -27,6 +27,7 @@ import { DayHeader } from "./DayHeader";
 import { DayLauncher, useLogSheet } from "./DayLauncher";
 import { DaySummary } from "./DaySummary";
 import { EntryList, type DayWhen } from "./EntryList";
+import { FillSheet } from "./FillSheet";
 import { hasGap } from "./gapLine";
 import { GapSection } from "./GapSection";
 import { loadedNoTargets, predictedNoTargets } from "./noTargets";
@@ -79,7 +80,8 @@ import { WeekSheet } from "./WeekSheet";
 //
 // "From your library" (`GapSection`) follows the entries on today and later
 // days with targets, in the entries' column from `lg`. A row's body opens the
-// log sheet on its item. The log sheet's open state lives here
+// log sheet on its item, and its Fill days opens the fill sheet on the day
+// and the six after it. The log sheet's open state lives here
 // (`useLogSheet`), so the launcher and the section open the one sheet the
 // launcher mounts. The lists for the days either side are read ahead once
 // the day is on screen, as the days are.
@@ -223,6 +225,7 @@ export function DayTab(): ReactElement {
   const sheet = useSheetTarget<Entry>();
   const week = useSheetTarget<{ date: string }>();
   const copy = useSheetTarget<{ date: string }>();
+  const fill = useSheetTarget<{ date: string }>();
   const logSheet = useLogSheet();
   const launcherRef = useRef<HTMLDivElement>(null);
   const tw = useTranslations("day.launcher");
@@ -321,6 +324,7 @@ export function DayTab(): ReactElement {
               onOpenItem={(item, opener) => {
                 if (!actions.holding) logSheet.open(opener, { date: day.date, start: { item, status: "planned" } });
               }}
+              onFillDays={(opener) => fill.open(opener, { date: day.date })}
             />
           )}
         </div>
@@ -345,6 +349,16 @@ export function DayTab(): ReactElement {
           onClose={copy.close}
           returnFocusTo={copy.shown.opener}
           fromDate={copy.shown.value.date}
+          actions={actions}
+        />
+      )}
+      {fill.shown && (
+        <FillSheet
+          key={fill.shown.key}
+          open={fill.isOpen}
+          onClose={fill.close}
+          returnFocusTo={fill.shown.opener}
+          fromDate={fill.shown.value.date}
           actions={actions}
         />
       )}

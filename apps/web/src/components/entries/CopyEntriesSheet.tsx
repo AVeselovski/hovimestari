@@ -11,6 +11,7 @@ import type { EntryActions } from "@/hooks/useEntryActions";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useFormDirty } from "@/hooks/useFormDirty";
+import { useSentIds } from "@/hooks/useSentIds";
 import { useToday } from "@/hooks/useToday";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { formatKcal } from "@/lib/foodFormat";
@@ -115,9 +116,9 @@ export function CopyEntriesSheet({
   const [copying, setCopying] = useState(false);
   const { dirty } = useFormDirty(JSON.stringify({ to, ticked: [...(ticked ?? [])].sort() }), ticked !== null);
 
-  // This open's ids: one per pair of date and entry, and every id sent with its date.
+  // This open's ids: one per pair of date and entry, and every id sent with its date (`useSentIds`).
   const idsRef = useRef(new Map<string, string>());
-  const sentRef = useRef(new Map<string, string>());
+  const sentIds = useSentIds();
   // The dates of sends that could not confirm, read again on Cancel.
   const unsureRef = useRef(new Set<string>());
   // The copy's toast, shown once the sheet has slid out, or as it unmounts mid-slide.
@@ -179,15 +180,7 @@ export function CopyEntriesSheet({
       }
       return { sourceId: entry.id, id: copyId };
     });
-    const firstSent = pairs.filter((p) => !sentRef.current.has(p.id));
-    for (const p of firstSent) sentRef.current.set(p.id, to);
-    const now = new Set(pairs.map((p) => p.id));
-    const sent = [...sentRef.current].map(([copyId, date]) => ({ id: copyId, date }));
-    const stale = sent.filter((c) => !now.has(c.id));
-    // Nothing reached the server: these ids were not sent after all.
-    const unsend = (): void => {
-      for (const p of firstSent) sentRef.current.delete(p.id);
-    };
+    const { sent, stale, unsend } = sentIds.record(pairs.map((p) => ({ id: p.id, date: to })));
 
     setFrozen(entries);
     setCopying(true);

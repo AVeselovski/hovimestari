@@ -1,4 +1,4 @@
-import type { Entry, FoodSource, Suggestion } from "@hovimestari/types";
+import type { Entry, FoodSource, GapItem } from "@hovimestari/types";
 
 // ---------------------------------------------------------------------------
 // What kind a row stands for, as a person tells the rows apart: a recipe, a
@@ -52,7 +52,7 @@ export function entryKind(entry: Pick<Entry, "kind" | "food">): ItemKind {
 }
 
 /** A library item's kind on the Day tab's "From your library". */
-export function suggestionKind(suggestion: Suggestion): ItemKind {
+export function suggestionKind(suggestion: GapItem): ItemKind {
   if (suggestion.kind === "recipe") return "recipe";
   if (suggestion.kind === "saved_meal") return "meal";
   return foodKind(suggestion.food);

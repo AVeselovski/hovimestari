@@ -1,10 +1,14 @@
+import type { ToastApi, ToastPress } from "@/components/ui/Toast";
+import { removeEntries } from "@/lib/api/entries";
 import {
   MAX_ENTRY_BATCH,
   type AddEntryBody,
   type CookBody,
   type CookWriteResult,
+  type Day,
   type Entry,
   type EntryPatchBody,
+  type PlanEntry,
   type SaveAndLogBody,
   type SavedMeal,
 } from "@hovimestari/types";
@@ -124,6 +128,25 @@ export interface CopyDone {
   announce: () => void;
 }
 
+/**
+ * One press of the fill sheet's Add to plan. The sheet owns the ids: one per
+ * item, made when the item arrived and kept while it stays, so a press again
+ * after no answer sends the same ids (components/day/FillSheet.tsx).
+ */
+export interface PlanRequest {
+  /** Every item of the proposal on screen, in date order and the order shown, each with its id and date. */
+  entries: readonly PlanEntry[];
+  /** Ids sent earlier in this open and not in this send. Removed once this send succeeds, before its toast. */
+  stale: SentCopy[];
+  /** Every id sent in this open, this send's included: what Undo removes. */
+  sent: SentCopy[];
+}
+
+/** A plan the server answered: its toast, shown once the sheet has closed. */
+export interface PlanDone {
+  announce: () => void;
+}
+
 /** A "Save and log" the server answered: the meal as saved, and the add's toast. */
 export interface SaveAndLogDone extends AddDone {
   meal: SavedMeal;
@@ -179,6 +202,14 @@ export interface EntryActions {
   copy: (request: CopyRequest) => Promise<CopyDone | "held">;
   /** Reads `dates` again, such as the day a copy that could not confirm was sent to. */
   readDaysAgain: (dates: readonly string[]) => void;
+  /**
+   * Plans a fill's items in one request, then removes the stale ids. Answers
+   * "held" without sending while the app asks for today, throws
+   * `OfflineError` while known offline, and throws the request's own error on
+   * a failure, after reading the days again when it could not confirm. The
+   * toast waits for `announce`.
+   */
+  plan: (request: PlanRequest) => Promise<PlanDone | "held">;
 }
 
 /** `items` in chunks of at most `MAX_ENTRY_BATCH`, in their order. */
@@ -195,4 +226,85 @@ export function focusRow(id: string): boolean {
   if (!main) return false;
   main.focus();
   return document.activeElement === main;
+}
+
+/** How `useEntryActions` counts a write against the dates it may change, so a read out for them waits. */
+export type CountedSend = <R>(
+  dates: readonly (string | null | undefined)[],
+  send: (zone: number) => Promise<R>,
+) => Promise<R>;
+
+/** How `useEntryActions` puts answered days into the cache. */
+export type ApplyDays = (days: readonly Day[], zone: number) => Promise<void>;
+
+/**
+ * Removes the entries a batch sent (a copy's or a fill's), 100 at a time,
+ * each request counted against the dates it may change. Ids already gone
+ * are skipped by the server.
+ */
+export async function removeSent(counted: CountedSend, apply: ApplyDays, ids: readonly SentCopy[]): Promise<void> {
+  for (const chunk of chunksOf(ids)) {
+    await counted(
+      chunk.map((c) => c.date),
+      async (zone) => {
+        const res = await removeEntries(chunk.map((c) => c.id));
+        await apply(res.days, zone);
+      },
+    );
+  }
+}
+
+/** What a batch that succeeded hands `finishBatch`. */
+export interface BatchFinish {
+  /** Ids sent earlier in this open and not in this send. */
+  stale: readonly SentCopy[];
+  /** Every id sent in this open: what Undo removes. */
+  sent: readonly SentCopy[];
+  /** The toast's line. */
+  message: string;
+  undoLabel: string;
+  /** Removes the listed ids (`removeSent`). */
+  remove: (ids: readonly SentCopy[]) => Promise<void>;
+  /** Reads these dates again, for a stale removal that failed. */
+  readAgain: (dates: readonly string[]) => void;
+  toast: ToastApi;
+  undo: (send: () => Promise<void>, options?: UndoOptions) => void;
+}
+
+/**
+ * The end a copy and a fill share once their send succeeds. The stale ids
+ * are removed first, so an earlier send that landed leaves nothing behind.
+ * When that fails, the batch still succeeded and says so, and the stale ids'
+ * days are read again. Then its toast, with one Undo for every id sent in
+ * this open, waits for `announce`.
+ */
+export async function finishBatch({
+  stale,
+  sent,
+  message,
+  undoLabel,
+  remove,
+  readAgain,
+  toast,
+  undo,
+}: BatchFinish): Promise<{ announce: () => void }> {
+  if (stale.length > 0) {
+    try {
+      await remove(stale);
+    } catch {
+      readAgain(stale.map((c) => c.date));
+    }
+  }
+  // Exactly the ids this open sent, whatever the sheet does after it closes.
+  const undoes = sent.map((c) => ({ ...c }));
+  const announce = (): void => {
+    toast.show({
+      message,
+      action: {
+        label: undoLabel,
+        onPress: (press: ToastPress) => undo(() => remove(undoes), { fromKeyboard: press.fromKeyboard }),
+      },
+    });
+  };
+  return { announce };
 }

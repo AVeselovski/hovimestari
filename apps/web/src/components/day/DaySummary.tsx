@@ -2,13 +2,15 @@
 
 import { MacroDot } from "@/components/figures/MacroDot";
 import { rangeFigure } from "@/components/figures/rangeParts";
+import { Reserved } from "@/components/ui/Reserved";
 import { btnText, dayHeadLine } from "@/components/ui/styles";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
 import { formatDay } from "@/lib/localDate";
 import { formatTarget } from "@/lib/targetFormat";
-import type { Day, DayReading, RangePosition } from "@hovimestari/types";
+import type { Day, DayReading } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
+import { distanceCopy, LONGEST_DISTANCE, POSITIONS } from "./distanceCopy";
 import { Gauge, GaugeFrame, type GaugeMacro } from "./Gauge";
 import type { NoTargets } from "./noTargets";
 
@@ -49,67 +51,6 @@ import type { NoTargets } from "./noTargets";
 // takes the same layout when the caller predicts it, so the day does not
 // open with tracks and then shrink.
 // ---------------------------------------------------------------------------
-
-type T = ReturnType<typeof useTranslations<"day.summary">>;
-
-/**
- * The distance the line's room is kept for: four digits and a decimal, the
- * longest a person's own range gives (a range up to 9999.9 kcal). A
- * distance of five digits, 10000 kcal past a range, may take one more line.
- */
-const LONGEST_DISTANCE = formatTarget(8888.8);
-
-/** What a distance line shows, and what it reads aloud: the within form says "In the range" aloud only. */
-interface DistanceCopy {
-  shown: string;
-  spoken: string;
-}
-
-function distanceCopy(t: T, macro: GaugeMacro, position: RangePosition["position"], distance: string): DistanceCopy {
-  const same = (text: string): DistanceCopy => ({ shown: text, spoken: text });
-  if (macro === "energy") {
-    switch (position) {
-      case "below":
-        return same(t("energyBelow", { distance }));
-      case "within":
-        return { shown: t("energyWithin", { distance }), spoken: t("energyWithinSpoken", { distance }) };
-      case "above":
-        return same(t("energyAbove", { distance }));
-    }
-  }
-  switch (position) {
-    case "below":
-      return same(t("proteinBelow", { distance }));
-    case "within":
-      return { shown: t("proteinWithin", { distance }), spoken: t("proteinWithinSpoken", { distance }) };
-    case "above":
-      return same(t("proteinAbove", { distance }));
-  }
-}
-
-const POSITIONS = ["below", "within", "above"] as const;
-
-/** Text that keeps the room of its longest forms whatever it holds: each form laid invisibly in the same cell. */
-function Reserved({
-  longest,
-  children,
-  className,
-}: {
-  longest: readonly string[];
-  children: ReactNode;
-  className: string;
-}) {
-  return (
-    <span data-reserved="" className={`grid ${className}`}>
-      {longest.map((form) => (
-        <span key={form} aria-hidden="true" className="invisible [grid-area:1/1]">
-          {form}
-        </span>
-      ))}
-      <span className="[grid-area:1/1]">{children}</span>
-    </span>
-  );
-}
 
 /** A figure in the display size, with its unit, and "≈" when its reading includes an estimate. */
 function BigFigure({ value, unit, estimate }: { value: string | null; unit: string; estimate: boolean }) {
