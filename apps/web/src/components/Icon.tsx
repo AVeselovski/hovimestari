@@ -7,9 +7,10 @@ import type { ReactElement } from "react";
 // its own colours and lives in GoogleSignInButton.
 //
 // Two sets. Most icons are Heroicons v2 outline paths (MIT licence,
-// Tailwind Labs). Heroicons has no pot, cutlery or person-as-owner glyph that
-// reads at 16 px, so the three kind marks (`kindRecipe`, `kindMeal`,
-// `kindOwnFood`) are Lucide's `cooking-pot`, `utensils` and `user-round`
+// Tailwind Labs). Heroicons has no pot, cutlery, person-as-owner, database or
+// barcode glyph that reads at 16 px, so the five kind marks (`kindRecipe`,
+// `kindMeal`, `kindOwnFood`, `kindFineliFood`, `kindOffFood`) are Lucide's
+// `cooking-pot`, `utensils`, `user-round`, `database` and `scan-barcode`
 // (ISC licence, Lucide contributors), each joined into one path and drawn
 // to sit in Heroicons' frame at 16 px and stroke 1.5.
 // ---------------------------------------------------------------------------
@@ -61,6 +62,11 @@ export const ICONS = {
     "M3.75 2.75v6.5c0 1.1.9 2 2 2h3a2 2 0 0 0 2-2v-6.5M7.25 2.75v18.5M20.25 14.75v-12a4.5 4.5 0 0 0-4.5 4.5v5.5a2 2 0 0 0 2 2h2.5Zm0 0v6.5",
   /** An own food's kind mark: a person (Lucide `user-round`). */
   kindOwnFood: "M16.5 7.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM19.5 21.25a7.5 7.5 0 0 0-15 0",
+  /** A Fineli food's kind mark on a food row: a database, three stacked discs (Lucide `database`). */
+  kindFineliFood: "M21 5.25a9 3 0 1 1-18 0 9 3 0 0 1 18 0ZM3 5.25v13.5a9 3 0 0 0 18 0V5.25M3 12a9 3 0 0 0 18 0",
+  /** An Open Food Facts product's kind mark on a food row: a barcode in a scanner's corners (Lucide `scan-barcode`). */
+  kindOffFood:
+    "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10",
 } as const;
 
 /** Icons drawn as one solid shape with holes, not as an outline. */

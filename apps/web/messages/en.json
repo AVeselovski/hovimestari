@@ -1333,6 +1333,8 @@
       "recipe": "Recipe",
       "meal": "Saved meal",
       "ownFood": "Your food",
+      "fineliFood": "Fineli food",
+      "offFood": "Open Food Facts product",
       "food": "Food",
       "estimate": "Estimate"
     },

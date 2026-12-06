@@ -2,6 +2,7 @@ import { fakeAuth } from "@/__tests__/helpers/auth";
 import { expectKindSlots, shownText } from "@/__tests__/helpers/kindSlots";
 import { viewHoldPassed } from "@/__tests__/sheet";
 import { refused, renderDay, rowNames } from "@/components/day/__tests__/harness";
+import { fineliFood } from "@/components/foods/__tests__/support";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDay } from "@/lib/api/days";
 import { addEntry } from "@/lib/api/entries";
@@ -156,13 +157,12 @@ describe("Recipes while browsing the log sheet", () => {
     expect(row).toHaveTextContent("Last 1.5 servings");
   });
 
-  it("starts every marked amount line of a mixed list at one slot, a catalogue food's at none, and puts the kind's glyph before Recipes, My meals and My foods", async () => {
+  it("starts every amount line of a mixed list at one slot, a Fineli food's too, and puts the kind's glyph before Recipes, My meals and My foods", async () => {
     renderDay();
     await openLogSheet();
     const recent = list("Recent").querySelector<HTMLElement>("ul")!;
-    const kinds = expectKindSlots(recent);
-    expect(kinds).toEqual(expect.arrayContaining(["food", "recipe"]));
-    expect(new Set(kinds).size).toBeGreaterThan(1);
+    // Every row holds a slot of one class, the Fineli foods' with the database mark.
+    expect(expectKindSlots(recent)).toEqual(["fineliFood", "fineliFood", "meal", "recipe"]);
     expect(expectKindSlots(list("Recipes").querySelector<HTMLElement>("ul")!)).toEqual(["recipe", "recipe"]);
     // Every marked row holds one slot, the same in a list of one kind.
     expect(expectKindSlots(list("My meals").querySelector<HTMLElement>("ul")!)).toEqual(["meal"]);
@@ -237,7 +237,8 @@ describe("A recipe's '+' in the log sheet", () => {
 describe("Recipes in the log sheet's results", () => {
   it("puts the recipes that match first, above the saved meals, found on the device by name or tag", async () => {
     holdRecipe(world.server, { ...world.lentils, id: "00000000-0000-4000-8000-0000000000b3", name: "Shake pancakes" });
-    jest.mocked(searchFoods).mockResolvedValue({ foods: [world.quark, ...ownFoods().foods], near: [] });
+    const scanned = fineliFood("Skyr, Arla", { source: "open_food_facts", otherName: null });
+    jest.mocked(searchFoods).mockResolvedValue({ foods: [world.quark, scanned, ...ownFoods().foods], near: [] });
     renderDay();
     await openLogSheet();
     const reads = jest.mocked(getRecipes).mock.calls.length;
@@ -249,10 +250,14 @@ describe("Recipes in the log sheet's results", () => {
     expect(sections).toEqual(["recipe-results", "meal-results", "food-results"]);
     expect(names("Recipes")).toEqual(["Shake pancakes", "Shakshuka"]);
     expect(names("My meals")).toEqual(["Shake"]);
-    // Every marked result row holds one slot, of one class across each list. A catalogue food holds none.
+    // Every result row holds one slot, of one class across each list. Each food is marked by its source.
     expect(expectKindSlots(list("Recipes").querySelector<HTMLElement>("ul")!)).toEqual(["recipe", "recipe"]);
     expect(expectKindSlots(list("My meals").querySelector<HTMLElement>("ul")!)).toEqual(["meal"]);
-    expect(expectKindSlots(list("Foods").querySelector<HTMLElement>("ul")!)).toEqual(["food", "ownFood"]);
+    expect(expectKindSlots(list("Foods").querySelector<HTMLElement>("ul")!)).toEqual([
+      "fineliFood",
+      "offFood",
+      "ownFood",
+    ]);
     // The results' headings carry the same legend as the browse lists'.
     for (const [name, kind] of [
       ["Recipes", "recipe"],
