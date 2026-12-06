@@ -1337,3 +1337,7 @@
 [documentation-specialist DONE] (2026-12-06T18:40:51Z) S3a: the star rules live under Tags and favourites in the recipes feature doc, the two page docs link them, recipes.md re-stamped, four open items (167k tokens)
 [validator STARTED] (2026-12-06T18:40:51Z) S3a confirm: the review fix batch 152951a..fe940eb
 [validator DONE] (2026-12-06T18:46:23Z) S3a confirm PASS: S1, S2, S3, N1, N2, N4 resolved, the new tests fail without their fixes, one low note filed in TODO.md (142k tokens)
+[frontend-engineer STARTED] (2026-12-06T18:57:57Z) Fix: tests that read a confirm dialog refusal line as soon as its element is found, which is always there since the dialog keeps its room
+[frontend-engineer DONE] (2026-12-06T19:08:28Z) 21 test sites wait for the text of a line that is always on the page, red then green shown on the connectedAi test, one README bullet. 274 suites, 3177 tests (195k tokens)
+[reviewer STARTED] (2026-12-06T19:14:01Z) the test waits fix, on 778f08a: 279 suites and 3217 tests green
+[reviewer DONE] (2026-12-06T19:18:03Z) PASS with two minor notes, both applied: one more wait in CopyEntriesSheet.test.tsx, and the README bullet says the lines are always in the document (85k tokens)
