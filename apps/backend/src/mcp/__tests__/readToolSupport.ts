@@ -17,6 +17,7 @@ export const READ_TOOL_NAMES = [
   "get_food",
   "list_favourite_foods",
   "list_own_foods",
+  "list_scanned_foods",
   "list_recent_items",
   "list_saved_meals",
   "get_saved_meal",

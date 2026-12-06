@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isWellFormedBarcode } from "./gtin.js";
 import { hasAtMostDecimals } from "./numbers.js";
+import { queryFlag } from "./query.js";
 
 /** Where a food comes from. */
 export const FOOD_SOURCES = ["fineli", "open_food_facts", "user"] as const;
@@ -138,10 +139,15 @@ export const FoodDetailSchema = FoodSummarySchema.extend({
 
 export const FoodListSchema = z.object({ foods: z.array(FoodSummarySchema) });
 
-/** `GET /foods/search`. `near` holds foods with all words but one, and is empty unless few foods have them all. */
+/**
+ * `GET /foods/search`. `near` holds foods with all words but one, and is empty unless few foods have them all.
+ * `own` is there only when the query asked for it: the person's own foods that hold every word, in the search's
+ * order. `foods` and `near` then leave every own food out.
+ */
 export const FoodSearchResultSchema = z.object({
   foods: z.array(FoodSummarySchema),
   near: z.array(FoodSummarySchema),
+  own: z.array(FoodSummarySchema).optional(),
 });
 
 /** A favourite food with the amount the user last ate of it. */
@@ -166,11 +172,22 @@ export const FoodSearchQuerySchema = z.object({
     .max(100)
     .refine((text) => !SEARCH_CONTROL.test(text)),
   limit: z.coerce.number().int().min(1).max(MAX_SEARCH_LIMIT).default(30),
+  /** `true`: the person's own foods that match come in `own`, and `foods` and `near` leave them out. */
+  own: queryFlag.optional(),
 });
 
 /** The query of `GET /foods/favourites` and `GET /foods/own`. */
 export const FoodListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_LIST_LIMIT).default(DEFAULT_LIST_LIMIT),
+});
+
+/** The most products `GET /foods/scanned` lists, and how many it lists by default. */
+export const MAX_SCANNED_LIMIT = 20;
+export const DEFAULT_SCANNED_LIMIT = 5;
+
+/** The query of `GET /foods/scanned`. */
+export const ScannedFoodsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(MAX_SCANNED_LIMIT).default(DEFAULT_SCANNED_LIMIT),
 });
 
 /**
@@ -247,6 +264,7 @@ export type FoodList = z.infer<typeof FoodListSchema>;
 export type FoodSearchResult = z.infer<typeof FoodSearchResultSchema>;
 export type FoodSearchQuery = z.infer<typeof FoodSearchQuerySchema>;
 export type FoodListQuery = z.infer<typeof FoodListQuerySchema>;
+export type ScannedFoodsQuery = z.infer<typeof ScannedFoodsQuerySchema>;
 export type OwnFoodBody = z.infer<typeof OwnFoodBodySchema>;
 /** The body of `PUT /foods/:id`. `portions` is for a create only, so this type refuses a body that has them. */
 export type OwnFoodUpdateBody = z.infer<typeof OwnFoodUpdateBodySchema> & { portions?: never };

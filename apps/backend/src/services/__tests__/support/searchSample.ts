@@ -87,7 +87,7 @@ export async function searchAs(suite: DbSuite, as: ApiUser, q: string, limit?: n
  */
 export async function everyMatch(suite: DbSuite, userId: string, q: string): Promise<string[]> {
   const { searchQuery, searchWords } = await import("../../foodSearch.js");
-  const rows = await searchQuery(suite.db, userId, await searchWords(suite.db, q), 5000);
+  const rows = await searchQuery(suite.db, userId, await searchWords(suite.db, q), { limit: 5000 });
   return rows.map((r) => r.name);
 }
 
