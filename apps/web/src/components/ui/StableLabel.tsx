@@ -6,6 +6,8 @@ import type { ReactElement, ReactNode } from "react";
 // wide as the longer one in both states and nothing beside the button moves.
 // The hidden label is `invisible` (it keeps its space) and `aria-hidden`, so
 // the button's accessible name is always the label on screen.
+//
+// Reserved is the same technique for a line with any number of forms.
 // ---------------------------------------------------------------------------
 
 interface StableLabelProps {

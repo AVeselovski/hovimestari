@@ -1,7 +1,8 @@
-import type { AmountLabels } from "@/components/log/amountLabel";
+import { useAmountLabels, type AmountLabels } from "@/components/log/amountLabel";
 import type { LogAgainItem } from "@/components/log/useLogAgain";
-import type { Day, DayGap, DayReading, Suggestion, TargetRanges } from "@hovimestari/types";
-import { useState } from "react";
+import type { Day, DayGap, DayReading, GapItem, Suggestion, TargetRanges } from "@hovimestari/types";
+import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
 
 // ---------------------------------------------------------------------------
 // What the Day tab's "From your library" reads off the day and the list, as
@@ -53,14 +54,14 @@ export function gapKey(gap: DayGap | null): string {
 }
 
 /** A suggestion's item by kind and id, the key its row is held under. */
-export function suggestionKey(s: Suggestion): string {
+export function suggestionKey(s: GapItem): string {
   if (s.kind === "recipe") return `recipe:${s.recipe.id}`;
   if (s.kind === "saved_meal") return `saved_meal:${s.meal.id}`;
   return `food:${s.food.id}`;
 }
 
-/** The item's name. */
-export function suggestionName(s: Suggestion): string {
+/** The item's name, as a suggestion or as an item of a proposal. */
+export function suggestionName(s: GapItem): string {
   return s.kind === "recipe" ? s.recipe.name : s.kind === "saved_meal" ? s.meal.name : s.food.name;
 }
 
@@ -69,8 +70,18 @@ export interface SuggestionAmountLabels extends AmountLabels {
   withSource: (amount: string, source: string) => string;
 }
 
+/** The words `suggestionAmount` writes in, for every list of library items. */
+export function useSuggestionAmountLabels(): SuggestionAmountLabels {
+  const tRow = useTranslations("day.row");
+  const amounts = useAmountLabels();
+  return useMemo(
+    () => ({ ...amounts, withSource: (amount: string, source: string) => tRow("withSource", { amount, source }) }),
+    [amounts, tRow],
+  );
+}
+
 /** How the item's amount reads, as an entry row writes it: "1 serving", "2 meals · Calori", "1 × Tub · 200 g". */
-export function suggestionAmount(s: Suggestion, labels: SuggestionAmountLabels): string {
+export function suggestionAmount(s: GapItem, labels: SuggestionAmountLabels): string {
   if (s.kind === "recipe") return labels.servings(s.add.servings);
   if (s.kind === "saved_meal") {
     const amount = labels.meals(s.add.count);

@@ -2,7 +2,8 @@
 
 import { Icon } from "@/components/Icon";
 import { focusRing } from "@/components/ui/styles";
-import { addDays, dayLabel, formatDayShort, isIsoDate } from "@/lib/localDate";
+import { useDayWord } from "@/hooks/useDayWord";
+import { addDays, isIsoDate } from "@/lib/localDate";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactElement, type Ref } from "react";
 
@@ -65,17 +66,8 @@ const chevron = `flex size-11 shrink-0 items-center justify-center rounded-pill 
 export function DateBar({ date, today, onChange, labelRef }: DateBarProps): ReactElement {
   const t = useTranslations("day.dateBar");
   const inputRef = useRef<HTMLInputElement>(null);
-  const word = date && today ? dayLabel(date, today) : null;
-  const label =
-    word === "today"
-      ? t("today")
-      : word === "yesterday"
-        ? t("yesterday")
-        : word === "tomorrow"
-          ? t("tomorrow")
-          : date
-            ? formatDayShort(date, undefined, today ?? undefined)
-            : "";
+  const dayWord = useDayWord(today);
+  const label = date ? dayWord(date) : "";
 
   // Uncontrolled, so digits being typed stay as typed until applied.
   // A new date from anywhere else is written in while the input is not in use.

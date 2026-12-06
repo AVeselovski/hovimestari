@@ -57,6 +57,12 @@ export const queryKeys = {
   suggestions: () => ["suggestions"] as const,
   /** The suggestions for one day, with or without the items past the upper bound. */
   suggestionList: (date: string, includeOver: boolean) => ["suggestions", date, includeOver] as const,
+  /**
+   * What else fits in place of one item of a fill's proposal, for one open of
+   * the swap sheet. Its own family, never refreshed by a write: each open
+   * asks for the proposal on screen then.
+   */
+  fillAlternatives: (open: number) => ["fillAlternatives", open] as const,
 
   // Recipes ----------------------------------------------------------------
   /** Every recipe read. */

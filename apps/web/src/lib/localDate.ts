@@ -200,3 +200,14 @@ export function formatDayShort(date: string, locale?: string, today?: string): s
   // The year after the same short form, with no comma between them: "Mon 17 Nov 2025".
   return `${day} ${new Intl.DateTimeFormat(locale, { year: "numeric", timeZone: "UTC" }).format(at)}`;
 }
+
+/**
+ * Dates short, as a list in this device's language: "Wed 18 Nov and Fri 20
+ * Nov" on a British phone. Each date as `formatDayShort` writes it, the list
+ * joined as the language joins one. Rendering, not copy.
+ */
+export function formatDayList(dates: readonly string[], locale?: string, today?: string): string {
+  const days = dates.map((date) => formatDayShort(date, locale, today));
+  if (typeof Intl.ListFormat !== "function") return days.join(", ");
+  return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(days);
+}

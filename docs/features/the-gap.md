@@ -2,7 +2,7 @@
 
 The gap is what a day's plan still lacks once everything on it is eaten: the protein to the floor and the calories to the range, with the room left to the upper bound. It is worked out for today and every later day that has [targets](targets.md#setting-your-targets).
 
-Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. The Day tab shows the list under the day's entries, where an item goes on the plan in one press. The same rule fills the days the person chooses with a proposal, which goes on the plan in one write once they accept it. A connected assistant reads the gap with every day it reads, the list for today or any later day, and a proposal for the days it is asked to fill.
+Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. The Day tab shows the list under the day's entries, where an item goes on the plan in one press. The same rule fills the days the person chooses with a proposal, which goes on the plan in one write once they accept it. On the Day tab the person picks the days, swaps or removes items, and adds the rest to the plan. A connected assistant reads the gap with every day it reads, the list for today or any later day, and a proposal for the days it is asked to fill.
 
 ## In detail
 
@@ -64,7 +64,7 @@ A proposal stores nothing. It goes on the plan only when the person accepts it, 
 
 ### A different proposal and swapping
 
-A connected assistant can ask for a different proposal, and for alternatives to any one item. For a different proposal, the items of the proposals already shown count as used on their days, so the fill starts its choice elsewhere within each quarter. The quarters themselves stay as they were, so a different proposal can repeat an item when nothing else covers as much.
+The person in the fill sheet, and a connected assistant, can ask for a different proposal, and for alternatives to any one item. A removed or swapped item changes only its own day, which is worked out again with the items left. For a different proposal, the items of the proposals already shown count as used on their days, so the fill starts its choice elsewhere within each quarter. The quarters themselves stay as they were, so a different proposal can repeat an item when nothing else covers as much.
 
 The alternatives to an item are the list for that day, ranked with the rest of the day's proposal added, with the whole proposal counted as used and without the items already proposed for that day. Up to 5 alternatives are given, each that fits under the upper bound. When an item the proposal keeps on that day is no longer in the library at its proposed amount, the swap is refused with "Something in this proposal is no longer in your library. Ask for a different proposal."
 
@@ -126,17 +126,23 @@ A connected assistant reads the same answers with `get_suggestions`, `propose_fi
 
 The web app reads the list through `suggestionsQuery(date, includeOver)` in `apps/web/src/lib/queryOptions.ts`, one cache entry per date and per value of `includeOver`. It is never changed in place. Every write that changes a day, a recipe, a saved meal, a favourite, a portion or the targets reads it again, and so do a change of the food-name language or the time zone and the server's today moving at midnight (`queryKeys.suggestions()` in `apps/web/src/lib/invalidation.ts`). The answer carries the gap it was ranked against. A list whose gap differs from the day's on screen was ranked for another plan, and is read again, once for each plan (`useGapList` in `apps/web/src/components/day/useGapList.ts`).
 
+### The fill in the web app
+
+`FillSheet` in `apps/web/src/components/day/` offers the day shown and the six after it, read with `dayRangeQuery`. A day can be ticked when it has a gap that is not closed (`fillable` in `FillDays.tsx`), and the day shown starts ticked when it can be. The sheet sends `POST /fills/propose` and `POST /fills/alternatives` through `apps/web/src/lib/api/fills.ts` and keeps the proposal in `fillState.ts`. A removal or a swap works its day out again with `fillOutcome` from the day's `before` and `targets` as the server answered them, so the screen shows the figures the server would. A different proposal sends every item shown since the last **Propose** as `shownBefore`, the newest 200 at most. **Propose** from the days starts afresh. Each item has the id its entry takes, made when the item arrives or is swapped in, and **Add to plan** sends them through `useEntryActions.plan`, as [planning a fill](quick-logging.md#planning-a-fill) says. A server without the fill routes answers 404, and the sheet says "The proposal did not load.". The swap sheet's answer belongs to one open of it (`queryKeys.fillAlternatives`), so each open asks again.
+
 ### Data
 
 The gap, the list and a proposal store nothing. Each is worked out on every read from the days, the library and the entries. An accepted proposal is stored as ordinary planned entries.
 
 ### Known gaps
 
+- A food kept in a proposal as a count of a portion can be swapped only while the library's last amount of it is that same count. Otherwise the swap sheet says the item is no longer in the library, until a different proposal is asked for.
+- A connected assistant that removes or swaps an item has no tool that works the day out again with the items it kept. It can ask for alternatives, or plan and read the day.
 - Two plans with the same gap look the same to the web app. Once Planned is past the protein floor, a change of protein alone leaves the gap as it was, so a row's "Planned becomes" protein can be a read behind until the next read lands.
 
 Requirements: FR-GAP-01 to FR-GAP-11, FR-AI-06 (requirements 3.8 and 3.10)
 
 ## Where it appears
 
-- [Day](../app/day.md#from-your-library): "From your library" lists the items under the entries on today and later days, each added in one press or opened in the log sheet.
+- [Day](../app/day.md#from-your-library): "From your library" lists the items under the entries on today and later days, each added in one press or opened in the log sheet. Its **Fill days** opens [the fill sheet](../app/day.md#the-fill-sheet), which proposes a fill for the days the person ticks, swaps and removes items, asks for a different proposal and adds it to the plan.
 - [Settings](../app/settings.md#connected-ai): a connection made there lets the person's assistant read the gap and the list, propose a fill and plan it.
