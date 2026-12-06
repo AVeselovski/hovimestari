@@ -803,6 +803,14 @@ Later waves:
 - Tests: `RowStar.test.tsx` (name, `aria-pressed`, held, wash on its shape, the reserve class present on the recipe row by whole class tokens), `keepShownRows` unit tests, `useHeldMembership` tests (a pressed row held with its record, an unpressed row that leaves goes, a new row joins at the end, `forget`, key change releases), the f.4 test marked S3a.
 - Owner tries once live: Library, Recipes. Star and unstar recipes straight from the list, without opening them. Turn on Favourites and unstar one: it stays, its star empty, until you change the search or the chips, or leave the tab.
 
+#### As built, S3a
+
+- The star's name is the catalog key `rowStar.name` ("Favourite, {name}"), in its own namespace, not `items.favouriteOf` as the copy table and the docs table above say.
+- The link-map row "the star on a row" points at `app/shell.md#the-row-primitives`, not `app/shell.md#rows`. `RowStar` and `useHeldMembership` are documented in that section.
+- The star's class recipes live in `components/ui/styles/rows.ts`: `rowStarControl`, and `rowStarPlaceCentred24` for a row whose star slot is 24px wide and centred. A row with another slot adds its `rowStarPlace*` beside it.
+- A recipe's favourite writes go through `useRecipeFavourite` (components/recipes): marks under one mutation key, counted with `isMutating` as the food favourite counts its marks. Marks of one recipe run one after another. The lists are read only once the last mark out, of any recipe, has settled. A failure puts back the server's last confirmed mark only when no later press of that recipe is out. A press sends the opposite of what the pressed star shows, or of the last press of that recipe still out, so two fast presses send on, then off. It reads no other cache, because the page and the list can hold reads of different ages. A 404 `recipe_not_found` drops the recipe from the caches, and the list lets its held row go (`forget`). Any other failure records the row as the rollback left it, so a row held with Favourites on stays in place with its star back.
+- S3b's food rows and S5's saved-meal rows reuse `RowStar`, `useHeldMembership` and `rowStar.name`.
+
 ### S3b `feat/library-food-stars` (frontend)
 
 - Tests: `RowStar` on the food row (the reserve class present), `LibraryFoods.test.tsx` (the f.4 test marked S3b, a star on a row in My foods, Recently scanned and both search sections), `useHeldList`'s existing tests unchanged after it calls `keepShownRows`.

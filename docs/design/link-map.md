@@ -70,6 +70,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | bottom sheet, confirm dialog, sheet conventions                  | `app/shell.md#the-sheet-primitives`                                     | `### The sheet primitives`                       |
 | rows, the row form, a pressed row, dividers to the edge          | `app/shell.md#rows`                                                     | `### Rows`                                       |
 | row primitives, rowList, rowMain, the row bleed, row wash        | `app/shell.md#the-row-primitives`                                       | `### The row primitives`                         |
+| the star on a row, RowStar, held rows, useHeldMembership         | `app/shell.md#the-row-primitives`                                       | `### The row primitives`                         |
 | what kind a row is, the kind mark, KindMark, the legend          | `app/shell.md#what-kind-a-row-is`                                       | `### What kind a row is`                         |
 | sign-in pages, guest pages                                       | `app/auth.md`                                                           | Doc                                              |
 | settings, sign-in methods, account actions                       | `app/settings.md`                                                       | Doc                                              |
@@ -200,7 +201,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | scaling, another number of servings                 | `features/recipes.md#another-number-of-servings` | `### Another number of servings` |
 | recipe entry, a recipe on a day, servings on a day  | `features/recipes.md#a-recipe-on-a-day`          | `### A recipe on a day`          |
 | copying a recipe, Duplicate                         | `features/recipes.md#copying-a-recipe`           | `### Copying a recipe`           |
-| recipe tags, favourite recipe                       | `features/recipes.md#tags-and-favourites`        | `### Tags and favourites`        |
+| recipe tags, favourite recipe, its star's rules     | `features/recipes.md#tags-and-favourites`        | `### Tags and favourites`        |
 | finding a recipe, recipe filter, last on a day      | `features/recipes.md#finding-a-recipe`           | `### Finding a recipe`           |
 | archiving and deleting a recipe                     | `features/recipes.md#archiving-and-deleting`     | `### Archiving and deleting`     |
 | a recipe's foods changing, hidden and retired foods | `features/recipes.md#when-a-food-changes`        | `### When a food changes`        |

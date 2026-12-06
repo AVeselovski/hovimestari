@@ -47,7 +47,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 - **[The app shell](app/shell.md)**: the frame every signed-in screen sits in, with the four tabs, the sheets and the toasts.
 - **[Day](app/day.md)**: one day, its two readings against the person's targets, its entries to mark, change and remove, and the person's library ranked against its gap, to add to the plan in one press or to fill the coming week's days in one go.
-- **[Library](app/recipes.md)**: the second tab, with the recipes, the saved meals and your own foods, each a segment with its search, to make, add, edit, archive and delete, and the recipes' chips, filter sheet and orders.
+- **[Library](app/recipes.md)**: the second tab, with the recipes, the saved meals and your own foods, each a segment with its search, to make, add, edit, archive and delete. The recipes have chips, a filter sheet and orders, and a star on each active row that marks or clears a favourite without opening it.
 - **[A recipe](app/recipe.md)**: one recipe, its figures at any number of servings, and putting servings on a day.
 - **[The batch sheet](app/batch-sheet.md)**: logging one batch of a recipe with its own ingredients and servings, changed or as written, on one day or several.
 - **[The log sheet](app/log-sheet.md)**: logging a food, a saved meal, a recipe or an estimate to a day, logging a recent item again in one press, finding a food, a meal or a recipe, looking up a barcode typed or scanned with the camera, reading its figures, and keeping foods and saved meals of your own.

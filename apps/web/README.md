@@ -177,8 +177,10 @@ src/
 │   ├── FullPageSpinner.tsx     What shows while the session is restored
 │   ├── GoogleSignInButton.tsx  "Continue with Google", when the deployment offers it
 │   ├── Icon.tsx                The outline icon set: Heroicons, and Lucide glyphs for the kind marks
-│   ├── items/                  What kind a row stands for:
-│   │   └── KindMark.tsx        What kind a row is: the mark at the start of its amount line, the word only a screen reader hears, and the heading or segment label with its mark
+│   ├── items/                  What kind a row stands for, and the star a row of the Library carries:
+│   │   ├── KindMark.tsx        What kind a row is: the mark at the start of its amount line, the word only a screen reader hears, and the heading or segment label with its mark
+│   │   ├── RowStar.tsx         A row's favourite star as a control of its own, laid over the slot the row keeps for its star
+│   │   └── useHeldMembership.ts Keeps a row whose star was pressed in its place until the list's search or filter changes
 │   ├── QueryProvider.tsx       The query client for one signed-in user
 │   ├── ConnectionRevealProvider.tsx  The one new connection key not yet confirmed copied, in React state only
 │   ├── ServiceWorkerRegistration.tsx  Registers sw.js in production builds
@@ -188,7 +190,7 @@ src/
 │   │   ├── RecipeList.tsx      The recipes segment: Favourites and tag chips, the recipes in the order chosen, the archived recipes
 │   │   ├── RecipeFilterSheet.tsx  The filter sheet: Sort by and four bounds per serving, held as a draft that only Show recipes applies
 │   │   ├── recipeListFilter.ts The list's order and bounds, their one type and key list, the count on Filter, and the sheet's draft read into them
-│   │   ├── RecipeRow.tsx       One recipe in the list, a link to its page, with the latest day under the order by it
+│   │   ├── RecipeRow.tsx       One recipe in the list, a link to its page, with the latest day under the order by it and its star beside the link
 │   │   ├── SavedMealsSection.tsx  The saved meals, searched, and the archived meals opened in place
 │   │   ├── OwnFoodsSection.tsx The own foods, searched, each opening its edit sheet
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
@@ -214,6 +216,7 @@ src/
 │   │   ├── lineAmount.ts       How a line's amount reads
 │   │   ├── useRecipeMeta.tsx   "Serves 2 · 25 min" for a recipe's row and page
 │   │   ├── useRecipeActions.ts A recipe's favourite and archive
+│   │   ├── useRecipeFavourite.ts A recipe's favourite star: marks one after another per recipe, lists read once the last has its answer
 │   │   └── useRecipeDelete.ts  The one delete of a recipe, which asks first
 │   ├── shell/                  AppShell, AppHeader, TabBar, SideRail, NavLinks, OfflineStrip, EmptyTab, tabs.ts
 │   ├── targets/                Targets on the web:
@@ -321,6 +324,7 @@ src/
 │   ├── mealCache.ts            Edits to the cached saved meal lists and recent items from a meal write's own answer
 │   ├── recipeCache.ts          Edits to the cached recipe lists, the recent items and a recipe's page from a recipe write's own answer
 │   ├── recipeRead.ts           A recipe as the server holds it, for a form that starts from it: the cached one when fresh, else read first
+│   ├── heldRows.ts             keepShownRows(): rows in the order they were shown, each with its latest data
 │   ├── recipeNav.ts            Whether a recipe's page was opened from inside the app, the list's place, with its order and bounds, and the day's place for the way back, kept on the history entry, the row to focus after a delete
 │   ├── connectionCache.ts      Edits to the cached connections list from a connection write's own answer
 │   ├── revealRefused.ts        Brings a form sheet's first refused field, its label and line where they fit, into view in its body
