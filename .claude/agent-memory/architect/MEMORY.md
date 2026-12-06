@@ -26,3 +26,4 @@
 - [The gap design](project_the_gap_design.md): quarters, recency either way, measured; plan_entries + CHECK migration; review-1 gotchas (TDZ cycle, changeText)
 - [Grocery list design](project_grocery_list_design.md): holds until the plan needs more, per recipe and days seen; tick outbox; deploy and migration traps
 - [UI feedback rows](project_ui_feedback_rows.md): no swipe, kind glyphs, Log a batch, pseudo-element wash; review-1 lessons (true-without-change copy, no device gates)
+- [Library foods design](project_library_foods.md): split search, near folded into Other matches, star hold keeps data, WRITE_RULES at cap, FoodRow-only marks

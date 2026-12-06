@@ -1141,3 +1141,13 @@
 [validator DONE] (2026-12-06T04:33:49Z) PASS: 144 exports, 0 differences, CSS sha equal, gates green (web 2844); validation-styles.md
 [frontend-engineer STARTED] (2026-12-06T04:33:49Z) review fixes on the styles split
 [frontend-engineer DONE] (2026-12-06T04:39:06Z) review fixes: statusLineClass to sheets.ts, tag recipes to chips.ts, figures recipes unexported, itemKind block retitled, docs and TODO; 141 public exports identical, CSS unchanged
+[architect STARTED] (2026-12-06T12:02:32Z) Library feedback: favourites and filters on every Library tab, the Foods tab browsing the catalogue with Recently scanned, source icons, Copy as my food
+[architect DONE] (2026-12-06T12:20:39Z) design in docs/design/library-foods.md (90a99ef): eight slices, five requirement wordings and six questions for the owner, each built on its recommendation
+[reviewer STARTED] (2026-12-06T12:20:39Z) design review, round 1
+[reviewer DONE] (2026-12-06T12:28:33Z) design review round 1: ready to build after fixes; one blocker (favourite cache writes miss the scanned list and filtered keys, and a row leaving the Foods Favourites view under the finger), nine should-fix
+[architect STARTED] (2026-12-06T12:28:33Z) design revision 1 from the review and the orchestrator's decisions
+[architect DONE] (2026-12-06T12:41:34Z) design revision 1 (8265463): two sections in the Library search with near matches inside Other matches, seven slices in three waves, the blocker and every should-fix closed, five questions and five requirement wordings for the owner
+[reviewer STARTED] (2026-12-06T12:41:34Z) design review, round 2
+[reviewer DONE] (2026-12-06T12:44:22Z) design review round 2: ready after fixes, no blocker; three should-fix (a reset search does not keep its rows, the app-rules room counted from the wrong base, the row stars split into two slices), three nits
+[architect STARTED] (2026-12-06T12:44:22Z) design revision 2, small
+[architect DONE] (2026-12-06T12:47:56Z) design revision 2 (8ef87c0): active searches invalidated, not reset; the app-rules room counted with every unmerged branch; row stars in two slices; ready to build in three waves
