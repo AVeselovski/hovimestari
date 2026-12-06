@@ -46,6 +46,14 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactEle
 //   asks first, or a second submit of the form in a mode of its own, which
 //   runs through the same guard and reaches `onSubmit` with its mode. While
 //   a save runs, it and Cancel ignore a press and keep the focus they hold.
+// - A submit button in the body with `data-submit-mode` submits the form in
+//   that mode, through the same guard, as a footer action's `submit` does.
+//   The sheet's submit button shows busy only for a submit with no mode, so
+//   the body's button carries its own busy label. A press whose click is
+//   cancelled or stopped submits nothing and leaves no mode for the next
+//   submit. Enter in a text field
+//   submits through the form's first submit button, so such a button suits a
+//   form with no text field above it.
 // - `held`: the submit and the secondary action wait, such as while the app
 //   asks the server for today. Cancel and every dismissal stay free.
 // - The refusal line says "You are offline. Changes need a connection."
@@ -107,8 +115,9 @@ export interface FormSheetProps extends Pick<
   submitting: boolean;
   /**
    * Called on submit, unless a save is already running. The default action
-   * is prevented. `mode` is the footer action's `submit` when that action
-   * submitted the form, and undefined for the submit button and Enter.
+   * is prevented. `mode` is the footer action's `submit`, or the
+   * `data-submit-mode` of the body's submit button, when that submitted the
+   * form, and undefined for the submit button and Enter.
    */
   onSubmit: (mode?: string) => void | Promise<void>;
   /** The refusal that belongs to no field, in the footer above the buttons. */
@@ -166,7 +175,7 @@ export function FormSheet({
   // Closed from a submit until the promise it returned settles.
   const guard = useSubmitGuard();
   const formRef = useRef<HTMLFormElement>(null);
-  // The mode a footer action asked for, read by the submit it starts.
+  // The mode a footer action or a body button asked for, read by the submit it starts.
   const modeRef = useRef<string | null>(null);
   // The mode of the last submit, so the button that started it shows busy.
   const [runningMode, setRunningMode] = useState<string | null>(null);
@@ -236,7 +245,23 @@ export function FormSheet({
         {description !== undefined && (
           <SheetDescription className="mb-4 text-base text-ink">{description}</SheetDescription>
         )}
-        <form ref={formRef} id={formId} onSubmit={handleSubmit} noValidate className={`${formStack} form-ends-in-line`}>
+        <form
+          ref={formRef}
+          id={formId}
+          onSubmit={handleSubmit}
+          onClickCapture={(e) => {
+            // A press on a submit button is a click before it is a submit, from a key too.
+            const button = e.target instanceof Element ? e.target.closest("button[data-submit-mode]") : null;
+            if (button instanceof HTMLButtonElement && button.type === "submit") {
+              // The mode lives for this click alone: its submit runs within the click and
+              // reads it, and a click cancelled or stopped on its way submits nothing.
+              modeRef.current = button.getAttribute("data-submit-mode");
+              setTimeout(() => (modeRef.current = null), 0);
+            }
+          }}
+          noValidate
+          className={`${formStack} form-ends-in-line`}
+        >
           {username !== undefined && (
             <input type="email" name="username" autoComplete="username" value={username} readOnly hidden />
           )}

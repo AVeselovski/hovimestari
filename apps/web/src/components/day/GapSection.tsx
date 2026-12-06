@@ -1,11 +1,11 @@
 "use client";
 
-import { useAmountLabels } from "@/components/log/amountLabel";
 import { useLogAgain, type LogAgainFailure, type LogAgainItem } from "@/components/log/useLogAgain";
 import { Checkbox } from "@/components/ui/Checkbox";
 import {
   btnSecondary,
   btnText,
+  dayEntriesCopyButton,
   dayEntriesHead,
   dayEntriesHeading,
   fieldHintClass,
@@ -31,6 +31,7 @@ import {
   suggestionKey,
   useHeldRows,
   useRowOrderKey,
+  useSuggestionAmountLabels,
   type GapDay,
 } from "./gapLine";
 import { GAP_ROW_ATTRIBUTE, SuggestionRow } from "./SuggestionRow";
@@ -94,19 +95,19 @@ export interface GapSectionProps {
   actions: EntryActions;
   /** Opens the log sheet on the item, with its amount and Planned chosen. */
   onOpenItem: (item: Suggestion, opener: HTMLElement) => void;
+  /** Fill days was pressed: open the fill sheet on this day and the six after it. */
+  onFillDays: (opener: HTMLElement) => void;
 }
 
-export function GapSection({ day, actions, onOpenItem }: GapSectionProps): ReactElement {
+export function GapSection({ day, actions, onOpenItem, onFillDays }: GapSectionProps): ReactElement {
   const t = useTranslations("day.gap");
   const tSummary = useTranslations("day.summary");
-  const tRow = useTranslations("day.row");
   const tToast = useTranslations("toast");
   const tLog = useTranslations("log");
   const tFoods = useTranslations("foods.sheet");
   const client = useQueryClient();
   const toast = useToast();
   const errorCopy = useErrorCopy();
-  const amounts = useAmountLabels();
   const date = day.date;
   const gap = day.gap;
 
@@ -208,10 +209,7 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
     busyRef.current = again.busyKey !== null;
   }, [again.busyKey]);
 
-  const labels = useMemo(
-    () => ({ ...amounts, withSource: (amount: string, source: string) => tRow("withSource", { amount, source }) }),
-    [amounts, tRow],
-  );
+  const labels = useSuggestionAmountLabels();
   const itemOf = (s: Suggestion): LogAgainItem => suggestionAgainItem(s, suggestionAmount(s, labels));
   const onAdd = (s: Suggestion): void => {
     if (actions.holding || again.busyKey !== null) return;
@@ -385,6 +383,18 @@ export function GapSection({ day, actions, onOpenItem }: GapSectionProps): React
         <h2 id="day-gap" tabIndex={-1} className={dayEntriesHeading}>
           {t("title")}
         </h2>
+        <button
+          type="button"
+          data-fill-days=""
+          aria-haspopup="dialog"
+          aria-disabled={actions.holding || undefined}
+          onClick={(e) => {
+            if (!actions.holding) onFillDays(e.currentTarget);
+          }}
+          className={`${btnText} ${dayEntriesCopyButton}`}
+        >
+          {t("fillDays")}
+        </button>
       </div>
       {toUpper !== null && (
         <p data-gap-planned="" className="mb-2 text-sm text-ink">

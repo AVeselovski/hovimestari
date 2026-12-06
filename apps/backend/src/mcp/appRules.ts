@@ -110,9 +110,9 @@ export const APP_RULES_SOURCES: Record<string, string> = {
   "foods.md": "bb736265e65b4939c9fa62220dd58ffd035ebfbcabd3bff4e52e72eb200d670f",
   "groceries.md": "3e3f390b468c97f5183b688bb30eb5583b11ca549b6fe2202fedadb7f365bd3e",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
-  "quick-logging.md": "250e7a49c124771a33aacc7eaa244387c54d827dbcc9ca71ee5b416389c9e3e2",
+  "quick-logging.md": "1eb6c493b9c554d292b768f36690b1096104ff9671809e9badef6f4ca1138e15",
   "recipes.md": "d0ab1f8021448469a5090a8a83a661a355fe5eded842536d69c7b730fa5418de",
   "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
-  "the-gap.md": "4830577506fd3ce4bd8c4d4d17f0d539e17bed67ac3ef74c8266d2cbd494e8f2",
+  "the-gap.md": "3117d90ccf909cdcb40c0572a71aa4dcd375bb216803627e26ba2cfc7108fd99",
 };

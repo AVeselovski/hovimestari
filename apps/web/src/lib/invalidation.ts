@@ -377,6 +377,24 @@ export async function afterAddUnconfirmed(client: QueryClient, date: string, mea
 }
 
 /**
+ * After a fill's Add to plan that could not confirm: no answer came, so it
+ * may all have landed. Each day of the proposal is read again, with the
+ * ranges and the suggestions, so entries that did land show at once. The
+ * recipes are only marked stale, since a recipe's latest day may have moved.
+ * The sheet keeps its ids, so the same press sent again adds nothing twice.
+ */
+export async function afterPlanUnconfirmed(client: QueryClient, dates: readonly string[]): Promise<void> {
+  await Promise.all([
+    refresh(client, [
+      ...[...new Set(dates)].map((date) => queryKeys.day(date)),
+      queryKeys.dayRanges(),
+      queryKeys.suggestions(),
+    ]),
+    client.invalidateQueries({ queryKey: queryKeys.recipes(), refetchType: "none" }),
+  ]);
+}
+
+/**
  * After a batch that could not confirm: no answer came, so it may have
  * landed. Each day one of its servings is on is read again, with the
  * ranges, so servings that did land show with the batch's figures. The

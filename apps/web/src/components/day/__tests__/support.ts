@@ -135,6 +135,7 @@ export function fakeEntryActions(overrides: Partial<EntryActions> = {}): EntryAc
     logCook: jest.fn(),
     copy: jest.fn().mockResolvedValue({ announce: jest.fn() }),
     readDaysAgain: jest.fn(),
+    plan: jest.fn().mockResolvedValue({ announce: jest.fn() }),
     ...overrides,
   };
 }

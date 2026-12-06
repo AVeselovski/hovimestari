@@ -34,6 +34,30 @@ describe("the macro hues", () => {
     ).toEqual(["components/day/Gauge.tsx", "components/figures/MacroDot.tsx"]);
   });
 
+  it("mark figures as dots only in the files that draw them on purpose", () => {
+    // A file that renders MacroDot, or a suggestion row's parts, which draw
+    // the dots of an item's kcal and protein. A new one is added here on purpose.
+    expect(
+      files
+        .filter(
+          (f) =>
+            f.file.endsWith(".tsx") && /<(?:MacroDot|ItemFigures|SuggestionLines|SuggestionRowBody)\b/.test(f.text),
+        )
+        .map((f) => f.file)
+        .sort(),
+    ).toEqual([
+      "components/day/DaySummary.tsx",
+      "components/day/EntryRow.tsx",
+      "components/day/FillProposal.tsx",
+      "components/day/SuggestionRow.tsx",
+      "components/day/SuggestionRowBody.tsx",
+      "components/day/SwapSheet.tsx",
+      "components/figures/MacroFigures.tsx",
+      "components/figures/PerOneFiguresLine.tsx",
+      "components/recipes/RecipeFigures.tsx",
+    ]);
+  });
+
   it("are never built into a colour class from a template string", () => {
     expect(files.filter((f) => BUILT.test(f.text)).map((f) => f.file)).toEqual([]);
   });

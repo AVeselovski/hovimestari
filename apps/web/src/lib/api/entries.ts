@@ -9,6 +9,8 @@ import type {
   EntryStatus,
   EntryStatusResult,
   EntryWriteResult,
+  PlanEntriesBody,
+  PlanEntriesResult,
 } from "@hovimestari/types";
 
 /**
@@ -57,6 +59,17 @@ export async function addEntry(body: AddEntryBody): Promise<EntryWriteResult> {
  */
 export async function copyEntries(body: CopyEntriesBody): Promise<CopyEntriesResult> {
   const res = await api.post<CopyEntriesResult>("/entries/copy", body);
+  return res.data;
+}
+
+/**
+ * `POST /entries/plan`: adds each entry as planned, under the id the app
+ * chose for it, at most 100, all or nothing. Sent again with the same ids,
+ * it adds only what did not land, and answers `outcome: "replayed"` when it
+ * added none. An id removed since is not added again.
+ */
+export async function planEntries(body: PlanEntriesBody): Promise<PlanEntriesResult> {
+  const res = await api.post<PlanEntriesResult>("/entries/plan", body);
   return res.data;
 }
 

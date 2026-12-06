@@ -3,13 +3,13 @@
 import { inverseOf } from "@/components/entries/entryForm";
 import { useToast, type ToastPress } from "@/components/ui/Toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { dayWordOf } from "@/hooks/useDayWord";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useToday } from "@/hooks/useToday";
 import { patchEntry, removeEntry, restoreEntry, setEntriesStatus } from "@/lib/api/entries";
 import { getErrorCode, getErrorStatus } from "@/lib/errors";
 import { afterEntryWrite, beginEntryWrite, zoneEpoch } from "@/lib/invalidation";
-import { dayLabel, formatDayShort } from "@/lib/localDate";
 import { queryKeys } from "@/lib/queryKeys";
 import type { Day, Entry, EntryPatchBody, EntryStatus } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,6 +27,7 @@ import {
 } from "./entryActions";
 import { useAddActions } from "./useAddActions";
 import { useCopyActions } from "./useCopyActions";
+import { useFillActions } from "./useFillActions";
 
 // ---------------------------------------------------------------------------
 // useEntryActions: every write the Day tab makes to an entry, and each one's
@@ -67,8 +68,9 @@ import { useCopyActions } from "./useCopyActions";
 // - Two writes out at once on one date read that day again once both have
 //   settled (`beginEntryWrite`), so an older answer landing last never
 //   stands.
-// - A copy to another day and its Undo live in `useCopyActions`, composed
-//   here as the adds are.
+// - A copy to another day and its Undo live in `useCopyActions`, and a
+//   fill's Add to plan and its Undo in `useFillActions`, composed here as the
+//   adds are.
 // ---------------------------------------------------------------------------
 
 export { OfflineError } from "./entryActions";
@@ -79,6 +81,8 @@ export type {
   CopyRequest,
   EntryActions,
   FocusRequest,
+  PlanDone,
+  PlanRequest,
   SaveAndLogDone,
   SaveAndLogRequest,
   SheetOutcome,
@@ -325,14 +329,8 @@ export function useEntryActions(shownDate: string | null): EntryActions {
   }, [client, errorCopy, toast]);
 
   const dayWord = useCallback(
-    (date: string): string => {
-      const now = live.current.today;
-      const word = now === null ? null : dayLabel(date, now);
-      if (word === "today") return t("today");
-      if (word === "yesterday") return t("yesterday");
-      if (word === "tomorrow") return t("tomorrow");
-      return formatDayShort(date, undefined, now ?? undefined);
-    },
+    (date: string): string =>
+      dayWordOf(date, live.current.today, { today: t("today"), yesterday: t("yesterday"), tomorrow: t("tomorrow") }),
     [t],
   );
 
@@ -433,6 +431,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
   });
 
   const { copy, readDaysAgain } = useCopyActions({ client, toast, t, ready, counted, apply, undo, dayWord });
+  const { plan } = useFillActions({ client, toast, t, ready, counted, apply, undo });
 
   return useMemo(
     () => ({
@@ -451,6 +450,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       withdrawAdd,
       copy,
       readDaysAgain,
+      plan,
     }),
     [
       holding,
@@ -468,6 +468,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       withdrawAdd,
       copy,
       readDaysAgain,
+      plan,
     ],
   );
 }
