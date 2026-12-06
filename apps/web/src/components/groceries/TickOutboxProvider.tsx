@@ -49,6 +49,8 @@ import {
 //   stalled, and ends the old press's wait so it goes at once.
 // - An offline wait ends on the browser's return, or after 60 s at most, so a
 //   tab the phone froze through that event still tries again.
+// - Another tab's press that leaves storage was confirmed or refused there.
+//   This tab cannot tell which, so it reads the list again.
 // - Two contexts: the outbox and `press`, which never change, and the
 //   outbox's version. A row reads only the first, so it redraws for its own
 //   entry and not for every change.
@@ -115,12 +117,28 @@ export interface TickOutboxApi {
   outbox: TickOutbox | null;
   /** Records a press and sends it. */
   press: (listId: string, key: string, press: { ticked: boolean; seen: GrocerySeen; name: string }) => void;
+  /**
+   * Drops this device's presses on lines that leave the list by the person's
+   * own change, with no toast: `keys` of `listId`, or every press of it when
+   * `keys` is left out (Clear). A press waiting to be tried again ends at once,
+   * so a write queued behind it in the line's scope (`tickScope`) goes next.
+   */
+  withdraw: (listId: string, keys?: readonly string[]) => void;
+}
+
+/**
+ * The mutation scope a line's presses run in, one after another. A write
+ * that takes the line off the list runs in it too, after `withdraw`, so a
+ * press already on its way lands first and never brings the line back.
+ */
+export function tickScope(listId: string, key: string): string {
+  return `groceryTick:${listId}:${key}`;
 }
 
 /** The toast's words, for the callbacks of a mutation that outlives a render. */
 type ToastWords = ReturnType<typeof useTranslations<"groceries.toast">>;
 
-/** The outbox and `press`: the same for the provider's whole life, so reading it redraws nothing. */
+/** The outbox, `press` and `withdraw`: the same for the provider's whole life, so reading it redraws nothing. */
 const TickOutboxContext = createContext<TickOutboxApi | null>(null);
 /** The outbox's version, which changes whenever an entry does. */
 const TickVersionContext = createContext(0);
@@ -167,7 +185,7 @@ export function TickOutboxProvider({ children }: { children: ReactNode }): React
       if (!onlineManager.isOnline()) outbox.stall(listId, key);
       const observer = new MutationObserver<boolean, unknown, TickSend>(client, {
         mutationKey: ["groceryTick", listId, key],
-        scope: { id: `groceryTick:${listId}:${key}` },
+        scope: { id: tickScope(listId, key) },
         networkMode: "online",
         // The press is tried again here, not by the query client, so the browser's return can cut a wait short.
         retry: false,
@@ -242,8 +260,13 @@ export function TickOutboxProvider({ children }: { children: ReactNode }): React
       waker.wake();
       replay();
     };
-    const onStorage = (e: StorageEvent): void =>
-      outbox.onStorage(e.key, e.oldValue, e.newValue, !onlineManager.isOnline());
+    const onStorage = (e: StorageEvent): void => {
+      // Another tab's press went, confirmed or refused there: the list is read again, so the row shows what the
+      // server holds and the entry goes as the read lands. Offline, the read waits for the connection.
+      if (outbox.onStorage(e.key, e.oldValue, e.newValue, !onlineManager.isOnline())) {
+        void client.invalidateQueries({ queryKey: queryKeys.groceryList() });
+      }
+    };
     const unsubscribeOnline = onlineManager.subscribe((online) => {
       if (!online) outbox.stallAll();
     });
@@ -258,7 +281,7 @@ export function TickOutboxProvider({ children }: { children: ReactNode }): React
       window.removeEventListener("online", onOnline);
       window.removeEventListener("storage", onStorage);
     };
-  }, [outbox, replay, waker]);
+  }, [client, outbox, replay, waker]);
 
   // A sent entry goes once a read of the list that started after its confirmation has landed.
   useEffect(() => {
@@ -287,7 +310,23 @@ export function TickOutboxProvider({ children }: { children: ReactNode }): React
     [outbox, send, waker],
   );
 
-  const value = useMemo(() => ({ outbox, press }), [outbox, press]);
+  const withdraw = useCallback<TickOutboxApi["withdraw"]>(
+    (listId, keys) => {
+      if (!outbox) return;
+      if (keys === undefined) {
+        outbox.dropList(listId);
+        waker.wake();
+        return;
+      }
+      for (const key of keys) {
+        outbox.discard(listId, key);
+        waker.wake(`${listId}:${key}`);
+      }
+    },
+    [outbox, waker],
+  );
+
+  const value = useMemo(() => ({ outbox, press, withdraw }), [outbox, press, withdraw]);
   return (
     <TickOutboxContext.Provider value={value}>
       <TickVersionContext.Provider value={version}>{children}</TickVersionContext.Provider>

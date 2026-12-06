@@ -2,7 +2,7 @@
 
 import { BottomSheet, SheetDescription } from "@/components/ui/BottomSheet";
 import { StableLabel } from "@/components/ui/StableLabel";
-import { btnDanger, btnPrimary, btnSecondary, errorTextClass, sheetActions, touchTarget } from "@/components/ui/styles";
+import { btnDanger, btnPrimary, btnSecondary, confirmRefusal, sheetActions, touchTarget } from "@/components/ui/styles";
 import { useArmedAtRest } from "@/hooks/useArmedAtRest";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useTranslations } from "next-intl";
@@ -27,6 +27,10 @@ import { useEffect, useRef, type ReactElement } from "react";
 // and the second tap of a double tap on the opener must not confirm. At
 // `md`+ the dialog fades in centred, away from the opener, and the button
 // works at once, so Enter from the keyboard is never swallowed.
+//
+// Why the last confirm failed shows in the footer, right above the buttons,
+// so it is in sight on a phone, where the sheet keeps the height it opened
+// at: the footer's top lifts, as a form sheet's does for a refusal.
 // ---------------------------------------------------------------------------
 
 /**
@@ -46,7 +50,7 @@ type ConfirmDialogProps = ConfirmLabels & {
   isLoading?: boolean;
   /** "danger" (default) for destructive confirms. "primary" for a reversible action such as signing out. */
   tone?: "danger" | "primary";
-  /** Why the last confirm failed. Shown inside the dialog, above the buttons, so it is not hidden behind the overlay. */
+  /** Why the last confirm failed. Shown in the dialog's footer, right above the buttons. */
   error?: string | null;
   /**
    * Where focus goes when it closes, when the control that opened it cannot
@@ -91,35 +95,40 @@ export function ConfirmDialog({
       panelClassName="md:max-w-sm"
       onOpened={arming.onOpened}
       footer={
-        // The dialog's own 12px gap between the two buttons at `md`+.
-        <div className={`${sheetActions} md:gap-3`}>
-          {/* First in the footer and the first control in the sheet, so it
+        <>
+          <p role="alert" data-confirm-error="" className={confirmRefusal}>
+            {error}
+          </p>
+          {/* The dialog's own 12px gap between the two buttons at `md`+. */}
+          <div className={`${sheetActions} md:gap-3`}>
+            {/* First in the footer and the first control in the sheet, so it
               takes focus on open: Enter never confirms by accident. */}
-          <button type="button" onClick={onCancel} disabled={isLoading} className={`${btnSecondary} ${touchTarget}`}>
-            {tCommon("cancel")}
-          </button>
-          <button
-            type="button"
-            // On a phone, still visible and focusable while the sheet enters,
-            // but a press then does nothing (see the top of this file).
-            // Cancel always works.
-            {...arming.pressProps(onConfirm)}
-            disabled={isLoading}
-            className={`${tone === "primary" ? btnPrimary : btnDanger} ${touchTarget}`}
-          >
-            {/* As wide as the longer label in both states, so nothing shifts on click. */}
-            <StableLabel active={isLoading} idle={label} busy={busy} />
-          </button>
-        </div>
+            <button type="button" onClick={onCancel} disabled={isLoading} className={`${btnSecondary} ${touchTarget}`}>
+              {tCommon("cancel")}
+            </button>
+            <button
+              type="button"
+              // On a phone, still visible and focusable while the sheet enters,
+              // but a press then does nothing (see the top of this file).
+              // Cancel always works.
+              {...arming.pressProps(onConfirm)}
+              disabled={isLoading}
+              className={`${tone === "primary" ? btnPrimary : btnDanger} ${touchTarget}`}
+            >
+              {/* As wide as the longer label in both states, so nothing shifts on click. */}
+              <StableLabel active={isLoading} idle={label} busy={busy} />
+            </button>
+          </div>
+        </>
       }
     >
-      <ConfirmBody message={message} note={note} error={error} isLoading={isLoading} />
+      <ConfirmBody message={message} note={note} isLoading={isLoading} />
     </BottomSheet>
   );
 }
 
 /**
- * The message and the last failure. Mounted once per open, inside the sheet.
+ * The message, and the note under it. Mounted once per open, inside the sheet.
  *
  * While loading both buttons are disabled, and a disabled button drops focus
  * to <body>, outside the sheet. Focus is parked here instead, so a screen
@@ -128,12 +137,10 @@ export function ConfirmDialog({
 function ConfirmBody({
   message,
   note,
-  error,
   isLoading,
 }: {
   message: string;
   note: string | null;
-  error: string | null;
   isLoading: boolean;
 }): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
@@ -142,8 +149,8 @@ function ConfirmBody({
   }, [isLoading]);
 
   // The dialog's spacing: the message 8px under the title (`-mt-2` on the
-  // body's 16px), the error 12px under the message, and 20px from the last
-  // line to the footer's border (`mb-1` on the body's 16px).
+  // body's 16px), and 20px from the last line to the footer's border (`mb-1`
+  // on the body's 16px).
   return (
     <div ref={ref} tabIndex={-1} data-confirm-body="" className="-mt-2 focus:outline-none">
       {/* The note is part of the description, so a screen reader reads both with the title. */}
@@ -151,11 +158,6 @@ function ConfirmBody({
         {message}
         {note && <span className="mt-2 block">{note}</span>}
       </SheetDescription>
-      {error && (
-        <p role="alert" className={`mt-3 mb-1 ${errorTextClass}`}>
-          {error}
-        </p>
-      )}
     </div>
   );
 }

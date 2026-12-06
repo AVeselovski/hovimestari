@@ -1,4 +1,4 @@
-import { getErrorCode, getErrorStatus } from "./errors";
+import { AnsweredRefusal, getErrorCode, getErrorStatus } from "./errors";
 
 // ---------------------------------------------------------------------------
 // What a failed write says. Every write the app sends reads its failure the
@@ -21,6 +21,8 @@ export class OfflineError extends Error {
 
 /** A failure the request may have survived: no answer, a timeout or a server fault. */
 export function unconfirmed(err: unknown): boolean {
+  // A refusal the app read from an answer, such as a clear that met another list: it carries no status.
+  if (err instanceof AnsweredRefusal) return false;
   const status = getErrorStatus(err);
   return getErrorCode(err) === "server_unreachable" || status === undefined || status >= 500;
 }

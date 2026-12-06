@@ -1,3 +1,4 @@
+import type { GroceryActions } from "@/components/groceries/useGroceryActions";
 import {
   buildGroceryList,
   type GroceryInput,
@@ -154,3 +155,18 @@ export const WEEK_RECIPES = [
 /** The week's list. */
 export const week = (parts: Partial<Omit<GroceryInput, "list">> = {}): GroceryList =>
   build({ recipes: WEEK_RECIPES, ...parts });
+
+/** Every write of the list, each a mock that answers done. A suite overrides the ones it drives. */
+export function fakeActions(): GroceryActions {
+  const done = () => jest.fn().mockResolvedValue({ ok: true });
+  return {
+    setDays: done(),
+    putBack: done(),
+    setBatches: done(),
+    changeLine: done(),
+    addItem: done(),
+    removeLine: done(),
+    leaveOff: done(),
+    clear: done(),
+  };
+}

@@ -108,12 +108,11 @@ describe("ConfirmDialog", () => {
 
   // The body's own padding is 16px on each side; the margins bring it to the
   // dialog's spacing (measured against master at md+).
-  it("keeps the dialog's spacing: 8px under the title, 12px to an error, 20px to the footer", () => {
+  it("keeps the dialog's spacing: 8px under the title, 20px to the footer", () => {
     render(<ConfirmDialog {...defaultProps} error="Could not delete." />);
     const message = screen.getByText("This can't be undone.");
     expect(message.parentElement).toHaveClass("-mt-2");
     expect(message).toHaveClass("mb-1");
-    expect(screen.getByRole("alert")).toHaveClass("mt-3", "mb-1");
   });
 
   // -------------------------------------------------------------------------
@@ -449,19 +448,27 @@ describe("ConfirmDialog", () => {
     expect(loading).not.toHaveAttribute("aria-hidden");
   });
 
-  it("shows an error as an alert inside the dialog, above the buttons", () => {
+  // On a phone the sheet keeps the height it opened at, so a line added to its
+  // body lands under the footer. In the footer it lifts the footer's top and
+  // shows over the buttons.
+  it("shows an error as an alert in the dialog's footer, right above the buttons", () => {
     render(<ConfirmDialog {...defaultProps} error="Could not delete." />);
     const dialog = screen.getByRole("dialog");
     const alert = within(dialog).getByRole("alert");
     expect(alert).toHaveTextContent("Could not delete.");
     expect(alert).toHaveClass("text-accent");
+    expect(alert.closest("[data-sheet-footer]")).not.toBeNull();
     const cancel = within(dialog).getByRole("button", { name: /cancel/i });
     expect(alert.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("renders no alert when there is no error", () => {
+  it("keeps the footer's line empty and without room when there is no error, so a dialog at rest is unchanged", () => {
     render(<ConfirmDialog {...defaultProps} error={null} />);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const line = screen.getByRole("dialog").querySelector<HTMLElement>("[data-confirm-error]")!;
+    expect(line).toBeEmptyDOMElement();
+    const tokens = line.className.split(/\s+/);
+    expect(tokens).toContain("empty:mb-0");
+    expect(tokens.some((c) => /(^|:)min-h-/.test(c))).toBe(false);
   });
 
   // -------------------------------------------------------------------------

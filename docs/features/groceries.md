@@ -12,7 +12,7 @@ A person has one list at a time. It covers up to 14 days in a row, the first and
 
 Moving the days keeps the list when the new days share at least one day with the old ones. Every tick, batch count, item and change stays, and each is judged again against the new days. Days that share none start a new list, and the old one goes with everything on it. Clear deletes the list with its ticks, counts, changes and items. Aisle moves and lines left off belong to the person, not to one list, so Clear keeps them.
 
-Two devices may write one list at once. Each write names the list it saw. A write to a list cleared or replaced meanwhile is refused with `grocery_list_changed`.
+Two devices may write one list at once. Each write names the list it saw. A write to a list cleared or replaced meanwhile is refused with `grocery_list_changed`. Clear of a list another device replaced changes nothing, and the screen then says the list changed.
 
 ### What the list is built from
 
@@ -25,6 +25,8 @@ Logging a batch that feeds planned entries takes those entries off the list.
 A recipe is bought in whole batches. The list starts from the fewest batches that cover the servings planned on its days. Chili con carne for 4, planned 2, 2 and 1.5 servings, is 2 batches, buying for 8. Its 300 g of onion reads 600 g.
 
 A person can set the count from 0 to 100, for guests or for a pot already in the freezer. A recipe at 0 batches adds nothing, and a food only it needs leaves the list. The count a person sets holds until the plan needs more servings than they saw, or plans the recipe on a day of the list outside the days they saw. Eating, removing or moving servings within those days never undoes it. When the plan needs more, the list goes back to the plan's own count and says what the person set before, when that differs from the plan's count. Setting the count back to the plan's own makes the recipe follow the plan again.
+
+On the screen, a count pressed while another is on its way waits for it. A waiting count is never sent when another device replaces the list meanwhile, because it was set against what the list before showed.
 
 ### Lines and amounts
 
@@ -112,7 +114,20 @@ A tick shows the moment it is pressed, and the device sends it to the server on 
 - A tick for a list that was cleared or replaced meanwhile is dropped with every other tick for that list, the list is read again, and a toast counts them: "The list changed, so 2 ticks were not saved.".
 - A device that cannot store anything, such as a private window, or whose storage is full, keeps the ticks while the app is open, and the count reads "2 ticks not saved. Keep the app open.". A press stored before storage filled leaves storage once the server answers it, or once a later press on its line replaces it, so a later open never sends it again.
 - A read of the list that lands while ticks wait shows those ticks as pressed.
+- A tick pressed in another tab of the app on the same device shows in this tab too, and that tab sends it. Once that tab has the server's answer, this tab reads the list again and shows what the server holds. While the device is offline, that read waits for the connection.
 - Ticks are kept per person on the device. Signing out removes them, and another person signing in on the device never sends them.
+- A line that the person removes or leaves off drops this device's tick on it still waiting, with no toast, so the tick never brings the line back. A tick already on its way lands first, and the removal follows it. When the removal or the leave off fails, the line stays and its tick is sent again. Clear drops every waiting tick of the list once the clear has landed. A clear that fails keeps them.
+
+### Undo
+
+Removing a line and leaving a line off each offer Undo, which puts the line back as it showed.
+
+- A removed line not ticked has its removal taken back. A line that asked for more comes back asking for its whole amount, because the removal replaced what its tick saw.
+- A removed line that showed ticked is ticked again, which brings it back ticked.
+- A removed item is added again under its own id, with its name, amount and aisle. A ticked item is then ticked again.
+- A line left off is put back in the aisle it showed. A name or an amount changed in the same save goes back to what the line had. A tick still waiting on the device goes again.
+
+An Undo that may not have reached the server, offline or with no answer, says "Could not undo." with Try again. Sending it again is safe: an item added again under its id is a replay, and every other Undo is a set. An Undo the server refuses says why, and the list is read again.
 
 ### The list and an assistant
 
@@ -150,7 +165,7 @@ A line's key names it: `f:<food id>` for a food, `n:<name key>` for an ingredien
 
 An entry is `waiting` until the server confirms it, then `sent` until a read of the list that started after the confirmation lands, then it goes. A waiting entry is `stalled` once its send is held back, and only a stalled entry draws the waiting cue.
 
-`TickOutboxProvider` in the same folder sends. It is mounted once, inside the shell, so a tick keeps going on any tab. Each press is a mutation scoped by its line, with `networkMode: "online"`, sending `PUT /groceries/list/:id/ticks` with one line. `retryTick` decides what is tried again: no answer, a timeout, a 401 and a 5xx. Any other refusal is final. The waits are 2, 4, 8, 16 and 30 seconds, then 60 seconds without end, and the browser's `online` event ends a wait early. On 204 the tick is written into the cached list. On `grocery_list_changed`, `dropList` drops every entry of that list. `forgetStoredTicks` in `apps/web/src/lib/groceryTicks.ts` removes every stored press at sign-out.
+`TickOutboxProvider` in the same folder sends. It is mounted once, inside the shell, so a tick keeps going on any tab. Each press is a mutation scoped by its line, with `networkMode: "online"`, sending `PUT /groceries/list/:id/ticks` with one line. `retryTick` decides what is tried again: no answer, a timeout, a 401 and a 5xx. Any other refusal is final. The waits are 2, 4, 8, 16 and 30 seconds, then 60 seconds without end, and the browser's `online` event ends a wait early. On 204 the tick is written into the cached list. On `grocery_list_changed`, `dropList` drops every entry of that list. `withdraw` drops the entries of lines the person takes off the list, through `discard`, and ends their waits. A removal and a leave off then run in the line's own mutation scope (`tickScope`), so they go after a press already on its way. When one fails, the press it withdrew is pressed again. Clear withdraws every entry of the list only after it lands, then reads the list. A list in that read means the clear met a list another device put in its place. `forgetStoredTicks` in `apps/web/src/lib/groceryTicks.ts` removes every stored press at sign-out.
 
 ### Writes and locks
 
@@ -209,5 +224,6 @@ Requirements: FR-GROC-01 to FR-GROC-09 (requirements 3.9)
 
 ## Where it appears
 
-- [Groceries](../app/groceries.md): the list by aisle, its days, its ticks, Copy as text and the lines left off.
+- [Groceries](../app/groceries.md): the list by aisle, its days, its ticks, Copy as text, the lines left off, and every change a person makes to it.
+- [Settings](../app/settings.md#groceries): the store the lines link to.
 - [Settings](../app/settings.md#activity): an assistant's changes to the list read under Activity.
