@@ -258,9 +258,18 @@ async function main(): Promise<void> {
       [near.foods, near.near.map((f: Json) => f.id)],
       [[], [food.id]],
     );
+    // The own food apart: the split search answers three lists on both sides.
+    const split = await call("search_foods", { q: "smoke rahka", own: true });
+    same(
+      "search_foods own = GET /foods/search own",
+      split,
+      await rest("GET", "/foods/search?q=smoke%20rahka&own=true"),
+    );
+    same("search_foods own holds the own food apart", [split.own.map((f: Json) => f.id), split.foods], [[food.id], []]);
     same("get_food", await call("get_food", { foodId: food.id }), await rest("GET", `/foods/${food.id}`));
     same("list_favourite_foods", await call("list_favourite_foods"), await rest("GET", "/foods/favourites"));
     same("list_own_foods", await call("list_own_foods"), await rest("GET", "/foods/own"));
+    same("list_scanned_foods", await call("list_scanned_foods"), await rest("GET", "/foods/scanned"));
     const recents = await call("list_recent_items");
     same("list_recent_items", recents, await rest("GET", "/log/recents"));
     same(
