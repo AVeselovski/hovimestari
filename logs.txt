@@ -1191,3 +1191,16 @@
 [documentation-specialist STARTED] (2026-12-06T03:00:42Z) Grocery list slice G2: the docs in the slice against the standard and the code
 [documentation-specialist STARTED] (2026-12-06T03:01:09Z) docs pass for slice G2, the grocery list assistant
 [documentation-specialist DONE] (2026-12-06T03:03:35Z) G2 docs pass: groceries record wording, Activity lines, smoke order, catalog line, TODO owners, rules re-stamped (tokens unknown)
+[backend-engineer STARTED] (2026-12-06T12:48:35Z) Library S1: the split food search, the scanned list and their assistant tools
+[backend-engineer DONE] (2026-12-06T13:15:31Z) Library S1: split food search, GET /foods/scanned, list_scanned_foods; gates green at c6f0b0f
+[validator STARTED] (2026-12-06T13:15:31Z) Library S1 at c6f0b0f
+[validator DONE] (2026-12-06T13:27:52Z) Library S1 PASS at c6f0b0f, no blocker or should-fix; notes: docs read as if a screen lists scanned foods, tie order untested. Report library/validation-s1.md
+[reviewer STARTED] (2026-12-06T13:27:52Z) Library S1 at c6f0b0f
+[reviewer DONE] (2026-12-06T13:31:47Z) Library S1: code passes; two doc should-fixes (scanned list reads as a screen, limit bounds own too) and nits. Report library/review-s1.md
+[backend-engineer STARTED] (2026-12-06T13:31:47Z) Library S1 fix batch: doc wording, options object on the ranked queries, small moves
+[backend-engineer STARTED] (2026-12-06T13:32:15Z) S1 review fix batch: docs wording, ranked query options object, small moves
+[backend-engineer DONE] (2026-12-06T13:40:35Z) S1 review fix batch: docs name the assistant as the scanned list's reader, limit bounds own, near list naming, ranked query options object, small moves. Gates green.
+[documentation-specialist STARTED] (2026-12-06T13:41:14Z) Library S1 docs at 7b8928c
+[documentation-specialist STARTED] (2026-12-06T13:41:34Z) review S1 library foods docs
+[documentation-specialist DONE] (2026-12-06T13:43:03Z) S1 docs trued up: foods.md scope paragraph trimmed, API row reordered, one duplicate link dropped, README test listings fixed, foods.md and connected-ai.md re-stamped
+[documentation-specialist DONE] (2026-12-06T13:43:36Z) Library S1 docs trued at 843cfe4: implementation paragraph trimmed, API row reordered, READMEs list the new tests; re-stamped
