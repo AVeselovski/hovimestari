@@ -3,6 +3,7 @@
 import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { Icon } from "@/components/Icon";
 import { KindLine, KindWord } from "@/components/items/KindMark";
+import { RowStar, STAR_PLACE_CENTRED_24 } from "@/components/items/RowStar";
 import { listRow, rowEdges, rowMain } from "@/components/ui/styles";
 import { isPlainPress, markOpenedInApp } from "@/lib/recipeNav";
 import type { RecipeSummary } from "@hovimestari/types";
@@ -20,7 +21,10 @@ import { useRecipeMeta } from "./useRecipeMeta";
 // Read aloud it always does (`PerOneFiguresLine`). While the list is in the
 // order of the latest day, a third line says that day, "On a day Sat 21 Nov",
 // or "Not on a day yet". A favourite's star sits at the end, and every row
-// keeps that place, so the names of a list line up.
+// keeps that place, so the names of a list line up. A row given `star` has a
+// star control there instead (components/items/RowStar.tsx), which marks or
+// clears the favourite without opening the recipe. It lies over the place
+// the link keeps, so the row's text has the same width with it and without.
 //
 // A plain press tells the list (`onLeave`), which keeps its place for the way
 // back (lib/recipeNav.ts). A press that opens the recipe elsewhere, in a new
@@ -36,9 +40,14 @@ export interface RecipeRowProps {
   onLeave: (recipeId: string) => void;
   /** A third line, under the figures: the latest day the recipe is on, while the list is in that order. */
   lastOn?: string;
+  /** The row's own star control: a press marks or clears the favourite. Without it the star is a mark. */
+  star?: { held: boolean; onToggle: () => void };
 }
 
-export function RecipeRow({ recipe, onLeave, lastOn }: RecipeRowProps): ReactElement {
+/** The place at the end of the link the star keeps on every row, drawn or not. */
+const starSlot = "flex size-6 shrink-0 items-center justify-center text-accent";
+
+export function RecipeRow({ recipe, onLeave, lastOn, star }: RecipeRowProps): ReactElement {
   const t = useTranslations("recipes.list");
   const meta = useRecipeMeta();
   return (
@@ -67,8 +76,8 @@ export function RecipeRow({ recipe, onLeave, lastOn }: RecipeRowProps): ReactEle
             </span>
           )}
         </span>
-        <span className="flex size-6 shrink-0 items-center justify-center text-accent">
-          {recipe.favourite && (
+        <span data-star-slot="" className={starSlot}>
+          {star === undefined && recipe.favourite && (
             <>
               <Icon name="star" filled className="size-5" />
               <span className="sr-only">{t("favourite")}</span>
@@ -76,6 +85,15 @@ export function RecipeRow({ recipe, onLeave, lastOn }: RecipeRowProps): ReactEle
           )}
         </span>
       </Link>
+      {star !== undefined && (
+        <RowStar
+          on={recipe.favourite}
+          name={recipe.name}
+          held={star.held}
+          onToggle={star.onToggle}
+          place={STAR_PLACE_CENTRED_24}
+        />
+      )}
     </li>
   );
 }

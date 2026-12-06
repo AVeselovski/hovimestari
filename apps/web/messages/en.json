@@ -1286,6 +1286,9 @@
     "retry": "Try again",
     "home": "Go to the Day tab"
   },
+  "rowStar": {
+    "name": "Favourite, {name}"
+  },
   "items": {
     "kind": {
       "recipe": "Recipe",
