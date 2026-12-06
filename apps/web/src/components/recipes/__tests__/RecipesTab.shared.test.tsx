@@ -42,6 +42,9 @@ jest.mock("@/lib/api/targets", () => ({ getTargets: jest.fn(), putTargets: jest.
 jest.mock("@/lib/api/foods", () => ({
   getFood: jest.fn(),
   searchFoods: jest.fn(),
+  searchFoodsSplit: jest.fn(),
+  getScannedFoods: jest.fn(),
+  lookupBarcode: jest.fn(),
   getFavouriteFoods: jest.fn(),
   getOwnFoods: jest.fn(),
   setFavourite: jest.fn(),

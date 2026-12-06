@@ -29,6 +29,9 @@ import type { ReactElement, ReactNode } from "react";
 //   whose amount line already says "Estimate".
 // - `KindLabel`: the legend. The glyph before a word that names the kind,
 //   such as the Library's segment Recipes or the entry sheet's "Saved meal".
+//   It also takes a plain `icon` for a word that names no row kind, such as
+//   the Library's segment Foods, whose apple stands for every food. Such an
+//   icon is never a row's mark and is never spoken.
 //
 // `KINDS` is the one table of what each kind draws and whether it is said.
 // The glyphs are muted ink in both themes. No glyph takes a macro's hue or
@@ -125,8 +128,12 @@ export function useKindWord(kind: ItemKind): string {
   return KINDS[kind].spoken ? t(kind) : "";
 }
 
-export interface KindLabelProps {
-  kind: ItemKind;
+/** What a label draws before its word: a row kind's glyph, or a plain icon for a word that names no row kind. */
+export type LabelGlyph = { kind: ItemKind; icon?: never } | { icon: IconName; kind?: never };
+
+export type KindLabelProps = KindLabelCommon & LabelGlyph;
+
+interface KindLabelCommon {
   /**
    * `muted` (the default) draws the glyph in muted ink. `inherit` draws it in
    * the word's own colour, for a control whose colour says its state, such
@@ -141,12 +148,18 @@ export interface KindLabelProps {
  * Top-aligned, so the inline box adds no descent under the line: a heading or the entry sheet's line
  * keeps its height with the glyph, measured in the browser.
  */
-export function KindLabel({ kind, tone = "muted", children }: KindLabelProps): ReactElement {
+export function KindLabel({ kind, icon, tone = "muted", children }: KindLabelProps): ReactElement {
+  const glyph =
+    icon !== undefined ? (
+      <Icon name={icon} className="size-4" />
+    ) : kind !== undefined && hasGlyph(kind) ? (
+      <Glyph kind={kind} />
+    ) : null;
   return (
-    <span data-kind-label={kind} className="inline-flex items-center gap-1.5 align-top">
-      {hasGlyph(kind) && (
+    <span data-kind-label={kind ?? icon} className="inline-flex items-center gap-1.5 align-top">
+      {glyph && (
         <span aria-hidden="true" className={`flex shrink-0 items-center${tone === "muted" ? " text-ink-muted" : ""}`}>
-          <Glyph kind={kind} />
+          {glyph}
         </span>
       )}
       <span>{children}</span>

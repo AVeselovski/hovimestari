@@ -1,7 +1,14 @@
 import { getProviders } from "@/lib/api/auth";
 import { getConnectionChanges, getConnections } from "@/lib/api/connections";
 import { getDay, getDaySummaries } from "@/lib/api/days";
-import { getFavouriteFoods, getFood, getOwnFoods, searchFoods } from "@/lib/api/foods";
+import {
+  getFavouriteFoods,
+  getFood,
+  getOwnFoods,
+  getScannedFoods,
+  searchFoods,
+  searchFoodsSplit,
+} from "@/lib/api/foods";
 import { getSuggestions } from "@/lib/api/gap";
 import { getGroceryList } from "@/lib/api/groceries";
 import { getRecents } from "@/lib/api/log";
@@ -12,6 +19,7 @@ import { getMe } from "@/lib/api/users";
 import { forgetSeen } from "@/lib/pendingIds";
 import { STALE } from "@/lib/queryClient";
 import { foodSearchKey, queryKeys } from "@/lib/queryKeys";
+import { DEFAULT_SCANNED_LIMIT } from "@hovimestari/types";
 import { infiniteQueryOptions, keepPreviousData, queryOptions, type QueryClient } from "@tanstack/react-query";
 
 // ---------------------------------------------------------------------------
@@ -103,6 +111,21 @@ export function foodSearchQuery(q: string) {
   });
 }
 
+/**
+ * The Library's search for `q`: the person's own foods that match in `own`,
+ * the rest in `foods` and `near`. Kept on screen while the next loads, as the
+ * plain search is.
+ */
+export function splitFoodSearchQuery(q: string) {
+  const key = foodSearchKey(q);
+  return queryOptions({
+    queryKey: queryKeys.foodSearch(key, { own: true }),
+    queryFn: ({ signal }) => searchFoodsSplit(key, { signal }),
+    placeholderData: keepPreviousData,
+    staleTime: STALE.live,
+  });
+}
+
 /** One food with its portions. */
 export function foodDetailQuery(id: string) {
   return queryOptions({
@@ -133,6 +156,14 @@ export function ownFoodsQuery() {
   return queryOptions({
     queryKey: queryKeys.foodOwn(),
     queryFn: ({ signal }) => getOwnFoods({ signal }),
+  });
+}
+
+/** The products the user looked up by barcode most recently, newest first, at most `limit`. */
+export function scannedFoodsQuery(limit: number = DEFAULT_SCANNED_LIMIT) {
+  return queryOptions({
+    queryKey: queryKeys.foodScannedList(limit),
+    queryFn: ({ signal }) => getScannedFoods(limit, { signal }),
   });
 }
 

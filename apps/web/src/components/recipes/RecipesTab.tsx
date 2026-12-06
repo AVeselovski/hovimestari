@@ -1,8 +1,7 @@
 "use client";
 
-import { OwnFoodSheet } from "@/components/foods/OwnFoodSheet";
 import { SearchField } from "@/components/foods/SearchField";
-import { KindLabel } from "@/components/items/KindMark";
+import { KindLabel, type LabelGlyph } from "@/components/items/KindMark";
 import { sourcesOf } from "@/components/log/mealFilter";
 import { MEAL_ROW_ATTRIBUTE } from "@/components/log/SavedMealRow";
 import { SavedMealSheet, type EditSavedMeal } from "@/components/log/SavedMealSheet";
@@ -20,32 +19,25 @@ import {
   segmentInactive,
 } from "@/components/ui/styles";
 import { useToast } from "@/components/ui/Toast";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
-import { useFailureLine } from "@/hooks/useFailureLine";
-import { useKnownOffline } from "@/hooks/useKnownOffline";
 import { useRovingChoice } from "@/hooks/useRovingChoice";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
-import { getErrorCode } from "@/lib/errors";
-import { OfflineError } from "@/lib/failure";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
-import { afterFoodGone, afterSavedMealGone } from "@/lib/invalidation";
-import type { ItemKind } from "@/lib/itemKind";
-import { isFreshRead } from "@/lib/queryClient";
-import { foodDetailQuery, savedMealsQuery } from "@/lib/queryOptions";
+import { afterSavedMealGone } from "@/lib/invalidation";
+import { savedMealsQuery } from "@/lib/queryOptions";
 import { markOpenedInApp, readListPlace, scrollPageToTop, takeFocusAfterDelete } from "@/lib/recipeNav";
-import type { FoodDetail, FoodSummary, SavedMeal } from "@hovimestari/types";
+import type { SavedMeal } from "@hovimestari/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
-import { OwnFoodsSection } from "./OwnFoodsSection";
 import { RecipeEditorSheet } from "./RecipeEditorSheet";
 import { RecipeFilterButton } from "./RecipeFilterButton";
 import { RecipeFilterSheet } from "./RecipeFilterSheet";
 import { RecipeList, type ListArrival } from "./RecipeList";
 import { filterCount, NO_FILTER, type ListFilter } from "./recipeListFilter";
 import { SavedMealsSection } from "./SavedMealsSection";
+import { useLibraryFoods } from "./useLibraryFoods";
 
 // ---------------------------------------------------------------------------
 // RecipesTab: the Library, where a person keeps their recipes, their saved
@@ -54,8 +46,9 @@ import { SavedMealsSection } from "./SavedMealsSection";
 // written with `replace`, so Back and a reload keep it). The segments, the
 // segment's one action (New recipe, New meal or New food) and its search
 // field are one height, 48px, and sit in the same place whatever the
-// segment. The search filters its list on the device, and each segment keeps
-// its own search while the page is open. On Recipes the search row ends in
+// segment. On Recipes and Meals the search filters the list on the device.
+// On Foods it is the food finder's, which searches every food (useLibraryFoods.tsx).
+// Each segment keeps its own search while the page is open. On Recipes the search row ends in
 // Filter (`RecipeFilterButton`), which opens the filter sheet: the order of
 // the list and bounds on a serving's figures, held here and given to the
 // list. On Meals and Foods the search field takes the whole row.
@@ -68,20 +61,18 @@ import { SavedMealsSection } from "./SavedMealsSection";
 //   it opens fresh at its top: `<main>` keeps the scroll of the page before.
 // - Recipes: the chips and the list (`RecipeList`). A row opens the recipe's
 //   page. New recipe opens the editor, and a saved recipe opens its page.
-// - Meals and Foods: the saved meals with the archived ones, and the own
-//   foods. A row opens its edit sheet directly: this page keeps things, and
-//   the log sheet logs them.
+// - Meals: the saved meals with the archived ones. A row opens its edit
+//   sheet directly: this page keeps things, and the log sheet logs them.
+// - Foods: the person's own foods and their recently scanned products at
+//   rest, and a search of every food (`useLibraryFoods`, `LibraryFoods`). A
+//   row opens the food's view, from which an own food is edited and a
+//   catalogue food is copied as the person's own.
 // - The sheets are the log sheet's own, top-level here: `SavedMealSheet`
-//   without `logging` (save only) and with `archive`, and `OwnFoodSheet`.
-//   Each delete confirmation is stacked on its own sheet.
+//   without `logging` (save only) and with `archive`, the food finder's
+//   sheets and the food view. Each delete confirmation is stacked on its own
+//   sheet.
 // - The lists read the same cached queries as the log sheet, and every
 //   write edits them, so a change in either place shows in the other.
-// - A food row opens its sheet at once on the food's cached detail when it
-//   is fresh, and offline on any cached detail. Otherwise it reads the
-//   detail first, and the row shows it is busy meanwhile. Any other open
-//   while that read is out wins, and the read's answer is dropped, so one
-//   sheet opens, the last one asked for. A failed read shows as a toast,
-//   since no sheet is open.
 // - Writes wait while the app asks the server for today, as on the Day tab.
 // - After a delete, focus goes to the next row of that list, else the row
 //   before, else the segment's action. After Clear search, to the search
@@ -91,8 +82,15 @@ import { SavedMealsSection } from "./SavedMealsSection";
 const SEGMENTS = ["recipes", "meals", "foods"] as const;
 export type Segment = (typeof SEGMENTS)[number];
 
-/** The kind each segment lists, whose glyph stands before its name. */
-const SEGMENT_KIND: Record<Segment, ItemKind> = { recipes: "recipe", meals: "meal", foods: "ownFood" };
+/**
+ * The glyph before each segment's name: the kind it lists, and for Foods an apple, which stands for every food,
+ * the person's own, Fineli's and the scanned products alike.
+ */
+const SEGMENT_GLYPH: Record<Segment, LabelGlyph> = {
+  recipes: { kind: "recipe" },
+  meals: { kind: "meal" },
+  foods: { icon: "foods" },
+};
 
 /** The segment an address names, recipes by default. */
 export function segmentOf(show: string | null): Segment {
@@ -104,13 +102,9 @@ export function RecipesTab(): ReactElement {
   const tSegments = useTranslations("recipes.segments");
   const tSearch = useTranslations("recipes.search");
   const tLists = useTranslations("lists");
-  const tFoods = useTranslations("foods.sheet");
   const tLog = useTranslations("log");
-  const errors = useErrorCopy();
-  const offlineLine = useFailureLine("form");
   const client = useQueryClient();
   const toast = useToast();
-  const offline = useKnownOffline();
   const { holding } = useToday();
 
   const pageRef = useRef<HTMLDivElement>(null);
@@ -145,13 +139,15 @@ export function RecipesTab(): ReactElement {
     setArrival(null);
     setFilter(NO_FILTER);
   }
-  const [queries, setQueries] = useState<Record<Segment, string>>({
+  // The searches of Recipes and Meals. Foods searches through the food finder, which keeps its own text.
+  const [queries, setQueries] = useState<Record<Exclude<Segment, "foods">, string>>({
     recipes: arrival?.place?.query ?? "",
     meals: "",
-    foods: "",
   });
-  const query = queries[segment];
-  const setQuery = (text: string): void => setQueries((q) => ({ ...q, [segment]: text }));
+  const query = segment === "foods" ? "" : queries[segment];
+  const setQuery = (text: string): void => {
+    if (segment !== "foods") setQueries((q) => ({ ...q, [segment]: text }));
+  };
   /** Clear search, from the line that says none match: the line and its button go, so focus moves to the search field. */
   const clearQuery = (): void => {
     setQuery("");
@@ -169,14 +165,10 @@ export function RecipesTab(): ReactElement {
     setFilter(NO_FILTER);
     router.replace(next === "recipes" ? pathname : `${pathname}?show=${next}`, { scroll: false });
   }
-  // A meal to edit, or null for a new one. A food to edit, or null for a new one.
+  // A meal to edit, or null for a new one.
   const mealSheet = useSheetTarget<SavedMeal | null>();
-  const ownSheet = useSheetTarget<FoodDetail | null>();
   const [archivedOpen, setArchivedOpen] = useState(false);
-  // The food whose detail is being read to open its sheet.
-  const [openingId, setOpeningId] = useState<string | null>(null);
-  // Counts every open from this page, so a food read that answers after another open is dropped.
-  const opens = useRef(0);
+  const foods = useLibraryFoods({ showing: segment === "foods", searchRef, pageRef, actionRef });
 
   const activeMeals = useQuery(savedMealsQuery(false)).data?.meals;
   const sources = activeMeals ? sourcesOf(activeMeals) : [];
@@ -194,54 +186,6 @@ export function RecipesTab(): ReactElement {
     [client, closeMeal, say, tLog],
   );
   const meals = useMealActions({ held: holding, onGone: mealGone });
-
-  /** Opens a sheet from this page. A food read still out is dropped. */
-  function opened(): void {
-    opens.current += 1;
-    setOpeningId(null);
-  }
-
-  function foodGone(id: string): void {
-    ownSheet.close();
-    void afterFoodGone(client, id);
-    say(tFoods("gone"));
-  }
-
-  /**
-   * Opens the food's sheet. On a cached detail that is fresh (read within
-   * the stale time and not invalidated since) it opens at once, and offline
-   * on any cached detail. Otherwise it reads the detail first, the row busy
-   * meanwhile, so the form never starts from values a later edit replaced.
-   */
-  async function openFood(food: FoodSummary, opener: HTMLElement): Promise<void> {
-    opened();
-    const ticket = opens.current;
-    const query = foodDetailQuery(food.id);
-    const state = client.getQueryState(query.queryKey);
-    const cached = state?.data;
-    if (cached && (isFreshRead(state) || offline)) {
-      ownSheet.open(opener, cached);
-      return;
-    }
-    if (offline) {
-      say(offlineLine(new OfflineError()));
-      return;
-    }
-    setOpeningId(food.id);
-    try {
-      const detail = await client.fetchQuery(query);
-      if (ticket === opens.current) ownSheet.open(opener, detail);
-    } catch (err) {
-      const gone = getErrorCode(err) === "food_not_found";
-      // A food that is gone leaves the lists whatever opened since. Only the latest open speaks.
-      if (gone && ticket !== opens.current) void afterFoodGone(client, food.id);
-      if (ticket !== opens.current) return;
-      if (gone) foodGone(food.id);
-      else say(errors.forError(err));
-    } finally {
-      if (ticket === opens.current) setOpeningId(null);
-    }
-  }
 
   const mealOpen = mealSheet.shown;
   const rowOpens = t("rowOpens");
@@ -282,7 +226,7 @@ export function RecipesTab(): ReactElement {
               {...roving.optionProps(key)}
               className={`${segmentButton} ${segmentButtonFieldHeight} ${segment === key ? segmentActive : segmentInactive}`}
             >
-              <KindLabel kind={SEGMENT_KIND[key]} tone="inherit">
+              <KindLabel {...SEGMENT_GLYPH[key]} tone="inherit">
                 {tSegments(key)}
               </KindLabel>
             </button>
@@ -299,10 +243,9 @@ export function RecipesTab(): ReactElement {
             type="button"
             data-recipes-action=""
             onClick={(e) => {
-              opened();
               if (segment === "recipes") recipeEditor.open(e.currentTarget);
               else if (segment === "meals") mealSheet.open(e.currentTarget, null);
-              else ownSheet.open(e.currentTarget, null);
+              else foods.newFood(e.currentTarget);
             }}
             className={btnWide}
           >
@@ -310,24 +253,22 @@ export function RecipesTab(): ReactElement {
           </button>
           <div data-recipes-search-row="" className={fieldWithButtonRow}>
             <div className={fieldWithButtonField}>
-              <SearchField
-                key={segment}
-                id={searchId}
-                inputRef={searchRef}
-                value={query}
-                onChange={setQuery}
-                autoFocus={false}
-                label={tSearch(segment)}
-              />
+              {segment === "foods" ? (
+                foods.field
+              ) : (
+                <SearchField
+                  key={segment}
+                  id={searchId}
+                  inputRef={searchRef}
+                  value={query}
+                  onChange={setQuery}
+                  autoFocus={false}
+                  label={tSearch(segment)}
+                />
+              )}
             </div>
             {segment === "recipes" && (
-              <RecipeFilterButton
-                inForce={filterCount(filter)}
-                onOpen={(opener) => {
-                  opened();
-                  filterSheet.open(opener);
-                }}
-              />
+              <RecipeFilterButton inForce={filterCount(filter)} onOpen={(opener) => filterSheet.open(opener)} />
             )}
           </div>
           <div className="pt-2">
@@ -342,10 +283,7 @@ export function RecipesTab(): ReactElement {
               />
             ) : segment === "meals" ? (
               <SavedMealsSection
-                onOpenMeal={(meal, opener) => {
-                  opened();
-                  mealSheet.open(opener, meal);
-                }}
+                onOpenMeal={(meal, opener) => mealSheet.open(opener, meal)}
                 archivedOpen={archivedOpen}
                 onToggleArchived={() => setArchivedOpen((open) => !open)}
                 onRestore={(meal) => void meals.setArchived(meal, false).then((outcome) => sayIfFailed(outcome, say))}
@@ -356,13 +294,7 @@ export function RecipesTab(): ReactElement {
                 onClearQuery={clearQuery}
               />
             ) : (
-              <OwnFoodsSection
-                onOpenFood={(food, opener) => void openFood(food, opener)}
-                openingId={openingId}
-                rowDescription={rowOpens}
-                query={query}
-                onClearQuery={clearQuery}
-              />
+              foods.body
             )}
           </div>
         </div>
@@ -399,17 +331,7 @@ export function RecipesTab(): ReactElement {
           {...(mealOpen.value ? editMeal(mealOpen.value) : { kind: "new" as const, initialName: "" })}
         />
       )}
-      {ownSheet.shown && (
-        <OwnFoodSheet
-          key={`own-${ownSheet.shown.key}`}
-          open={ownSheet.isOpen}
-          returnFocusTo={ownSheet.shown.opener}
-          onClose={ownSheet.close}
-          food={ownSheet.shown.value ?? undefined}
-          onFoodGone={foodGone}
-          focusAfterDelete={() => focusAfterRowRemoval(ownSheet.shown?.opener ?? null, actionRef.current)}
-        />
-      )}
+      {foods.sheets}
     </PageContainer>
   );
 }

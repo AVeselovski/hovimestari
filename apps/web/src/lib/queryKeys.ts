@@ -17,8 +17,15 @@ export const queryKeys = {
   targets: () => ["targets"] as const,
   /** Every food read. A food-name language change and every food write refresh them all. */
   foods: () => ["foods"] as const,
-  /** The search results for one query, keyed by `foodSearchKey(q)`. */
-  foodSearch: (q: string) => ["foods", "search", foodSearchKey(q)] as const,
+  /**
+   * The search results for one query, keyed by `foodSearchKey(q)`. With `own`, the answer that lists the person's
+   * own foods apart (the Library's search), under the same prefix, marked `"own"` at index 3. A filter the split
+   * search gains goes after `"own"`, so `isSplitSearchKey` still knows the key.
+   */
+  foodSearch: (q: string, options?: { own: true }) =>
+    options?.own
+      ? (["foods", "search", foodSearchKey(q), "own"] as const)
+      : (["foods", "search", foodSearchKey(q)] as const),
   /** Every cached search, for a write that changes what a row shows. */
   foodSearches: () => ["foods", "search"] as const,
   /** One food with its portions. */
@@ -27,6 +34,10 @@ export const queryKeys = {
   foodFavourites: () => ["foods", "favourites"] as const,
   /** The user's own foods. */
   foodOwn: () => ["foods", "own"] as const,
+  /** Every cached list of the products the user looked up by barcode, for a write that changes what a row shows. */
+  foodScanned: () => ["foods", "scanned"] as const,
+  /** The products the user looked up by barcode most recently, at most `limit`. */
+  foodScannedList: (limit: number) => ["foods", "scanned", limit] as const,
 
   // Days and logging -------------------------------------------------------
   /** Every day read: one day and the ranges. */
@@ -100,4 +111,13 @@ export const queryKeys = {
  */
 export function foodSearchKey(q: string): string {
   return q.trim().toLowerCase();
+}
+
+/**
+ * Whether a cached search key is the split answer's, which lists the person's
+ * own foods apart. Only the marker is read, never the length, so a filter
+ * added after `"own"` keeps the key a split one.
+ */
+export function isSplitSearchKey(key: readonly unknown[]): boolean {
+  return key[0] === "foods" && key[1] === "search" && key[3] === "own";
 }

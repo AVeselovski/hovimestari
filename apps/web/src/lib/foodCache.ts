@@ -8,7 +8,7 @@ import type {
   RecentList,
 } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
-import { foodSearchKey, queryKeys } from "./queryKeys";
+import { queryKeys } from "./queryKeys";
 
 // ---------------------------------------------------------------------------
 // Edits to the cached food reads, from a write's own answer. A list that is
@@ -46,7 +46,7 @@ function mapRows<L extends { foods: FoodSummary[] }>(
   return foods === list.foods ? list : { ...list, foods };
 }
 
-/** A search's answer with the rows of both its lists edited, in place. `null` drops the row. */
+/** A search's answer with the rows of every list it holds edited, in place: `own` too when the split answer has it. `null` drops the row. */
 function mapSearchRows(
   result: FoodSearchResult | undefined,
   edit: (row: FoodSummary) => FoodSummary | null,
@@ -54,7 +54,9 @@ function mapSearchRows(
   if (!result) return result;
   const foods = mapList(result.foods, edit);
   const near = mapList(result.near, edit);
-  return foods === result.foods && near === result.near ? result : { ...result, foods, near };
+  const own = result.own && mapList(result.own, edit);
+  if (foods === result.foods && near === result.near && own === result.own) return result;
+  return own === undefined ? { ...result, foods, near } : { ...result, foods, near, own };
 }
 
 /** The recent items with each food item's food edited, in place. `null` drops the item. */
@@ -78,14 +80,18 @@ function mapRecentFoods(
 }
 
 /**
- * Edits the row of food `id` in every cached search, in both of its lists,
- * the own foods, the favourites and the recent items. `null` drops it.
+ * Edits the row of food `id` in every cached search, in each of its lists,
+ * the own foods, the recently scanned products, the favourites and the
+ * recent items. `null` drops it. Each food list is reached by its key as a
+ * prefix, so a list cached under a longer key, such as the scanned products
+ * at one limit, is edited too.
  */
 export function editRows(client: QueryClient, id: string, edit: <R extends FoodSummary>(row: R) => R | null): void {
   const at = <R extends FoodSummary>(row: R): R | null => (row.id === id ? edit(row) : row);
   client.setQueriesData<FoodSearchResult>({ queryKey: queryKeys.foodSearches() }, (l) => mapSearchRows(l, at));
-  client.setQueryData<FoodList>(queryKeys.foodOwn(), (l) => mapRows(l, at));
-  client.setQueryData<FavouriteFoodList>(queryKeys.foodFavourites(), (l) => mapRows(l, at));
+  client.setQueriesData<FoodList>({ queryKey: queryKeys.foodOwn() }, (l) => mapRows(l, at));
+  client.setQueriesData<FoodList>({ queryKey: queryKeys.foodScanned() }, (l) => mapRows(l, at));
+  client.setQueriesData<FavouriteFoodList>({ queryKey: queryKeys.foodFavourites() }, (l) => mapRows(l, at));
   client.setQueryData<RecentList>(queryKeys.recents(), (l) => mapRecentFoods(l, at));
 }
 
@@ -102,11 +108,14 @@ export function putSavedFood(client: QueryClient, food: FoodDetail): void {
  * held every word. Every word of it is in the name, so the food goes among
  * its foods, and leaves its near list if a rename found it there, since a
  * food is never in both. The other near foods stay under it, and the read
- * that follows settles the list. Returns the keys it wrote.
+ * that follows settles the list. The split answer for the same text, which
+ * lists own foods apart, gets the food as its `own` when that list is empty:
+ * a split answer never holds an own food in `foods` or `near`. Returns the
+ * keys it wrote.
  */
 export function putNewFoodInSearches(client: QueryClient, food: FoodDetail): Set<string> {
   const written = new Set<string>();
-  const key = queryKeys.foodSearch(foodSearchKey(food.name));
+  const key = queryKeys.foodSearch(food.name);
   const held = client.getQueryData<FoodSearchResult>(key);
   if (held && held.foods.length === 0) {
     client.setQueryData<FoodSearchResult>(key, {
@@ -115,6 +124,12 @@ export function putNewFoodInSearches(client: QueryClient, food: FoodDetail): Set
       near: held.near.filter((row) => row.id !== food.id),
     });
     written.add(JSON.stringify(key));
+  }
+  const splitKey = queryKeys.foodSearch(food.name, { own: true });
+  const split = client.getQueryData<FoodSearchResult>(splitKey);
+  if (split && (split.own ?? []).length === 0) {
+    client.setQueryData<FoodSearchResult>(splitKey, { ...split, own: [summaryOf(food)] });
+    written.add(JSON.stringify(splitKey));
   }
   return written;
 }
@@ -184,7 +199,8 @@ export function dropFood(client: QueryClient, id: string): void {
 
 /**
  * A favourite mark, in place. The star flips in the detail and in every row
- * that shows the food, the recent items included, and no list is put in a new order, so the list under
+ * that shows the food, the recent items and the recently scanned products
+ * included, and no list is put in a new order, so the list under
  * the thumb never moves. The favourites list gains the food at its top,
  * newest first, or loses it. `previous` puts back a row at the place it held.
  */
@@ -196,16 +212,13 @@ export function putFavourite(
 ): void {
   const id = food.id;
   client.setQueryData<FoodDetail>(queryKeys.foodDetail(id), (d) => (d ? { ...d, isFavourite: on } : d));
-  client.setQueriesData<FoodSearchResult>({ queryKey: queryKeys.foodSearches() }, (l) =>
-    mapSearchRows(l, (row) => (row.id === id && row.isFavourite !== on ? { ...row, isFavourite: on } : row)),
-  );
-  client.setQueryData<FoodList>(queryKeys.foodOwn(), (l) =>
-    mapRows(l, (row) => (row.id === id && row.isFavourite !== on ? { ...row, isFavourite: on } : row)),
-  );
-  client.setQueryData<RecentList>(queryKeys.recents(), (l) =>
-    mapRecentFoods(l, (row) => (row.id === id && row.isFavourite !== on ? { ...row, isFavourite: on } : row)),
-  );
-  client.setQueryData<FavouriteFoodList>(queryKeys.foodFavourites(), (l) => {
+  const flip = <R extends FoodSummary>(row: R): R =>
+    row.id === id && row.isFavourite !== on ? { ...row, isFavourite: on } : row;
+  client.setQueriesData<FoodList>({ queryKey: queryKeys.foodOwn() }, (l) => mapRows(l, flip));
+  client.setQueriesData<FoodList>({ queryKey: queryKeys.foodScanned() }, (l) => mapRows(l, flip));
+  client.setQueriesData<FoodSearchResult>({ queryKey: queryKeys.foodSearches() }, (l) => mapSearchRows(l, flip));
+  client.setQueryData<RecentList>(queryKeys.recents(), (l) => mapRecentFoods(l, flip));
+  client.setQueriesData<FavouriteFoodList>({ queryKey: queryKeys.foodFavourites() }, (l) => {
     if (!l) return l;
     const rest = l.foods.filter((f) => f.id !== id);
     if (!on) return rest.length === l.foods.length ? l : { ...l, foods: rest };

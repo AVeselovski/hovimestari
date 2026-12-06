@@ -107,6 +107,7 @@ export function useFavourite(foodId: string): FavouriteToggle {
       // The rows these lists hold may still show a state a later tap set.
       void client.invalidateQueries({ queryKey: queryKeys.foodSearches(), refetchType: "none" });
       void client.invalidateQueries({ queryKey: queryKeys.foodOwn(), refetchType: "none" });
+      void client.invalidateQueries({ queryKey: queryKeys.foodScanned(), refetchType: "none" });
       void client.invalidateQueries({ queryKey: queryKeys.recents(), refetchType: "none" });
     },
     onSettled: (_data, _err, { food }) => {

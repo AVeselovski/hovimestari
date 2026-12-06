@@ -45,7 +45,7 @@ import { readWritten, writtenFieldsOf } from "./WrittenFields";
 //   the field empty, since a recipe's amount is not the last amount logged.
 //   Add in the footer, or for a line opened from the editor, Save with
 //   Remove ingredient beside it. For a food from Fineli or Open Food Facts,
-//   Copy to my foods under the form opens the
+//   Copy as my food under the form opens the
 //   own-food form filled in from it (`CopyToOwnButton`), so a close food can
 //   become the person's own with their changes, and with the barcode the
 //   search carries from a miss. Saved, it opens on its amount with the

@@ -30,7 +30,7 @@ import type { CopyToOwn } from "./useFoodFinder";
 // food's name on one line, and the favourite star. The body scrolls under it
 // and holds the food's name, the other language's name, where the figures
 // come from, then for a Fineli or Open Food Facts food, which nobody edits,
-// Copy to my foods (`CopyToOwnButton`), so it is in view as the food opens.
+// Copy as my food (`CopyToOwnButton`), so it is in view as the food opens.
 // Then the figures per 100 g, the portions, and for the user's own food Edit
 // and Delete. The name scrolls with the body, so a long one never squeezes
 // the body under a fixed header.
@@ -125,7 +125,7 @@ export interface FoodDetailBodyProps {
   /** Opens the edit form on the loaded detail. Edit food shows only once the detail is there. */
   onEdit: (detail: FoodDetailData, opener: HTMLElement) => void;
   onDelete: (opener: HTMLElement) => void;
-  /** Copy to my foods, for a Fineli or Open Food Facts food: the finder's. */
+  /** Copy as my food, for a Fineli or Open Food Facts food: the finder's. */
   copy: CopyToOwn;
 }
 

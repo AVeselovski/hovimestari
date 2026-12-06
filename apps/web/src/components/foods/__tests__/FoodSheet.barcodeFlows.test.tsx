@@ -11,7 +11,7 @@ import { detailOf, fakeLogActions, offFood, ownFood, SHEET_DATE } from "./suppor
 
 // The log sheet's barcode lookup, from a press to the food: a found food's
 // view and the held row Back shows, the own-food form from the label and the
-// turn to found after its save, Copy to my foods, a log, and the searches
+// turn to found after its save, Copy as my food, a log, and the searches
 // a newly visible product makes stale. The fake server answers what it holds
 // when it answers and remembers what it was sent (./barcodeServer.ts).
 
@@ -143,9 +143,9 @@ describe("FoodSheet, a barcode found", () => {
     );
   });
 
-  it("Copy to my foods opens the form filled in, and saves a 3.125 g value untouched", async () => {
+  it("Copy as my food opens the form filled in, and saves a 3.125 g value untouched", async () => {
     await lookUpFound();
-    fireEvent.click(await within(dialog()).findByRole("button", { name: "Copy to my foods" }));
+    fireEvent.click(await within(dialog()).findByRole("button", { name: "Copy as my food" }));
     const sheet = await waitFor(() => ownSheet()!);
     expect(input(sheet, "Name").value).toBe(milk.name);
     expect(input(sheet, "Barcode (optional)").value).toBe(CODE);

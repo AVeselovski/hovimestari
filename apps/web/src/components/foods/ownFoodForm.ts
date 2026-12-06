@@ -109,16 +109,16 @@ export function savedBaselineOf(food: FoodDetail): OwnFoodBaseline {
   };
 }
 
-/** A food Copy to my foods takes: one from Fineli or Open Food Facts, which nobody edits. */
+/** A food Copy as my food takes: one from Fineli or Open Food Facts, which nobody edits. */
 export type CopyableFood = FoodDetail & { source: Exclude<FoodSource, "user"> };
 
-/** Whether Copy to my foods takes `food`: not the user's own, which is edited instead. */
+/** Whether Copy as my food takes `food`: not the user's own, which is edited instead. */
 export function isCopyable(food: FoodDetail): food is CopyableFood {
   return food.source !== "user";
 }
 
 /**
- * The start Copy to my foods opens the form with: the food's name, its
+ * The start Copy as my food opens the form with: the food's name, its
  * figures, its barcode and its portions, marked by where they came from, so
  * the form asks to check each value against the label. Each portion is named
  * by `label`: a Fineli measure by the catalog's name for it, such as

@@ -67,9 +67,9 @@ const carried = () => body().querySelector<HTMLElement>("[data-carried-line]");
 const forget = () => within(carried()!).getByRole("button", { name: "Forget the barcode" });
 const ownSheet = () => openSheet("New food");
 const formField = (label: string) => within(ownSheet()!).getByLabelText(label) as HTMLInputElement;
-const copyButton = () => within(dialog()).queryByRole("button", { name: /^Copy to my foods/ });
+const copyButton = () => within(dialog()).queryByRole("button", { name: /^Copy as my food/ });
 /** The copy button, once the food's detail is in. */
-const copyFound = () => within(dialog()).findByRole("button", { name: /^Copy to my foods/ });
+const copyFound = () => within(dialog()).findByRole("button", { name: /^Copy as my food/ });
 /** A list's rows as read, with the narrow space a figure's unit takes read as a space. */
 const rowTexts = (list: HTMLElement) =>
   within(list)
@@ -107,7 +107,7 @@ describe("the copy button's place in a food's view", () => {
   /** The view's source row, the one copy button and the Per 100 g heading are in that order, the portions after. */
   async function expectCopyUnderTheSource(): Promise<void> {
     const copy = await copyFound();
-    expect(within(dialog()).getAllByRole("button", { name: /^Copy to my foods/ })).toHaveLength(1);
+    expect(within(dialog()).getAllByRole("button", { name: /^Copy as my food/ })).toHaveLength(1);
     const source = dialog().querySelector("[data-food-source]")!;
     const per100g = within(dialog()).getByRole("heading", { name: /^Per 100\sg$/ });
     const portions = within(dialog()).getByRole("region", { name: "Portions" });
@@ -120,14 +120,14 @@ describe("the copy button's place in a food's view", () => {
     renderSheet();
     await openFood("oliivi", "Oliiviöljy");
     await expectCopyUnderTheSource();
-    expect(await copyFound()).toHaveTextContent(/^Copy to my foods$/);
+    expect(await copyFound()).toHaveTextContent(/^Copy as my food$/);
     fireEvent.click(within(dialog()).getByRole("button", { name: "Back" }));
     await waitFor(() => expect(within(dialog()).queryByRole("button", { name: "Back" })).toBeNull());
 
     await missThenSearch(CODE);
     await openFood("oliivi", "Oliiviöljy");
     await expectCopyUnderTheSource();
-    expect(await copyFound()).toHaveTextContent(/^Copy to my foods with the barcode$/);
+    expect(await copyFound()).toHaveTextContent(/^Copy as my food with the barcode$/);
   });
 });
 
@@ -154,7 +154,7 @@ describe("the olive oil, in the log sheet", () => {
     await openFood("oliivi", "Oliiviöljy");
     fireEvent.change(within(dialog()).getByRole("textbox", { name: "Amount" }), { target: { value: "30" } });
     const copy = await copyFound();
-    expect(copy).toHaveTextContent("Copy to my foods with the barcode");
+    expect(copy).toHaveTextContent("Copy as my food with the barcode");
     fireEvent.click(copy);
 
     const sheet = await waitFor(() => ownSheet()!);
@@ -294,7 +294,7 @@ describe("what the carried line names", () => {
     fireEvent.click(within(dialog()).getByRole("button", { name: "Back" }));
     await waitFor(() => expect(carried()).toHaveTextContent(line(CODE)));
     await openFood("oliivi", "Oliiviöljy");
-    expect(await copyFound()).toHaveTextContent("Copy to my foods with the barcode");
+    expect(await copyFound()).toHaveTextContent("Copy as my food with the barcode");
   });
 });
 
@@ -311,7 +311,7 @@ describe("Forget the barcode", () => {
     await pressesTaken();
     await openFood("oliivi", "Oliiviöljy");
     const copy = await copyFound();
-    expect(copy).toHaveTextContent(/^Copy to my foods$/);
+    expect(copy).toHaveTextContent(/^Copy as my food$/);
     fireEvent.click(copy);
     await waitFor(() => expect(ownSheet()).not.toBeNull());
     expect(formField("Barcode (optional)").value).toBe("");
@@ -353,7 +353,7 @@ describe("deletes keep the carry", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(carried()).toHaveTextContent(line(CODE)));
     await openFood("oliivi", "Oliiviöljy");
-    expect(await copyFound()).toHaveTextContent("Copy to my foods with the barcode");
+    expect(await copyFound()).toHaveTextContent("Copy as my food with the barcode");
   });
 
   it("a saved meal deleted from its view", async () => {

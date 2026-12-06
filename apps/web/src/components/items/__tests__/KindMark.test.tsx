@@ -71,6 +71,17 @@ describe("KindMark", () => {
   });
 });
 
+describe("KindLabel with an icon of its own", () => {
+  it("draws the icon it is given, the apple for Foods, and no kind's glyph", () => {
+    const { container } = render(<KindLabel icon="foods">Foods</KindLabel>);
+    const label = container.querySelector<HTMLElement>('[data-kind-label="foods"]')!;
+    expect(label).toHaveTextContent(/^Foods$/);
+    expect(pathOf(label)).toBe(ICONS.foods);
+    for (const [, path] of DRAWN) expect(ICONS.foods).not.toBe(path);
+    expect(label.firstElementChild).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
 describe("The kind, spoken", () => {
   it.each([
     ["recipe", "Recipe"],

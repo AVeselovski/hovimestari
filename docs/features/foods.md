@@ -1,8 +1,8 @@
 # Foods
 
-The food catalogue: the foods a user picks from, each with energy, protein, carbohydrates and fat per 100 g. It holds shared foods, such as Fineli's, and each user's own foods, with portions, favourites and one search that finds a food by any part of its Finnish or English name. Fineli's foods and household measures arrive through a repeatable import that retires, never deletes, a food that leaves a release. A barcode lookup finds a product among the user's own foods, then at Open Food Facts, and keeps a product it finds once for every later lookup. The food search of the log sheet and of a recipe's ingredient picker looks up a barcode typed in it or read by the camera, and a connected assistant can list the products a user looked up, newest first. Any Fineli or Open Food Facts food can be copied into the user's own foods, and after a barcode that found nothing, the food the user saves as their own takes that barcode.
+The food catalogue: the foods a user picks from, each with energy, protein, carbohydrates and fat per 100 g. It holds shared foods, such as Fineli's, and each user's own foods, with portions, favourites and one search that finds a food by any part of its Finnish or English name. Fineli's foods and household measures arrive through a repeatable import that retires, never deletes, a food that leaves a release. A barcode lookup finds a product among the user's own foods, then at Open Food Facts, and keeps a product it finds once for every later lookup. The food search of the log sheet, of the Library and of a recipe's ingredient picker looks up a barcode typed in it or read by the camera. The Library and a connected assistant list the products a user looked up, newest first. Any Fineli or Open Food Facts food can be copied into the user's own foods, and after a barcode that found nothing, the food the user saves as their own takes that barcode.
 
-In [the log sheet](../app/log-sheet.md), opened from the Day tab, a person searches the catalogue, looks a barcode up by typing it or by [scanning it](#scanning-a-barcode), logs a food by weight or portion, reads its figures per 100 g, marks favourites, and adds, edits and deletes foods and portions of their own. [The Library](../app/recipes.md) lists their own foods to add, edit and delete.
+In [the log sheet](../app/log-sheet.md), opened from the Day tab, a person searches the catalogue, looks a barcode up by typing it or by [scanning it](#scanning-a-barcode), logs a food by weight or portion, reads its figures per 100 g, marks favourites, and adds, edits and deletes foods and portions of their own. [The Library](../app/recipes.md) lists their own foods and the products they scanned, searches the whole catalogue with their own foods first, and opens any food to read, star, copy, edit or delete it.
 
 ## In detail
 
@@ -99,7 +99,7 @@ Calls to Open Food Facts are limited twice: 30 an hour for each user and 10 a mi
 
 ### Copying a food into your own
 
-**Copy to my foods** on any Fineli or Open Food Facts food makes a new [food of the user's own](#your-own-foods) from it. The form opens with the food's name, its four values and its portions. It holds the barcode carried from a miss, or else a kept product's own barcode. The user changes what differs from the label, and saves. The food copied does not change. A copy reads as the user's own food, and it starts unstarred.
+**Copy as my food** on any Fineli or Open Food Facts food makes a new [food of the user's own](#your-own-foods) from it. The form opens with the food's name, its four values and its portions. It holds the barcode carried from a miss, or else a kept product's own barcode. The user changes what differs from the label, and saves. The food copied does not change. A copy reads as the user's own food, and it starts unstarred.
 
 A copy takes the food's portions, Fineli's and any the user added to it, as [portions](#portions) of their own. Each is named as the screen names it, such as Tablespoon for a Fineli measure. A copy takes at most 30, Fineli's first, and leaves out one that the rules for a new portion refuse, such as a name over 60 characters. The form lists them by name, in the order the saved food lists its own portions, and they are changed once the food is saved.
 
@@ -113,7 +113,7 @@ The barcode is carried until the user saves it onto a food, logs a food, adds an
 
 A scan is a way to type a barcode. The camera reads the code on the device and the lookup runs on the number alone, as [looking up a barcode](#looking-up-a-barcode) says.
 
-- **Where the camera button shows.** At the end of the food search's field while it is empty, in the place the clear cross takes once something is typed, in the log sheet and in a recipe's ingredient picker. The barcode block's **Scan again**, after an answer without a food, is the second way into the scanner. Both show only where the browser can ask for a camera, which needs a secure page. Over plain http on a home network neither shows, and typing works.
+- **Where the camera button shows.** At the end of the food search's field while it is empty, in the place the clear cross takes once something is typed, in the log sheet, in the Library and in a recipe's ingredient picker. The barcode block's **Scan again**, after an answer without a food, is the second way into the scanner. Both show only where the browser can ask for a camera, which needs a secure page. Over plain http on a home network neither shows, and typing works.
 - **What it reads.** EAN-13, EAN-8, UPC-A and UPC-E, the codes on retail products, inside the band the scanner marks on its picture. The decoder sees only what shows inside the band. A code with some of its bars inside can read, and a code wholly outside it does not. The decoder checks each code's check digit. An add-on beside the code, the two or five digits on a magazine or a book, is left out, so what it reads is the product's own code.
 - **What counts as a read.** A code the search field would take as typed: 8 to 14 digits. Anything else is no read. Nothing is sent, the field is not touched, and the camera keeps looking. The first read wins.
 - **What a read does.** The field holds the code, and the lookup runs at once, as if **Look up** were pressed. The log sheet [says so on its status line](../app/log-sheet.md#scanning-a-barcode).
@@ -123,7 +123,7 @@ A scan is a way to type a barcode. The camera reads the code on the device and t
 
 ### Recently scanned
 
-A connected assistant can list the products a user looked up by barcode, the latest lookup first, five by default and twenty at most. A typed code, a scan and a lookup by the user's connected assistant all count. A product looked up again moves to the top. A lookup that found one of the user's own foods adds nothing, because that food is already among their own. A product retired since leaves the list.
+The Library and a connected assistant list the products a user looked up by barcode, the latest lookup first, five by default and twenty at most. A typed code, a scan and a lookup by the user's connected assistant all count. A product looked up again moves to the top. A lookup that found one of the user's own foods adds nothing, because that food is already among their own. A product retired since leaves the list. The Library shows the five latest under the user's own foods.
 
 ### Food-name language
 
@@ -272,7 +272,7 @@ Every table with `user_id` cascades from `users`, so deleting an account removes
 - A drink's figures from Open Food Facts are often per 100 ml. The catalogue shows them as per 100 g.
 - The budgets live in one backend process. A second machine would double the calls the server's budget counts.
 - The web app asks for 200 own foods, so its lists show the first 200 by name.
-- A barcode carried from a miss can go on an own food the user already has only from the log sheet, through its edit. The recipe editor's ingredient picker has no edit of a food.
+- A barcode carried from a miss can go on an own food the user already has only through its edit, in the log sheet or the Library. The recipe editor's ingredient picker has no edit of a food.
 - The search scan for a two-character word was measured on Fineli foods alone. Every kept Open Food Facts product a user looked up adds to the rows it scans, and to the rows the `near` list scans.
 - The recipe counts in the tests are release 18's. On another release a food can stand at another place than the examples here say.
 - Search forgives no typing error and knows no synonyms: "spageti" finds nothing, and "kana" finds little chicken, because Fineli calls it "Broileri".
@@ -285,5 +285,5 @@ Requirements: FR-FOOD-01 to FR-FOOD-08, FR-SCAN-01 to FR-SCAN-06, FR-DAY-07, FR-
 ## Where it appears
 
 - [The log sheet](../app/log-sheet.md): the search, a barcode's lookup, typed or [scanned](../app/log-sheet.md#scanning-a-barcode), a food's view and its figures, favourites, own foods and portions.
-- [The Library](../app/recipes.md): the Foods segment, with the user's own foods, a search over their names, each opening its edit sheet, and a new one. The recipe editor's ingredient picker searches the catalogue, looks up a barcode and adds own foods with the log sheet's own search, and copies a Fineli or Open Food Facts food to the user's own foods.
+- [The Library](../app/recipes.md): the Foods segment, with the user's own foods, the products they scanned recently, a search of the catalogue with their own foods apart, a barcode's lookup, a food's view with its star, copy, edit and delete, and a new own food. The recipe editor's ingredient picker searches the catalogue, looks up a barcode and adds own foods with the log sheet's own search, and copies a Fineli or Open Food Facts food to the user's own foods.
 - [Settings](../app/settings.md#food-names): the food-name language, and [the credit](../app/settings.md#food-data) for Fineli's and Open Food Facts' data.

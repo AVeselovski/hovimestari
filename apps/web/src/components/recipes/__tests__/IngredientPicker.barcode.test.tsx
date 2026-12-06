@@ -9,7 +9,7 @@ import type { FoodDetail } from "@hovimestari/types";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IngredientPicker } from "../IngredientPicker";
 
-// The ingredient picker and the barcode: Copy to my foods on an Open Food
+// The ingredient picker and the barcode: Copy as my food on an Open Food
 // Facts food's amount (a Fineli food's, and the carried barcode, are in
 // ./IngredientPicker.carried.test.tsx), and the barcode block's ways on from a miss, which the
 // picker shares with the log sheet through the food finder. The fake server
@@ -69,7 +69,7 @@ const picker = () => openSheet("Add ingredient") ?? screen.getAllByRole("dialog"
 const search = () => screen.getByLabelText("Search foods") as HTMLInputElement;
 const block = () => document.querySelector<HTMLElement>("[data-barcode-result]");
 const buttonIn = (name: string) => within(block()!).getByRole("button", { name });
-const copyButton = () => screen.queryByRole("button", { name: "Copy to my foods" });
+const copyButton = () => screen.queryByRole("button", { name: "Copy as my food" });
 
 /** Looks `code` up in the picker's field, and waits for a miss. */
 async function missOn(code: string): Promise<void> {
@@ -78,7 +78,7 @@ async function missOn(code: string): Promise<void> {
   await waitFor(() => expect(block()).toHaveAttribute("data-barcode-result", "not_found"));
 }
 
-describe("IngredientPicker, Copy to my foods", () => {
+describe("IngredientPicker, Copy as my food", () => {
   it("shows on an Open Food Facts food's amount once its detail is in, and opens the form filled in from it", async () => {
     keepProduct(CODE, oil);
     renderPicker();

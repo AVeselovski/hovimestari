@@ -25,6 +25,22 @@ export async function searchFoods(q: string, req?: RequestOptions): Promise<Food
 }
 
 /**
+ * `GET /foods/search?own=true`: the same search, with the person's own foods
+ * that hold every word apart in `own`. `foods` and `near` then hold no own
+ * food. The answer always has `own`, since this call asks for it.
+ */
+export async function searchFoodsSplit(q: string, req?: RequestOptions): Promise<Required<FoodSearchResult>> {
+  const res = await api.get<FoodSearchResult>("/foods/search", { params: { q, own: "true" }, signal: req?.signal });
+  return { ...res.data, own: res.data.own ?? [] };
+}
+
+/** `GET /foods/scanned`: the Open Food Facts products the user looked up by barcode, the most recent first. */
+export async function getScannedFoods(limit: number, req?: RequestOptions): Promise<FoodList> {
+  const res = await api.get<FoodList>("/foods/scanned", { params: { limit }, signal: req?.signal });
+  return res.data;
+}
+
+/**
  * `POST /foods/lookup`: finds a barcode among the user's own foods, then the
  * products kept from Open Food Facts, then asks Open Food Facts. A write,
  * since it may keep a product and records that this user looked it up.
