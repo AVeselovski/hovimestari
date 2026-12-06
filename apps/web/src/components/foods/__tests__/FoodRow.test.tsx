@@ -1,4 +1,5 @@
 import { TEST_USER } from "@/__tests__/helpers/auth";
+import { expectKindSlots } from "@/__tests__/helpers/kindSlots";
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { createTestQueryClient, queryWrapper, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
@@ -8,7 +9,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import type { FoodNameLanguage, FoodSummary } from "@hovimestari/types";
 import { render, screen } from "@testing-library/react";
 import { FoodRow } from "../FoodRow";
-import { fineliFood, ownFood } from "./support";
+import { fineliFood, offFood, ownFood } from "./support";
 
 function renderRow(food: FoodSummary, language: FoodNameLanguage | null = "fi") {
   const client = registerTestQueryClient(createTestQueryClient());
@@ -63,6 +64,13 @@ describe("FoodRow", () => {
     expect(screen.getByText(/kcal/).textContent).toBe("59 kcal · 12.0 g protein per 100 g");
   });
 
+  it('keeps "per 100 g" as one unit that never splits, so a wrapping line moves it down whole', () => {
+    renderRow(fineliFood("Rahka", { per100g: { energyKcal: 165, proteinG: 31, carbsG: 3.6, fatG: 0.2 } }));
+    const basis = screen.getByText(/kcal/).querySelector("[data-basis-nowrap]")!;
+    expect(basis.textContent!.replace(/\u00a0/g, " ")).toBe("per 100 g");
+    expect(basis.className.split(/\s+/)).toContain("whitespace-nowrap");
+  });
+
   it("writes the figures in the device's language, with a decimal comma on a Finnish device", () => {
     setTestLocale("fi-FI");
     renderRow(fineliFood("Rahka", { per100g: { energyKcal: 59.31, proteinG: 12, carbsG: 3.6, fatG: 0.2 } }));
@@ -109,23 +117,56 @@ describe("FoodRow", () => {
     expect(classes(beside!.parentElement!).filter((c) => /^gap-/.test(c))).toEqual([]);
   });
 
-  it("leaves Yours off an own food in a list of the user's own foods alone, and keeps the star", () => {
+  it("draws no empty meta line for a meta of null, and shows the figures in its place", () => {
     const client = registerTestQueryClient(createTestQueryClient());
-    const food = ownFood("Rye bread", { isFavourite: true });
     const view = render(
       <ul>
-        <FoodRow food={food} onOpen={jest.fn()} />
-        <FoodRow food={{ ...food, id: "other" }} onOpen={jest.fn()} ownMark={false} busy />
+        <FoodRow food={fineliFood("Rahka")} onOpen={jest.fn()} meta={null} />
       </ul>,
       { wrapper: queryWrapper(client) },
     );
-    const [marked, plain] = view.container.querySelectorAll<HTMLElement>("[data-food-row-marks]");
-    expect(marked).toHaveTextContent("Yours");
-    expect(plain).not.toHaveTextContent("Yours");
-    expect(plain).toHaveTextContent("Favourite");
-    const [first, second] = screen.getAllByRole("button");
-    expect(first).not.toHaveAttribute("aria-busy");
-    expect(second).toHaveAttribute("aria-busy", "true");
+    const lines = [...view.container.querySelectorAll("[data-kind-line]")];
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toHaveTextContent(/kcal .* protein per 100 g/);
+  });
+
+  it("marks an own food with the person and says Your food, and never says Yours", () => {
+    const client = registerTestQueryClient(createTestQueryClient());
+    const view = render(
+      <ul data-testid="list">
+        <FoodRow food={ownFood("Rye bread", { isFavourite: true })} onOpen={jest.fn()} />
+        <FoodRow food={ownFood("Oat bake")} onOpen={jest.fn()} meta="Last 250 g" />
+      </ul>,
+      { wrapper: queryWrapper(client) },
+    );
+    expect(expectKindSlots(screen.getByTestId("list"))).toEqual(["ownFood", "ownFood"]);
+    for (const slot of view.container.querySelectorAll("[data-kind-slot]")) {
+      expect(slot.querySelector("svg")).not.toBeNull();
+    }
+    expect(screen.getByRole("button", { name: /^Rye bread , Your food, / })).toBeInTheDocument();
+    expect(view.container).not.toHaveTextContent("Yours");
+    // The star stays.
+    expect(screen.getByText("Favourite")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a Fineli food", fineliFood("Rahka")],
+    ["an Open Food Facts food", offFood("Skyr", "6410405000123")],
+  ])("gives %s no slot and no spoken kind, so its line starts where its name does", (_n, food) => {
+    const client = registerTestQueryClient(createTestQueryClient());
+    const view = render(
+      <ul data-testid="list">
+        <FoodRow food={food} onOpen={jest.fn()} />
+        <FoodRow food={ownFood("Oat bake")} onOpen={jest.fn()} />
+      </ul>,
+      { wrapper: queryWrapper(client) },
+    );
+    expect(expectKindSlots(screen.getByTestId("list"))).toEqual(["food", "ownFood"]);
+    const [row] = screen.getAllByRole("button");
+    expect(row!.querySelector("[data-kind-slot]")).toBeNull();
+    expect(view.container.querySelectorAll("[data-kind-slot]")).toHaveLength(1);
+    expect(row!.querySelector("[data-kind-word]")).toBeNull();
+    expect(row).not.toHaveAccessibleName(/Your food|Recipe|Saved meal|Food$/);
   });
 
   it("shows a busy row on screen with a ring in the star's slot, the slot the same, the star still named", () => {

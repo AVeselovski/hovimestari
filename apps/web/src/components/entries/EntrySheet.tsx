@@ -2,6 +2,7 @@
 
 import { MacroFigures } from "@/components/figures/MacroFigures";
 import { focusField } from "@/components/form/focus";
+import { KindLabel } from "@/components/items/KindMark";
 import { useCookSheet } from "@/components/recipes/useCookSheet";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { NativeDateInput, dateHintId } from "@/components/ui/NativeDateInput";
@@ -12,6 +13,7 @@ import { useFailureLine } from "@/hooks/useFailureLine";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { useToday } from "@/hooks/useToday";
 import { getErrorCode } from "@/lib/errors";
+import { entryKind } from "@/lib/itemKind";
 import { formatDayShort, isIsoDate } from "@/lib/localDate";
 import { foodDetailQuery } from "@/lib/queryOptions";
 import { isPlainPress, keepDayPlace, markOpenedInApp } from "@/lib/recipeNav";
@@ -38,7 +40,9 @@ import { StateChoice } from "./StateChoice";
 
 // ---------------------------------------------------------------------------
 // EntrySheet: one entry, to change its amount, date or state, or remove it.
-// Its title is the entry's name. Every field is prefilled from the entry
+// Its title is the entry's name, and the line under it says its kind with
+// its glyph, "Recipe", "Saved meal", "Your food", "Food" or "Estimate", the
+// legend of the marks on the Day tab's rows. Every field is prefilled from the entry
 // itself when the sheet opens, and nothing that loads later rewrites a field
 // or moves the chip the person sees: a food's other portions join the chip
 // row after the chips already shown once its detail answers.
@@ -101,6 +105,8 @@ export function EntrySheet({
 }: EntrySheetProps): ReactElement {
   const t = useTranslations("entries.sheet");
   const tAmount = useTranslations("entries.amount");
+  const tKind = useTranslations("items.kind");
+  const kind = entryKind(entry);
   const errorCopy = useErrorCopy();
   const failureLine = useFailureLine("form");
   const { today } = useToday();
@@ -269,7 +275,17 @@ export function EntrySheet({
       // Nobody removes an entry while typing: the row gives its room to the keyboard.
       footerStart={{ label: t("remove"), onPress: () => void handleRemove(), yieldsToKeyboard: true }}
       // A long name keeps two lines, so the fields under the title stay in reach.
-      sheet={{ panelClassName: "md:max-w-md", titleClassName: "line-clamp-2 break-words", stacked: cook.sheet }}
+      // Under the title, the entry's kind in words with its glyph: the legend of the Day tab's marks.
+      sheet={{
+        panelClassName: "md:max-w-md",
+        titleClassName: "line-clamp-2 break-words",
+        headerNote: (
+          <p data-entry-kind="" className="text-sm text-ink-muted">
+            <KindLabel kind={kind}>{tKind(kind)}</KindLabel>
+          </p>
+        ),
+        stacked: cook.sheet,
+      }}
     >
       {({ autoFocus }) => (
         <>

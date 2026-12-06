@@ -146,7 +146,8 @@ export function describeFormSheetContract(c: FormSheetContract): void {
       renderOpen();
       const dialog = screen.getByRole("dialog", { name: c.name });
       expect(dialog).toHaveAttribute("aria-modal", "true");
-      expect(dialog.querySelector("[data-sheet-header]")).toHaveTextContent(c.name);
+      // The header's title, first in the header: a note under it (such as an entry's kind) is not the title.
+      expect(dialog.querySelector("[data-sheet-header]")!.firstElementChild).toHaveTextContent(c.name);
       expect(dialog).toHaveClass(panelClass);
     });
 

@@ -42,6 +42,10 @@ const DYNAMIC_KEY_NAMESPACES = [
   // tUnits(unit), where the unit is one of INGREDIENT_UNITS.
   "recipes.units",
   "recipes.unitNames",
+  // components/items/KindMark.tsx and entries/EntrySheet.tsx: t(kind) and
+  // tKind(kind), where the kind is an ItemKind from lib/itemKind.ts. tsc
+  // checks every kind has a line.
+  "items.kind",
 ];
 
 type MessageTree = { readonly [key: string]: string | MessageTree };

@@ -1,4 +1,5 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { shownText } from "@/__tests__/helpers/kindSlots";
 import { renderDay, rowNames } from "@/components/day/__tests__/harness";
 import { uuid } from "@/components/foods/__tests__/support";
 import { useAuth } from "@/contexts/AuthContext";
@@ -118,7 +119,7 @@ const region = (name: string) => within(sheet()).getByRole("region", { name });
 const rowsOf = (name: string) =>
   within(region(name))
     .queryAllByRole("listitem")
-    .map((li) => li.querySelector("button")!.textContent ?? "");
+    .map((li) => shownText(li.querySelector("button")));
 const field = (label: string) =>
   within(screen.getAllByRole("dialog").at(-1)!).getByLabelText(label, { selector: "input" }) as HTMLInputElement;
 const mealCalls = (archived: boolean) => jest.mocked(getSavedMeals).mock.calls.filter(([a]) => a === archived).length;

@@ -361,6 +361,7 @@ export function IngredientPicker({
                     <FoodList
                       list="picker-own"
                       title={tLists("myFoods")}
+                      kind="ownFood"
                       empty={tFoods("ownFoodsEmpty")}
                       foods={own.data?.foods}
                       onOpen={(f) => pick(f)}

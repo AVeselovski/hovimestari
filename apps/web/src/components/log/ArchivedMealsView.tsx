@@ -1,12 +1,12 @@
 "use client";
 
+import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { fieldHintClass, rowControlButtonShape, rowControlProps, rowEdgeEnd, rowList } from "@/components/ui/styles";
 import { savedMealsQuery } from "@/lib/queryOptions";
 import type { SavedMeal } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
-import { useMealFigures } from "./SavedMealList";
 import { SavedMealRow } from "./SavedMealRow";
 
 // ---------------------------------------------------------------------------
@@ -38,7 +38,6 @@ export function ArchivedMealsView({
   rowDescription,
 }: ArchivedMealsViewProps): ReactElement {
   const t = useTranslations("log.archived");
-  const figures = useMealFigures();
   const query = useQuery(savedMealsQuery(true));
   const meals = query.data?.meals;
   const unavailable = meals === undefined && (query.isError || query.fetchStatus === "paused");
@@ -60,8 +59,7 @@ export function ArchivedMealsView({
           <SavedMealRow
             key={meal.id}
             meal={meal}
-            meta={figures(meal)}
-            metaFigures
+            meta={<PerOneFiguresLine figures={meal.figures} per="meal" />}
             description={rowDescription}
             onOpen={onOpenMeal}
             trailing={

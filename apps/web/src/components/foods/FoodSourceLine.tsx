@@ -1,5 +1,6 @@
 "use client";
 
+import { KindLabel } from "@/components/items/KindMark";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { foodSourceRow, linkClass } from "@/components/ui/styles";
 import { openFoodFactsUrl } from "@/lib/barcode";
@@ -16,7 +17,8 @@ const linkTarget = `${linkClass} inline-flex min-h-11 items-center`;
 
 /**
  * Where a food's figures come from, in one row for every source, one row at
- * 320 px wide too. An own food's row says "My food" and links nowhere, then
+ * 320 px wide too. An own food's row says "My food" after the own food's
+ * glyph (components/items/KindMark.tsx) and links nowhere, then
  * its barcode when it has one, so the person sees what a scan finds. A
  * Fineli food's says "From Fineli", then About the data, the link to the
  * credit in Settings. An Open Food Facts food's says "From Open Food Facts",
@@ -56,7 +58,7 @@ export function FoodSourceLine({
       {/* As tall as a link, so the words sit at one height on every source. The inner span keeps
           the space between "From" and a link, which a flex row would drop. */}
       <span className="inline-flex min-h-11 items-center">
-        <span>{label}</span>
+        {source === "user" ? <KindLabel kind="ownFood">{label}</KindLabel> : <span>{label}</span>}
       </span>
       {source === "user" && barcode && (
         <span data-own-barcode="" className="inline-flex min-h-11 items-center">

@@ -1,4 +1,5 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { expectKindSlots, shownText } from "@/__tests__/helpers/kindSlots";
 import { deferred, queryWrapper } from "@/__tests__/helpers/queryClient";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, openSheet } from "@/__tests__/sheet";
@@ -216,12 +217,23 @@ describe("The Library's states", () => {
     expect(await screen.findByText("Your foods show here once Hovimestari can reach the server.")).toBeInTheDocument();
   });
 
-  it("lists the meals with source and figures, and the own foods by name with no Yours mark", async () => {
+  it("lists the meals with source and figures, and the own foods by name, each after its kind mark, with no Yours", async () => {
     serveFoods(["Rye bread", "Protein shake"], { isFavourite: true });
     renderRecipes();
     show("Meals");
     await waitFor(() => expect(rowNames("My meals", "recipes-meals")).toEqual(["Chicken bowl", "Salmon soup"]));
-    expect(mealRow("Chicken bowl")).toHaveTextContent("Chicken bowlWolt640 kcal · 42.0 g protein per meal");
+    // Read aloud in full, per meal. On screen the meal's figures are drawn as a recipe row's are, after their dots,
+    // "per meal" from md only (PerOneFiguresLine).
+    expect(shownText(mealRow("Chicken bowl")).replace(/\u00a0/g, " ")).toBe(
+      "Chicken bowlWolt640 kcal · 42.0 g protein per meal640 kcal42.0 gprotein per meal",
+    );
+    expect(
+      mealRow("Chicken bowl")!.querySelector('[data-kind-line] > :last-child > [data-figures-line="meal"]'),
+    ).not.toBeNull();
+    expect(expectKindSlots(document.querySelector<HTMLElement>('[data-list="recipes-meals"]')!)).toEqual([
+      "meal",
+      "meal",
+    ]);
     expect(mealRow("Chicken bowl")).toHaveAttribute("aria-description", "Opens it to edit.");
     expectRowList(document.querySelector<HTMLElement>('[data-list="recipes-meals"]')!);
     server.meals.set(soup.id, { ...soup, archived: true });
@@ -231,9 +243,34 @@ describe("The Library's states", () => {
     show("Foods");
     await waitFor(() => expect(rowNames("My foods", "recipes-foods")).toEqual(["Protein shake", "Rye bread"]));
     expect(section("My foods")).not.toHaveTextContent("Yours");
+    expect(expectKindSlots(document.querySelector<HTMLElement>('[data-list="recipes-foods"]')!)).toEqual([
+      "ownFood",
+      "ownFood",
+    ]);
     expect(within(section("My foods")).getAllByText("Favourite")).toHaveLength(2);
     expect(foodRow("Rye bread")).toHaveAttribute("aria-description", "Opens it to edit.");
     expectRowList(document.querySelector<HTMLElement>('[data-list="recipes-foods"]')!);
+  });
+
+  it("puts each segment's kind glyph before its name, in the segment's own colour, its name unchanged", async () => {
+    serveFoods([]);
+    serveMeals([]);
+    renderRecipes();
+    await screen.findByText("Recipes you save appear here.");
+    for (const [name, kind] of [
+      ["Recipes", "recipe"],
+      ["Meals", "meal"],
+      ["Foods", "ownFood"],
+    ] as const) {
+      const tab = screen.getByRole("tab", { name });
+      const label = tab.querySelector<HTMLElement>(`[data-kind-label="${kind}"]`)!;
+      expect(label).toHaveTextContent(new RegExp(`^${name}$`));
+      const glyph = label.firstElementChild!;
+      expect(glyph).toHaveAttribute("aria-hidden", "true");
+      expect(glyph.querySelector("svg")).not.toBeNull();
+      // A chosen segment is on the accent: the glyph takes the segment's ink, never a muted grey of its own.
+      expect(glyph.className.split(/\s+/)).not.toContain("text-ink-muted");
+    }
   });
 
   it("names each segment's action New recipe, New meal and New food, and the sheet it opens by the same words", async () => {
@@ -331,18 +368,18 @@ describe("Recipes in the Library", () => {
     )!;
     expect(row.getAttribute("href")).toMatch(/^\/recipes\/[0-9a-f-]+$/);
     // Read aloud once in full. On screen, "per serving" shows from md only, so a phone's row keeps one line of figures.
-    expect(row.textContent!.replace(/[\u00a0\u2002]/g, " ")).toBe(
+    expect(shownText(row).replace(/[\u00a0\u2002]/g, " ")).toBe(
       "ShakshukaServes 2 · 25 min365 kcal · 21.8 g protein per serving365 kcal21.8 gprotein per servingFavourite",
     );
-    const figures = row.querySelector("[data-recipe-figures-line]")!;
-    // One line tall whatever its width: a piece that does not fit wraps out of sight, whole.
-    expect(figures.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-5", "overflow-hidden", "flex-wrap"]));
-    // The two figures come first and the words last, so the words are what leaves a narrow row, never half a word.
-    const pieces = [...figures.children].filter((piece) => piece.getAttribute("aria-hidden") === "true");
+    const figures = row.querySelector('[data-figures-line="serving"]')!;
+    // The two figures come first and the words last, so the words are what leaves a narrow row, never a figure
+    // and never half a word (the rule itself: PerOneFiguresLine.test.tsx).
+    const pieces = [...figures.querySelectorAll("[data-figure], [data-figures-words], [data-basis-from-md]")];
     expect(pieces.map((piece) => piece.textContent!.replace(/\u00a0/g, " "))).toEqual([
       "365 kcal",
       "21.8 g",
-      "protein per serving",
+      "protein",
+      "per serving",
     ]);
     expect(pieces[2].className.split(/\s+/)).not.toContain("truncate");
   });

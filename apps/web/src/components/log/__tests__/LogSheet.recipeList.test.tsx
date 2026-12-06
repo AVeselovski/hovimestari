@@ -1,4 +1,5 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { shownText } from "@/__tests__/helpers/kindSlots";
 import { renderDay } from "@/components/day/__tests__/harness";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDay } from "@/lib/api/days";
@@ -77,7 +78,7 @@ const list = (name: string) => within(dialog()).getByRole("region", { name });
 const names = (name: string) =>
   within(list(name))
     .queryAllByRole("listitem")
-    .map((li) => li.querySelector("button .font-medium")?.textContent ?? "");
+    .map((li) => shownText(li.querySelector("button .font-medium")));
 const search = () => within(dialog()).getByLabelText("Search foods, meals and recipes") as HTMLInputElement;
 
 const BASE = "00000000-0000-4000-8000-0000000000";

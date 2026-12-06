@@ -1,7 +1,8 @@
 "use client";
 
+import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
+import { KindLabel } from "@/components/items/KindMark";
 import { btnText, fieldHintClass, rowList, sectionTitle } from "@/components/ui/styles";
-import { formatKcal, formatMacroGrams } from "@/lib/foodFormat";
 import { savedMealsQuery } from "@/lib/queryOptions";
 import type { SavedMeal } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
@@ -39,25 +40,16 @@ export interface SavedMealListProps {
   sayUnavailable: boolean;
 }
 
-/** The figures line of a saved meal row, per meal. */
-export function useMealFigures(): (meal: SavedMeal) => string {
-  const t = useTranslations("log.browse");
-  return (meal) =>
-    t("mealFigures", { kcal: formatKcal(meal.figures.energyKcal), protein: formatMacroGrams(meal.figures.proteinG) });
-}
-
 /** Saved meal rows, each with its figures per meal and a "+" that logs its last count, else 1 meal. */
 export function MealRows({ meals, logging }: { meals: readonly SavedMeal[]; logging: BrowseLogging }): ReactElement {
   const labels = useAmountLabels();
-  const figures = useMealFigures();
   return (
     <ul className={rowList}>
       {meals.map((meal) => (
         <SavedMealRow
           key={meal.id}
           meal={meal}
-          meta={figures(meal)}
-          metaFigures
+          meta={<PerOneFiguresLine figures={meal.figures} per="meal" />}
           onOpen={(m, opener) => logging.onOpenMeal(m, opener, m.lastCount)}
           trailing={<AgainButton item={mealAgainItem(meal, meal.lastCount, labels)} logging={logging} />}
         />
@@ -85,7 +77,9 @@ export function SavedMealList({
   const shown = meals ? mealFilter(meals, "", chosen) : undefined;
   return (
     <section aria-label={tLists("myMeals")} data-list="meals">
-      <h3 className={`${sectionTitle} mb-1`}>{tLists("myMeals")}</h3>
+      <h3 className={`${sectionTitle} mb-1`}>
+        <KindLabel kind="meal">{tLists("myMeals")}</KindLabel>
+      </h3>
       {sources.length >= 2 && <SourceChips sources={sources} value={chosen} onChange={onSource} />}
       {shown === undefined ? (
         unavailable && sayUnavailable && <p className={fieldHintClass}>{t("recentUnavailable")}</p>

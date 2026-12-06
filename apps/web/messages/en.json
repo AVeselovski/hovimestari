@@ -649,6 +649,7 @@
       "after": "Planned becomes {kcal} kcal · {protein} g",
       "afterSpoken": "Planned becomes {kcal} kcal, {protein} g protein.",
       "rowSpoken": "{name}, {amount}, {kcal} kcal, {protein} g protein.",
+      "rowSpokenKind": "{name}, {kind}, {amount}, {kcal} kcal, {protein} g protein.",
       "add": "Add {name} to the plan",
       "failed": "The list did not load.",
       "offline": "The list needs a connection.",
@@ -781,6 +782,7 @@
       "recent": "Recent",
       "recentEmpty": "Foods, meals and recipes you log appear here.",
       "last": "Last {amount}",
+      "lastPortion": "Last {count} × {portion} <tail>· {grams} g</tail>",
       "recentUnavailable": "Your recent items, recipes and saved meals show here once Hovimestari can reach the server.",
       "addEstimate": "Add an estimate",
       "recipes": "Recipes",
@@ -788,8 +790,7 @@
       "savedMealsEmpty": "Meals you save appear here.",
       "sources": "Where meals come from",
       "allSources": "All",
-      "archived": "Archived meals",
-      "mealFigures": "{kcal} kcal · {protein} g protein per meal"
+      "archived": "Archived meals"
     },
     "again": {
       "log": "Log {name} again, {amount}",
@@ -866,7 +867,10 @@
     "estimated": "estimated",
     "carbsShort": "Carbs",
     "unitKcal": "kcal",
-    "unitGrams": "g"
+    "unitGrams": "g",
+    "proteinWord": "protein",
+    "perOne": "{per, select, serving {per serving} other {per meal}}",
+    "perOneSpoken": "{kcal} kcal · {protein} g protein {per, select, serving {per serving} other {per meal}}"
   },
   "toast": {
     "region": "Notifications",
@@ -960,9 +964,8 @@
       "read": "Barcode read: {code}."
     },
     "row": {
-      "yours": "Yours",
       "favourite": "Favourite",
-      "figures": "{kcal} kcal · {protein} g protein per 100 g"
+      "figures": "{kcal} kcal · {protein} g protein <basis>per 100 g</basis>"
     },
     "detail": {
       "back": "Back",
@@ -1063,13 +1066,8 @@
       "filterSaid": "Filter, {count, number} on",
       "serves": "Serves {servings, number}",
       "servesTime": "Serves {servings, number} <dot>·</dot> {minutes, number} min",
-      "figures": "{kcal} kcal · {protein} g protein per serving",
       "count": "{count, plural, =0 {No recipes} one {# recipe} other {# recipes}}",
       "favourite": "Favourite",
-      "kcal": "{value} kcal",
-      "protein": "{value} g",
-      "proteinWord": "protein",
-      "perServing": "per serving",
       "onDay": "On a day {date}",
       "notOnDay": "Not on a day yet"
     },
@@ -1287,5 +1285,15 @@
     "body": "This page could not be shown. Try again, or go back to the Day tab.",
     "retry": "Try again",
     "home": "Go to the Day tab"
+  },
+  "items": {
+    "kind": {
+      "recipe": "Recipe",
+      "meal": "Saved meal",
+      "ownFood": "Your food",
+      "food": "Food",
+      "estimate": "Estimate"
+    },
+    "kindSpoken": ", {kind},"
   }
 }

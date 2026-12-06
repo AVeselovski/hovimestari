@@ -1,9 +1,11 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
+import { KindLine, KindWord } from "@/components/items/KindMark";
 import { busyRing, listRow, rowMain, rowMainEdges } from "@/components/ui/styles";
 import { foodNameLangs, useFoodNameLanguage } from "@/hooks/useFoodNameLanguage";
 import { formatKcal, formatMacroGrams } from "@/lib/foodFormat";
+import { foodKind } from "@/lib/itemKind";
 import type { FoodSummary } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
@@ -11,8 +13,11 @@ import type { ReactElement, ReactNode } from "react";
 // ---------------------------------------------------------------------------
 // FoodRow: one food in a list, a button that opens its detail. The name in
 // the user's food-name language, the other language's name under it when it
-// differs, then the energy and protein per 100 g in the monospaced face. A
-// star marks a favourite and "Yours" an own food. At least 56px tall, and a
+// differs, then the energy and protein per 100 g in the monospaced face,
+// after the food's kind mark: a person for an own food, an empty slot for a
+// catalogue food (components/items/KindMark.tsx). "per 100 g" is always
+// shown, and it never splits: where the line wraps, the basis moves down
+// whole. A star marks a favourite. At least 56px tall, and a
 // long name wraps, hyphenated in its own language, rather than running out
 // of the row. The star's column is always there, so starring a food never
 // narrows its text and never moves a row below it.
@@ -20,8 +25,7 @@ import type { ReactElement, ReactNode } from "react";
 // A list may pass `meta`, a line in place of the per-100 g figures, such as
 // "Last 200 g" in the recent items, and `trailing`, a control beside the
 // row's button inside the same `<li>`, such as the "+" that logs it again.
-// A button never sits inside another. A list of the user's own foods alone
-// leaves "Yours" out (`ownMark`), since every row there is theirs.
+// A button never sits inside another.
 //
 // The row takes the one row form (styles.ts, Rows): a press on the button
 // washes the whole row, and a `trailing` control is the row's last, which
@@ -35,12 +39,10 @@ import type { ReactElement, ReactNode } from "react";
 export interface FoodRowProps {
   food: FoodSummary;
   onOpen: (food: FoodSummary, opener: HTMLElement) => void;
-  /** A line in place of the per-100 g figures. */
-  meta?: string;
+  /** A line in place of the per-100 g figures, such as "Last 200 g". */
+  meta?: ReactNode;
   /** A control beside the row's button, such as "+". It is the row's last control: it carries `rowEdgeEnd`, and pads its start by the room between it and the row's button, so no strip between the two presses nothing. */
   trailing?: ReactNode;
-  /** "Yours" on an own food. Default true. */
-  ownMark?: boolean;
   /** What the row opens is being read: the row shows it, and says so to assistive tech. */
   busy?: boolean;
   /** What a press does, such as "Opens it to edit.", read after the row's name. */
@@ -62,17 +64,10 @@ export function rowSelectorOf(opener: HTMLElement, attribute: string): string | 
   return list ? `[data-list="${CSS.escape(list)}"] ${row}` : row;
 }
 
-export function FoodRow({
-  food,
-  onOpen,
-  meta,
-  trailing,
-  ownMark = true,
-  busy = false,
-  description,
-}: FoodRowProps): ReactElement {
+export function FoodRow({ food, onOpen, meta, trailing, busy = false, description }: FoodRowProps): ReactElement {
   const t = useTranslations("foods.row");
   const lang = foodNameLangs(food, useFoodNameLanguage());
+  const kind = foodKind(food);
   return (
     <li className={`${listRow} items-center border-b border-rule last:border-b-0`}>
       <button
@@ -88,20 +83,28 @@ export function FoodRow({
           <span lang={lang.name} className="block text-base font-medium break-words hyphens-auto text-ink">
             {food.name}
           </span>
+          <KindWord kind={kind} />
           {food.otherName !== null && (
             <span lang={lang.other} className="mt-0.5 block text-sm break-words hyphens-auto text-ink-muted">
               {food.otherName}
             </span>
           )}
-          {meta !== undefined ? (
-            <span className="mt-1 block text-sm break-words text-ink-muted">{meta}</span>
+          {meta != null ? (
+            <KindLine kind={kind} className="mt-1 text-sm text-ink-muted" textClassName="break-words">
+              {meta}
+            </KindLine>
           ) : (
-            <span className="mt-1 block font-mono text-sm text-ink-muted tabular-nums">
-              {t("figures", {
+            <KindLine kind={kind} className="mt-1 text-sm text-ink-muted" textClassName="font-mono tabular-nums">
+              {t.rich("figures", {
                 kcal: formatKcal(food.per100g.energyKcal),
                 protein: formatMacroGrams(food.per100g.proteinG),
+                basis: (chunks) => (
+                  <span data-basis-nowrap="" className="whitespace-nowrap">
+                    {chunks}
+                  </span>
+                ),
               })}
-            </span>
+            </KindLine>
           )}
         </span>
         <span data-food-row-marks="" className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
@@ -114,7 +117,6 @@ export function FoodRow({
             )}
             {busy && <span aria-hidden="true" data-row-busy="" className={`visible absolute inset-0 ${busyRing}`} />}
           </span>
-          {food.isOwn && ownMark && <span className="section-label">{t("yours")}</span>}
         </span>
       </button>
       {trailing}

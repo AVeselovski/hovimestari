@@ -2,6 +2,7 @@
 
 import { entryMetaLineClass, useEntryMeta } from "@/components/day/entryMeta";
 import { focusField } from "@/components/form/focus";
+import { KindLine, KindWord } from "@/components/items/KindMark";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { NativeDateInput } from "@/components/ui/NativeDateInput";
@@ -13,6 +14,7 @@ import { useFormDirty } from "@/hooks/useFormDirty";
 import { useToday } from "@/hooks/useToday";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { formatKcal } from "@/lib/foodFormat";
+import { entryKind } from "@/lib/itemKind";
 import { addDays, isIsoDate } from "@/lib/localDate";
 import { newId } from "@/lib/newId";
 import { dayQuery } from "@/lib/queryOptions";
@@ -273,6 +275,7 @@ export function CopyEntriesSheet({
               {entries.map((entry) => {
                 const rowId = `${id}-${entry.id}`;
                 const amount = meta(entry);
+                const kind = entryKind(entry);
                 return (
                   <li key={entry.id} data-copy-entry={entry.id} className={`${listRow} border-b border-rule`}>
                     <Checkbox
@@ -292,9 +295,12 @@ export function CopyEntriesSheet({
                       <span className="min-w-0 flex-1">
                         <span id={`${rowId}-name`} className="line-clamp-2 text-base break-words text-ink">
                           {entry.name}
+                          <KindWord kind={kind} />
                         </span>
                         <span id={`${rowId}-detail`} className="flex gap-3 text-sm text-ink-muted">
-                          <span className={`min-w-0 flex-1 ${entryMetaLineClass(amount)}`}>{amount.text}</span>
+                          <KindLine kind={kind} className="min-w-0 flex-1" textClassName={entryMetaLineClass(amount)}>
+                            {amount.text}
+                          </KindLine>
                           <span className="shrink-0 font-mono text-ink tabular-nums">
                             {entry.isEstimate && (
                               <>

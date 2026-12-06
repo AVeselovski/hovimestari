@@ -1,9 +1,9 @@
 "use client";
 
+import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { Icon } from "@/components/Icon";
 import { ArchivedMealsView } from "@/components/log/ArchivedMealsView";
 import { mealFilter } from "@/components/log/mealFilter";
-import { useMealFigures } from "@/components/log/SavedMealList";
 import { SavedMealRow } from "@/components/log/SavedMealRow";
 import { btnText, fieldHintClass, listLine, listLineFrame, rowList, sectionTitle } from "@/components/ui/styles";
 import { savedMealsQuery } from "@/lib/queryOptions";
@@ -60,7 +60,6 @@ export function SavedMealsSection({
   const tLists = useTranslations("lists");
   const tMatch = useTranslations("recipes.noMatch");
   const tBrowse = useTranslations("log.browse");
-  const figures = useMealFigures();
   const id = useId();
   const read = useQuery(savedMealsQuery(false));
   const meals = read.data?.meals;
@@ -88,8 +87,7 @@ export function SavedMealsSection({
             <SavedMealRow
               key={meal.id}
               meal={meal}
-              meta={figures(meal)}
-              metaFigures
+              meta={<PerOneFiguresLine figures={meal.figures} per="meal" />}
               onOpen={onOpenMeal}
               description={rowDescription}
             />

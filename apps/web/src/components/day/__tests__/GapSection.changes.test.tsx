@@ -282,7 +282,7 @@ describe("From your library, what a row says", () => {
     const protein = Number((planned.proteinG + 45).toFixed(1));
     await waitFor(() =>
       expect(rowBody("Salmon bowl")).toHaveAccessibleName(
-        `Salmon bowl, 1 meal · Calori, 700 kcal, 45 g protein. Planned becomes ${kcal} kcal, ${protein} g protein.`,
+        `Salmon bowl, Saved meal, 1 meal · Calori, 700 kcal, 45 g protein. Planned becomes ${kcal} kcal, ${protein} g protein.`,
       ),
     );
     // A whole number of grams has no decimal, as in the summary: 12.4 + 45 is not, 45 alone is.
@@ -349,7 +349,9 @@ describe("From your library, offline and spoken", () => {
     jest.mocked(getSuggestions).mockReturnValueOnce(new Promise(() => {}));
     tap(plusOf("Egg salad"));
     await waitFor(() => expect(document.querySelectorAll("li[data-entry-id]")).toHaveLength(2));
-    expect(rowBody("Salmon bowl")).toHaveAccessibleName("Salmon bowl, 1 meal · Calori, 700 kcal, 45 g protein.");
+    expect(rowBody("Salmon bowl")).toHaveAccessibleName(
+      "Salmon bowl, Saved meal, 1 meal · Calori, 700 kcal, 45 g protein.",
+    );
   });
 });
 

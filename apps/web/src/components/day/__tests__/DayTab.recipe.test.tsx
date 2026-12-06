@@ -94,7 +94,8 @@ const mainButton = (name: string) => within(rowOf(name)).getByRole("button", { n
 /** The amount line and the two figures a row shows. */
 function rowShows(name: string): string[] {
   const button = mainButton(name);
-  const meta = button.querySelector(".line-clamp-2")!.nextElementSibling!.textContent;
+  // The amount line's own text, after the kind slot.
+  const meta = button.querySelector("[data-kind-line] > :last-child")!.textContent;
   // What each figure line shows: the words read aloud only are left out.
   const figures = [...button.querySelectorAll(".font-mono > span")].map((line) => {
     const copy = line.cloneNode(true) as Element;
@@ -160,9 +161,9 @@ describe("DayTab, a recipe entry", () => {
       `${formatGrams(shakshuka.figures.proteinG)} g`,
     ]);
     expect(rowShows("Shakshuka for two")[0]).toBe("1 serving");
-    // Read aloud as every row: its name, its amount, then its figures with protein named.
+    // Read aloud as every row: its name, its kind, its amount, then its figures with protein named.
     expect(mainButton("Shakshuka")).toHaveAccessibleName(
-      `Shakshuka 1.5 servings ${formatKcal(shakshuka.figures.energyKcal)} kcal ${formatGrams(shakshuka.figures.proteinG)} g protein`,
+      `Shakshuka , Recipe, 1.5 servings ${formatKcal(shakshuka.figures.energyKcal)} kcal ${formatGrams(shakshuka.figures.proteinG)} g protein`,
     );
     // A recipe entry is no estimate.
     expect(rowOf("Shakshuka")).not.toHaveTextContent("≈");

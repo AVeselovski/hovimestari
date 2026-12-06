@@ -1,4 +1,5 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { expectKindSlots, shownText } from "@/__tests__/helpers/kindSlots";
 import { viewHoldPassed } from "@/__tests__/sheet";
 import { refused, renderDay, rowNames } from "@/components/day/__tests__/harness";
 import { useAuth } from "@/contexts/AuthContext";
@@ -94,7 +95,7 @@ const list = (name: string) => within(dialog()).getByRole("region", { name });
 const names = (name: string) =>
   within(list(name))
     .queryAllByRole("listitem")
-    .map((li) => li.querySelector("button .font-medium")?.textContent ?? "");
+    .map((li) => shownText(li.querySelector("button .font-medium")));
 const servings = () => within(dialog()).getByRole("textbox", { name: "Servings" }) as HTMLInputElement;
 const logButton = () => within(dialog()).getByRole("button", { name: /^(Log|Add to plan|Logging…)$/ });
 const figure = (macro: string) =>
@@ -133,7 +134,7 @@ describe("Recipes while browsing the log sheet", () => {
     expect(within(rows[0]).getByText("Favourite")).toBeInTheDocument();
     expect(within(rows[1]).queryByText("Favourite")).toBeNull();
     // Read aloud in full, per serving.
-    expect(rows[0].querySelector("[data-recipe-figures-line] .sr-only")!.textContent!.replace(/ /g, " ")).toBe(
+    expect(rows[0].querySelector('[data-figures-line="serving"] .sr-only')!.textContent!.replace(/ /g, " ")).toBe(
       `${formatKcal(world.shakshuka.perServing.energyKcal)} kcal · ${formatMacroGrams(world.shakshuka.perServing.proteinG)} g protein per serving`,
     );
   });
@@ -153,6 +154,35 @@ describe("Recipes while browsing the log sheet", () => {
     expect(names("Recent")).toEqual(["Quark", "Banana", "Shake", "Shakshuka"]);
     const row = within(list("Recent")).getAllByRole("listitem")[3];
     expect(row).toHaveTextContent("Last 1.5 servings");
+  });
+
+  it("starts every marked amount line of a mixed list at one slot, a catalogue food's at none, and puts the kind's glyph before Recipes, My meals and My foods", async () => {
+    renderDay();
+    await openLogSheet();
+    const recent = list("Recent").querySelector<HTMLElement>("ul")!;
+    const kinds = expectKindSlots(recent);
+    expect(kinds).toEqual(expect.arrayContaining(["food", "recipe"]));
+    expect(new Set(kinds).size).toBeGreaterThan(1);
+    expect(expectKindSlots(list("Recipes").querySelector<HTMLElement>("ul")!)).toEqual(["recipe", "recipe"]);
+    // Every marked row holds one slot, the same in a list of one kind.
+    expect(expectKindSlots(list("My meals").querySelector<HTMLElement>("ul")!)).toEqual(["meal"]);
+    expect(expectKindSlots(list("My foods").querySelector<HTMLElement>("ul")!)).toEqual(["ownFood"]);
+    // A meal's figures are drawn as a recipe's: the one figures line, after the meal's slot.
+    const mealLine = list("My meals").querySelector("li [data-kind-line]")!;
+    expect(mealLine.querySelector('[data-figures-line="meal"]')).not.toBeNull();
+    expect(list("Recipes").querySelector('li [data-kind-line] [data-figures-line="serving"]')).not.toBeNull();
+    for (const [name, kind] of [
+      ["Recipes", "recipe"],
+      ["My meals", "meal"],
+      ["My foods", "ownFood"],
+    ] as const) {
+      const heading = within(list(name)).getByRole("heading", { level: 3 });
+      expect(heading).toHaveAccessibleName(name);
+      const label = heading.querySelector(`[data-kind-label="${kind}"]`)!;
+      expect(label.querySelector("[aria-hidden] svg")).not.toBeNull();
+    }
+    // The favourites hold foods of either kind, and their heading carries no glyph.
+    expect(within(list("Favourites")).getByRole("heading", { level: 3 }).querySelector("[data-kind-label]")).toBeNull();
   });
 
   it("names each recipe's '+' for what it adds: the last servings, else 1 serving", async () => {
@@ -207,7 +237,7 @@ describe("A recipe's '+' in the log sheet", () => {
 describe("Recipes in the log sheet's results", () => {
   it("puts the recipes that match first, above the saved meals, found on the device by name or tag", async () => {
     holdRecipe(world.server, { ...world.lentils, id: "00000000-0000-4000-8000-0000000000b3", name: "Shake pancakes" });
-    jest.mocked(searchFoods).mockResolvedValue({ foods: [world.quark], near: [] });
+    jest.mocked(searchFoods).mockResolvedValue({ foods: [world.quark, ...ownFoods().foods], near: [] });
     renderDay();
     await openLogSheet();
     const reads = jest.mocked(getRecipes).mock.calls.length;
@@ -219,6 +249,19 @@ describe("Recipes in the log sheet's results", () => {
     expect(sections).toEqual(["recipe-results", "meal-results", "food-results"]);
     expect(names("Recipes")).toEqual(["Shake pancakes", "Shakshuka"]);
     expect(names("My meals")).toEqual(["Shake"]);
+    // Every marked result row holds one slot, of one class across each list. A catalogue food holds none.
+    expect(expectKindSlots(list("Recipes").querySelector<HTMLElement>("ul")!)).toEqual(["recipe", "recipe"]);
+    expect(expectKindSlots(list("My meals").querySelector<HTMLElement>("ul")!)).toEqual(["meal"]);
+    expect(expectKindSlots(list("Foods").querySelector<HTMLElement>("ul")!)).toEqual(["food", "ownFood"]);
+    // The results' headings carry the same legend as the browse lists'.
+    for (const [name, kind] of [
+      ["Recipes", "recipe"],
+      ["My meals", "meal"],
+    ] as const) {
+      const heading = within(list(name)).getByRole("heading", { level: 3 });
+      expect(heading).toHaveAccessibleName(name);
+      expect(heading.querySelector(`[data-kind-label="${kind}"] [aria-hidden] svg`)).not.toBeNull();
+    }
     // A tag finds its recipes, case and accents folded, as the shared filter does.
     fireEvent.change(search(), { target: { value: "LUNCH" } });
     await waitFor(() => expect(names("Recipes")).toEqual(["Lentil soup", "Shake pancakes"]));

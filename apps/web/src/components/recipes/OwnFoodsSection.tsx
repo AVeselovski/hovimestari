@@ -10,9 +10,8 @@ import { useId, type ReactElement } from "react";
 
 // ---------------------------------------------------------------------------
 // OwnFoodsSection: the Library's own foods, under "My foods", by name, each
-// row with its energy and protein per 100 g and the star of a favourite,
-// opening its edit sheet. Every row here is the user's own, so the rows leave
-// "Yours" out.
+// row with its energy and protein per 100 g after the own food's kind mark,
+// and the star of a favourite, opening its edit sheet.
 // While the list loads it keeps one line's room (`listLineFrame`). An empty
 // list and a list that cannot be read each say so in a line. A row whose
 // food is being read to open its sheet shows it is busy. The Foods
@@ -74,7 +73,6 @@ export function OwnFoodsSection({
               key={food.id}
               food={food}
               onOpen={onOpenFood}
-              ownMark={false}
               busy={openingId === food.id}
               description={rowDescription}
             />

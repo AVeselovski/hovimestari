@@ -39,6 +39,19 @@ describe("FoodSourceLine", () => {
     expect(within(r).queryByRole("link")).toBeNull();
   });
 
+  it("puts the person, the own food's kind glyph, before My food, and no glyph by a catalogue source", () => {
+    const own = row("user").querySelector('[data-kind-label="ownFood"]')!;
+    expect(own).toHaveTextContent(/^My food$/);
+    const glyph = own.firstElementChild!;
+    expect(glyph).toHaveAttribute("aria-hidden", "true");
+    expect(glyph.querySelector("svg")).not.toBeNull();
+    for (const source of ["fineli", "open_food_facts"] as const) {
+      const r = row(source, "6408430000258");
+      expect(r.querySelector("[data-kind-label]")).toBeNull();
+      expect(r.querySelector("svg")).toBeNull();
+    }
+  });
+
   it("names an own food's barcode beside My food, as tall as the words, so a person sees what a scan finds", () => {
     const r = row("user", "6416710030208");
     expect([...r.children].map((c) => c.textContent)).toEqual(["My food", "Barcode 6416710030208"]);
