@@ -39,13 +39,13 @@ With no recipe planned on the days and no line, the page reads "No recipes are p
 
 Lines the person left off their lists sit closed at the list's end, under **Left off**, with their count. Opened, each one has **Put back**, which puts the line back on the list and confirms with a toast, such as "Put Suola back on your lists.". Focus then moves to the next line's Put back, else to the Left off summary, else to the line put back. Left off goes away with its last line. Opening and closing it moves nothing above it.
 
-**Clear list** sits at the list's end, under Left off. It asks first in a dialog, "Clear the list?", which reads "Ticks, changes and the items you added all go. Aisle moves and lines left off stay. The plan stays as it is.". **Clear list** in the dialog clears it, a toast reads "Cleared the list.", and the page shows no list. Focus then lands on **Choose days**. When another device put a new list in its place first, the dialog reads "The list changed. It now shows as it is." and the page shows that list. [The list and its days](../features/groceries.md#the-list-and-its-days) says what Clear keeps.
+**Clear list** sits at the list's end, under Left off. It asks first in a dialog, "Clear the list?", which reads "Ticks, changes and the items you added all go. Aisle moves and lines left off stay. The plan stays as it is.". **Clear list** in the dialog clears it, a toast reads "Cleared the list.", and the page shows no list. Focus then lands on **Choose days**. When another device put a new list in its place first, there is nothing left to clear. The dialog closes, a toast reads "The list changed. It now shows as it is.", the page shows that list, and focus lands on its **Clear list**. A clear that fails says why in the dialog, right above its buttons. [The list and its days](../features/groceries.md#the-list-and-its-days) says what Clear keeps.
 
 ### The recipes sheet
 
 **Recipes on the list** reads each recipe on the list with a stepper for its whole batches, from 0 to 100. Under the name, a line reads the servings planned and what the batches buy, such as "4 servings planned · 1 batch makes 4 servings". When the plan grew past a count the person set, a further line reads such as "You set 3 before the plan changed.". [Whole batches](../features/groceries.md#whole-batches) says how the batches are counted.
 
-A press shows its count at once and sends it. Counts go out one at a time, whichever recipe they are for, and each recipe ends on the last count shown, also when the sheet is closed and opened again while one is on its way. At 0, **Fewer** is unavailable, and at 100, **More** is. A send that fails puts the list's count back, and a line pinned at the sheet's foot says why, in sight however far the list is scrolled. That line keeps its room while empty, so a failure moves nothing. The stepper never moves whatever count it shows, and each recipe's lines keep the room of their longest form, so a count changing moves nothing.
+A press shows its count at once and sends it. Counts go out one at a time, whichever recipe they are for, and each recipe ends on the last count shown, also when the sheet is closed and opened again while one is on its way. At 0, **Fewer** is unavailable, and at 100, **More** is. A send that fails puts the list's count back, and that recipe's figures line says why in a short line, such as "Could not confirm. Try again.", beside the stepper just pressed. It shows in the room the figures hold, so a failure moves nothing when it comes or goes. The next press on that recipe clears it. A count still waiting when another device puts a new list in place of this one is never sent to the new list. The stepper never moves whatever count it shows, and each recipe's lines keep the room of their longest form, so a count changing moves nothing.
 
 ### The line sheet
 
@@ -65,7 +65,7 @@ After a removal or a leave off, focus moves to the next line, else to the line b
 
 ### The add item sheet
 
-**Add an item** has **Name**, **Amount** with "Optional, as you want to read it." under it, and **Aisle**, which starts on Other. **Add** adds the item to its aisle in name order, and a toast names the aisle, such as "Added washing-up liquid to Other.". Focus goes back to **Add item**. A name or an amount over [the limits](../features/groceries.md#api) is refused under its field. An Add pressed again after an answer that was lost adds the item once.
+**Add an item** has **Name**, **Amount** with "Optional, as you want to read it." under it, and **Aisle**, which starts on Other. **Add** adds the item to its aisle in name order, and a toast names the aisle first, such as "Added to Other: washing-up liquid", so a long name never hides it. Focus goes back to **Add item**. A name or an amount over [the limits](../features/groceries.md#api) is refused under its field. An Add pressed again after an answer that was lost adds the item once.
 
 ### The days sheet
 

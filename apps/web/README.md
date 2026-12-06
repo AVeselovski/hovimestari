@@ -106,11 +106,11 @@ src/
 │   │   └── ownFoodForm.ts      The two forms' fields, a new food's start and a copy's, their parsing and the shared schemas
 │   ├── groceries/              The Groceries tab and the tick outbox:
 │   │   ├── GroceriesTab.tsx    The list, or no list, the loading frame, the failed and offline notices, the days sheet's one mount and Clear's dialog
-│   │   ├── GroceryListView.tsx  A list on the page: its head, aisles, Left off and Clear list, its sheets, and where focus goes after each change
+│   │   ├── GroceryListView.tsx  A list on the page, one per list by its id: its head, aisles, Left off and Clear list, its sheets, and where focus goes after each change
 │   │   ├── ListHead.tsx        The days row, the recipe chips, Add item, Copy as text and the waiting line, and the frame that holds their place before the first read
 │   │   ├── RecipeChips.tsx     The recipes on the list as chips, each with its batches
 │   │   ├── RecipesSheet.tsx    The recipes on the list: planned servings, and a stepper for the batches from 0 to 100
-│   │   ├── useBatchSteps.ts    The steppers' sends, held by the list view: each count shown at once, one send at a time for the whole list
+│   │   ├── useBatchSteps.ts    The steppers' sends, held by the list view: each count shown at once, one send at a time for the whole list, a failure per recipe
 │   │   ├── AisleSection.tsx    One aisle's heading, named from the catalog, and its rows
 │   │   ├── GroceryLineRow.tsx  One line: the body that ticks it, with its name and amount line, the store link and ⋯
 │   │   ├── LineSheet.tsx       A line's sheet: name, amount, aisle, Leave off my lists, its recipes, and Remove
@@ -239,7 +239,7 @@ src/
 │       ├── DecimalField.tsx    A number field with its unit inside: text with an inputMode, never type=number
 │       ├── BottomSheet.tsx     The one sheet and dialog primitive, on Base UI's Drawer
 │       ├── closingSheet.ts     A closing sheet swallows presses: every one until its exit ends, then one near the closing press for 500 ms
-│       ├── ConfirmDialog.tsx   A BottomSheet that asks before a consequential action
+│       ├── ConfirmDialog.tsx   A BottomSheet that asks before a consequential action, with why it failed above its buttons
 │       ├── FormSheet.tsx       A BottomSheet that holds one form: every form sheet is one
 │       ├── Toast.tsx           ToastProvider, ToastRegion and useToast: one toast at a time, under the sheets
 │       ├── PromptSheetBody.tsx A form sheet's body, which takes focus on a phone so no keyboard rises mid-slide
@@ -287,7 +287,7 @@ src/
 │   ├── groceryTicks.ts         Where waiting grocery ticks are stored on the device, and their removal at sign-out
 │   ├── pendingIds.ts           A one-press add's id, kept under its item and status until its answer, a day that holds it, or a minute, and held while its failure shows
 │   ├── failure.ts              What a failed write says: OfflineError, unconfirmed(), failureLine()
-│   ├── errors.ts               getErrorCode, getErrorStatus, AuthRequestError
+│   ├── errors.ts               getErrorCode, getErrorStatus, AuthRequestError, AnsweredRefusal
 │   ├── errorCopy.ts            Which error codes have catalog copy
 │   ├── decimalInput.ts         parseDecimalInput(): a typed number with a comma or a point, no sign, no grouping
 │   ├── localDate.ts            YYYY-MM-DD dates in UTC, addDays() from packages/types, formatDay() and formatDayShort() in the device's language, formatMomentDay() and formatMomentTime() for a moment in a zone, todayIn() and dayLabel()
