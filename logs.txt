@@ -1341,3 +1341,11 @@
 [frontend-engineer DONE] (2026-12-06T19:08:28Z) 21 test sites wait for the text of a line that is always on the page, red then green shown on the connectedAi test, one README bullet. 274 suites, 3177 tests (195k tokens)
 [reviewer STARTED] (2026-12-06T19:14:01Z) the test waits fix, on 778f08a: 279 suites and 3217 tests green
 [reviewer DONE] (2026-12-06T19:18:03Z) PASS with two minor notes, both applied: one more wait in CopyEntriesSheet.test.tsx, and the README bullet says the lines are always in the document (85k tokens)
+[backend-engineer STARTED] (2026-12-06T19:06:28Z) S5 server half: a favourite on saved meals, its routes, service, tool, record actions and the Activity lines
+[backend-engineer DONE] (2026-12-06T19:29:21Z) S5 server half: the favourite on saved meals, migration 0017, routes, service, the tool set_saved_meal_favourite, two record actions and their Activity lines. 146 backend suites, 1939 tests. mcp:smoke 117 checks (292k tokens)
+[validator STARTED] (2026-12-06T19:29:21Z) S5 server half
+[validator DONE] (2026-12-06T19:34:47Z) S5 server half PASS: additive, migration 0017 safe on rows, the tool mirrors the recipe favourite, three notes (156k tokens)
+[reviewer STARTED] (2026-12-06T19:34:47Z) S5 server half at b0429d1
+[reviewer DONE] (2026-12-06T19:37:54Z) S5 server half PASS with two text should-fixes (the write rules name meal favourites, one doc sentence goes) and three nits. Two mutations caught (102k tokens)
+[documentation-specialist STARTED] (2026-12-06T19:37:54Z) S5 server half: the review text fixes and the docs pass
+[documentation-specialist DONE] (2026-12-06T19:42:14Z) S5 server half: the write rules name meal favourites (3,496 characters), one untrue sentence removed, the Activity lines follow the meal and recipe pattern, open items filed (171k tokens)
