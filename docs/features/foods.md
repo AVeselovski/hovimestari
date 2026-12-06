@@ -12,6 +12,10 @@ Every food has energy in kcal and protein, carbohydrates and fat in grams, per 1
 
 A shared food can be marked retired. Search does not find a retired food, but it stays readable, keeps its figures and stays a favourite of whoever marked it.
 
+### A food's source mark
+
+Wherever foods are searched or browsed, each food's row shows where the food comes from, as a small mark at the start of the line under its name. A person marks a food the user added, a database a Fineli food, and a barcode an Open Food Facts product. A screen reader hears the source after the food's name: "Your food", "Fineli food" or "Open Food Facts product". A food from a source the app does not know has no mark, and a screen reader hears nothing more for it.
+
 ### Searching for a food
 
 Search finds a food when every word typed occurs somewhere in its Finnish or its English name, whatever the user's food-name language. A word may be part of a longer word, so "rahk" finds "maitorahka". Letter case and accents do not matter, so "jaatelo" finds "Jäätelö". Punctuation separates words and is otherwise ignored. One-character words are left out, so a search with no word of two characters or more, such as one made only of punctuation, answers nothing. Only the first eight words count. Search answers 30 foods by default and 50 at most. Retired foods and other users' foods never appear.

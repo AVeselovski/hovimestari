@@ -10,19 +10,23 @@ import type { ReactElement, ReactNode } from "react";
 //
 // - `KindMark`: the 16 px slot, 6 px before the line's text. A cooking pot
 //   for a recipe, a fork and knife for a saved meal, a person for an own
-//   food, "≈" in the mono face for an estimate. Ink-muted and hidden from
-//   assistive tech. A catalogue food (Fineli or Open Food Facts) has no
-//   glyph, and draws no slot and no gap: its line is as wide as it would be
-//   with no marks at all. The catalogue food is the most common row, and an
-//   empty slot cost a second line on nearly every food row at 375 px. So in
-//   a list that mixes kinds, a marked row's text starts 22 px to the right of
-//   a catalogue food's, and every marked row's text starts at one x.
+//   food, a database for a Fineli food, a barcode for an Open Food Facts
+//   product, "≈" in the mono face for an estimate. Ink-muted and hidden from
+//   assistive tech. The three foods are a food row's kinds (`sourceKind`),
+//   so a food row of a known source is marked and their text starts at one
+//   x. A source this build does not know is the unmarked `food`.
+//   On the Day tab and in "From your library" a catalogue food is the one
+//   kind `food` (`foodKind`), which has no glyph, and draws no slot and no
+//   gap: its line is as wide as it would be with no marks at all. So in a
+//   list there that mixes kinds, a marked row's text starts 22 px to the
+//   right of a catalogue food's.
 // - `KindLine`: an amount line with the slot in front when the kind has one.
 //   The line's own classes (truncate, wrap, the mono face) go on its text, so
 //   the slot never takes part in them.
 // - `KindWord`: the kind spoken after the row's name, between commas:
-//   "Shakshuka, Recipe, 1.5 servings". Nothing for a catalogue food, and
-//   nothing for an estimate, whose amount line already says "Estimate".
+//   "Shakshuka, Recipe, 1.5 servings", or "Rahka, Fineli food, 67 kcal".
+//   Nothing for the unmarked catalogue food, and nothing for an estimate,
+//   whose amount line already says "Estimate".
 // - `KindLabel`: the legend. The glyph before a word that names the kind,
 //   such as the Library's segment Recipes or the entry sheet's "Saved meal".
 //
@@ -46,11 +50,13 @@ const KINDS: Record<ItemKind, KindDrawing> = {
   recipe: { glyph: "kindRecipe", spoken: true },
   meal: { glyph: "kindMeal", spoken: true },
   ownFood: { glyph: "kindOwnFood", spoken: true },
+  fineliFood: { glyph: "kindFineliFood", spoken: true },
+  offFood: { glyph: "kindOffFood", spoken: true },
   food: { glyph: null, spoken: false },
   estimate: { glyph: "approx", spoken: false },
 };
 
-/** Whether the kind draws a glyph. A catalogue food draws none. */
+/** Whether the kind draws a glyph. The unmarked catalogue food, `food`, draws none. */
 export function hasGlyph(kind: ItemKind): boolean {
   return KINDS[kind].glyph !== null;
 }
@@ -101,7 +107,7 @@ export function KindLine({ kind, className = "", textClassName = "", textId, chi
   );
 }
 
-/** The kind, heard after the row's name between commas. Renders nothing for a catalogue food and an estimate. */
+/** The kind, heard after the row's name between commas. Renders nothing for the unmarked `food` kind and an estimate. */
 export function KindWord({ kind }: { kind: ItemKind }): ReactElement | null {
   const t = useTranslations("items");
   const tKind = useTranslations("items.kind");
@@ -113,7 +119,7 @@ export function KindWord({ kind }: { kind: ItemKind }): ReactElement | null {
   );
 }
 
-/** The word a row's kind is said with, for a sentence built from the catalog. Empty for a catalogue food and an estimate. */
+/** The word a row's kind is said with, for a sentence built from the catalog. Empty for the unmarked `food` kind and an estimate. */
 export function useKindWord(kind: ItemKind): string {
   const t = useTranslations("items.kind");
   return KINDS[kind].spoken ? t(kind) : "";

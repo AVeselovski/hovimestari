@@ -6,8 +6,9 @@ import { KindLabel, KindLine, KindMark, KindWord, hasGlyph, useKindWord } from "
 // ---------------------------------------------------------------------------
 // Which glyph each kind draws, and which kinds a row says aloud. The slot and
 // the legend draw the same glyph, read from one table: a recipe the pot, a
-// saved meal the fork and knife, an own food the person, an estimate "≈",
-// and a catalogue food nothing: no slot at all. Each glyph is checked by its
+// saved meal the fork and knife, an own food the person, a Fineli food the
+// database, an Open Food Facts product the barcode, an estimate "≈", and the
+// unmarked catalogue food of the Day tab nothing: no slot at all. Each glyph is checked by its
 // drawn path, so a swap between two kinds fails here.
 // ---------------------------------------------------------------------------
 
@@ -15,6 +16,8 @@ const DRAWN: [ItemKind, string][] = [
   ["recipe", ICONS.kindRecipe],
   ["meal", ICONS.kindMeal],
   ["ownFood", ICONS.kindOwnFood],
+  ["fineliFood", ICONS.kindFineliFood],
+  ["offFood", ICONS.kindOffFood],
 ];
 
 const pathOf = (el: Element): string | null | undefined => el.querySelector("svg path")?.getAttribute("d");
@@ -32,6 +35,13 @@ describe("KindMark", () => {
     // No other kind's glyph.
     for (const [, other] of DRAWN.filter(([k]) => k !== kind)) expect(path).not.toBe(other);
     expect(hasGlyph(kind)).toBe(true);
+  });
+
+  it.each(DRAWN)("draws the %s glyph in muted ink, never in a hue or the accent", (kind) => {
+    const { container } = render(<KindMark kind={kind} />);
+    const slot = container.querySelector(`[data-kind-slot="${kind}"]`)!;
+    expect(slot.className.split(/\s+/).filter((c) => c.startsWith("text-"))).toEqual(["text-ink-muted"]);
+    expect(slot.querySelector("svg")!.getAttribute("stroke")).toBe("currentColor");
   });
 
   it("draws ≈ in the mono face for an estimate, and no icon", () => {
@@ -66,6 +76,8 @@ describe("The kind, spoken", () => {
     ["recipe", "Recipe"],
     ["meal", "Saved meal"],
     ["ownFood", "Your food"],
+    ["fineliFood", "Fineli food"],
+    ["offFood", "Open Food Facts product"],
   ] as const)("says a %s between commas after the name, and gives its word to a sentence", (kind, word) => {
     const { container } = render(<KindWord kind={kind} />);
     expect(container.textContent).toBe(`, ${word},`);
