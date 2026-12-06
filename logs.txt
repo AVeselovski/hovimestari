@@ -1152,3 +1152,5 @@
 [architect STARTED] (2026-12-06T12:44:22Z) design revision 2, small
 [architect DONE] (2026-12-06T12:47:56Z) design revision 2 (8ef87c0): active searches invalidated, not reset; the app-rules room counted with every unmerged branch; row stars in two slices; ready to build in three waves
 [frontend-engineer STARTED] (2026-12-06T12:48:35Z) Library S3a: a star on recipe rows in the Library
+[frontend-engineer DONE] (2026-12-06T13:29:42Z) Library S3a: a star on every active recipe row in the Library, held rows under Favourites; gates green at d4f27e9
+[validator STARTED] (2026-12-06T13:29:42Z) Library S3a at d4f27e9
