@@ -1,10 +1,12 @@
+import { GroceryChoiceKeySchema, GroceryKeySchema } from "@hovimestari/types";
 import { describe, expect, it } from "@jest/globals";
 import { createThrowawayDb, journal, readMigration, realDatabaseAvailable } from "./support/throwawayDb.js";
 
 // What the migrations themselves refuse, on real Postgres: a database that is
 // not UTF-8, a server without the fi-x-icu collation, and a Fineli portion
 // unit the API does not name. And what a migration does to a database that
-// already holds rows.
+// already holds rows. And the grocery tables' CHECKs, which keep the same
+// key patterns and lists as the API's schemas.
 
 const run = await realDatabaseAvailable("migrations");
 const name = (what: string) => `hovi_migrations_${what}_${process.pid}_${Date.now()}`;
@@ -91,6 +93,79 @@ const name = (what: string) => `hovi_migrations_${what}_${process.pid}_${Date.no
         constraint: "food_portions_fineli_unit_known",
       });
       await expect(add("KPL_M")).resolves.toBeDefined();
+    } finally {
+      await throwaway.drop();
+    }
+  });
+
+  it("refuse a grocery row the API would refuse: a bad aisle, choice, store, key, a state without seen and a removed item", async () => {
+    const throwaway = await createThrowawayDb(name("groceries"));
+    const q = (text: string, values: unknown[] = []) => throwaway.client.query(text, values);
+    const refused = (constraint: string) => ({ code: "23514", constraint });
+    try {
+      await throwaway.migrateAll();
+      const user = (await q("INSERT INTO users (email, google_id) VALUES ('g@example.com', 'g-g') RETURNING id"))
+        .rows[0].id;
+      await expect(q("UPDATE users SET grocery_store = 'lidl' WHERE id = $1", [user])).rejects.toMatchObject(
+        refused("users_grocery_store"),
+      );
+      const list = (
+        await q(
+          "INSERT INTO grocery_lists (id, user_id, from_date, to_date) VALUES (gen_random_uuid(), $1, '2026-12-07', '2026-12-13') RETURNING id",
+          [user],
+        )
+      ).rows[0].id;
+      const item = (aisle: string) =>
+        q(
+          "INSERT INTO grocery_items (id, list_id, user_id, name, aisle) VALUES (gen_random_uuid(), $1, $2, 'Paperi', $3)",
+          [list, user, aisle],
+        );
+      await expect(item("garden")).rejects.toMatchObject(refused("grocery_items_aisle"));
+      await expect(item("other")).resolves.toBeDefined();
+      const choice = (key: string, value: string) =>
+        q("INSERT INTO grocery_choices (user_id, key, choice) VALUES ($1, $2, $3)", [user, key, value]);
+      await expect(choice("n:suola", "garden")).rejects.toMatchObject(refused("grocery_choices_choice"));
+      const seen = JSON.stringify({ from: "2026-12-07", to: "2026-12-13", recipes: [] });
+      const mark = (key: string, state: string | null, withSeen: boolean) =>
+        q(
+          `INSERT INTO grocery_marks (list_id, user_id, key, state, seen, state_at)
+           VALUES ($1, $2, $3, $4, $5::jsonb, CASE WHEN $6 THEN now() END)`,
+          [list, user, key, state, withSeen ? seen : null, withSeen],
+        );
+      await expect(mark("n:suola", "ticked", false)).rejects.toMatchObject(refused("grocery_marks_state_seen"));
+      await expect(mark(`h:${list}`, "removed", true)).rejects.toMatchObject(refused("grocery_marks_item_not_removed"));
+      await expect(mark("n:suola", "kept", true)).rejects.toMatchObject(refused("grocery_marks_state"));
+
+      // Every key the schemas accept or refuse, Postgres accepts or refuses alike.
+      const keys = [
+        `f:${list}`,
+        `h:${list}`,
+        "n:suola",
+        `n:${"ä".repeat(80)}`,
+        `n:${"🧂".repeat(80)}`,
+        "n:a\nb",
+        `f:${list.toUpperCase()}`,
+        "n:",
+        `n:${"a".repeat(81)}`,
+        "x:1",
+        `h:${list}x`,
+        "f:salt",
+        `h:${"a".repeat(36)}`,
+        `h:${"-".repeat(36)}`,
+        `f:${"a".repeat(36)}`,
+      ];
+      for (const key of keys) {
+        const markOk = await mark(key, "ticked", true).then(
+          () => true,
+          () => false,
+        );
+        expect([key, markOk]).toEqual([key, GroceryKeySchema.safeParse(key).success]);
+        const choiceOk = await choice(key, "frozen").then(
+          () => true,
+          () => false,
+        );
+        expect([key, choiceOk]).toEqual([key, GroceryChoiceKeySchema.safeParse(key).success]);
+      }
     } finally {
       await throwaway.drop();
     }

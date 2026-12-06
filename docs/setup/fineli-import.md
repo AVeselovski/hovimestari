@@ -55,6 +55,7 @@ This runbook loads a Fineli release into the food catalogue, first on your own m
    - the catalogue foods it retired: those no longer in the release, and, named one by one, those the release still lists but without usable values,
    - how many household measures were added, changed, unchanged and removed, and how many were left out for each reason,
    - the recipe counts: where they came from, how many foods have one, the five foods most recipes use, and how many stored counts changed,
+   - how many foods have Fineli's classes, and for each grocery aisle how many foods and recipe uses it holds,
    - how many foods had their name changed in case only and in nothing else, as "Names changed in case only",
    - every food whose Finnish name changed in more than case under the same Fineli id, as "Renamed under the same id",
    - the credit to Fineli and THL that the licence asks for.
@@ -86,6 +87,16 @@ This runbook loads a Fineli release into the food catalogue, first on your own m
    Read the five names. They should be kitchen staples, such as salt, water, a cooking fat, flour, onion, the shelled egg, sugar and light milk. This matters most with the committed counts, because they are release 18's and land on this release's foods by Fineli id. The figures are then the ones above, so check that each still stands beside the same food: 1081 beside iodised salt, 689 beside tap water, 546 beside the cooking fat, and 463 beside both the wheat flour and the yellow onion. A line is missing only when this release lacks that food, and the next most used food then takes the fifth place. A name that is not a staple means an id now names another food. Stop there and say so, because the counts are then on the wrong foods. With the committed counts the import makes part of this check itself: above "Most used", one line reads "The most used foods of release 18 have the same names in this release.", or a line that starts "Warning:" is followed by one line for each id that this release names differently or lacks. The check covers the ten most used foods of release 18. The import goes on either way, so read a warning before you run without `--dry-run`.
 
    The last line of the block, "Stored counts changed", says how many foods already in the catalogue got a new count. Each of them is also counted under "Changed", unless the same run counts it as back after being retired or as retired for "(arc)". The first import onto a catalogue that has no counts yet changes a few thousand foods this way, 2,556 on release 18. A new count alone never lists a food as renamed or retired.
+
+   The grocery block follows the recipe counts. Its first line is "Foods given a class:" with two counts: the foods that have one of Fineli's classes, then all the foods kept, which are the foods read less those left out. The two should be equal or nearly so. Then comes "Grocery aisles:" and one line per aisle, each indented by two spaces, in this order: Fruit and vegetables, Bread, Meat and fish, Dairy and eggs, Frozen, Pantry, Drinks and Other. Each line gives the aisle's name, how many foods it holds and how many recipe uses, in this shape:
+
+   ```text
+   Foods given a class: <foods with a class> of <foods kept>
+   Grocery aisles:
+     Fruit and vegetables <foods> foods, <uses> recipe uses
+   ```
+
+   A count of one reads "1 food" or "1 recipe use". The grocery list puts each Fineli food in an aisle by its classes. Other should hold a small share of the recipe uses. When most foods land in Other, or "Foods given a class" reads 0 of the foods kept, the release names its classes differently. Say so before anyone relies on the list's aisles. The import still runs, and the list then shows those foods under Other.
 
    Check each renamed food is still the same food. Fineli's id is how the import recognises a food, so if THL ever gave an old id to a different food, the catalogue would change that food's name and figures under every entry that points at it.
 
@@ -157,12 +168,12 @@ A wrong option or two folders answer exit code 2 with the usage line.
 
 ### When to run the import again
 
-Run the import again after an update of the app that changes what the import reads or stores, such as the recipe counts. The release already in the folder is the one to import, so steps 1 and 2 are skipped. After pulling the update:
+Run the import again after an update of the app that changes what the import reads or stores, such as the recipe counts or Fineli's classes, which the grocery list reads for its aisles. The release already in the folder is the one to import, so steps 1 and 2 are skipped. After pulling the update:
 
 1. Run the commands of step 3. The last of them runs the migrations. Such an update can bring one, and the import stops on a database that lacks it.
-2. Do the dry run of step 4, and read its recipe counts block as step 6 says.
-3. Import for real, as in step 5. This run reports the foods it rewrote under "Changed".
-4. Run the import once more, as in step 7. This run changes nothing.
+2. Do the dry run of step 4, and read its recipe counts block and its grocery block as step 6 says.
+3. Import for real, as in step 5. This run reports the foods it rewrote under "Changed". The first run on a catalogue without classes counts about every Fineli food there.
+4. Run the import once more, as in step 7. This run changes nothing, and its grocery block prints the same counts as the run before.
 
 Do the same on Fly with steps 8 to 10, after the update is deployed there.
 

@@ -11,6 +11,8 @@ export * from "./errors.js";
 export * from "./figures.js";
 export * from "./foods.js";
 export * from "./gap.js";
+export * from "./groceries.js";
+export * from "./groceryList.js";
 export * from "./gtin.js";
 export * from "./log.js";
 export * from "./numbers.js";

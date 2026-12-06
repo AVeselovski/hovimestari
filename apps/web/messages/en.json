@@ -580,7 +580,17 @@
     "cook_id_taken": "This batch was already logged. Close this and open it again.",
     "cook_entries_required": "Choose at least one serving from this batch.",
     "cook_entry_invalid": "One of these servings can no longer be added to this batch. Close this and open it again.",
-    "written_amount_invalid": "Enter an amount above zero, with at most two decimals."
+    "written_amount_invalid": "Enter an amount above zero, with at most two decimals.",
+    "grocery_days_invalid": "Choose up to 14 days, with the last on or after the first.",
+    "grocery_list_changed": "The list changed. It now shows as it is.",
+    "grocery_recipe_not_on_list": "That recipe is no longer planned on these days.",
+    "grocery_line_not_found": "That line is no longer on the list.",
+    "grocery_items_too_many": "A list holds up to 100 items of your own.",
+    "grocery_marks_too_many": "This list holds too many ticks and changes. Clear it to start again.",
+    "grocery_item_id_taken": "Something went wrong. Try again.",
+    "grocery_name_required": "Give it a name.",
+    "grocery_name_too_long": "Use up to 80 characters.",
+    "grocery_amount_too_long": "Use up to 40 characters."
   },
   "day": {
     "launcher": {

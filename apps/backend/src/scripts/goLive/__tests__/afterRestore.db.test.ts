@@ -31,6 +31,11 @@ const MOVED = [
   "food_lookups",
   "food_portions",
   "foods",
+  "grocery_batches",
+  "grocery_choices",
+  "grocery_items",
+  "grocery_lists",
+  "grocery_marks",
   "recipe_ingredients",
   "recipe_tags",
   "recipes",
@@ -48,6 +53,8 @@ const CLEANED = [
 ];
 /** Columns holding a secret that move on purpose. */
 const SECRETS_MOVED = ["__drizzle_migrations.hash", "users.password_hash"];
+/** Columns whose name looks like a secret's and holds none: a grocery line's key names a food, a name or an item. */
+const NOT_SECRETS = ["grocery_choices.key", "grocery_marks.key"];
 
 const KEPT = "kept@example.com";
 
@@ -238,7 +245,7 @@ await describeWithDb("goLiveAfterRestore", (suite) => {
     const { rows } = await suite.client.query<{ col: string; table: string }>(`
       SELECT table_name || '.' || column_name AS col, table_name AS table FROM information_schema.columns
       WHERE table_schema IN ('public', 'drizzle') AND column_name ~ '(hash|token|secret|key)'`);
-    const moved = rows.filter((r) => !CLEANED.includes(r.table)).map((r) => r.col);
+    const moved = rows.filter((r) => !CLEANED.includes(r.table) && !NOT_SECRETS.includes(r.col)).map((r) => r.col);
     expect(moved.sort()).toEqual(SECRETS_MOVED);
   });
 

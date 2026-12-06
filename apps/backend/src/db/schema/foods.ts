@@ -44,6 +44,11 @@ export const foods = pgTable(
     // Fineli's FOODTYPE (FOOD or DISH) and PROCESS code (RAW, BOIL, ...). Null elsewhere.
     fineliType: text("fineli_type"),
     fineliProcess: text("fineli_process"),
+    // Fineli's ingredient class (food.csv IGCLASS, such as VEGONI) and use class
+    // (FUCLASS, such as BRRYE), which give a grocery line its aisle. Null elsewhere,
+    // and on a Fineli food imported from a release without them.
+    fineliIgClass: text("fineli_ig_class"),
+    fineliFuClass: text("fineli_fu_class"),
     // How many of the release's recipes use this food. 0 for a food no recipe uses, and for every food that is not Fineli's.
     fineliRecipeUses: integer("fineli_recipe_uses").notNull().default(0),
     // For a Fineli food with a recipe: its ingredient rows besides water and salt. NULL without a recipe.

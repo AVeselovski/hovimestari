@@ -30,6 +30,10 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 - **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule. The Day tab lists them under the entries, and a connected assistant reads them too.
 
+## Groceries
+
+- **[Grocery list](features/groceries.md)**: one list over the days a person picks, gathered from the recipes planned on them in whole batches and merged by food into lines by aisle, each linking to the store's own search, with ticks that hold until the plan needs more, the person's own items and changes, and lines left off for good. The server keeps it and answers it through the API, and no screen shows it and no assistant tool reaches it yet.
+
 ## Connected AI
 
 - **[Connected AI](features/connected-ai.md)**: named connection keys, read only or read and write, each with a lifetime and shown once, that a person makes, lists and revokes in Settings to give their own AI assistant access over the Model Context Protocol, where it reads what the screens show, a day's gap with the person's library ranked against it, a barcode lookup, a recipe draft's preview and the rules for reading every figure. With a writing key it logs, plans, changes, marks, copies, removes and restores entries, adds and edits the person's own foods and portions, marks favourites, saves, edits and archives saved meals, creates, edits, tags and archives recipes, marks them as favourites and puts them on days, logs a batch and saves it as a recipe, and sets and removes targets, and every change it makes is recorded under the connection's name for the person to read in Settings under Activity.

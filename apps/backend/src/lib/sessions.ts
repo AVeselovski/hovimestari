@@ -1,4 +1,4 @@
-import type { FoodNameLanguage, Me, SessionGrant } from "@hovimestari/types";
+import type { FoodNameLanguage, GroceryStore, Me, SessionGrant } from "@hovimestari/types";
 import { randomUUID } from "crypto";
 import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
@@ -42,6 +42,8 @@ export const meOf = (user: UserRow): Me => ({
   // A CHECK keeps the column to the two languages.
   foodNameLanguage: user.foodNameLanguage as FoodNameLanguage,
   timeZone: user.timeZone,
+  // A CHECK keeps the column to the two stores.
+  groceryStore: user.groceryStore as GroceryStore,
 });
 
 /**

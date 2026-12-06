@@ -16,6 +16,11 @@ export const SEEDED_TABLES = [
   "food_lookups",
   "food_portions",
   "foods",
+  "grocery_batches",
+  "grocery_choices",
+  "grocery_items",
+  "grocery_lists",
+  "grocery_marks",
   "password_reset_tokens",
   "recipe_ingredients",
   "recipe_tags",
@@ -107,6 +112,30 @@ export async function seedOneOfEach(client: pg.Client, userId: string): Promise<
     `INSERT INTO removed_entries (id, user_id, row) VALUES (gen_random_uuid(), $1, '{"kind": "estimate"}')`,
     [userId],
   );
+  // A grocery list with a batch count of that recipe, a tick, an item of the person's own and an aisle choice.
+  const list = await client.query(
+    "INSERT INTO grocery_lists (id, user_id, from_date, to_date) VALUES (gen_random_uuid(), $1, '2026-01-01', '2026-01-07') RETURNING id",
+    [userId],
+  );
+  const listId = list.rows[0].id as string;
+  await client.query(
+    `INSERT INTO grocery_batches (list_id, user_id, recipe_id, batches, seen_planned, seen_from, seen_to)
+     VALUES ($1, $2, $3, 2, 3, '2026-01-01', '2026-01-07')`,
+    [listId, userId, recipe.rows[0].id],
+  );
+  await client.query(
+    `INSERT INTO grocery_marks (list_id, user_id, key, state, seen, state_at)
+     VALUES ($1, $2, $3, 'ticked', '{"from": "2026-01-01", "to": "2026-01-07", "recipes": []}', now())`,
+    [listId, userId, `f:${foodId}`],
+  );
+  await client.query(
+    "INSERT INTO grocery_items (id, list_id, user_id, name, aisle) VALUES (gen_random_uuid(), $1, $2, 'Cascade item', 'other')",
+    [listId, userId],
+  );
+  await client.query("INSERT INTO grocery_choices (user_id, key, choice) VALUES ($1, $2, 'pantry')", [
+    userId,
+    `f:${foodId}`,
+  ]);
 }
 
 /** A planned entry of saved meal `mealId` on 2026-01-01, one meal. Answers its id. */
