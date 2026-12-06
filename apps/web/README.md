@@ -73,7 +73,7 @@ src/
 │   │   ├── portionLabel.ts     portionName(): a portion's name for a reader, its Fineli unit first, and the hook that uses it
 │   │   ├── amount.ts           An amount as typed: grams or a count, its parsing, its grams and chip switches
 │   │   └── entryForm.ts        The sheet's fields, the PATCH of changed fields, its exact inverse and the preview
-│   ├── figures/                MacroFigures, the four figures in rows or in one row, and MacroDot, the dot in a macro's hue
+│   ├── figures/                MacroFigures, the four figures in rows or in one row, MacroDot, the dot in a macro's hue, and PerOneFiguresLine, one serving's or one meal's figures on one line in a row
 │   ├── foods/                  Foods on the web, and the log sheet that holds them:
 │   │   ├── FoodSheet.tsx       The log sheet: the status line, the search, a food's, a meal's and a recipe's view, the archived meals, Log, and the sheets stacked on it
 │   │   ├── useSheetNavigation.ts  The sheet's views as a stack, with each one's scroll and the row that opened the next
@@ -93,7 +93,7 @@ src/
 │   │   ├── useBarcodeMode.tsx  The search in barcode mode: text of 8 to 14 digits puts the barcode block in place of the lists
 │   │   ├── BarcodeResult.tsx   The barcode block: "Barcode {code}", Look up, the lookup's answer or failure, and the ways on from a miss
 │   │   ├── useBarcodeLookup.ts The lookup of the held code, sent on a press, with its answer kept true to the foods
-│   │   ├── FoodRow.tsx         One food in a list: names, energy and protein or a meta line, the star and "Yours" unless left out, and a trailing control
+│   │   ├── FoodRow.tsx         One food in a list: names, energy and protein per 100 g or a meta line after the kind mark, the star, and a trailing control
 │   │   ├── FoodDetail.tsx      A food's view: the header with Back, the name and the star, and the detail with figures, portions and Copy to my foods
 │   │   ├── CopyToOwnButton.tsx Copy to my foods, the one button both hosts show on a Fineli or Open Food Facts food, labelled by whether a barcode is carried
 │   │   ├── Per100gFigures.tsx  The four figures per 100 g, through MacroFigures
@@ -118,6 +118,7 @@ src/
 │   │   ├── AgainButton.tsx     A "+" named for what it adds, on the sheet's one-press add
 │   │   ├── againItems.ts       What "+" adds for a food, a meal or a recipe: its last amount
 │   │   ├── amountLabel.ts      How an amount reads: "200 g", "2 × Medium piece · 110 g", "1 meal", "1 serving"
+│   │   ├── lastLine.tsx        A food's "Last" line in Recent and Favourites, the dot kept with the grams after it
 │   │   ├── browseLogging.ts    What the browse lists need to log again and to open a food, a meal or a recipe
 │   │   ├── useLogAgain.ts      The one-press add: its pending id, held while its failure shows, one at a time
 │   │   ├── useLogForm.ts       A food's, a meal's or a recipe's log: prefill, chips, figures, state, its id and its submit
@@ -145,7 +146,9 @@ src/
 │   ├── GuestGuard.tsx          Renders a guest page, or sends a signed-in visitor on
 │   ├── FullPageSpinner.tsx     What shows while the session is restored
 │   ├── GoogleSignInButton.tsx  "Continue with Google", when the deployment offers it
-│   ├── Icon.tsx                The outline icon set
+│   ├── Icon.tsx                The outline icon set: Heroicons, and three Lucide glyphs for the kind marks
+│   ├── items/                  What kind a row stands for:
+│   │   └── KindMark.tsx        What kind a row is: the mark at the start of its amount line, the word only a screen reader hears, and the heading or segment label with its mark
 │   ├── QueryProvider.tsx       The query client for one signed-in user
 │   ├── ConnectionRevealProvider.tsx  The one new connection key not yet confirmed copied, in React state only
 │   ├── ServiceWorkerRegistration.tsx  Registers sw.js in production builds
@@ -156,7 +159,6 @@ src/
 │   │   ├── RecipeFilterSheet.tsx  The filter sheet: Sort by and four bounds per serving, held as a draft that only Show recipes applies
 │   │   ├── recipeListFilter.ts The list's order and bounds, their one type and key list, the count on Filter, and the sheet's draft read into them
 │   │   ├── RecipeRow.tsx       One recipe in the list, a link to its page, with the latest day under the order by it
-│   │   ├── RecipeFiguresLine.tsx  One serving's calories and protein on one line, for a recipe's row here and in the log sheet
 │   │   ├── SavedMealsSection.tsx  The saved meals, searched, and the archived meals opened in place
 │   │   ├── OwnFoodsSection.tsx The own foods, searched, each opening its edit sheet
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
@@ -180,7 +182,7 @@ src/
 │   │   ├── TagField.tsx        A recipe's tags, typed or tapped
 │   │   ├── tags.ts             The one comparison of tags on screen, and the tags a list of recipes uses
 │   │   ├── lineAmount.ts       How a line's amount reads
-│   │   ├── useRecipeMeta.tsx   "Serves 2 · 25 min" and a recipe's figures per serving as a line
+│   │   ├── useRecipeMeta.tsx   "Serves 2 · 25 min" for a recipe's row and page
 │   │   ├── useRecipeActions.ts A recipe's favourite and archive
 │   │   └── useRecipeDelete.ts  The one delete of a recipe, which asks first
 │   ├── shell/                  AppShell, AppHeader, TabBar, SideRail, NavLinks, OfflineStrip, EmptyTab, tabs.ts
@@ -255,6 +257,7 @@ src/
 │   ├── targetFormat.ts         formatTarget(): a target's figure, with no digit grouping
 │   ├── foodFormat.ts           formatKcal(), formatMacroGrams() and formatGrams() for display, and formatDecimalForField() for a saved value as typed
 │   ├── entryFormat.ts          formatCount(): a portion or meal count for display
+│   ├── itemKind.ts             What kind an entry, a food or a library item is: recipe, saved meal, own food, catalogue food or estimate
 │   ├── deviceTimeZone.ts       Stores the device's time zone on the account once per app start, failures dropped quietly
 │   ├── providers.ts            Reads GET /auth/providers on the server
 │   ├── queryClient.ts          The query client's defaults
@@ -288,6 +291,7 @@ src/
 │   ├── helpers/connectionsServer.ts  A fake /connections server behind the real API client, and testConnectionKey() for keys made at run time
 │   ├── helpers/reactTree.ts    Whether any component in a rendered tree still holds a string in its props or state
 │   ├── helpers/tap.ts          tap(), a tap as a browser sends it, and tapClick(), the click that ends one
+│   ├── helpers/kindSlots.ts    expectKindSlots(), the check that every row of a list has one kind line and every marked row one slot of one class
 │   ├── sheet.ts                Drives sheets through Base UI's own code: swipes, presses outside, exits, focus
 │   └── formSheet.tsx           describeFormSheetContract, the checks every form sheet runs, and stubPhone
 ├── i18n/request.ts             Pins the catalog's locale to English
@@ -345,6 +349,9 @@ The rules that bind you:
 - A second control spreads `rowControlProps`, so its attribute and its class come together. Its press, its focus and any busy ring draw on the shape inside it: `rowControlShape` for a round icon control, `rowControlButtonShape` for an outlined text button. Its send never marks the main control busy.
 - The `<li>` has no gap. The second control pads its own side towards the main control, so every point of the row presses one of the two.
 - `data-row-main` is a marker tests find the main control by. No style reads it.
+- A row that stands for an entry or an item of the library starts its amount line with `KindLine` from `src/components/items/KindMark.tsx`, and puts `KindWord` after its name for a screen reader. A kind with no glyph, a catalogue food, draws no slot, so its line starts where its name does. [What kind a row is](../../docs/app/shell.md#what-kind-a-row-is) says what each mark means.
+- A recipe's or a saved meal's row draws its figures with `PerOneFiguresLine` from `src/components/figures/`, the figures of one serving or one meal. It never draws a figures line of its own. [What kind a row is](../../docs/app/shell.md#what-kind-a-row-is) says how the line gives way where it is narrow.
+- Words in a row's line that must not split, such as "· 110 g" in a food's "Last" line (`log/lastLine.tsx`) or "per 100 g" on a food row, go in a rich-text tag that renders a `whitespace-nowrap` span.
 - Never put a background on a row or on its main control. The wash is `--row-wash`.
 
 ## Sheets and dialogs

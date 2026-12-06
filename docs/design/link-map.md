@@ -70,6 +70,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | bottom sheet, confirm dialog, sheet conventions                  | `app/shell.md#the-sheet-primitives`                                     | `### The sheet primitives`                       |
 | rows, the row form, a pressed row, dividers to the edge          | `app/shell.md#rows`                                                     | `### Rows`                                       |
 | row primitives, rowList, rowMain, the row bleed, row wash        | `app/shell.md#the-row-primitives`                                       | `### The row primitives`                         |
+| what kind a row is, the kind mark, KindMark, the legend          | `app/shell.md#what-kind-a-row-is`                                       | `### What kind a row is`                         |
 | sign-in pages, guest pages                                       | `app/auth.md`                                                           | Doc                                              |
 | settings, sign-in methods, account actions                       | `app/settings.md`                                                       | Doc                                              |
 | first-run page                                                   | `app/first-run.md`                                                      | Doc                                              |
