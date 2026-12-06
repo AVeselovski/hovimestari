@@ -1220,3 +1220,15 @@
 [backend-engineer DONE] (2026-12-06T07:22:11Z) gap slice (c): six nits closed in 2 commits (d76f305, c8d2d44); types 515, backend 140 suites / 1897, none skipped
 [documentation-specialist STARTED] (2026-12-06T07:22:11Z) gap slice (c): docs of the fill backend against the standard
 [documentation-specialist DONE] (2026-12-06T07:26:14Z) gap slice (c): docs aligned with the code in one commit (b9d14f7); docs:check 0 findings, appRules 49; flagged two requirement wordings for Artur, now in TODO.md
+[frontend-engineer STARTED] (2026-12-06T12:48:35Z) Library S4: source marks on food rows
+[frontend-engineer DONE] (2026-12-06T13:27:52Z) Library S4: source marks on food rows (Fineli database, Open Food Facts scan-barcode); gates green at 7baa628
+[validator STARTED] (2026-12-06T13:27:52Z) Library S4 at 7baa628
+[validator DONE] (2026-12-06T13:39:11Z) Library S4 PASS at 7baa628; should-fix README glyph count, note: sourceKind has no fallback for an unknown source at run time. Report library/validation-s4.md
+[ui-validator STARTED] (2026-12-06T13:39:11Z) Library S4 at 7baa628
+[ui-validator DONE] (2026-12-06T17:15:54Z) Library S4 PASS: 54 rows per size and theme carry the right mark, no movement between states, new wraps only at 375 and 320; one doc fix (the Recent line also wraps at 390)
+[reviewer STARTED] (2026-12-06T17:15:54Z) Library S4: review of the source marks diff ab1cd2d..7baa628
+[reviewer DONE] (2026-12-06T17:19:02Z) Library S4 CHANGES NEEDED, no blocker: runtime fallback in sourceKind, README glyph count, the 390 wrap in log-sheet.md, three stale comments in KindMark.tsx
+[frontend-engineer STARTED] (2026-12-06T17:19:02Z) Library S4 fix batch from the review and the browser check
+[frontend-engineer DONE] (2026-12-06T17:22:59Z) Library S4 fix batch: an unknown source draws an unmarked food (two tests red before, green after), comments, README, the measured Recent wrap, two TODO items; tip d0dc76d
+[documentation-specialist STARTED] (2026-12-06T17:22:59Z) Library S4: docs pass over the source marks slice
+[documentation-specialist DONE] (2026-12-06T17:26:48Z) Library S4 docs pass: the source mark's rule has its home in foods.md, page docs link it, the Recent wrap states what was measured, foods.md re-stamped; tip a6f4235
