@@ -95,15 +95,18 @@ src/
 │   │   │   ├── decoder.ts      The one file that imports zxing-wasm: loads the reader with the app's own wasm, reads the retail formats
 │   │   │   └── useScanner.ts   The food search's side: opens the scanner, types a read into the field, looks it up and places focus
 │   │   ├── useFoodFinder.tsx   The food search as a hook: the field, the results or the host's browse or the barcode block, the barcode carried from a miss, and the scanner and own-food sheets, for a host's header, body and stacked slots
+│   │   ├── FinderResults.tsx   The finder's results in its two layouts: one list (the log sheet, the picker), or My foods then Other matches (the Library)
+│   │   ├── FoodViewSheet.tsx   One food in a sheet over the Library: Back, the star, the detail without the log block, and its copy, edit, portion and delete sheets
 │   │   ├── CarriedLine.tsx     The line at the top of the search while a barcode from a miss is carried, in a status region, with Forget the barcode
 │   │   ├── digits.tsx          monoDigits(), which sets a barcode in mono wherever a catalog line names one
 │   │   ├── FoodSearchView.tsx  The log sheet's browse lists, the recipes and saved meals that lead its results, and FoodList, one titled list of foods
 │   │   ├── useBarcodeMode.tsx  The search in barcode mode: text of 8 to 14 digits puts the barcode block in place of the lists
 │   │   ├── BarcodeResult.tsx   The barcode block: "Barcode {code}", Look up, the lookup's answer or failure, and the ways on from a miss
 │   │   ├── useBarcodeLookup.ts The lookup of the held code, sent on a press, with its answer kept true to the foods
+│   │   ├── FoodListSection.tsx One titled list of food rows in the Library: its rows, its empty line or its held line, with what the host adds to each row
 │   │   ├── FoodRow.tsx         One food in a list: names, energy and protein per 100 g or a meta line after the food's source mark, the star, and a trailing control
-│   │   ├── FoodDetail.tsx      A food's view: the header with Back, the name and the star, and the detail with figures, portions and Copy to my foods
-│   │   ├── CopyToOwnButton.tsx Copy to my foods, the one button both hosts show on a Fineli or Open Food Facts food, labelled by whether a barcode is carried
+│   │   ├── FoodDetail.tsx      A food's view: the header with Back, the name and the star, and the detail with figures, portions and Copy as my food
+│   │   ├── CopyToOwnButton.tsx Copy as my food, the one button the log sheet, the Library and the picker show on a Fineli or Open Food Facts food, labelled by whether a barcode is carried
 │   │   ├── Per100gFigures.tsx  The four figures per 100 g, through MacroFigures
 │   │   ├── FavouriteButton.tsx The star: a 44px toggle with aria-pressed
 │   │   ├── FoodSourceLine.tsx  Where a food's figures come from, one row, with the link to the credit, the words Open Food Facts linked to the product's page, and an own food's barcode
@@ -176,7 +179,7 @@ src/
 │   ├── GuestGuard.tsx          Renders a guest page, or sends a signed-in visitor on
 │   ├── FullPageSpinner.tsx     What shows while the session is restored
 │   ├── GoogleSignInButton.tsx  "Continue with Google", when the deployment offers it
-│   ├── Icon.tsx                The outline icon set: Heroicons, and Lucide glyphs for the kind marks
+│   ├── Icon.tsx                The outline icon set: Heroicons, and Lucide glyphs for the kind marks and the Foods segment
 │   ├── items/                  What kind a row stands for, and the star a row of the Library carries:
 │   │   ├── KindMark.tsx        What kind a row is: the mark at the start of its amount line, the word only a screen reader hears, and the heading or segment label with its mark
 │   │   ├── RowStar.tsx         A row's favourite star as a control of its own, laid over the slot the row keeps for its star
@@ -185,14 +188,15 @@ src/
 │   ├── ConnectionRevealProvider.tsx  The one new connection key not yet confirmed copied, in React state only
 │   ├── ServiceWorkerRegistration.tsx  Registers sw.js in production builds
 │   ├── recipes/                The Library and a recipe's page:
-│   │   ├── RecipesTab.tsx      The Library: the three segments, each one's action and search, Filter and its order and bounds, and the editor, meal and own-food sheets
+│   │   ├── RecipesTab.tsx      The Library: the three segments, each one's action and search, Filter and its order and bounds, and the editor and meal sheets
 │   │   ├── RecipeFilterButton.tsx  Filter, the icon button after the recipes' search field, with the count in force on its corner
 │   │   ├── RecipeList.tsx      The recipes segment: Favourites and tag chips, the recipes in the order chosen, the archived recipes
 │   │   ├── RecipeFilterSheet.tsx  The filter sheet: Sort by and four bounds per serving, held as a draft that only Show recipes applies
 │   │   ├── recipeListFilter.ts The list's order and bounds, their one type and key list, the count on Filter, and the sheet's draft read into them
 │   │   ├── RecipeRow.tsx       One recipe in the list, a link to its page, with the latest day under the order by it and its star beside the link
 │   │   ├── SavedMealsSection.tsx  The saved meals, searched, and the archived meals opened in place
-│   │   ├── OwnFoodsSection.tsx The own foods, searched, each opening its edit sheet
+│   │   ├── useLibraryFoods.tsx The Foods segment for the page: the food finder's field, the segment's body, its sheets and the food view, and where focus goes
+│   │   ├── LibraryFoods.tsx    The Foods segment's body: My foods and Recently scanned, which wait for each other, or the finder's results
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
 │   │   ├── RecipeFigures.tsx   The figures card: Per serving and Total, with the servings row and its stepper on the page
 │   │   ├── RecipeLogSheet.tsx  Servings of a recipe on a day, eaten or planned
@@ -207,7 +211,7 @@ src/
 │   │   ├── recipeDraft.ts      The editor's draft: its lines, the figures as typed and what a save sends
 │   │   ├── ProseField.tsx      A labelled text area with its line: the editor's Method and Notes
 │   │   ├── IngredientRows.tsx  A recipe's lines, shown or pressed to change, a refused line's message under it, a batch's mark, a changed line's Reset and a left-out line
-│   │   ├── IngredientPicker.tsx  The picker stacked on the editor or the batch sheet: the food search, then a food's amount, with Copy to my foods for a Fineli or Open Food Facts food
+│   │   ├── IngredientPicker.tsx  The picker stacked on the editor or the batch sheet: the food search, then a food's amount, with Copy as my food for a Fineli or Open Food Facts food
 │   │   ├── PickerAmountForm.tsx  The picker's amount view: the amount, its figures, As written and Note
 │   │   ├── NotCountedSheet.tsx A line not counted, such as salt
 │   │   ├── WrittenFields.tsx   A line's amount as the recipe writes it: a number and a unit
@@ -243,6 +247,7 @@ src/
 │       │   ├── sheets.ts       The parts of a sheet: backdrop, viewport, popup, handle, header and its status line, body, footer and its actions, and a group's heading and closing line inside a body
 │       │   ├── toasts.ts       The toast's viewport, box, line and action
 │       │   └── shared.ts       Pieces two area files share, which the index does not export
+│       ├── ListEmpty.tsx       Clear search, centred under a Library search that matches nothing
 │       ├── ExternalLink.tsx    A link to another site over https, in a new tab, that tells a screen reader so, with a longer name when its words are short
 │       ├── NativeDateInput.tsx The platform's date field, uncontrolled so iOS's Reset can empty it
 │       ├── SelectField.tsx     The one select: a native select in a field's shape, with the app's chevron

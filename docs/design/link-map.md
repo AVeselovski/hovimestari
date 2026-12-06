@@ -48,6 +48,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | Library, the second tab, keeping recipes, foods and meals        | `app/recipes.md`                                                        | Doc                                              |
 | the Library's segments, its action and search                    | `app/recipes.md#the-three-segments`                                     | `### The three segments`                         |
 | the archived meals in the Library                                | `app/recipes.md#meals`                                                  | `### Meals`                                      |
+| browsing the catalogue in the Library, Recently scanned there    | `app/recipes.md#foods`                                                  | `### Foods`                                      |
+| the Library's food view                                          | `app/recipes.md#a-food-from-the-library`                                | `### A food from the Library`                    |
 | the recipe editor                                                | `app/recipes.md#the-recipe-editor`                                      | `### The recipe editor`                          |
 | the ingredient picker, adding an ingredient                      | `app/recipes.md#adding-an-ingredient`                                   | `### Adding an ingredient`                       |
 | a recipe's page                                                  | `app/recipe.md`                                                         | Doc                                              |
@@ -152,7 +154,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | Fineli import, Fineli release                             | `features/foods.md#the-fineli-import`             | `### The Fineli import`             |
 | barcode lookup, Open Food Facts product                   | `features/foods.md#looking-up-a-barcode`          | `### Looking up a barcode`          |
 | digits no barcode has, a shop's own number, Lidl codes    | `features/foods.md#looking-up-a-barcode`          | `### Looking up a barcode`          |
-| copying a food into your own, Copy to my foods            | `features/foods.md#copying-a-food-into-your-own`  | `### Copying a food into your own`  |
+| copying a food into your own, Copy as my food             | `features/foods.md#copying-a-food-into-your-own`  | `### Copying a food into your own`  |
 | carried barcode, Forget the barcode, Use barcode          | `features/foods.md#a-barcode-carried-from-a-miss` | `### A barcode carried from a miss` |
 | Open Food Facts, its credit and licence                   | `features/foods.md#open-food-facts`               | `### Open Food Facts`               |
 | food visibility, food scope                               | `features/foods.md#visibility`                    | `### Visibility`                    |
