@@ -1197,3 +1197,27 @@
 [backend-engineer DONE] (2026-12-06T07:22:11Z) gap slice (c): six nits closed in 2 commits (d76f305, c8d2d44); types 515, backend 140 suites / 1897, none skipped
 [documentation-specialist STARTED] (2026-12-06T07:22:11Z) gap slice (c): docs of the fill backend against the standard
 [documentation-specialist DONE] (2026-12-06T07:26:14Z) gap slice (c): docs aligned with the code in one commit (b9d14f7); docs:check 0 findings, appRules 49; flagged two requirement wordings for Artur, now in TODO.md
+[frontend-engineer STARTED] (2026-12-06T07:27:13Z) gap slice (d): Fill days on screen (the fill sheet, swap, remove, a different proposal, Add to plan with Undo)
+[frontend-engineer DONE] (2026-12-06T08:17:46Z) gap slice (d): Fill days sheet built, tested and measured (5 commits, tip 779978c); web 249 suites / 2880; two movements left for the owner (footer grows 36 px on a phone, a swap between names of different line counts moves the days below 24 px)
+[validator STARTED] (2026-12-06T08:17:46Z) gap slice (d): Fill days on screen
+[reviewer STARTED] (2026-12-06T08:17:46Z) gap slice (d): Fill days on screen
+[ui-validator STARTED] (2026-12-06T08:20:10Z) gap slice (d): Fill days in a browser
+[reviewer DONE] (2026-12-06T08:23:36Z) gap slice (d): pass with changes; 6 should-fix (id handling copied from the copy flow, screen readers lose the spoken distance, docs overstate what Different proposal counts, thin tests, footer jumps 36 px on a phone, three near-copies of the suggestion row), 12 nits
+[validator DONE] (2026-12-06T08:29:00Z) gap slice (d): FAIL with no blocker; 4 should-fix (the nothing-fits line is false for an empty library and breaks without targets, two paths untested, the footer grows 36 px on a phone, docs overstate what Different proposal counts), nits; figures match the server on 64 comparisons; gates green
+[ui-validator DONE] (2026-12-06T08:53:07Z) gap slice (d): PASS with 6 should-fix (a false note for an empty library, the empty note room reads as a hole, weak hierarchy in the proposal, distances wrap mid-phrase, a proposal is not announced, Different proposal's placement), 6 nits; sheet edges 0 px in every state
+[frontend-engineer STARTED] (2026-12-06T08:53:07Z) gap slice (d): one fix batch from the validation, the review and the browser check
+[frontend-engineer DONE] (2026-12-06T09:34:47Z) gap slice (d) fix batch: every finding closed in 5 commits (c8b8cd6 .. 5497d47); Different proposal in the proposal's first row, the footer identical in both views; web 251 suites / 2901
+[validator STARTED] (2026-12-06T09:34:47Z) gap slice (d): confirm the fix batch
+[ui-validator STARTED] (2026-12-06T09:34:47Z) gap slice (d): confirm the fix batch in a browser
+[reviewer STARTED] (2026-12-06T09:34:47Z) gap slice (d): confirm the fix batch
+[reviewer DONE] (2026-12-06T09:38:19Z) gap (d) confirm review: pass, four nits (day.md sentence, two day-word copies, FormSheet submitter fallback, a child-click test)
+[validator DONE] (2026-12-06T09:44:39Z) gap (d) confirm, cycle 2: code, tests, figures and gates hold (web 251 suites / 2901; 9 of 9 mutations caught); one doc sentence in day.md still to fix, three nits
+[ui-validator DONE] (2026-12-06T10:12:45Z) gap (d) confirm in a browser: pass; every earlier fix holds, footer identical in both views, no regression in the Day tab section, the copy sheet or the entry sheet; one should-fix: the result line breaks inside a distance
+[frontend-engineer STARTED] (2026-12-06T10:12:45Z) gap (d) last small batch: the result line's distances kept whole, a doc sentence, the FormSheet submitter fallback, the confirm round's nits
+[frontend-engineer DONE] (2026-12-06T12:32:59Z) gap (d) last batch at 95dab04: every distance whole in the result line (0 broken, was 2 to 6 per state), the result line's held room laid out as the line shows, the FormSheet cancelled-click fix, one day-word helper; web 252 suites / 2906
+[reviewer STARTED] (2026-12-06T12:32:59Z) gap (d) last batch, a short read of 1c93af0..95dab04
+[reviewer DONE] (2026-12-06T12:34:10Z) gap (d) last batch: pass; three nits (a key for unkeyed elements in Reserved, a cancelled and stopped click in FormSheet, a test tying the shown result line to the catalog sentence)
+[frontend-engineer STARTED] (2026-12-06T12:34:10Z) gap (d): the three review nits
+[frontend-engineer DONE] (2026-12-06T12:40:50Z) gap (d): the three review nits closed at 39b6530; web 253 suites / 2908
+[documentation-specialist STARTED] (2026-12-06T12:40:50Z) gap (d): docs against the standard and the code
+[documentation-specialist DONE] (2026-12-06T12:44:50Z) gap (d): docs trued to the code (f9e2e38), two feature docs re-stamped; docs:check 0 findings, appRules 49
