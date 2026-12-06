@@ -5,7 +5,7 @@ import { CopyToOwnButton } from "../CopyToOwnButton";
 import { copyStartOf, isCopyable, parseOwnFood, startOf, type CopyableFood } from "../ownFoodForm";
 import { detailOf, fineliFood, fineliPortion, offFood, ownFood, ownPortion } from "./support";
 
-// Copy to my foods: the one button, which food shows it and how it reads,
+// Copy as my food: the one button, which food shows it and how it reads,
 // and the start it builds for the own-food form (`copyStartOf`).
 
 const CODE = "6416710030208";
@@ -84,7 +84,7 @@ describe("copyStartOf", () => {
 
 describe("CopyToOwnButton", () => {
   const open = jest.fn();
-  const button = () => screen.queryByRole("button", { name: /^Copy to my foods/ });
+  const button = () => screen.queryByRole("button", { name: /^Copy as my food/ });
 
   beforeEach(() => open.mockReset());
 
@@ -103,7 +103,7 @@ describe("CopyToOwnButton", () => {
     rerender(<CopyToOwnButton source={food.source} unavailable={false} detail={food} copy={{ carried: null, open }} />);
     expect(button()).toBe(waiting);
     expect(button()).not.toHaveAttribute("aria-disabled");
-    expect(button()).toHaveTextContent(/^Copy to my foods$/);
+    expect(button()).toHaveTextContent(/^Copy as my food$/);
     fireEvent.click(button()!);
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ name: food.name, per100g: food.per100g }), button());
   });
@@ -121,7 +121,7 @@ describe("CopyToOwnButton", () => {
   it("says it takes the barcode while one is carried", () => {
     const food = detailOf(fineliFood("Oliiviöljy"));
     render(<CopyToOwnButton source={food.source} unavailable={false} detail={food} copy={{ carried: CODE, open }} />);
-    expect(button()).toHaveTextContent(/^Copy to my foods with the barcode$/);
+    expect(button()).toHaveTextContent(/^Copy as my food with the barcode$/);
   });
 
   it("never shows on an own food, before or after its detail", () => {

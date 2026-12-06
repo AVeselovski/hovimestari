@@ -3,7 +3,7 @@ import { expectKindSlots, shownText } from "@/__tests__/helpers/kindSlots";
 import { deferred, queryWrapper } from "@/__tests__/helpers/queryClient";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { confirmArmed, openSheet } from "@/__tests__/sheet";
-import { recordToasts, seededClient, toasts } from "@/components/day/__tests__/harness";
+import { seededClient, toasts } from "@/components/day/__tests__/harness";
 import { TODAY } from "@/components/day/__tests__/support";
 import { refusal } from "@/components/foods/__tests__/support";
 import { timeout } from "@/components/log/__tests__/logHarness";
@@ -24,12 +24,9 @@ import {
   setSavedMealArchived,
   updateSavedMeal,
 } from "@/lib/api/savedMeals";
-import { STALE } from "@/lib/queryClient";
-import { queryKeys } from "@/lib/queryKeys";
 import { readListPlace, setFocusAfterDelete, takeOpenedInApp } from "@/lib/recipeNav";
 import type { SavedMeal } from "@hovimestari/types";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import messages from "../../../../messages/en.json";
 import { RecipesTab } from "../RecipesTab";
 import { recipeOf, shakshuka } from "./recipeFixtures";
 import { FakeRecipes, serveRecipes } from "./recipeServer";
@@ -45,10 +42,11 @@ import {
   topSheet,
 } from "./recipesHarness";
 
-// The Library on its own: its states, the saved meals (new, edit,
-// archive, restore, delete) and the own foods (edit, delete), against the
-// fake server of components/day/__tests__/harness.tsx and the food store of
-// recipesHarness.tsx.
+// The Library on its own: its states and the saved meals (new, edit,
+// archive, restore, delete), against the fake server of
+// components/day/__tests__/harness.tsx and the food store of
+// recipesHarness.tsx. The Foods segment's lists and search are
+// LibraryFoods.test.tsx's, its food view FoodViewSheet.test.tsx's.
 
 jest.mock("@/contexts/AuthContext");
 jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
@@ -72,6 +70,9 @@ jest.mock("@/lib/api/targets", () => ({ getTargets: jest.fn(), putTargets: jest.
 jest.mock("@/lib/api/foods", () => ({
   getFood: jest.fn(),
   searchFoods: jest.fn(),
+  searchFoodsSplit: jest.fn(),
+  getScannedFoods: jest.fn(),
+  lookupBarcode: jest.fn(),
   getFavouriteFoods: jest.fn(),
   getOwnFoods: jest.fn(),
   setFavourite: jest.fn(),
@@ -194,7 +195,10 @@ describe("The Library's states", () => {
     expect(panel().textContent).toBe("New mealSearch my mealsMy mealsMeals you save appear here.Archived meals");
     show("Foods");
     expect(await screen.findByText("Foods you add appear here.")).toBeInTheDocument();
-    expect(panel().textContent).toBe("New foodSearch my foodsMy foodsFoods you add appear here.");
+    expect(await screen.findByText("Products you scan appear here.")).toBeInTheDocument();
+    expect(panel().textContent).toBe(
+      "New foodSearch foodsMy foodsFoods you add appear here.Recently scannedProducts you scan appear here.",
+    );
   });
 
   it("opens on the segment the address names", async () => {
@@ -248,7 +252,8 @@ describe("The Library's states", () => {
       "ownFood",
     ]);
     expect(within(section("My foods")).getAllByText("Favourite")).toHaveLength(2);
-    expect(foodRow("Rye bread")).toHaveAttribute("aria-description", "Opens it to edit.");
+    // A food row opens the food's view, not its edit form, so it says nothing of editing.
+    expect(foodRow("Rye bread")).not.toHaveAttribute("aria-description");
     expectRowList(document.querySelector<HTMLElement>('[data-list="recipes-foods"]')!);
   });
 
@@ -260,7 +265,8 @@ describe("The Library's states", () => {
     for (const [name, kind] of [
       ["Recipes", "recipe"],
       ["Meals", "meal"],
-      ["Foods", "ownFood"],
+      // Foods holds more than the person's own foods, so its glyph is the apple, never My foods' person.
+      ["Foods", "foods"],
     ] as const) {
       const tab = screen.getByRole("tab", { name });
       const label = tab.querySelector<HTMLElement>(`[data-kind-label="${kind}"]`)!;
@@ -324,7 +330,7 @@ describe("The Library's states", () => {
     expect(document.querySelector("[data-recipes-segments]")).toBe(segments);
   });
 
-  it("filters the meals and the foods by every word typed, and clears the search from a line that says none match", async () => {
+  it("filters the meals and searches the foods by every word typed, and clears the search from a line that says none match", async () => {
     serveFoods(["Rye bread", "Protein shake", "Rye crisp"]);
     renderRecipes();
     show("Meals");
@@ -338,9 +344,10 @@ describe("The Library's states", () => {
     show("Foods");
     await waitFor(() => expect(rowNames("My foods", "recipes-foods")).toHaveLength(3));
     // Each segment keeps its own search.
-    expect((screen.getByLabelText("Search my foods") as HTMLInputElement).value).toBe("");
-    fireEvent.change(screen.getByLabelText("Search my foods"), { target: { value: "rye" } });
-    expect(rowNames("My foods", "recipes-foods")).toEqual(["Rye bread", "Rye crisp"]);
+    expect((screen.getByLabelText("Search foods") as HTMLInputElement).value).toBe("");
+    fireEvent.change(screen.getByLabelText("Search foods"), { target: { value: "rye" } });
+    // The search's My foods: the server's answer, after the field rests.
+    await waitFor(() => expect(rowNames("My foods", "results-own")).toEqual(["Rye bread", "Rye crisp"]));
   });
 });
 
@@ -911,206 +918,5 @@ describe("Saved meals in the Library", () => {
     fireEvent.click(within(section("My meals")).getByRole("button", { name: "Restore Older pasta" }));
     await waitFor(() => expect(toasts().map((t) => t.textContent)).toContain("Could not confirm. Try again."));
     expect(rowNames("My meals", "archived")).toEqual(["Older pasta"]);
-  });
-});
-
-describe("Own foods in the Library", () => {
-  beforeEach(() => {
-    mockSearch.params = new URLSearchParams("show=foods");
-  });
-
-  it("opens a food's edit sheet from its row, saves a rename that moves the row, and returns focus to it", async () => {
-    renderRecipes();
-    await waitFor(() => expect(foodRow("Rye bread")).not.toBeNull());
-    fireEvent.click(foodRow("Rye bread")!);
-    const sheet = await screen.findByRole("dialog", { name: "Edit food" });
-    expect(field("Name").value).toBe("Rye bread");
-    fireEvent.change(field("Name"), { target: { value: "Barley bread" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Save food" }));
-    await waitFor(() => expect(openSheet("Edit food")).toBeNull());
-    await waitFor(() => expect(rowNames("My foods", "recipes-foods")).toEqual(["Barley bread", "Protein shake"]));
-    await waitFor(() => expect(foodRow("Barley bread")).toHaveFocus());
-  });
-
-  it("deletes from the edit sheet and puts focus on the next row, then on New food when none is left, never on the page", async () => {
-    renderRecipes();
-    await waitFor(() => expect(foodRow("Protein shake")).not.toBeNull());
-    const focus = recordFocus();
-    try {
-      for (const [name, then] of [
-        ["Protein shake", () => foodRow("Rye bread")],
-        ["Rye bread", () => action()],
-      ] as const) {
-        fireEvent.click(foodRow(name)!);
-        const sheet = await screen.findByRole("dialog", { name: "Edit food" });
-        const target = then();
-        fireEvent.click(within(sheet).getByRole("button", { name: "Delete" }));
-        const confirm = await screen.findByRole("dialog", { name: `Delete ${name}?` });
-        await confirmArmed();
-        fireEvent.click(within(confirm).getByRole("button", { name: "Delete" }));
-        await waitFor(() => expect(openSheet("Edit food")).toBeNull());
-        await waitFor(() => expect(target).toHaveFocus());
-        await act(async () => {});
-      }
-      expect(focus.focused.length).toBeGreaterThan(0);
-      expect(focus.focused.filter((el) => el === document.body)).toEqual([]);
-    } finally {
-      focus.stop();
-    }
-    expect(deleteFood).toHaveBeenCalledTimes(2);
-    await screen.findByText("Foods you add appear here.");
-  });
-
-  /** Holds the next food detail read until `release()`, then answers it from the store. */
-  function holdFoodRead(): { release: () => void } {
-    const answer = jest.mocked(getFood).getMockImplementation()!;
-    const gate = deferred<void>();
-    jest.mocked(getFood).mockImplementationOnce(async (id, options) => {
-      await gate.promise;
-      return answer(id, options);
-    });
-    return { release: () => gate.resolve() };
-  }
-
-  const openSheetTitles = () =>
-    [...document.querySelectorAll('[role="dialog"][data-open]')].map((d) => d.querySelector("h2")?.textContent);
-
-  it.each([
-    ["a meal's row", "Edit meal", () => mealRow("Chicken bowl")!],
-    ["New meal", "New meal", () => button("New meal")],
-  ])(
-    "opens one sheet, the last one asked for, when %s is pressed while a food's detail is read",
-    async (_name, title, other) => {
-      renderRecipes();
-      await waitFor(() => expect(foodRow("Rye bread")).not.toBeNull());
-      const read = holdFoodRead();
-      fireEvent.click(foodRow("Rye bread")!);
-      // The row shows the read on screen: pressed, with the busy ring in the star's place.
-      expect(foodRow("Rye bread")).toHaveAttribute("aria-busy", "true");
-      expect(foodRow("Rye bread")!.querySelector("[data-row-busy]")).not.toBeNull();
-      expect(openSheetTitles()).toEqual([]);
-      show("Meals");
-      await waitFor(() => expect(mealRow("Chicken bowl")).not.toBeNull());
-      fireEvent.click(other());
-      await waitFor(() => expect(openSheetTitles()).toEqual([title]));
-      show("Foods");
-      expect(foodRow("Rye bread")).not.toHaveAttribute("aria-busy");
-      await act(async () => read.release());
-      await act(async () => {});
-      expect(getFood).toHaveBeenCalledTimes(1);
-      expect(openSheetTitles()).toEqual([title]);
-    },
-  );
-
-  it("opens a food read before at once, from the cached detail, with no read", async () => {
-    renderRecipes();
-    await waitFor(() => expect(foodRow("Rye bread")).not.toBeNull());
-    fireEvent.click(foodRow("Rye bread")!);
-    const sheet = await screen.findByRole("dialog", { name: "Edit food" });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(openSheet("Edit food")).toBeNull());
-    expect(getFood).toHaveBeenCalledTimes(1);
-    fireEvent.click(foodRow("Rye bread")!);
-    // In the same update as the press: no read and no wait.
-    expect(openSheet("Edit food")).not.toBeNull();
-    expect(foodRow("Rye bread")).not.toHaveAttribute("aria-busy");
-    expect(getFood).toHaveBeenCalledTimes(1);
-  });
-
-  /** Opens `name`'s edit sheet once, so its detail is cached, and closes it again. */
-  async function readOnce(name: string): Promise<void> {
-    await waitFor(() => expect(foodRow(name)).not.toBeNull());
-    fireEvent.click(foodRow(name)!);
-    const sheet = await screen.findByRole("dialog", { name: "Edit food" });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(openSheet("Edit food")).toBeNull());
-  }
-
-  /** Renames `name` on the fake server only, as another device or an assistant would. */
-  function renameOnServer(name: string, to: string): string {
-    const food = [...foodStore.values()].find((f) => f.name === name)!;
-    foodStore.set(food.id, { ...food, name: to });
-    return food.id;
-  }
-
-  it("reads a food again before its sheet opens once the cached detail is older than the stale time", async () => {
-    renderRecipes();
-    await readOnce("Rye bread");
-    const row = foodRow("Rye bread")!;
-    renameOnServer("Rye bread", "Rye loaf");
-    clock.mockReturnValue(Date.parse(`${TODAY}T10:00:00Z`) + STALE.live + 1);
-    const read = holdFoodRead();
-    fireEvent.click(row);
-    expect(openSheet("Edit food")).toBeNull();
-    expect(row).toHaveAttribute("aria-busy", "true");
-    await act(async () => read.release());
-    await screen.findByRole("dialog", { name: "Edit food" });
-    expect(field("Name").value).toBe("Rye loaf");
-    expect(getFood).toHaveBeenCalledTimes(2);
-  });
-
-  it("reads a food again before its sheet opens when a write has invalidated its cached detail", async () => {
-    const { client } = renderRecipes();
-    await readOnce("Rye bread");
-    const row = foodRow("Rye bread")!;
-    const id = renameOnServer("Rye bread", "Rye loaf");
-    await act(() => client.invalidateQueries({ queryKey: queryKeys.foodDetail(id) }));
-    fireEvent.click(row);
-    expect(openSheet("Edit food")).toBeNull();
-    await screen.findByRole("dialog", { name: "Edit food" });
-    expect(field("Name").value).toBe("Rye loaf");
-    expect(getFood).toHaveBeenCalledTimes(2);
-  });
-
-  it("opens a food's stale cached detail at once while offline, with no read", async () => {
-    renderRecipes();
-    await readOnce("Rye bread");
-    clock.mockReturnValue(Date.parse(`${TODAY}T10:00:00Z`) + STALE.live + 1);
-    const onLine = jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-    act(() => void window.dispatchEvent(new Event("offline")));
-    try {
-      fireEvent.click(foodRow("Rye bread")!);
-      expect(openSheet("Edit food")).not.toBeNull();
-      expect(getFood).toHaveBeenCalledTimes(1);
-    } finally {
-      onLine.mockRestore();
-      act(() => void window.dispatchEvent(new Event("online")));
-    }
-  });
-
-  it("drops a food found gone from the list even when its read answers after another open, without a toast", async () => {
-    renderRecipes();
-    await waitFor(() => expect(foodRow("Rye bread")).not.toBeNull());
-    const row = foodRow("Rye bread")!;
-    foodStore.delete(row.getAttribute("data-food-row")!);
-    const read = holdFoodRead();
-    fireEvent.click(row);
-    show("Meals");
-    await waitFor(() => expect(mealRow("Chicken bowl")).not.toBeNull());
-    fireEvent.click(mealRow("Chicken bowl")!);
-    await waitFor(() => expect(openSheet("Edit meal")).not.toBeNull());
-    await act(async () => read.release());
-    show("Foods");
-    await waitFor(() => expect(rowNames("My foods", "recipes-foods")).toEqual(["Protein shake"]));
-    expect(openSheet("Edit meal")).not.toBeNull();
-    expect(toasts().map((t) => t.textContent)).not.toContain("This food is no longer available.");
-  });
-
-  it("takes a row whose food is gone off the list with a toast, and shows a failed read as a toast", async () => {
-    const shown = recordToasts();
-    renderRecipes();
-    await waitFor(() => expect(foodRow("Rye bread")).not.toBeNull());
-    const id = foodRow("Rye bread")!.getAttribute("data-food-row")!;
-    foodStore.delete(id);
-    fireEvent.click(document.querySelector(`[data-food-row="${id}"]`)!);
-    await waitFor(() => expect(toasts().map((t) => t.textContent)).toContain("This food is no longer available."));
-    await waitFor(() => expect(rowNames("My foods", "recipes-foods")).toEqual(["Protein shake"]));
-    jest.mocked(getFood).mockRejectedValueOnce(refusal(500, "internal"));
-    fireEvent.click(foodRow("Protein shake")!);
-    await waitFor(() => expect(shown.shown).toHaveLength(2));
-    shown.stop();
-    // "internal" is no code the app knows, so the toast says the catalog's general line.
-    expect(shown.shown[1]).toBe(messages.errors.fallback);
-    expect(openSheet("Edit food")).toBeNull();
   });
 });

@@ -15,7 +15,7 @@ import { daySummaryOf } from "./daySummary";
 import { dropFood, dropPortion, putNewFoodInSearches, putNewOwnFood, putPortion, putSavedFood } from "./foodCache";
 import { dropMeal, putMeal, putNewMeal, takeMealOutOf } from "./mealCache";
 import { forgetSeen } from "./pendingIds";
-import { queryKeys } from "./queryKeys";
+import { isSplitSearchKey, queryKeys } from "./queryKeys";
 import { dropRecipe, moveRecipe, putRecipe } from "./recipeCache";
 import { refresh } from "./refreshReads";
 import { settledWithin } from "./settledWithin";
@@ -173,9 +173,16 @@ export async function afterOwnFoodSaved(client: QueryClient, food: FoodDetail, c
       if (change === "added") putNewOwnFood(client, food);
       if (change === "edited") return;
       const written = putNewFoodInSearches(client, food);
-      const other = { predicate: (q: { queryKey: QueryKey }) => !written.has(JSON.stringify(q.queryKey)) };
-      client.removeQueries({ queryKey: queryKeys.foodSearches(), type: "inactive", ...other });
-      void client.resetQueries({ queryKey: queryKeys.foodSearches(), type: "active", ...other });
+      const other = (q: { queryKey: QueryKey }) => !written.has(JSON.stringify(q.queryKey));
+      client.removeQueries({ queryKey: queryKeys.foodSearches(), type: "inactive", predicate: other });
+      // A plain search on screen (the log sheet's, the picker's) shows nothing until its new answer lands. A split
+      // search on screen (the Library's) keeps its rows while it reads again, here and in the refetch below: the
+      // Library's food view sits over them, and the row it was opened from takes focus back when it closes.
+      void client.resetQueries({
+        queryKey: queryKeys.foodSearches(),
+        type: "active",
+        predicate: (q) => other(q) && !isSplitSearchKey(q.queryKey),
+      });
     },
     () =>
       Promise.all([
@@ -256,13 +263,17 @@ export async function afterFavourite(client: QueryClient, foodId: string): Promi
 
 /**
  * After a barcode lookup found a food: it goes into its cached detail, so
- * the food view opens on it with no read. When the lookup made the food
+ * the food view opens on it with no read, and the recently scanned products
+ * are read again, since their order changed. When the lookup made the food
  * visible to this user, every cached search is stale, since a search by
  * name now finds it. Searches on their way are cancelled first, so none
  * answers from before the lookup.
  */
 export async function afterBarcodeFound(client: QueryClient, food: FoodDetail, newlyVisible: boolean): Promise<void> {
   client.setQueryData(queryKeys.foodDetail(food.id), food);
+  // Every lookup that found a product moves it to the top of the recently scanned, so that list reads again when
+  // it is next on screen.
+  void client.invalidateQueries({ queryKey: queryKeys.foodScanned() });
   if (!newlyVisible) return;
   await client.cancelQueries({ queryKey: queryKeys.foodSearches() });
   await client.invalidateQueries({ queryKey: queryKeys.foodSearches() });

@@ -3,7 +3,7 @@
 import { useArmedAtRest } from "@/hooks/useArmedAtRest";
 import { usePressLatch } from "@/hooks/usePressGuard";
 import { favouriteFoodsQuery, ownFoodsQuery, recentsQuery, recipesQuery, savedMealsQuery } from "@/lib/queryOptions";
-import { notifyManager, useQueries, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { notifyManager, useQueries, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -50,6 +50,10 @@ import {
 // their paint a press reaches nothing, as on a sheet that slides in
 // (`useArmedAtRest`). So does a press that started while the lists waited.
 // Rows that are there at once add no delay.
+//
+// The Library's Foods segment uses the same wait over its own two lists, My
+// foods and Recently scanned (`HeldLists` with `lists`). Its lists follow
+// their data, since no sheet holds them.
 // ---------------------------------------------------------------------------
 
 /** Where the lists are: waiting for a first answer, rows shown after a wait but not yet at rest, or rows in place. */
@@ -61,16 +65,20 @@ const Lists = createContext<{ follow: boolean; ready: boolean; phase: ListsPhase
   phase: "armed",
 });
 
-/** The lists the log sheet's browsing shows, observed without reading them: the lists read them. */
-function useEveryListAnswered(): boolean {
+/** A list a host shows, by its query's key. */
+export interface WatchedList {
+  queryKey: QueryKey;
+}
+
+/** The lists the log sheet's browsing shows. */
+function logSheetLists(): readonly WatchedList[] {
+  return [recentsQuery(), favouriteFoodsQuery(), recipesQuery(false), savedMealsQuery(false), ownFoodsQuery()];
+}
+
+/** `lists`, observed without reading them: the lists read them. */
+function useEveryListAnswered(lists: readonly WatchedList[]): boolean {
   const queries = useQueries({
-    queries: [
-      { ...recentsQuery(), enabled: false },
-      { ...favouriteFoodsQuery(), enabled: false },
-      { ...recipesQuery(false), enabled: false },
-      { ...savedMealsQuery(false), enabled: false },
-      { ...ownFoodsQuery(), enabled: false },
-    ],
+    queries: lists.map((list) => ({ queryKey: list.queryKey, enabled: false })),
   });
   return queries.every((q) => q.data !== undefined || q.isError || q.fetchStatus === "paused");
 }
@@ -110,9 +118,20 @@ function useReleaseCount(): number {
   return useSyncExternalStore(subscribe, count, count);
 }
 
-/** Wraps the lists of one sheet. `follow`: they cannot be pressed now, so they show their data as it is. */
-export function HeldLists({ follow, children }: { follow: boolean; children: ReactNode }): ReactElement {
-  const answered = useEveryListAnswered();
+/**
+ * Wraps the lists of one sheet or page. `follow`: they cannot be pressed now, so they show their data as it is.
+ * `lists`: the lists that wait for one another, the log sheet's by default.
+ */
+export function HeldLists({
+  follow,
+  lists,
+  children,
+}: {
+  follow: boolean;
+  lists?: readonly WatchedList[];
+  children: ReactNode;
+}): ReactElement {
+  const answered = useEveryListAnswered(lists ?? logSheetLists());
   // State set during render, so the render that shows the rows is the one that stops the presses.
   const [waited, setWaited] = useState(!answered);
   if (!answered && !waited) setWaited(true);

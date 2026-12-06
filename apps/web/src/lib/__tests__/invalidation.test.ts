@@ -2,11 +2,14 @@ import type { Me } from "@hovimestari/types";
 import { QueryClient, QueryObserver, type QueryKey } from "@tanstack/react-query";
 import { TEST_USER } from "../../__tests__/helpers/auth";
 import { deferred, registerTestQueryClient } from "../../__tests__/helpers/queryClient";
+import { detailOf, fineliFood, ownFood } from "../../components/foods/__tests__/support";
 import {
   afterAccountChange,
   afterAddUnconfirmed,
+  afterBarcodeFound,
   afterFoodGone,
   afterFoodNameLanguageChange,
+  afterOwnFoodSaved,
   afterTargetsChange,
   afterTimeZoneChange,
 } from "../invalidation";
@@ -95,3 +98,56 @@ describe("an add that could not confirm", () => {
     unsubscribe();
   });
 });
+
+describe("an own food saved, and a barcode found, under the Library's lists", () => {
+  const plain = queryKeys.foodSearch("rahka");
+  const split = queryKeys.foodSearch("rahka", { own: true });
+
+  /** An active read of `key` that answers `first`, then `next`, and every answer its screen was shown. */
+  function watched(client: QueryClient, key: QueryKey, first: unknown, next: unknown) {
+    const fn = jest.fn().mockResolvedValueOnce(first).mockResolvedValue(next);
+    const observer = new QueryObserver(client, { queryKey: key, queryFn: fn, retry: false });
+    const shown: unknown[] = [];
+    const unsubscribe = observer.subscribe((result) => shown.push(result.data));
+    return { fn, shown, unsubscribe };
+  }
+
+  it("keeps an active split search's answer on screen while it reads again, and resets an active plain one", async () => {
+    const client = registerTestQueryClient(new QueryClient());
+    const before = { own: [], foods: [], near: [] };
+    const after = { own: [], foods: [fineliFood("Rahka, maustamaton")], near: [] };
+    const splitRead = watched(client, split, before, after);
+    const plainRead = watched(client, plain, { foods: [], near: [] }, { foods: [], near: [] });
+    await waitForAnswer(client, split);
+    await waitForAnswer(client, plain);
+    splitRead.shown.length = 0;
+    plainRead.shown.length = 0;
+    await afterOwnFoodSaved(client, detailOf(ownFood("Oma pulla")), "added");
+    // Both read again. A reset starts the plain search's count of answers afresh, so wait on the reads themselves.
+    for (let i = 0; i < 50 && (plainRead.shown.at(-1) === undefined || splitRead.fn.mock.calls.length < 2); i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    // From the save to the new answer, the split search showed its old answer, then the new one, never nothing.
+    expect(splitRead.shown).not.toContain(undefined);
+    expect(splitRead.shown.at(-1)).toEqual(after);
+    expect(splitRead.fn).toHaveBeenCalledTimes(2);
+    expect(plainRead.shown).toContain(undefined);
+    splitRead.unsubscribe();
+    plainRead.unsubscribe();
+  });
+
+  it("marks Recently scanned stale on every found answer, a product seen before too", async () => {
+    const client = registerTestQueryClient(new QueryClient());
+    client.setQueryData(queryKeys.foodScannedList(5), { foods: [] });
+    await afterBarcodeFound(client, detailOf(ownFood("Valio rahka")), false);
+    expect(client.getQueryState(queryKeys.foodScannedList(5))!.isInvalidated).toBe(true);
+  });
+});
+
+/** Waits until `key` has answered `times` reads. */
+async function waitForAnswer(client: QueryClient, key: QueryKey, times = 1): Promise<void> {
+  for (let i = 0; i < 50 && (client.getQueryState(key)?.dataUpdateCount ?? 0) < times; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  expect(client.getQueryState(key)!.dataUpdateCount).toBeGreaterThanOrEqual(times);
+}

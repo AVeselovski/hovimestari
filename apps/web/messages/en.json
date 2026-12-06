@@ -1065,8 +1065,8 @@
       "delete": "Delete food",
       "deleteTitle": "Delete {name}?",
       "deleteBody": "This removes the food and its portions.",
-      "copyToOwn": "Copy to my foods",
-      "copyToOwnWithBarcode": "Copy to my foods with the barcode",
+      "copyToOwn": "Copy as my food",
+      "copyToOwnWithBarcode": "Copy as my food with the barcode",
       "ownBarcode": "Barcode <digits>{code}</digits>"
     },
     "portionUnits": {
@@ -1128,7 +1128,15 @@
     "search": {
       "recipes": "Search my recipes",
       "meals": "Search my meals",
-      "foods": "Search my foods"
+      "foods": "Search foods"
+    },
+    "foods": {
+      "scannedTitle": "Recently scanned",
+      "scannedEmpty": "Products you scan appear here.",
+      "scannedUnavailable": "Your scanned products show here once Hovimestari can reach the server.",
+      "otherTitle": "Other matches",
+      "ownCount": "{count, plural, =0 {None of your foods matches.} one {1 of your foods matches.} other {# of your foods match.}}",
+      "otherCount": "{count, plural, one {# other match.} other {# other matches.}}"
     },
     "list": {
       "title": "Recipes",

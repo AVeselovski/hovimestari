@@ -1,6 +1,6 @@
 import { createTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { detailOf, fineliFood, ownFood } from "@/components/foods/__tests__/support";
-import type { FoodSearchResult } from "@hovimestari/types";
+import type { FoodList, FoodSearchResult } from "@hovimestari/types";
 import { dropFood, putFavourite, putNewFoodInSearches, putSavedFood } from "../foodCache";
 import { queryKeys } from "../queryKeys";
 
@@ -76,5 +76,57 @@ describe("foodCache, the near list of a cached search", () => {
     expect(held.foods.map((f) => [f.id, f.name])).toEqual([[mine.id, "Oma rahka 2"]]);
     // A food is never in both lists.
     expect(held.near).toEqual([other]);
+  });
+});
+
+describe("foodCache, the Library's lists", () => {
+  const split = queryKeys.foodSearch("Oma rahka", { own: true });
+  const scanned = queryKeys.foodScannedList(5);
+
+  function library() {
+    const client = createTestQueryClient();
+    const product = fineliFood("Valio rahka", { source: "open_food_facts", otherName: null });
+    const mine = ownFood("Oma rahka");
+    const quark = fineliFood("Rahka, maustamaton");
+    client.setQueryData<FoodList>(scanned, { foods: [product] });
+    client.setQueryData<FoodList>(queryKeys.foodOwn(), { foods: [mine] });
+    client.setQueryData<Required<FoodSearchResult>>(split, { own: [mine], foods: [quark], near: [] });
+    const list = (k: readonly unknown[]) => client.getQueryData<FoodList>(k)!.foods;
+    const answer = () => client.getQueryData<Required<FoodSearchResult>>(split)!;
+    return { client, product, mine, quark, list, answer };
+  }
+
+  it("flips a star in Recently scanned", () => {
+    const { client, product, list } = library();
+    putFavourite(client, product, true);
+    expect(list(scanned).map((f) => f.isFavourite)).toEqual([true]);
+  });
+
+  it("renames a food in Recently scanned and in a split search's own list, and drops it from both", () => {
+    const { client, product, mine, list, answer } = library();
+    putSavedFood(client, detailOf({ ...mine, name: "Oma maitorahka" }));
+    expect(answer().own.map((f) => f.name)).toEqual(["Oma maitorahka"]);
+    putSavedFood(client, detailOf({ ...product, name: "Valio maitorahka" }));
+    expect(list(scanned).map((f) => f.name)).toEqual(["Valio maitorahka"]);
+    dropFood(client, product.id);
+    dropFood(client, mine.id);
+    expect(list(scanned)).toEqual([]);
+    expect(answer().own).toEqual([]);
+  });
+
+  it("puts a new own food into the split search for its name when its own list is empty, and no other", () => {
+    const client = createTestQueryClient();
+    const quark = fineliFood("Rahka, maustamaton");
+    const made = detailOf(ownFood("Oma rahka 2"));
+    const exact = queryKeys.foodSearch(" OMA rahka 2 ", { own: true });
+    const wider = queryKeys.foodSearch("rahka", { own: true });
+    client.setQueryData<Required<FoodSearchResult>>(exact, { own: [], foods: [quark], near: [] });
+    client.setQueryData<Required<FoodSearchResult>>(wider, { own: [], foods: [quark], near: [] });
+    putNewFoodInSearches(client, made);
+    const held = client.getQueryData<Required<FoodSearchResult>>(exact)!;
+    expect(held.own.map((f) => f.id)).toEqual([made.id]);
+    // An own food is never among a split answer's other matches.
+    expect(held.foods).toEqual([quark]);
+    expect(client.getQueryData<Required<FoodSearchResult>>(wider)!.own).toEqual([]);
   });
 });

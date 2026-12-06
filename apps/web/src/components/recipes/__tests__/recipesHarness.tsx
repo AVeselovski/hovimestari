@@ -4,8 +4,16 @@ import { TODAY } from "@/components/day/__tests__/support";
 import { detailOf, ownFood, refusal, uuid } from "@/components/foods/__tests__/support";
 import { TodayProvider } from "@/components/targets/TodayProvider";
 import { ToastProvider, ToastRegion } from "@/components/ui/Toast";
-import { deleteFood, getFood, getOwnFoods, updateFood } from "@/lib/api/foods";
-import type { FoodDetail, FoodSummary, SavedMeal } from "@hovimestari/types";
+import {
+  createFood,
+  deleteFood,
+  getFood,
+  getOwnFoods,
+  getScannedFoods,
+  searchFoodsSplit,
+  updateFood,
+} from "@/lib/api/foods";
+import type { FoodDetail, FoodSummary, OwnFoodBody, SavedMeal } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -20,6 +28,10 @@ import { RecipesTab } from "../RecipesTab";
 
 /** The user's own foods on the fake server, by id, kept in name order on read. */
 export const foodStore = new Map<string, FoodDetail>();
+/** The catalogue foods on the fake server, by id: Fineli foods and scanned products, which a search finds. */
+export const catalogueStore = new Map<string, FoodDetail>();
+/** The ids of the products scanned, newest first, as `GET /foods/scanned` lists them. */
+export const scannedIds: string[] = [];
 
 const finnish = new Intl.Collator("fi");
 const summaryOf = ({ barcode: _b, fineli: _f, portions: _p, lastAmount: _l, ...s }: FoodDetail): FoodSummary => s;
@@ -32,7 +44,36 @@ export function serveFoods(names: readonly string[], overrides: Partial<FoodSumm
   jest.mocked(getOwnFoods).mockImplementation(async () => ({
     foods: [...foodStore.values()].map(summaryOf).sort((a, b) => finnish.compare(a.name, b.name)),
   }));
+  catalogueStore.clear();
+  scannedIds.length = 0;
+  // A suite that mocks these routes gets them answered from the stores, the Library's Foods segment reads them.
+  if (jest.isMockFunction(getScannedFoods))
+    jest.mocked(getScannedFoods).mockImplementation(async (limit: number) => ({
+      foods: scannedIds.slice(0, limit).flatMap((id) => {
+        const food = catalogueStore.get(id);
+        return food ? [summaryOf(food)] : [];
+      }),
+    }));
+  if (jest.isMockFunction(searchFoodsSplit))
+    jest.mocked(searchFoodsSplit).mockImplementation(async (q: string) => {
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const matches = (food: FoodDetail) => words.every((word) => food.name.toLowerCase().includes(word));
+      const byName = (a: FoodSummary, b: FoodSummary) => finnish.compare(a.name, b.name);
+      return {
+        own: [...foodStore.values()].filter(matches).map(summaryOf).sort(byName),
+        foods: [...catalogueStore.values()].filter(matches).map(summaryOf).sort(byName),
+        near: [],
+      };
+    });
+  if (jest.isMockFunction(createFood))
+    jest.mocked(createFood).mockImplementation(async (body: OwnFoodBody) => {
+      const food = detailOf(ownFood(body.name), { per100g: body.per100g, barcode: body.barcode ?? null });
+      foodStore.set(food.id, food);
+      return { ...food };
+    });
   jest.mocked(getFood).mockImplementation(async (id) => {
+    const catalogued = catalogueStore.get(id);
+    if (catalogued) return { ...catalogued };
     const food = foodStore.get(id);
     if (!food) throw refusal(404, "food_not_found");
     return { ...food };
@@ -53,6 +94,12 @@ export function serveFoods(names: readonly string[], overrides: Partial<FoodSumm
     foodStore.delete(id);
   });
   return foods;
+}
+
+/** Puts catalogue foods on the server, and lists those given as `scanned` as scanned, newest first. */
+export function serveCatalogue(foods: readonly FoodDetail[], scanned: readonly FoodDetail[] = []): void {
+  for (const food of [...foods, ...scanned]) catalogueStore.set(food.id, food);
+  scannedIds.splice(0, scannedIds.length, ...scanned.map((food) => food.id));
 }
 
 export function savedMeal(name: string, source: string | null, overrides: Partial<SavedMeal> = {}): SavedMeal {

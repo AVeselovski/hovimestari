@@ -1,9 +1,9 @@
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { createFood, lookupBarcode, searchFoods } from "@/lib/api/foods";
+import { createFood, lookupBarcode, searchFoods, searchFoodsSplit } from "@/lib/api/foods";
 import type { FoodDetail, FoodSummary, LastAmount } from "@hovimestari/types";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useRef, useState, type ReactElement } from "react";
-import { useFoodFinder, type FoodFinder } from "../useFoodFinder";
+import { useFoodFinder, type FinderLayout, type FoodFinder } from "../useFoodFinder";
 import { installLookups, keepProduct } from "./barcodeServer";
 import { installServer, quarks, settle } from "./foodSheetServer";
 import { detailOf, offFood, ownFood } from "./support";
@@ -16,6 +16,7 @@ import { detailOf, offFood, ownFood } from "./support";
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/" }));
 jest.mock("@/lib/api/foods", () => ({
   searchFoods: jest.fn(),
+  searchFoodsSplit: jest.fn(),
   getFavouriteFoods: jest.fn(),
   getOwnFoods: jest.fn(),
   getFood: jest.fn(),
@@ -37,7 +38,38 @@ interface Calls {
   finder: FoodFinder | null;
 }
 
-function Host({ calls }: { calls: Calls }): ReactElement {
+interface HostOptions {
+  layout?: FinderLayout;
+  autoFocus?: boolean;
+}
+
+/** The host on a page, not in a sheet, which would put focus in its first field itself, as the Library does. */
+function PageHost({ autoFocus }: { autoFocus: boolean }): ReactElement {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const finder = useFoodFinder({
+    open: true,
+    canPick: true,
+    inputRef,
+    contentRef,
+    say: jest.fn(),
+    onPick: jest.fn(),
+    onSavedOwnFood: jest.fn(),
+    onOwnFoodDeleted: jest.fn(),
+    onFoodGone: jest.fn(),
+    label: "Search foods",
+    autoFocus,
+  });
+  return (
+    <div ref={contentRef}>
+      {finder.field}
+      {finder.results({ browse: null, notice: null })}
+      {finder.stacked}
+    </div>
+  );
+}
+
+function Host({ calls, options }: { calls: Calls; options: HostOptions }): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -52,6 +84,7 @@ function Host({ calls }: { calls: Calls }): ReactElement {
     onOwnFoodDeleted: jest.fn(),
     onFoodGone: jest.fn(),
     label: "Search foods",
+    ...options,
   });
   calls.finder = finder;
   return (
@@ -73,9 +106,9 @@ function Host({ calls }: { calls: Calls }): ReactElement {
   );
 }
 
-function renderHost(): Calls {
+function renderHost(options: HostOptions = {}): Calls {
   const calls: Calls = { picked: [], saved: [], finder: null };
-  render(<Host calls={calls} />);
+  render(<Host calls={calls} options={options} />);
   return calls;
 }
 
@@ -167,5 +200,44 @@ describe("useFoodFinder", () => {
     await settle();
     expect(field().value).toBe("");
     expect(browse()).not.toBeNull();
+  });
+});
+
+describe("useFoodFinder's layouts", () => {
+  /** The headings of the result sections, in order. */
+  const headings = () => [...host().querySelectorAll("section > h2")].map((h) => h.textContent);
+
+  it("lays the results out as one list from the plain search by default", async () => {
+    renderHost();
+    type("rahka");
+    await settle();
+    expect(searchFoods).toHaveBeenCalledWith("rahka", expect.anything());
+    expect(searchFoodsSplit).not.toHaveBeenCalled();
+    expect(headings()).not.toContain("My foods");
+  });
+
+  it("lays out My foods, then Other matches, from the split search, with mineFirst", async () => {
+    const mine = ownFood("Rahka pancake");
+    jest.mocked(searchFoodsSplit).mockResolvedValue({ own: [mine], foods: [quarks[0]], near: [quarks[1]] });
+    const calls = renderHost({ layout: "mineFirst" });
+    type("rahka");
+    await settle();
+    expect(searchFoodsSplit).toHaveBeenCalledWith("rahka", expect.anything());
+    expect(searchFoods).not.toHaveBeenCalled();
+    expect(headings()).toEqual(["My foods", "Other matches"]);
+    expect(within(host()).queryByRole("button", { name: /as your own food/ })).toBeNull();
+    fireEvent.click(within(host()).getByRole("button", { name: /^Rahka pancake/ }));
+    expect(calls.picked.map((p) => p.food.id)).toEqual([mine.id]);
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])("on a page, with autoFocus %s, puts focus in its field: %s", async (autoFocus, focused) => {
+    render(<PageHost autoFocus={autoFocus} />);
+    await settle();
+    const input = screen.getByLabelText("Search foods");
+    if (focused) expect(input).toHaveFocus();
+    else expect(document.body).toHaveFocus();
   });
 });

@@ -20,13 +20,13 @@ export interface CopyToOwnButtonProps {
 }
 
 /**
- * Copy to my foods, under a rule: for a food from Fineli or Open Food Facts,
+ * Copy as my food, under a rule: for a food from Fineli or Open Food Facts,
  * which nobody edits. It opens the own-food form with the food's name,
  * values and portions, the portions named as the screen names them. While
  * the food search carries a barcode from a miss, it says it takes the
- * barcode, and the form opens with it. The log sheet's food view shows it
- * under the food's source line, the ingredient picker's amount view under
- * its amount, by this one rule.
+ * barcode, and the form opens with it. The log sheet's and the Library's food
+ * views show it under the food's source line, the ingredient picker's
+ * amount view under its amount, by this one rule.
  *
  * It shows as the view opens, so nothing under it moves when the detail
  * lands. Until then it waits (`aria-disabled`) and a press opens nothing.
@@ -46,7 +46,7 @@ export function CopyToOwnButton({ source, detail, unavailable, copy }: CopyToOwn
         onClick={(e) => {
           if (ready) copy.open(copyStartOf(detail, portionLabel), e.currentTarget);
         }}
-        // Balanced, so a label on two rows splits evenly: "Copy to my foods / with the barcode" at 320 px.
+        // Balanced, so a label on two rows splits evenly: "Copy as my food / with the barcode" at 320 px.
         className={`${btnWide} text-balance`}
       >
         {copy.carried === null ? t("copyToOwn") : t("copyToOwnWithBarcode")}

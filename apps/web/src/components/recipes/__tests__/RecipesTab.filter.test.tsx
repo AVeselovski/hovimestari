@@ -42,6 +42,9 @@ jest.mock("@/lib/api/targets", () => ({ getTargets: jest.fn(), putTargets: jest.
 jest.mock("@/lib/api/foods", () => ({
   getFood: jest.fn(),
   searchFoods: jest.fn(),
+  searchFoodsSplit: jest.fn(),
+  getScannedFoods: jest.fn(),
+  lookupBarcode: jest.fn(),
   getFavouriteFoods: jest.fn(),
   getOwnFoods: jest.fn(),
   setFavourite: jest.fn(),
@@ -215,7 +218,7 @@ describe("Filter, beside the search field", () => {
     await waitFor(() => expect(filterCount()).toBe("1"));
     for (const [segment, label] of [
       ["Meals", "Search my meals"],
-      ["Foods", "Search my foods"],
+      ["Foods", "Search foods"],
     ] as const) {
       fireEvent.click(screen.getByRole("tab", { name: segment }));
       expect(searchRow()).toBe(row);

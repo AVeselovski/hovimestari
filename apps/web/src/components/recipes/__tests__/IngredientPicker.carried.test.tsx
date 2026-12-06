@@ -67,7 +67,7 @@ const search = () => screen.getByLabelText("Search foods") as HTMLInputElement;
 const block = () => document.querySelector<HTMLElement>("[data-barcode-result]");
 const carried = () => picker().querySelector<HTMLElement>("[data-carried-line]");
 const amount = () => within(picker()).getByRole("textbox", { name: "Amount" }) as HTMLInputElement;
-const copyFound = () => within(picker()).findByRole("button", { name: /^Copy to my foods/ });
+const copyFound = () => within(picker()).findByRole("button", { name: /^Copy as my food/ });
 
 async function missThenSearch(): Promise<void> {
   fireEvent.change(search(), { target: { value: CODE } });
@@ -93,7 +93,7 @@ describe("IngredientPicker, a copy button whose food's detail cannot be read", (
     const waiting = await copyFound();
     expect(waiting).toHaveAttribute("aria-disabled", "true");
     await act(async () => fail(refusal(500, "internal")));
-    await waitFor(() => expect(within(picker()).queryByRole("button", { name: /^Copy to my foods/ })).toBeNull());
+    await waitFor(() => expect(within(picker()).queryByRole("button", { name: /^Copy as my food/ })).toBeNull());
   });
 });
 
@@ -104,9 +104,9 @@ describe("IngredientPicker, the olive oil", () => {
     await openFood("oliivi", "Oliiviöljy");
     fireEvent.change(amount(), { target: { value: "30" } });
     const copy = await copyFound();
-    expect(copy).toHaveTextContent("Copy to my foods with the barcode");
+    expect(copy).toHaveTextContent("Copy as my food with the barcode");
     // One copy button in the view, under the amount form.
-    expect(within(picker()).getAllByRole("button", { name: /^Copy to my foods/ })).toHaveLength(1);
+    expect(within(picker()).getAllByRole("button", { name: /^Copy as my food/ })).toHaveLength(1);
     fireEvent.click(copy);
     const sheet = await waitFor(() => openSheet("New food")!);
     const field = (label: string) => within(sheet).getByLabelText(label) as HTMLInputElement;
@@ -129,7 +129,7 @@ describe("IngredientPicker, the olive oil", () => {
     // The amount is the copy's, an own food, which offers no copy, with the grams typed kept.
     expect(await screen.findByRole("dialog", { name: "Oliiviöljy Filos" })).toBeInTheDocument();
     expect(amount()).toHaveValue("30");
-    await waitFor(() => expect(within(picker()).queryByRole("button", { name: /^Copy to my foods/ })).toBeNull());
+    await waitFor(() => expect(within(picker()).queryByRole("button", { name: /^Copy as my food/ })).toBeNull());
     expect(server.foods[oil.id]).toEqual(oil);
 
     // Added, the picker is back on its search, carrying nothing, and the next lookup finds the copy.
@@ -154,6 +154,6 @@ describe("IngredientPicker, Add", () => {
     await waitFor(() => expect(search()).toHaveValue(""));
     expect(carried()).toBeNull();
     await openFood("oliivi", "Oliiviöljy");
-    expect(await copyFound()).toHaveTextContent(/^Copy to my foods$/);
+    expect(await copyFound()).toHaveTextContent(/^Copy as my food$/);
   });
 });

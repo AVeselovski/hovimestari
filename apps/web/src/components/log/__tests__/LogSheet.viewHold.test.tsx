@@ -143,9 +143,9 @@ describe("The log sheet's views, in the half second after a row opens them", () 
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
-  it("opens no form on a second tap on Copy to my foods, and opens it after the half second", async () => {
+  it("opens no form on a second tap on Copy as my food, and opens it after the half second", async () => {
     await firstTap("Recent", /^Quark/);
-    const copy = within(dialog()).getByRole("button", { name: "Copy to my foods" });
+    const copy = within(dialog()).getByRole("button", { name: "Copy as my food" });
     // The detail lands well inside the half second, as from the cache: the button is ready.
     for (let ms = 20; ms < 200 && copy.hasAttribute("aria-disabled"); ms += 10) await wait(10);
     expect(copy).not.toHaveAttribute("aria-disabled");

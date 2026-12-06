@@ -14,7 +14,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 ## Foods
 
-- **[Foods](features/foods.md)**: the food catalogue of shared foods, such as Fineli's, and each user's own foods, with portions, favourites, names in Finnish or English, one search that finds a food by any part of either name, and a repeatable Fineli import, searched and logged in the log sheet, where each food's row is marked by its source, with own foods, typed from a label or copied from any Fineli or Open Food Facts food, kept there and in the Library. A barcode typed or scanned in the food search of the log sheet or of a recipe's ingredient picker is looked up among the user's own foods, then at Open Food Facts, and a product found there is kept for every later lookup, while one not found is added from its label, or found by name and saved as the user's own with the barcode. A connected assistant can list the products a user or their assistant looked up by barcode, newest first, and search the user's own foods apart from the rest.
+- **[Foods](features/foods.md)**: the food catalogue of Fineli's foods, scanned Open Food Facts products and each user's own foods, with portions, favourites, one search by any part of a Finnish or English name, a repeatable Fineli import, and a barcode lookup, typed or scanned, that keeps each product it finds for every later lookup. The log sheet, the Library and a recipe's ingredient picker search it, look barcodes up and copy any shared food into the user's own, and the Library and a connected assistant list the products a user scanned recently.
 
 ## Days and logging
 
@@ -47,7 +47,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 - **[The app shell](app/shell.md)**: the frame every signed-in screen sits in, with the four tabs, the sheets and the toasts.
 - **[Day](app/day.md)**: one day, its two readings against the person's targets, its entries to mark, change and remove, and the person's library ranked against its gap, to add to the plan in one press or to fill the coming week's days in one go.
-- **[Library](app/recipes.md)**: the second tab, with the recipes, the saved meals and your own foods, each a segment with its search, to make, add, edit, archive and delete. The recipes have chips, a filter sheet and orders, and a star on each active row that marks or clears a favourite without opening it.
+- **[Library](app/recipes.md)**: the second tab, in three segments with their own search: the recipes, with chips, a filter sheet, orders and a star on each active row, the saved meals, and the foods, with your own, the products you scanned recently and a search of the whole catalogue. Recipes, meals and your own foods are made, edited and deleted there, recipes and meals archived, and any food opens to read, star or copy into your own.
 - **[A recipe](app/recipe.md)**: one recipe, its figures at any number of servings, and putting servings on a day.
 - **[The batch sheet](app/batch-sheet.md)**: logging one batch of a recipe with its own ingredients and servings, changed or as written, on one day or several.
 - **[The log sheet](app/log-sheet.md)**: logging a food, a saved meal, a recipe or an estimate to a day, logging a recent item again in one press, finding a food, a meal or a recipe, looking up a barcode typed or scanned with the camera, reading its figures, and keeping foods and saved meals of your own.
