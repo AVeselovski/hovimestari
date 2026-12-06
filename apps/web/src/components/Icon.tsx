@@ -43,6 +43,8 @@ export const ICONS = {
   /** An arrow turning back: puts a stepper's number back, such as a recipe's own servings. */
   revert: "M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3",
   plus: "M12 4.5v15m7.5-7.5h-15",
+  ellipsis:
+    "M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z",
   minus: "M19.5 12h-15",
   pencil:
     "m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125",

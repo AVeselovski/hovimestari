@@ -433,6 +433,15 @@
       "submitting": "Deleting…",
       "passwordMismatch": "That password is not right. Try again.",
       "emailMismatch": "That is not this account's email. Try again."
+    },
+    "groceries": {
+      "title": "Groceries",
+      "store": "Store links",
+      "storeHint": "Each line on the list opens the store's own search for it.",
+      "stores": {
+        "s_kaupat": "S-kaupat",
+        "none": "No store links"
+      }
     }
   },
   "targets": {
@@ -1307,7 +1316,8 @@
       "chip": "{name} ×{batches, number}",
       "copy": "Copy as text",
       "waiting": "{count, plural, one {# tick not saved yet.} other {# ticks not saved yet.}}",
-      "waitingMemory": "{count, plural, one {# tick not saved. Keep the app open.} other {# ticks not saved. Keep the app open.}}"
+      "waitingMemory": "{count, plural, one {# tick not saved. Keep the app open.} other {# ticks not saved. Keep the app open.}}",
+      "add": "Add item"
     },
     "aisles": {
       "produce": "Fruit and vegetables",
@@ -1350,12 +1360,27 @@
       "moreSpoken": "{more} more, {amounts} in all",
       "moreOwnSpoken": "{more} more, plan {amounts}",
       "waiting": "Waiting for a connection.",
-      "link": "Search {store} for {name}"
+      "link": "Search {store} for {name}",
+      "change": "Change {name}",
+      "sheet": {
+        "name": "Name",
+        "amount": "Amount",
+        "aisle": "Aisle",
+        "amountHint": "From the plan: {amounts}. Leave it empty to use that.",
+        "aisleHint": "Kept for later lists.",
+        "leaveOff": "Leave off my lists",
+        "leaveOffHint": "For this list and later ones. Put it back from the end of the list.",
+        "sources": "For {names}.",
+        "remove": "Remove from list",
+        "removeItem": "Remove item",
+        "save": "Save",
+        "saving": "Saving…"
+      }
     },
     "stores": {
       "s_kaupat": "S-kaupat"
     },
-    "empty": "No recipes are planned on these days. Plan them on the Day tab.",
+    "empty": "No recipes are planned on these days. Plan them on the Day tab, or add items here.",
     "nothingToBuy": "Nothing to buy on these days.",
     "failed": "The list did not load.",
     "offline": "The list needs a connection.",
@@ -1370,7 +1395,9 @@
       "note": "Whole batches of what is planned on these days.",
       "line": "{planned, plural, one {# serving planned} other {# servings planned}} · {batches, plural, =0 {0 batches} one {# batch makes {buys, number} servings} other {# batches make {buys, number} servings}}",
       "setBefore": "You set {count, number} before the plan changed.",
-      "footnote": "Eaten servings and servings from a logged batch are not counted."
+      "footnote": "Eaten servings and servings from a logged batch are not counted.",
+      "fewer": "Fewer batches of {name}",
+      "more": "More batches of {name}"
     },
     "days": {
       "title": "Days to shop for",
@@ -1392,7 +1419,24 @@
       "copyNothing": "Nothing left to buy.",
       "putBack": "Put {name} back on your lists.",
       "tickFailed": "Could not save the tick on {name}.",
-      "ticksDropped": "{count, plural, one {The list changed, so # tick was not saved.} other {The list changed, so # ticks were not saved.}}"
+      "ticksDropped": "{count, plural, one {The list changed, so # tick was not saved.} other {The list changed, so # ticks were not saved.}}",
+      "removed": "Removed {name}.",
+      "added": "Added {name}.",
+      "cleared": "Cleared the list.",
+      "leftOff": "Left {name} off your lists."
+    },
+    "clear": {
+      "button": "Clear list",
+      "title": "Clear the list?",
+      "body": "Ticks, changes and the items you added all go. Aisle moves and lines left off stay. The plan stays as it is.",
+      "confirm": "Clear list",
+      "busy": "Clearing…"
+    },
+    "add": {
+      "title": "Add an item",
+      "amountHint": "Optional, as you want to read it.",
+      "save": "Add",
+      "saving": "Adding…"
     }
   },
   "session": {

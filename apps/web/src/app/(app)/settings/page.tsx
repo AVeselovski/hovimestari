@@ -7,6 +7,7 @@ import { AppearanceSection } from "./_components/AppearanceSection";
 import { ConnectedAiSection } from "./_components/ConnectedAiSection";
 import { FoodDataSection } from "./_components/FoodDataSection";
 import { FoodNamesSection } from "./_components/FoodNamesSection";
+import { GroceriesSection } from "./_components/GroceriesSection";
 import { SignInMethodsSection } from "./_components/SignInMethodsSection";
 import { TargetsSection } from "./_components/TargetsSection";
 
@@ -20,6 +21,7 @@ export default function SettingsPage(): ReactElement {
     <PageContainer className="space-y-6">
       <TargetsSection />
       <FoodNamesSection />
+      <GroceriesSection />
       <AppearanceSection />
       <ConnectedAiSection />
       <SignInMethodsSection />

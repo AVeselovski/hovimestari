@@ -14,6 +14,7 @@ export function AisleSection({
   words,
   listId,
   onTick,
+  onChange,
 }: {
   aisle: GroceryAisle;
   lines: readonly GroceryLine[];
@@ -21,6 +22,7 @@ export function AisleSection({
   words: GroceryWords;
   listId: string | null;
   onTick: (line: GroceryLine, ticked: boolean) => void;
+  onChange: (line: GroceryLine, opener: HTMLElement) => void;
 }): ReactElement {
   const headingId = useId();
   return (
@@ -30,7 +32,15 @@ export function AisleSection({
       </h2>
       <ul className={`${rowList} mt-2 border-t border-rule`}>
         {lines.map((line) => (
-          <GroceryLineRow key={line.key} line={line} listId={listId} store={store} words={words} onTick={onTick} />
+          <GroceryLineRow
+            key={line.key}
+            line={line}
+            listId={listId}
+            store={store}
+            words={words}
+            onTick={onTick}
+            onChange={onChange}
+          />
         ))}
       </ul>
     </section>

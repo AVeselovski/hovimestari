@@ -24,6 +24,9 @@ import type { GrocerySeen } from "@hovimestari/types";
 //   offline, or a send failed and waits to be tried again. Only a stalled
 //   entry shows the waiting cue, so a tick that goes straight through never
 //   flashes it.
+// - A line that leaves the list by the person's own change (removed, left
+//   off, or the whole list cleared) drops its press with no toast
+//   (`discard`, `dropList`): the change replaces whatever the press asked.
 // - Storage that is missing or throws, as in a private window or when full,
 //   keeps entries in memory only (`persistent` false), and the screen says to
 //   keep the app open.
@@ -325,6 +328,19 @@ export class TickOutbox {
     this.unstore(listId, key);
     this.changed();
     return true;
+  }
+
+  /**
+   * Drops the line's press, whatever its state, from memory and storage, with
+   * no answer from the server: the line is leaving the list (removed or left
+   * off), so a press still waiting must never replay onto it. A send already
+   * out finds its press gone and ends.
+   */
+  discard(listId: string, key: string): void {
+    if (!this.get(listId, key)) return;
+    this.remove(listId, key);
+    this.unstore(listId, key);
+    this.changed();
   }
 
   /** Drops every entry of `listId`, which the server no longer has. Answers how many were waiting. */

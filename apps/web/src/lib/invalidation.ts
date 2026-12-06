@@ -125,6 +125,11 @@ export async function afterFoodNameLanguageChange(client: QueryClient, me: Me): 
   );
 }
 
+/** After the grocery store is chosen: the account, and the list, whose lines link to that store or to none. */
+export async function afterGroceryStoreChange(client: QueryClient, me: Me): Promise<void> {
+  await refresh(client, [queryKeys.me(), queryKeys.groceries()], me);
+}
+
 /** After the device's time zone is stored: the account, and "today", which every targets and day read answers. */
 export async function afterTimeZoneChange(client: QueryClient, me: Me): Promise<void> {
   // Writes still out were sent in the old zone: their answers no longer go into the cache.

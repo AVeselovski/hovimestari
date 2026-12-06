@@ -152,3 +152,12 @@ export function useGroceryWords(): GroceryWords {
   const portions = useTranslations("foods.portionUnits");
   return useMemo(() => ({ t, portions }), [t, portions]);
 }
+
+/** What the plan asks of a line, without the person's own amount or what a lapsed tick asks more: "450 g". Empty for none. */
+export function planAmountLine(line: GroceryLine, words: GroceryWords): string {
+  return amountLine(
+    { ...line, own: { name: null, amount: null } },
+    { ticked: false, waiting: false, more: null },
+    words,
+  );
+}
