@@ -1,24 +1,14 @@
 "use client";
 
 import { Card } from "@/components/ui/Card";
-import {
-  fieldErrorClass,
-  fieldHintClass,
-  segmentActive,
-  segmentButton,
-  segmentInactive,
-  segmentedTray,
-} from "@/components/ui/styles";
-import { useAuth } from "@/contexts/AuthContext";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { segmentActive, segmentButton, segmentInactive, segmentedTray } from "@/components/ui/styles";
 import { useRovingChoice } from "@/hooks/useRovingChoice";
-import { updateSettings } from "@/lib/api/settings";
+import { useSettingChoice } from "@/hooks/useSettingChoice";
 import { afterFoodNameLanguageChange } from "@/lib/invalidation";
-import { meQuery } from "@/lib/queryOptions";
-import { FOOD_NAME_LANGUAGES, type FoodNameLanguage } from "@hovimestari/types";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FOOD_NAME_LANGUAGES } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
+import { SettingLine } from "./SettingLine";
 
 /**
  * The language food names are shown in, Finnish or English. Saved as soon as
@@ -27,28 +17,7 @@ import { useState, type ReactElement } from "react";
  */
 export function FoodNamesSection(): ReactElement {
   const t = useTranslations("settings.foodNames");
-  const errors = useErrorCopy();
-  const client = useQueryClient();
-  const { user, status } = useAuth();
-  const { data: me } = useQuery({ ...meQuery(), enabled: status === "authenticated" });
-  const saved = (me ?? user)?.foodNameLanguage ?? null;
-  const [pending, setPending] = useState<FoodNameLanguage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const chosen = pending ?? saved;
-
-  async function choose(next: FoodNameLanguage): Promise<void> {
-    if (next === chosen) return;
-    setError(null);
-    setPending(next);
-    try {
-      const answered = await updateSettings({ foodNameLanguage: next });
-      await afterFoodNameLanguageChange(client, answered);
-    } catch (err) {
-      setError(errors.forError(err));
-    }
-    setPending((current) => (current === next ? null : current));
-  }
-
+  const { chosen, error, choose } = useSettingChoice("foodNameLanguage", afterFoodNameLanguageChange);
   const roving = useRovingChoice(FOOD_NAME_LANGUAGES, chosen, (next) => void choose(next));
 
   return (
@@ -74,13 +43,7 @@ export function FoodNamesSection(): ReactElement {
           </button>
         ))}
       </div>
-      <p
-        id="settings-food-names-line"
-        role={error ? "alert" : undefined}
-        className={`${error ? fieldErrorClass : fieldHintClass} min-h-5`}
-      >
-        {error ?? t("hint")}
-      </p>
+      <SettingLine id="settings-food-names-line" hint={t("hint")} error={error} />
     </Card>
   );
 }

@@ -2,16 +2,13 @@
 
 import { Card } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/SelectField";
-import { fieldErrorClass, fieldHintClass, labelClass } from "@/components/ui/styles";
-import { useAuth } from "@/contexts/AuthContext";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
-import { updateSettings } from "@/lib/api/settings";
+import { labelClass } from "@/components/ui/styles";
+import { useSettingChoice } from "@/hooks/useSettingChoice";
 import { afterGroceryStoreChange } from "@/lib/invalidation";
-import { meQuery } from "@/lib/queryOptions";
 import { GROCERY_STORES, type GroceryStore } from "@hovimestari/types";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
+import { SettingLine } from "./SettingLine";
 
 /**
  * The store the grocery list links to, S-kaupat or no store, as the
@@ -21,27 +18,9 @@ import { useState, type ReactElement } from "react";
  */
 export function GroceriesSection(): ReactElement {
   const t = useTranslations("settings.groceries");
-  const errors = useErrorCopy();
-  const client = useQueryClient();
-  const { user, status } = useAuth();
-  const { data: me } = useQuery({ ...meQuery(), enabled: status === "authenticated" });
-  const saved = (me ?? user)?.groceryStore ?? "s_kaupat";
-  const [pending, setPending] = useState<GroceryStore | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const chosen = pending ?? saved;
-
-  async function choose(next: GroceryStore): Promise<void> {
-    if (next === chosen) return;
-    setError(null);
-    setPending(next);
-    try {
-      const answered = await updateSettings({ groceryStore: next });
-      await afterGroceryStoreChange(client, answered);
-    } catch (err) {
-      setError(errors.forError(err));
-    }
-    setPending((current) => (current === next ? null : current));
-  }
+  const choice = useSettingChoice("groceryStore", afterGroceryStoreChange);
+  // The account's default before it is read.
+  const chosen = choice.chosen ?? "s_kaupat";
 
   return (
     <Card labelledBy="settings-groceries">
@@ -52,7 +31,7 @@ export function GroceriesSection(): ReactElement {
       <SelectField
         id="settings-grocery-store"
         value={chosen}
-        onChange={(e) => void choose(e.target.value as GroceryStore)}
+        onChange={(e) => void choice.choose(e.target.value as GroceryStore)}
         aria-describedby="settings-grocery-store-line"
       >
         {GROCERY_STORES.map((store) => (
@@ -61,13 +40,7 @@ export function GroceriesSection(): ReactElement {
           </option>
         ))}
       </SelectField>
-      <p
-        id="settings-grocery-store-line"
-        role={error ? "alert" : undefined}
-        className={`${error ? fieldErrorClass : fieldHintClass} min-h-5`}
-      >
-        {error ?? t("storeHint")}
-      </p>
+      <SettingLine id="settings-grocery-store-line" hint={t("storeHint")} error={choice.error} />
     </Card>
   );
 }

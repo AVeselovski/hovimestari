@@ -93,4 +93,20 @@ describe("Settings, Groceries", () => {
     expect(screen.getByRole("alert")).toBe(document.getElementById("settings-grocery-store-line"));
     expect(storeLinks().length).toBeGreaterThan(0);
   });
+
+  it("keeps the hint's room, unseen, in the line's one cell while the failure shows, so nothing under it moves", async () => {
+    jest.mocked(updateSettings).mockRejectedValueOnce(refusal(500, "internal_error"));
+    renderTab(<GroceriesSection />);
+    fireEvent.change(select(), { target: { value: "none" } });
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    const line = document.getElementById("settings-grocery-store-line")!;
+    const cells = [...line.children] as HTMLElement[];
+    expect(line.className.split(" ")).toContain("grid");
+    expect(cells.map((c) => c.className.split(" ").includes("[grid-area:1/1]"))).toEqual([true, true]);
+    expect(cells[0]).toHaveTextContent("Something went wrong. Try again.");
+    expect(cells[1]).toHaveTextContent("Each line on the list opens the store's own search for it.");
+    expect(cells[1]).toHaveAttribute("aria-hidden", "true");
+    expect(cells[1].className.split(" ")).toContain("invisible");
+    expect(select()).toHaveAccessibleDescription("Something went wrong. Try again.");
+  });
 });
