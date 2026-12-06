@@ -452,7 +452,7 @@ New and changed catalog entries. No em dash, no semicolon, no judgement word.
 | `items.favouriteOf`                           | Favourite, {name}                                                                                               | S3a   |
 | `items.kind.fineliFood`                       | Fineli food                                                                                                     | S4    |
 | `items.kind.offFood`                          | Open Food Facts product                                                                                         | S4    |
-| `settings.activity.*` (two lines)             | "Marked Chicken bowl as a favourite meal." and "Took Chicken bowl off the favourite meals."                     | S5    |
+| `settings.activity.*` (two lines)             | "Marked the meal Chicken bowl as a favourite" and "Took the meal Chicken bowl off the favourites"               | S5    |
 | `recipes.filter.mealsTitle`                   | Filter meals                                                                                                    | S6b   |
 | `recipes.filter.showMeals`                    | Show meals                                                                                                      | S6b   |
 | `recipes.filter.perMeal`                      | Per meal                                                                                                        | S6b   |
@@ -821,6 +821,16 @@ Later waves:
 - Backend tests: `savedMealFavourite.db.test.ts` (204 both ways, 404 for another user's, archived markable, `unchanged` on a repeat with no record), the migration's CHECK names every action, MCP tool test, cascade walk unchanged, `appRules.test.ts` (no change to `WRITE_RULES`, re-stamps).
 - Web tests: the order in My meals, the star in the meal view, a meal row's text width with the new reserve (classes here, pixels by the ui-validator against the recipe rows'), the Library row star, `changeTextCoverage`.
 - Owner tries once live: star a meal in the Library. Open Log food: starred meals lead My meals. Ask the assistant to star one, and see it in Settings, Activity.
+
+#### As built, S5 server half (`feat/saved-meal-favourites-api`)
+
+S5 was split in two, because the web deploys minutes before the server and an installed app runs an old build for days. The server half is additive: the web live before it keeps working unchanged.
+
+- Built: migration `0017_saved_meal_favourites.sql` (the column and the regenerated CHECK, all 36 actions), `favourite: z.boolean().default(false)` on `SavedMealSchema`, the two actions, `setSavedMealFavourite` and `recordedSetSavedMealFavourite`, `PUT` and `DELETE /saved-meals/:id/favourite` (one route loop with archiving, as recipes have), `set_saved_meal_favourite` (destructive, as `set_recipe_favourite`), `favourite` in both meal reads and both tool descriptions, the smoke check's tool name and one comparison, and the two Activity lines with their catalog entries, worded as the meal archive and recipe favourite lines are. `migrations.test.ts` now checks that the last migration writing `assistant_changes_action` names exactly `ASSISTANT_CHANGE_ACTIONS`, so every later action slice is held to it.
+- The order of My meals is the web's, as the recipes' favourites-first is (`favouritesFirst` in `RecipeRows.tsx`). `listSavedMeals` stays in Finnish name order, so the Library's Meals list and `list_saved_meals` keep theirs. `quick-logging.md` is unchanged.
+- The section 7 sentence is "A saved meal can be a favourite, as a recipe can." (50 characters), and the tool's description leaves out the order, since nothing orders by the mark yet. `APP_RULES` 11,754 to 11,804. `WRITE_RULES` 3,496: the opening list now names foods, meals and recipes as what can be marked as favourites.
+- `SavedMeal`'s parsed type now requires `favourite`, so 16 web test fixtures gained `favourite: false`. No production web file changed but `changeText.ts`.
+- Left for the web half: the star on Library meal rows (reserve slot, `RowStar`, `useHeldMembership`) and in `MealView`, a meal favourite hook (ideally the generic favourite-marks hook from the `TODO.md` item on food favourites), `mealCache` writes for the mark, `afterMealFavourite` in `invalidation.ts`, favourites first in `SavedMealList`, the page docs (`recipes.md` Meals rows, `log-sheet.md` My meals order and the meal view's star), `quick-logging.md` line 45, and then the order sentence in section 7 and the tool description.
 
 ### S6a `feat/library-filters-api` (backend)
 

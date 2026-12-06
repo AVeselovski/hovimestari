@@ -66,7 +66,7 @@ Under everything else, **Past connections** lists each revoked key that made cha
 
 **Activity** opens a sheet titled "Changes by Claude on my laptop", with "Everything this connection changed, newest first." under the title. It shows the connection's [record of changes](../features/connected-ai.md#the-record-of-changes) and says "Loading the changes…" until the first page is in. A connection whose row counts more than three changes opens a tall sheet, which keeps its height while the list lands. One that counts three or fewer opens as tall as its changes. Each change has three parts, with a rule between changes:
 
-- What was changed, in semibold, such as "Planned Oat porridge", "Marked 3 entries eaten", "Changed the meal Chicken bowl" or "Set targets from 1 December 2026".
+- What was changed, in semibold, such as "Planned Oat porridge", "Marked 3 entries eaten", "Changed the meal Chicken bowl", "Marked the meal Chicken bowl as a favourite" or "Set targets from 1 December 2026".
 - Its details in the monospaced face, one line each, such as "For 21 November 2026 · 150 g · 98 kcal · 16.5 g protein", "Amount: 150 g to 200 g" or "Replaced: Calories 1900 to 2300 kcal · Protein 130 to 170 g". Figures that changed take two lines, "Figures, before: …" and "Figures, after: …". A line's label is in the muted ink. A favourite or an archive has no details.
 - When it was made, "19 November 2026 at 14:32", in the muted ink, in the account's time zone and the device's language.
 
