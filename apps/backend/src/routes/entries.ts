@@ -4,6 +4,7 @@ import {
   EntryPatchBodySchema,
   EntryRemoveManyBodySchema,
   EntryStatusBodySchema,
+  PlanEntriesBodySchema,
 } from "@hovimestari/types";
 import { Router, type Router as IRouter } from "express";
 import { parseBody } from "../lib/parseBody.js";
@@ -13,6 +14,7 @@ import { authenticate } from "../middleware/authenticate.js";
 import {
   addEntry,
   copyEntries,
+  planEntries,
   removeEntries,
   removeEntry,
   restoreEntry,
@@ -41,6 +43,13 @@ entriesRouter.post("/status", async (req, res) => {
 entriesRouter.post("/copy", async (req, res) => {
   const body = parseBody(CopyEntriesBodySchema, req.body);
   const { value, outcome } = await copyEntries(await contextFor(req), body);
+  res.status(statusOf(outcome)).json(value);
+});
+
+// POST /entries/plan. Planned adds in one all-or-nothing write, such as a fill the person accepted.
+entriesRouter.post("/plan", async (req, res) => {
+  const body = parseBody(PlanEntriesBodySchema, req.body);
+  const { value, outcome } = await planEntries(await contextFor(req), body);
   res.status(statusOf(outcome)).json(value);
 });
 

@@ -1,14 +1,13 @@
 import type { CopyEntriesBody, CopyEntriesResult, Figures } from "@hovimestari/types";
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { entries, removedEntries } from "../../db/schema/index.js";
+import { entries } from "../../db/schema/index.js";
 import { appError } from "../../lib/errors.js";
 import { basisColumnsOf, entriesOf, selectEntries } from "../entryRows.js";
 import { getDay } from "../reads/days.js";
 import { readRecipeForEntry } from "../recipeValues.js";
 import { lockUserForWrite } from "../sourceValues.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
-
-type EntryInsert = typeof entries.$inferInsert;
+import { newIds, refuseForeignHolders, type EntryInsert } from "./entryValues.js";
 
 /**
  * Copies the user's entries to `toDate`, each with the id the caller chose
@@ -16,7 +15,8 @@ type EntryInsert = typeof entries.$inferInsert;
  * source's basis, amount and references as they are, so a hidden source
  * copies too. A copy of a cook's entry is a plain entry of its recipe, with
  * the recipe's serving now, also when the recipe was deleted since. Ids
- * already copied are skipped, also when a repeat of the same copy commits
+ * already copied or since removed are skipped, in either case of letters
+ * (`newIds`), also when a repeat of the same copy commits
  * them while this one runs, and a copy that inserted nothing answers
  * `replayed`. A source the user does not have: 404 `entry_not_found`. An id
  * another user holds: 409 `entry_id_taken`.
@@ -28,17 +28,8 @@ export async function copyEntries(
   const ids = pairs.map((p) => p.id);
   const inserted = await ctx.db.transaction(async (tx) => {
     await lockUserForWrite(tx, ctx.userId);
-    const [held, removed] = await Promise.all([
-      tx.select({ id: entries.id, userId: entries.userId }).from(entries).where(inArray(entries.id, ids)),
-      tx
-        .select({ id: removedEntries.id, userId: removedEntries.userId })
-        .from(removedEntries)
-        .where(inArray(removedEntries.id, ids)),
-    ]);
-    const taken = [...held, ...removed];
-    if (taken.some((t) => t.userId !== ctx.userId)) throw appError("entry_id_taken", 409);
-    const done = new Set(taken.map((t) => t.id));
-    const todo = pairs.filter((p) => !done.has(p.id));
+    const fresh = await newIds(tx, ctx.userId, ids);
+    const todo = pairs.filter((p) => fresh.has(p.id.toLowerCase()));
     if (todo.length === 0) return 0;
 
     const sources = await tx
@@ -95,18 +86,13 @@ export async function copyEntries(
         .returning({ id: entries.id });
       count += copy.length;
     }
+    // A repeat of this copy in flight took them, or another user did.
     if (count < todo.length) {
-      // A repeat of this copy in flight took them, or another user did.
-      const holders = await tx
-        .select({ userId: entries.userId })
-        .from(entries)
-        .where(
-          inArray(
-            entries.id,
-            todo.map((p) => p.id),
-          ),
-        );
-      if (holders.some((h) => h.userId !== ctx.userId)) throw appError("entry_id_taken", 409);
+      await refuseForeignHolders(
+        tx,
+        ctx.userId,
+        todo.map((p) => p.id),
+      );
     }
     return count;
   });

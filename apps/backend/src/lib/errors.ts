@@ -172,6 +172,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   grocery_name_required: "Give the line a name.",
   grocery_name_too_long: "A name is at most 80 characters.",
   grocery_amount_too_long: "An amount is at most 40 characters.",
+  fill_date_past: "Only today and later days can be filled.",
+  fill_item_not_found: "Something in this proposal is no longer in your library. Ask for a different proposal.",
 };
 
 /** An AppError for `code`, with the code's fixed message, and when to try again if that is known. */

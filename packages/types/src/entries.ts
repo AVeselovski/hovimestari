@@ -129,7 +129,8 @@ export const EntryPatchBodySchema = z
   })
   .refine((p) => Object.values(p).some((v) => v !== undefined), { error: "invalid_request" });
 
-const uniqueIds = (ids: string[]) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length;
+/** Whether `ids` holds each id once, compared without case. */
+export const uniqueIds = (ids: string[]) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length;
 
 /** `POST /entries/status`: the entries to change, as listed on screen. */
 export const EntryStatusBodySchema = z.object({

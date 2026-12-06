@@ -142,7 +142,16 @@ describe("APP_RULES", () => {
     for (const phrase of ["needs no approval", "without asking", "no need to ask"]) {
       expect(WRITE_RULES.toLowerCase()).not.toContain(phrase);
     }
-    expect(WRITE_RULES).toContain("Like every change, remove entries only when the person has asked for it.");
+    expect(WRITE_RULES).toContain("Remove entries only when the person asks.");
+  });
+
+  it("says to quote the result's figures and never the assistant's own, and to relay a refusal in the app's words", () => {
+    expect(WRITE_RULES).toContain("Quote figures from the result, never your own.");
+    expect(WRITE_RULES).toContain("tell the person what it said, and do not work around it.");
+  });
+
+  it("asks the assistant to say which days a fill leaves open", () => {
+    expect(APP_RULES).toContain("Say which days stay open, with afterGap.");
   });
 
   it("tells the assistant to quote a recipe's figures, and to enter a recipe from its foods through a preview", () => {

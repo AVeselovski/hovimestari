@@ -56,7 +56,7 @@ A cook is one batch made from a recipe, with its own lines and the servings it g
 
 ## 10. The gap and the list
 *(Sources: the-gap.md)*
-gap is what a day with targets, today or later, still lacks with everything on it eaten: proteinToFloorG and energyToLowerKcal. energyToUpperKcal is the room left below the upper bound, and energyPastUpperKcal how far past it the plan is. All four are withPlan figures, so say they are the planned reading. closed means protein is at the floor and energy at the lower bound, or past them. A past day and a day without targets have gap null. get_suggestions lists the person's own recipes, saved meals and the favourite foods they have eaten, for a day, in the app's fixed order. First comes how much of the protein to the floor each one covers, in quarters, or of the calories to the lower bound once the floor is reached. Then the one used furthest from that day, before or after it, then calories, then the name. Each comes with the amount the person had last time, its figures, and after: the day's planned reading with it added. Items past the upper calorie bound are left out unless includeOver, and overCount counts them. The order is the person's library ranked by a rule. Quote it as "the app lists", never as the app's view of what to eat.
+gap is what a day with targets, today or later, still lacks with everything on it eaten: proteinToFloorG and energyToLowerKcal. energyToUpperKcal is the room left below the upper bound, and energyPastUpperKcal how far past it the plan is. All four are withPlan figures, so say they are the planned reading. closed means protein is at the floor and energy at the lower bound, or past them. A past day and a day without targets have gap null. get_suggestions lists the person's own recipes, saved meals and the favourite foods they have eaten, for a day, in the app's fixed order. First comes how much of the protein to the floor each one covers, in quarters, or of the calories to the lower bound once the floor is reached. Then the one used furthest from that day, before or after it, then calories, then the name. Each comes with the amount the person had last time, its figures, and after: the day's planned reading with it added. Items past the upper calorie bound are left out unless includeOver, and overCount counts them. The order is the person's library ranked by a rule. Quote it as "the app lists", never as the app's view of what to eat. propose_fill fills chosen days, today or later, from that order: it takes the first item that covers some of what is open, counts it as used, and ranks again, up to six items a day. Each day comes with its items, after, afterGap and closes. A day left open is as near as the app's rule gets. Say which days stay open, with afterGap. repeats lists the recipes on more than one day. shownBefore counts items already shown as used, so a new proposal starts elsewhere. get_fill_alternatives lists up to five other items for one item of a proposal, in the same order. Neither writes anything.
 
 ## 11. The grocery list
 *(Sources: groceries.md)*
@@ -78,18 +78,19 @@ This connection reaches one person's targets, days, foods, saved meals, recipes 
  * Activity.
  */
 export const WRITE_RULES = `## 13. Making changes
-*(Sources: connected-ai.md, quick-logging.md, targets.md, saved-meals.md, foods.md, recipes.md)*
+*(Sources: connected-ai.md, quick-logging.md, targets.md, saved-meals.md, foods.md, recipes.md, the-gap.md)*
 This connection can also log, plan, change, move, mark, copy, remove and restore entries, add and change the person's own foods and portions, mark favourites, save, change and archive saved meals, create, change, tag and archive recipes, mark them as favourites, log them and log a batch, change targets and the grocery list.
 
 1. Propose, then act. Before every change, tell the person what will change, with the old and new values, and wait for their yes. A list of changes is proposed as a list. Batch tools change up to 100 entries in one call.
-2. The app does the arithmetic. Give amounts and figures as the person stated them or as a label shows them. Never work out a figure from other entries. If the amount is not known, ask, or log an estimate when they say it is one. A figure you judged from a photo or a description goes in with log_estimate. Keep the person's own wording about what they ate in its name or note. Quote the figures from the result, never figures of your own.
-3. Planned or eaten: ask when unsure whether a meal was eaten. A planned entry that was eaten is marked eaten with set_entries_status or update_entry, not logged again. A future date takes planned only. Values the person reads from a label go in with create_own_food. So does a copy of a food, with the person's changes.
+2. The app does the arithmetic. Give amounts and figures as the person or a label states them. Never work out a figure from other entries. If the amount is not known, ask, or log an estimate when they say it is one. A figure you judged from a photo or a description goes in with log_estimate. Keep the person's own words in its name or note. Quote figures from the result, never your own.
+3. Ask when unsure whether a meal was eaten. A planned entry that was eaten is marked eaten with set_entries_status or update_entry, not logged again. A future date takes planned only. Values the person reads from a label go in with create_own_food. So does a copy of a food, with the person's changes.
 4. Targets are the person's numbers. Set them only with the numbers the person gave, from the date they gave, today by default. A change replaces another change on the same date.
-5. Every call takes a new requestKey. Send the same one again only to retry the same call after an error or no answer. After a refusal for too many changes, wait as it says, then retry with the same requestKey. A change that already landed is not made twice. replayed means an earlier call already made this change, and the answer shows the thing as it is now, with its id. unchanged means nothing needed changing, and nothing was recorded. An error is the app refusing: tell the person what it said, and do not work around it. The limits on changes count every connection of this person together.
-6. This connection cannot delete foods, saved meals or recipes. Removing entries from a day takes no deletion request, because a removed entry can be put back for ten minutes with restore_entry. Like every change, remove entries only when the person has asked for it.
+5. Every call takes a new requestKey. Reuse it only to retry the same call after an error or no answer. After a refusal for too many changes, wait as it says, then retry with the same requestKey. A change that already landed is not made twice. replayed means an earlier call made this change, and the answer shows it as it is now, with its id. unchanged means nothing needed changing, so nothing was recorded. An error is the app refusing: tell the person what it said, and do not work around it. The limits count all the person's connections together.
+6. This connection cannot delete foods, saved meals or recipes. Removing entries takes no deletion request: restore_entry puts one back within ten minutes. Remove entries only when the person asks.
 7. Everything you change is recorded in the app under this connection's name, and the person can read it in Settings.
 8. Enter a recipe from its foods. Find each ingredient with search_foods by its plain name, without brand, packaging or preparation, as it is weighed: raw for what goes in raw. Give an amount as one of the food's portions when one fits, else in grams, else ask for the weight. Put the recipe's own words for an amount in written. Keep the lines and steps as written. A line not counted is for water, salt and spices, never for a food you could not find: ask, or add their own food with create_own_food. Call preview_recipe, show each line's food and grams and the figures per serving from its answer, and create on their yes. A refusal names its line by index.
 9. Log a batch with log_cook, changed or as written. Plain servings go in with log_recipe. Give each line from the recipe its fromLineId from get_recipe, and none to a line the batch added. Change the recipe only when the person asks.
+10. To apply a fill, list its days with each item's name and amount, and say which recipes repeat. On a yes, plan it in one call with plan_entries, each item's date and add as given.
 `;
 
 /** The rules a connection reads: the base text, and the write rules when it can write. */
@@ -104,14 +105,14 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "b45f39712313aa5a28e5cd0de0a72af74b9a0958e079cd47ffedbdd451d26e78",
+  "connected-ai.md": "8d62563da4b63a8c6f2df34cea1253cce63e51059d2a657256a8e588c2a33183",
   "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
   "foods.md": "bb736265e65b4939c9fa62220dd58ffd035ebfbcabd3bff4e52e72eb200d670f",
   "groceries.md": "3e3f390b468c97f5183b688bb30eb5583b11ca549b6fe2202fedadb7f365bd3e",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
-  "quick-logging.md": "2a649386e70ba6df4193911fafe9a64c316fc04cee478bd684e55ea5facafc0d",
+  "quick-logging.md": "250e7a49c124771a33aacc7eaa244387c54d827dbcc9ca71ee5b416389c9e3e2",
   "recipes.md": "d0ab1f8021448469a5090a8a83a661a355fe5eded842536d69c7b730fa5418de",
   "saved-meals.md": "494961204d47292c82a7751c86769136bf53f29218b0b4c88c566952fc014cde",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
-  "the-gap.md": "16e72fa756e90e3e3feea2361ed5ae1097bb57030d32fc5c0011406a86f7f39c",
+  "the-gap.md": "4830577506fd3ce4bd8c4d4d17f0d539e17bed67ac3ef74c8266d2cbd494e8f2",
 };
