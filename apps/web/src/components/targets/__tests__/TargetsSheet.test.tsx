@@ -456,8 +456,10 @@ describe("TargetsSheet", () => {
     const confirm = await screen.findByRole("dialog", { name: /Remove the targets/ });
     await confirmArmed();
     fireEvent.click(within(confirm).getByRole("button", { name: "Remove" }));
-    expect(await within(confirm).findByRole("alert")).toHaveTextContent(
-      "Hovimestari cannot be reached right now. Try again in a moment.",
+    await waitFor(() =>
+      expect(within(confirm).getByRole("alert")).toHaveTextContent(
+        "Hovimestari cannot be reached right now. Try again in a moment.",
+      ),
     );
     expect(onClose).not.toHaveBeenCalled();
   });

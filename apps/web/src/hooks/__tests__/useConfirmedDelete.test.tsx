@@ -79,8 +79,8 @@ describe("useConfirmedDelete", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    const alert = await within(dialog).findByRole("alert");
-    expect(alert).toHaveTextContent("You cannot remove your only way to sign in.");
+    const alert = within(dialog).getByRole("alert");
+    await waitFor(() => expect(alert).toHaveTextContent("You cannot remove your only way to sign in."));
     expect(alert).not.toHaveTextContent("Server text.");
     expect(screen.getByRole("dialog")).toBe(dialog);
     const button = within(dialog).getByRole("button", { name: "Delete" });
@@ -96,7 +96,9 @@ describe("useConfirmedDelete", () => {
     const dialog = await openFor("Alpha");
     await confirmArmed();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
+    );
   });
 
   it("opens fresh: a reopened dialog does not show the last attempt's failure", async () => {

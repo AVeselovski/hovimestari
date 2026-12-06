@@ -204,7 +204,7 @@ describe("the recipes sheet over a replaced list", () => {
     await settle();
     await settle();
     stillOpen(sheet, "Recipes on the list");
-    expect(failure(sheet, "Lohikeitto")).toHaveTextContent(CHANGED);
+    await waitFor(() => expect(failure(sheet, "Lohikeitto")).toHaveTextContent(CHANGED));
     expect(within(sheet).getByRole("group", { name: "Lohikeitto" })).toHaveTextContent("1");
   });
 });

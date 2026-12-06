@@ -113,8 +113,10 @@ describe("Sign out on all devices", () => {
   it("when the server cannot be reached, says so in the dialog and changes nothing", async () => {
     signOut.mockRejectedValue(new AxiosError("down", "ERR_NETWORK"));
     const dialog = await confirmEverywhere();
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Could not sign out other devices. Check your connection and try again.",
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(
+        "Could not sign out other devices. Check your connection and try again.",
+      ),
     );
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("dialog")).toBe(dialog);
@@ -129,7 +131,9 @@ describe("Sign out on all devices", () => {
       } as AxiosResponse),
     );
     const dialog = await confirmEverywhere();
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Something went wrong. Try again.");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
+    );
   });
 });
 

@@ -100,7 +100,9 @@ describe("the sign-in methods", () => {
     await confirmArmed();
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove password" }));
     await waitFor(() => expect(removeSignInMethod).toHaveBeenCalledWith("password"));
-    expect(await screen.findByRole("status")).toHaveTextContent("Password removed. You sign in with Google.");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Password removed. You sign in with Google."),
+    );
   });
 
   it("keeps the dialog open with the catalog's line when the server refuses", async () => {
@@ -115,7 +117,9 @@ describe("the sign-in methods", () => {
     const dialog = await screen.findByRole("dialog", { name: "Unlink Google?" });
     await confirmArmed();
     fireEvent.click(within(dialog).getByRole("button", { name: "Unlink Google" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("You cannot remove your only way to sign in.");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("You cannot remove your only way to sign in."),
+    );
   });
 
   // Another tab or device removed the password first: the server refuses the
@@ -135,7 +139,9 @@ describe("the sign-in methods", () => {
     const dialog = await screen.findByRole("dialog", { name: "Unlink Google?" });
     await confirmArmed();
     fireEvent.click(within(dialog).getByRole("button", { name: "Unlink Google" }));
-    await within(dialog).findByRole("alert");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("You cannot remove your only way to sign in."),
+    );
     await waitFor(() => expect(getMe).toHaveBeenCalledTimes(2));
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(row("Password")).toHaveTextContent("Not set"));
@@ -191,8 +197,10 @@ describe("linking Google", () => {
     jest.mocked(startGoogleLink).mockRejectedValue(new AxiosError("down", "ERR_NETWORK"));
     render(<SignInMethods me={PASSWORD_ONLY} />);
     fireEvent.click(await screen.findByRole("button", { name: "Link Google account" }));
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Hovimestari cannot be reached right now. Try again in a moment.",
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Hovimestari cannot be reached right now. Try again in a moment.",
+      ),
     );
     expect(screen.getByRole("button", { name: "Link Google account" })).toBeEnabled();
     expect(leave).not.toHaveBeenCalled();

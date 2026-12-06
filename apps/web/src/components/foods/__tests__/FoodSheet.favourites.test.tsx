@@ -150,7 +150,7 @@ describe("FoodSheet, favourite marks", () => {
     fireEvent.click(starOf());
     await waitFor(() => expect(setFavourite).toHaveBeenCalledWith(quarks[0].id, true));
     await waitFor(() => expect(starOf()).toHaveAttribute("aria-pressed", "false"));
-    expect(within(body()).getByRole("alert")).not.toBeEmptyDOMElement();
+    await waitFor(() => expect(within(body()).getByRole("alert")).not.toBeEmptyDOMElement());
   });
 
   it("still puts back a failed mark, in every list and the recent items, after the sheet has closed and unmounted", async () => {

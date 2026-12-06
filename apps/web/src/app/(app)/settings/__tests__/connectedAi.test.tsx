@@ -323,7 +323,9 @@ describe("revoking", () => {
     const dialog = await screen.findByRole("dialog", { name: "Revoke Stays?" });
     await confirmArmed();
     fireEvent.click(within(dialog).getByRole("button", { name: "Revoke" }));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Could not revoke the connection.");
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Could not revoke the connection."),
+    );
     expect(server.connections).toHaveLength(1);
   });
 });
