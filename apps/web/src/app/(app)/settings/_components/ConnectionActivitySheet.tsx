@@ -93,6 +93,7 @@ export function ConnectionActivitySheet({
   const t = useTranslations("settings.connectedAi.activitySheet");
   const tSection = useTranslations("settings.connectedAi");
   const units = useTranslations("foods.portionUnits");
+  const aisles = useTranslations("groceries.aisles");
   const { user } = useAuth();
   const query = useInfiniteQuery(connectionChangesQuery(connection.id, openKey));
   const listRef = useRef<HTMLUListElement>(null);
@@ -115,7 +116,7 @@ export function ConnectionActivitySheet({
     [query.data],
   );
 
-  const words = useMemo((): ChangeWords => ({ t, units }), [t, units]);
+  const words = useMemo((): ChangeWords => ({ t, units, aisles }), [t, units, aisles]);
   const loadingMore = query.isFetchingNextPage;
   const moreFailed = query.isFetchNextPageError && !loadingMore;
 

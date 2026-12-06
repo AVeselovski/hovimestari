@@ -20,6 +20,7 @@ export function words(): ChangeWords {
   return renderHook(() => ({
     t: useTranslations("settings.connectedAi.activitySheet"),
     units: useTranslations("foods.portionUnits"),
+    aisles: useTranslations("groceries.aisles"),
   })).result.current;
 }
 
@@ -154,6 +155,60 @@ export const EVERY_ACTION: Record<AssistantChangeAction, () => AssistantChange> 
     change("targets.set", { entity: "targets", effectiveFrom: "2026-12-01", before: null, after: ranges }),
   "targets.removed": () =>
     change("targets.removed", { entity: "targets", effectiveFrom: "2026-12-01", before: ranges, after: null }),
+  "grocery_list.days_set": () =>
+    change("grocery_list.days_set", {
+      entity: "grocery_list",
+      change: "days",
+      days: { from: "2026-12-07", to: "2026-12-13" },
+      before: null,
+      started: true,
+    }),
+  "grocery_list.cleared": () =>
+    change("grocery_list.cleared", {
+      entity: "grocery_list",
+      change: "cleared",
+      days: { from: "2026-12-07", to: "2026-12-13" },
+    }),
+  "grocery_list.batches_set": () =>
+    change("grocery_list.batches_set", {
+      entity: "grocery_list",
+      change: "batches",
+      recipeName: "Chili con carne",
+      from: 1,
+      to: 2,
+    }),
+  "grocery_list.ticks_set": () =>
+    change("grocery_list.ticks_set", {
+      entity: "grocery_list",
+      change: "ticks",
+      ticked: true,
+      lines: ["Sipuli", "Kananmuna", "Persilja"],
+    }),
+  "grocery_list.item_added": () =>
+    change("grocery_list.item_added", {
+      entity: "grocery_list",
+      change: "item",
+      name: "Tiskiaine",
+      amount: "1 pullo",
+      aisle: "other",
+    }),
+  "grocery_list.line_changed": () =>
+    change("grocery_list.line_changed", {
+      entity: "grocery_list",
+      change: "line",
+      name: "Sipuli",
+      item: false,
+      changes: [
+        { field: "name", from: "Sipuli", to: "Punasipuli" },
+        { field: "aisle", from: "produce", to: "pantry" },
+      ],
+    }),
+  "grocery_list.lines_removed": () =>
+    change("grocery_list.lines_removed", {
+      entity: "grocery_list",
+      change: "removed",
+      lines: ["Sipuli", "Tiskiaine"],
+    }),
   "deletion.requested": () =>
     change("deletion.requested", {
       entity: "deletion",

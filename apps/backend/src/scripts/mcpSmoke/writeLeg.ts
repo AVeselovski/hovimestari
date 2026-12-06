@@ -1,6 +1,7 @@
 import type { Client } from "@modelcontextprotocol/client";
 import { randomBytes, randomUUID } from "node:crypto";
 import { READ_TOOL_NAMES, same, WRITE_TOOL_NAMES, type Json } from "./checks.js";
+import { groceryWrite } from "./groceryLeg.js";
 
 // The write leg of the smoke check (design g.1): a read-and-write key made
 // through POST /connections lists every tool, logs one food through
@@ -11,7 +12,8 @@ import { READ_TOOL_NAMES, same, WRITE_TOOL_NAMES, type Json } from "./checks.js"
 // through create_own_food must equal GET /foods/:id, log through log_food,
 // and leave two record rows, the food's and the entry's. The three changes
 // must read back through GET /connections/:id/changes, two a page, and as
-// the connection's count in GET /connections.
+// the connection's count in GET /connections. Last, an item added to the
+// grocery list through add_grocery_item (groceryLeg.ts).
 
 export interface SmokeSession {
   rest: (method: string, path: string, body?: unknown) => Promise<Json>;
@@ -112,6 +114,8 @@ export async function writeLeg(s: SmokeSession, foodId: string, today: string): 
     ]);
     const listed = (await s.rest("GET", "/connections")).connections.find((c: Json) => c.id === id);
     same("GET /connections counts the changes", listed?.changeCount, 3);
+
+    await groceryWrite(client, s.callOn, s.rest, s.recordRows);
   } finally {
     await client.close();
   }

@@ -41,7 +41,7 @@ describe("the batch's name", () => {
   });
 
   it("is the screen's name in the write rules and in log_cook's description", () => {
-    expect(WRITE_RULES).toContain("log them and log a batch, and change targets.");
+    expect(WRITE_RULES).toContain("log them and log a batch, change targets and the grocery list.");
     const logCook = WRITE_TOOLS.find((tool) => tool.name === "log_cook");
     expect(logCook?.description).toContain("The screen calls this Log a batch.");
     expect(logCook?.description).toContain("whether it came out different from the recipe or as written");

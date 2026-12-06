@@ -13,6 +13,7 @@ import {
   type TargetRanges,
 } from "@hovimestari/types";
 import type { useTranslations } from "next-intl";
+import { groceryChangeText } from "./groceryChangeText";
 import { cookChangeLines, recipeChangeLines } from "./recipeChangeText";
 
 // ---------------------------------------------------------------------------
@@ -34,10 +35,11 @@ import { cookChangeLines, recipeChangeLines } from "./recipeChangeText";
 
 type T = ReturnType<typeof useTranslations<"settings.connectedAi.activitySheet">>;
 
-/** The words for a change: the sheet's own, and the names of Fineli's portion units. */
+/** The words for a change: the sheet's own, the names of Fineli's portion units and the grocery list's aisles. */
 export interface ChangeWords {
   t: T;
   units: PortionUnitNames;
+  aisles: ReturnType<typeof useTranslations<"groceries.aisles">>;
 }
 
 /** One line under a headline: what it is about, when it says, then its parts. */
@@ -400,6 +402,16 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
     case "deletion.requested": {
       const s = of(summary, "deletion");
       return s ? { headline: t("headline.deletionRequested", { name: s.name }), lines: [] } : unreadable(t);
+    }
+    case "grocery_list.days_set":
+    case "grocery_list.cleared":
+    case "grocery_list.batches_set":
+    case "grocery_list.ticks_set":
+    case "grocery_list.item_added":
+    case "grocery_list.line_changed":
+    case "grocery_list.lines_removed": {
+      const s = of(summary, "grocery_list");
+      return (s && groceryChangeText(change.action, s, change.at, words)) ?? unreadable(t);
     }
     default: {
       // Every action has its case above: a new one is a type error here. A
