@@ -20,10 +20,11 @@ import { getErrorCode } from "@/lib/errors";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { newId } from "@/lib/newId";
 import { queryKeys } from "@/lib/queryKeys";
+import { groceryListQuery } from "@/lib/queryOptions";
 import type { GroceryAisle, GroceryLine, GroceryLineChangeBody, GroceryList, GroceryRecipe } from "@hovimestari/types";
 import { MutationObserver, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 // ---------------------------------------------------------------------------
 // The list's writes from the screen, other than a tick (useTick). Each waits
@@ -37,20 +38,32 @@ import { useCallback, useRef } from "react";
 //
 // Waiting presses. A line that leaves the list by the person's own change
 // drops this device's press on it first (`withdraw`), so a press held back
-// never replays onto it later and brings it back. A removal or a leave off
-// then runs in the line's own mutation scope, behind a press already on its
-// way, so that press lands first and the change has the last word. Clear
-// drops every press of the list, and a press that lands after it is refused
-// as for a list that changed, quietly. A batch count, an item, and a name,
-// amount or aisle keep the line's key, so they leave its presses alone.
+// never replays onto it later and brings it back. The withdraw also wakes a
+// press waiting to be tried again, so the change is not stuck behind it. A
+// removal or a leave off then runs in the line's own mutation scope, behind
+// a press already on its way, so that press lands first and the change has
+// the last word. When the change fails, the line stays, and the press it
+// withdrew is pressed again. Clear drops every press of the list once it
+// has landed. A press that lands after Clear is refused as for a list that
+// changed, quietly. A batch count, an item, and a name, amount or aisle
+// keep the line's key, so they leave its presses alone.
+//
+// Clear answers nothing, also for a list another device replaced, which it
+// leaves as it is. So a clear is followed by a read: a list there means the
+// clear met another list, which is shown as a refusal for a list that
+// changed.
 //
 // Undo. A removal and a leave off answer a toast with Undo, which puts back
-// exactly what the line showed, ticks included, in one request:
+// what the line showed, ticks included, in one request, and for a ticked
+// item a tick after it:
 //
-// - A removed line not ticked: the removal taken back.
+// - A removed line not ticked: the removal taken back. A line that asked
+//   for more comes back asking for its whole amount: the removal replaced
+//   what its tick saw.
 // - A removed line that showed ticked: ticked again with what it shows now,
-//   which brings it back ticked. A tick answers nothing, so the list is
-//   then read again.
+//   which brings it back ticked. The tick goes straight to the server, not
+//   through the outbox, because it must land before the read that follows:
+//   a tick answers nothing, so the list is then read again.
 // - A removed item: added again under its id, name, amount and aisle. The
 //   server dropped its tick with it, so a ticked item is ticked again
 //   through the outbox once it is back.
@@ -66,8 +79,9 @@ import { useCallback, useRef } from "react";
 /** How a write went: done, or the line to show. */
 export type GroceryOutcome = { ok: true } | { ok: false; failure: string; cause: unknown };
 
-/** What an added item holds. */
+/** What an added item holds. `id` is chosen once per item, so the same add sent again is a replay. */
 export interface GroceryItemFields {
+  id: string;
   name: string;
   amount: string | null;
   aisle: GroceryAisle;
@@ -82,7 +96,7 @@ export interface GroceryActions {
   setBatches: (list: GroceryList, recipe: GroceryRecipe, batches: number) => Promise<GroceryOutcome>;
   /** Changes a line's own name, amount or aisle. A leave off goes through `leaveOff`. */
   changeLine: (listId: string, change: GroceryLineChangeBody) => Promise<GroceryOutcome>;
-  /** Adds an item of the person's own, and says so in a toast. */
+  /** Adds an item of the person's own, and says in a toast which aisle it went to. */
   addItem: (listId: string, item: GroceryItemFields) => Promise<GroceryOutcome>;
   /** Removes a line, with Undo in its toast. `shown` is what its row showed. */
   removeLine: (list: GroceryList, line: GroceryLine, shown: ShownTick) => Promise<GroceryOutcome>;
@@ -113,10 +127,11 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
   const failureLine = useFailureLine("form");
   const offline = useKnownOffline();
   const toast = useToast();
-  const errorCopy = useErrorCopy();
+  const { forError, forCode } = useErrorCopy();
   const t = useTranslations("groceries.toast");
   const tShared = useTranslations("toast");
-  const { press, withdraw } = useTickOutbox();
+  const tAisles = useTranslations("groceries.aisles");
+  const { outbox, press, withdraw } = useTickOutbox();
   // Read inside a toast's action, which outlives the render that made it.
   const live = useRef({ offline, onRestored: options.onRestored });
   live.current = { offline, onRestored: options.onRestored };
@@ -169,7 +184,8 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
   /** Runs an Undo from a toast, saying so when it fails. */
   const undo = useCallback(
     (key: string, send: () => Promise<void>, press: ToastPress) => {
-      const run = async (): Promise<void> => {
+      // `pressed` is the latest press, Undo's or Try again's: it decides whether focus may move.
+      const run = async (pressed: ToastPress): Promise<void> => {
         try {
           if (live.current.offline) throw new OfflineError();
           await send();
@@ -177,19 +193,40 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
           if (err instanceof OfflineError || unconfirmed(err)) {
             toast.show({
               message: tShared("undoFailed"),
-              action: { label: tShared("retry"), onPress: () => void run() },
+              action: { label: tShared("retry"), onPress: (again) => void run(again) },
             });
             return;
           }
           void client.invalidateQueries({ queryKey: queryKeys.groceryList() });
-          toast.show({ message: errorCopy.forError(err) });
+          toast.show({ message: forError(err) });
           return;
         }
-        live.current.onRestored?.(key, press.fromKeyboard);
+        live.current.onRestored?.(key, pressed.fromKeyboard);
       };
-      void run();
+      void run(press);
     },
-    [client, errorCopy, tShared, toast],
+    [client, forError, tShared, toast],
+  );
+
+  /**
+   * Takes the line off the list with `send`, in its scope after its press
+   * withdrawn. A failure leaves the line, so a press of it still waiting goes
+   * again, as it was.
+   */
+  const offList = useCallback(
+    async (listId: string, key: string, send: () => Promise<GroceryList>): Promise<GroceryOutcome> => {
+      const held = outbox?.get(listId, key);
+      const done = await write(() => {
+        withdraw(listId, [key]);
+        return inLineScope(listId, key, send);
+      });
+      const gone = !outbox?.get(listId, key);
+      if (!done.ok && held?.state === "waiting" && gone) {
+        press(listId, key, { ticked: held.ticked, seen: held.seen, name: held.name });
+      }
+      return done;
+    },
+    [inLineScope, outbox, press, withdraw, write],
   );
 
   /** Ticks `line` again through the outbox when the answered list shows it otherwise than `ticked`. */
@@ -235,23 +272,21 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
 
   const addItem = useCallback(
     async (listId: string, item: GroceryItemFields) => {
-      const done = await write(() => addGroceryItem(listId, { id: newId(), ...item }));
-      if (done.ok) toast.show({ message: t("added", { name: item.name }) });
+      const done = await write(() => addGroceryItem(listId, item));
+      // The item may land far down the list: the toast says which aisle it went to.
+      if (done.ok) toast.show({ message: t("added", { name: item.name, aisle: tAisles(item.aisle) }) });
       return done;
     },
-    [t, toast, write],
+    [t, tAisles, toast, write],
   );
 
   const removeLine = useCallback(
     async (list: GroceryList, line: GroceryLine, shown: ShownTick) => {
       const head = headOf(list);
       const seen = seenOf(line, head);
-      const done = await write(() => {
-        withdraw(head.id, [line.key]);
-        return inLineScope(head.id, line.key, () =>
-          setGroceryRemovals(head.id, { removed: true, lines: [{ key: line.key, seen }] }),
-        );
-      });
+      const done = await offList(head.id, line.key, () =>
+        setGroceryRemovals(head.id, { removed: true, lines: [{ key: line.key, seen }] }),
+      );
       if (!done.ok) return done;
       const putBackSend = async (): Promise<void> => {
         if (line.kind === "item") {
@@ -280,7 +315,7 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
       });
       return done;
     },
-    [client, inLineScope, pressAgain, store, t, tShared, toast, undo, withdraw, write],
+    [client, inLineScope, offList, pressAgain, store, t, tShared, toast, undo],
   );
 
   const leaveOff = useCallback(
@@ -291,12 +326,9 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
       own: Pick<GroceryLineChangeBody, "name" | "amount"> = {},
     ) => {
       const head = headOf(list);
-      const done = await write(() => {
-        withdraw(head.id, [line.key]);
-        return inLineScope(head.id, line.key, () =>
-          changeGroceryLine(head.id, { key: line.key, ...own, leftOff: true }),
-        );
-      });
+      const done = await offList(head.id, line.key, () =>
+        changeGroceryLine(head.id, { key: line.key, ...own, leftOff: true }),
+      );
       if (!done.ok) return done;
       // The same save's name and amount go back too, to what the line had.
       const back: GroceryLineChangeBody = {
@@ -318,28 +350,40 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
       });
       return done;
     },
-    [inLineScope, pressAgain, store, t, tShared, toast, undo, withdraw, write],
+    [offList, pressAgain, store, t, tShared, toast, undo],
   );
 
   const clear = useCallback(
     async (list: GroceryList) => {
       const head = headOf(list);
-      const done = await write(async () => {
-        withdraw(head.id);
-        await clearGroceryList(head.id);
-      });
+      const done = await write(() => clearGroceryList(head.id));
       if (!done.ok) return done;
-      // No list now. The cache says so at once, and the read after it fills in the rest.
+      // Only once it landed: a clear that failed leaves the list, and the presses on it still go.
+      withdraw(head.id);
       await client.cancelQueries({ queryKey: queryKeys.groceryList() });
-      client.setQueryData<GroceryList>(queryKeys.groceryList(), (now) =>
-        now ? { ...now, list: null, recipes: [], aisles: [], leftOff: [] } : now,
-      );
-      void client.invalidateQueries({ queryKey: queryKeys.groceryList() });
+      let now: GroceryList | null = null;
+      try {
+        now = await client.fetchQuery({ ...groceryListQuery(), staleTime: 0 });
+      } catch {
+        // No list now, as far as this device knows. The cache says so, and the next read fills in the rest.
+        client.setQueryData<GroceryList>(queryKeys.groceryList(), (cached) =>
+          cached ? { ...cached, list: null, recipes: [], aisles: [], leftOff: [] } : cached,
+        );
+        void client.invalidateQueries({ queryKey: queryKeys.groceryList() });
+      }
+      if (now?.list) {
+        // Another device replaced the list before the clear reached it: the clear changed nothing.
+        const cause = new Error("The list was replaced before the clear reached it");
+        return { ok: false, failure: forCode("grocery_list_changed"), cause };
+      }
       toast.show({ message: t("cleared") });
       return done;
     },
-    [client, t, toast, withdraw, write],
+    [client, forCode, t, toast, withdraw, write],
   );
 
-  return { setDays, putBack, setBatches, changeLine, addItem, removeLine, leaveOff, clear };
+  return useMemo(
+    () => ({ setDays, putBack, setBatches, changeLine, addItem, removeLine, leaveOff, clear }),
+    [setDays, putBack, setBatches, changeLine, addItem, removeLine, leaveOff, clear],
+  );
 }

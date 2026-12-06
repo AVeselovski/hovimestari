@@ -87,7 +87,12 @@ describe("AddItemSheet", () => {
     fireEvent.change(field("Name"), { target: { value: "  Washing-up liquid " } });
     fireEvent.change(field("Aisle"), { target: { value: "drinks" } });
     add();
-    expect(actions.addItem).toHaveBeenCalledWith(LIST_ID, { name: "Washing-up liquid", amount: null, aisle: "drinks" });
+    expect(actions.addItem).toHaveBeenCalledWith(LIST_ID, {
+      id: expect.any(String),
+      name: "Washing-up liquid",
+      amount: null,
+      aisle: "drinks",
+    });
     await screen.findByRole("dialog");
     expect(onClose).toHaveBeenCalled();
   });

@@ -1,6 +1,6 @@
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { deferred } from "@/__tests__/helpers/queryClient";
-import { openSheet } from "@/__tests__/sheet";
+import { openSheet, pressOutsideSheet } from "@/__tests__/sheet";
 import type { AuthContextValue } from "@/contexts/AuthContext";
 import { setGroceryBatches } from "@/lib/api/groceries";
 import type { GroceryList } from "@hovimestari/types";
@@ -13,7 +13,8 @@ import { serve } from "./groceryServer";
 
 // The recipes sheet's batch steppers, from the Groceries tab against a faked
 // server that builds its answers with `buildGroceryList`: the bounds at 0
-// and 100, quick presses, and a send that fails.
+// and 100, quick presses, sends on two recipes, a sheet closed with a send
+// on its way, and a send that fails.
 
 jest.mock("@/lib/api/groceries", () => ({
   getGroceryList: jest.fn(),
@@ -64,6 +65,20 @@ const stepper = (sheet: HTMLElement, way: "Fewer" | "More", name: string) =>
 const count = (sheet: HTMLElement, name: string) =>
   within(sheet).getByRole("group", { name }).querySelector("[data-batch-count]")!.textContent;
 const sentCounts = () => sendBatches.mock.calls.map(([, body]) => body.batches);
+/** The failure line's words, without the room it holds unseen. */
+const failureText = (sheet: HTMLElement) =>
+  sheet.ownerDocument.querySelector("[data-batch-failure] > span:not([aria-hidden])")!.textContent;
+/** Holds the next send's answer until `release`: the server takes the count at once, as a slow answer does. */
+function holdNextAnswer(): { release: () => Promise<void> } {
+  const gate = deferred<void>();
+  const real = sendBatches.getMockImplementation()!;
+  sendBatches.mockImplementationOnce(async (...args) => {
+    const answered = await real(...args);
+    await gate.promise;
+    return answered;
+  });
+  return { release: () => act(async () => gate.resolve()) };
+}
 
 describe("the batch steppers", () => {
   it("at 0, Fewer is unavailable and sends nothing, and More sends 1", async () => {
@@ -129,13 +144,50 @@ describe("the batch steppers", () => {
     const sheet = await openRecipes("Lohikeitto ×1");
     sendBatches.mockRejectedValueOnce(refusal(500, "internal_error"));
     fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
-    const line = sheet.querySelector<HTMLElement>("[data-batch-failure]")!;
+    const line = sheet.querySelector<HTMLElement>("[data-sheet-footer] [data-batch-failure]")!;
     expect(line).toHaveAttribute("role", "alert");
-    expect(line).toBeEmptyDOMElement();
-    await waitFor(() => expect(line).not.toBeEmptyDOMElement());
+    expect(failureText(sheet)).toBe("");
+    await waitFor(() => expect(failureText(sheet)).not.toBe(""));
     expect(count(sheet, "Lohikeitto")).toBe("1");
     fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
-    expect(line).toBeEmptyDOMElement();
+    expect(failureText(sheet)).toBe("");
     await screen.findByRole("button", { name: "Lohikeitto ×2", hidden: true });
+  });
+
+  it("sends one recipe's count only once the other's has answered, so both end on the counts pressed", async () => {
+    serve();
+    renderTab();
+    const sheet = await openRecipes("Lohikeitto ×1");
+    const first = holdNextAnswer();
+    fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
+    fireEvent.click(stepper(sheet, "More", "Shakshuka"));
+    await settle();
+    expect(sentCounts()).toEqual([2]);
+    await first.release();
+    await waitFor(() => expect(sentCounts()).toEqual([2, 2]));
+    expect(sendBatches.mock.calls[1]![1].recipeId).toBe(idOf("recipe:Shakshuka"));
+    await screen.findByRole("button", { name: "Shakshuka ×2", hidden: true });
+    await screen.findByRole("button", { name: "Lohikeitto ×2", hidden: true });
+    await settle();
+    expect(count(sheet, "Lohikeitto")).toBe("2");
+    expect(count(sheet, "Shakshuka")).toBe("2");
+  });
+
+  it("keeps one send at a time when the sheet closes with a count on its way and opens again", async () => {
+    serve();
+    renderTab();
+    let sheet = await openRecipes("Lohikeitto ×1");
+    const first = holdNextAnswer();
+    fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
+    pressOutsideSheet();
+    await waitFor(() => expect(openSheet("Recipes on the list")).toBeNull());
+    sheet = await openRecipes("Lohikeitto ×1");
+    expect(count(sheet, "Lohikeitto")).toBe("2");
+    fireEvent.click(stepper(sheet, "More", "Lohikeitto"));
+    await settle();
+    expect(sentCounts()).toEqual([2]);
+    await first.release();
+    await waitFor(() => expect(sentCounts()).toEqual([2, 3]));
+    await screen.findByRole("button", { name: "Lohikeitto ×3", hidden: true });
   });
 });

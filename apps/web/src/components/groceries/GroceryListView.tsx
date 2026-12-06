@@ -7,6 +7,7 @@ import { LeftOffLines } from "@/components/groceries/LeftOffLines";
 import { LineSheet } from "@/components/groceries/LineSheet";
 import { ListHead } from "@/components/groceries/ListHead";
 import { RecipesSheet } from "@/components/groceries/RecipesSheet";
+import { useBatchSteps } from "@/components/groceries/useBatchSteps";
 import { useGroceryActions } from "@/components/groceries/useGroceryActions";
 import { shownTick, useTick } from "@/components/groceries/useTick";
 import { btnTextDanger } from "@/components/ui/styles";
@@ -106,6 +107,8 @@ export function GroceryListView({
       if (fromKeyboard) focusOnAnswer(() => lineRow(key)?.querySelector<HTMLElement>("[data-row-main]") ?? null);
     },
   });
+  // Here, not in the sheet: a count on its way keeps its place in the list's one queue when the sheet closes.
+  const steps = useBatchSteps(list, actions);
 
   const shownOf = useCallback((line: GroceryLine) => shownTick(line, entryOf(line.key)), [entryOf]);
   const openLineSheet = lineSheet.open;
@@ -161,7 +164,10 @@ export function GroceryListView({
         waiting={ticks.waiting}
         persistent={ticks.persistent}
         onDays={onDays}
-        onRecipes={(opener) => recipes.open(opener)}
+        onRecipes={(opener) => {
+          steps.clearFailure();
+          recipes.open(opener);
+        }}
         onCopy={copy}
         onAdd={(opener) => addSheet.open(opener)}
         daysButtonRef={daysButtonRef}
@@ -205,7 +211,7 @@ export function GroceryListView({
           onClose={recipes.close}
           returnFocusTo={recipes.shown.opener}
           list={list}
-          actions={actions}
+          steps={steps}
         />
       )}
       {lineSheet.shown && (

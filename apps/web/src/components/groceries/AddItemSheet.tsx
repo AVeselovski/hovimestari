@@ -1,19 +1,10 @@
 "use client";
 
-import { focusField } from "@/components/form/focus";
-import {
-  AisleField,
-  AmountField,
-  groceryFieldErrors,
-  groceryFieldOf,
-  NameField,
-  type GroceryFieldErrors,
-  type GroceryFormValues,
-} from "@/components/groceries/GroceryFields";
+import { AisleField, AmountField, NameField, useGroceryForm } from "@/components/groceries/GroceryFields";
 import type { GroceryActions } from "@/components/groceries/useGroceryActions";
-import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
+import { FormSheet, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { useFormDirty } from "@/hooks/useFormDirty";
-import { getErrorCode } from "@/lib/errors";
+import { newId } from "@/lib/newId";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactElement } from "react";
 
@@ -22,6 +13,10 @@ import { useId, useState, type ReactElement } from "react";
 // Amount in their own words (optional) and Aisle, Other at first. Add sends
 // it and closes the sheet, and a toast says it was added. The item joins
 // its aisle in name order.
+//
+// The item's id is chosen once per sheet, so an Add pressed again after an
+// answer that was lost sends the same item, which the server answers as a
+// replay rather than a second item.
 // ---------------------------------------------------------------------------
 
 export interface AddItemSheetProps extends FormSheetCallerProps {
@@ -40,46 +35,25 @@ export function AddItemSheet({
   const t = useTranslations("groceries.add");
   const id = useId();
   const fieldId = (f: "name" | "amount" | "aisle") => `${id}-${f}`;
-  const [values, setValues] = useState<GroceryFormValues>({ name: "", amount: "", aisle: "other" });
-  const [errors, setErrors] = useState<GroceryFieldErrors>({});
-  const [formError, setFormError] = useState<FormFailure | null>(null);
+  const form = useGroceryForm({ name: "", amount: "", aisle: "other" }, true, fieldId);
+  const { values, errors, change } = form;
+  const [itemId] = useState(newId);
   const [saving, setSaving] = useState(false);
   const { dirty } = useFormDirty(JSON.stringify(values), true);
 
-  function change(patch: Partial<GroceryFormValues>): void {
-    setValues((prev) => ({ ...prev, ...patch }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      if ("name" in patch) delete next.name;
-      if ("amount" in patch) delete next.amount;
-      return next;
-    });
-  }
-
   async function handleSubmit(): Promise<void> {
-    if (saving) return;
-    setFormError(null);
-    const found = groceryFieldErrors(values, true);
-    setErrors(found);
-    if (found.name) return focusField(fieldId("name"));
-    if (found.amount) return focusField(fieldId("amount"));
+    if (saving || !form.check()) return;
     setSaving(true);
     const amount = values.amount.trim();
     const done = await actions.addItem(listId, {
+      id: itemId,
       name: values.name.trim(),
       amount: amount === "" ? null : amount,
       aisle: values.aisle,
     });
     if (!done.ok) {
       setSaving(false);
-      const code = getErrorCode(done.cause);
-      const field = groceryFieldOf(code);
-      if (field && code) {
-        setErrors({ [field]: code });
-        focusField(fieldId(field));
-      } else {
-        setFormError({ line: done.failure, cause: done.cause });
-      }
+      form.refused(done);
       return;
     }
     // Still busy: the sheet slides out showing what was on screen.
@@ -96,7 +70,7 @@ export function AddItemSheet({
       dirty={dirty}
       submitting={saving}
       onSubmit={handleSubmit}
-      formError={formError}
+      formError={form.formError}
       idle={t("save")}
       busy={t("saving")}
       sheet={{ panelClassName: "md:max-w-md" }}

@@ -221,7 +221,7 @@ describe("leaving a line off with a tick held back", () => {
 });
 
 describe("adding an item and moving a line", () => {
-  it("adds an item from the head into its aisle in name order, says so, and gives focus back to Add item", async () => {
+  it("adds an item from the head into its aisle in name order, names the aisle, and gives focus back to Add item", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Pantry" });
     const add = screen.getByRole("button", { name: "Add item" });
@@ -234,7 +234,7 @@ describe("adding an item and moving a line", () => {
     fireEvent.change(within(sheet).getByLabelText("Name", { selector: "input" }), { target: { value: "Foil" } });
     fireEvent.change(within(sheet).getByLabelText("Aisle", { selector: "select" }), { target: { value: "pantry" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Add" }));
-    await toast("Added Foil.");
+    await toast("Added Foil to Pantry.");
     const pantry = screen.getByRole("heading", { name: "Pantry" }).closest("section")!;
     const names = [...pantry.querySelectorAll("[data-line-name]")].map((n) => n.textContent);
     expect(names).toContain("Foil");

@@ -1,23 +1,13 @@
 "use client";
 
-import { focusField } from "@/components/form/focus";
-import {
-  AisleField,
-  AmountField,
-  groceryFieldErrors,
-  groceryFieldOf,
-  NameField,
-  type GroceryFieldErrors,
-  type GroceryFormValues,
-} from "@/components/groceries/GroceryFields";
+import { AisleField, AmountField, NameField, useGroceryForm } from "@/components/groceries/GroceryFields";
 import { planAmountLine, useGroceryWords } from "@/components/groceries/groceryFormat";
-import type { GroceryActions, GroceryOutcome } from "@/components/groceries/useGroceryActions";
+import type { GroceryActions } from "@/components/groceries/useGroceryActions";
 import type { ShownTick } from "@/components/groceries/useTick";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
+import { FormSheet, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { fieldHintClass, lineRoom, sectionStart } from "@/components/ui/styles";
 import { useFormDirty } from "@/hooks/useFormDirty";
-import { getErrorCode } from "@/lib/errors";
 import type { GroceryLine, GroceryLineChangeBody, GroceryList } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactElement } from "react";
@@ -82,30 +72,19 @@ export function LineSheet({
   const line = list.aisles.flatMap((a) => a.lines).find((l) => l.key === opened.key) ?? opened;
   const isItem = line.kind === "item";
 
-  const [values, setValues] = useState<GroceryFormValues>(() => ({
-    name: opened.name,
-    amount: opened.own.amount ?? "",
-    aisle: opened.aisle,
-  }));
+  const form = useGroceryForm(
+    () => ({ name: opened.name, amount: opened.own.amount ?? "", aisle: opened.aisle }),
+    isItem,
+    fieldId,
+  );
+  const { values, errors, change } = form;
   const [leaveOff, setLeaveOff] = useState(false);
-  const [errors, setErrors] = useState<GroceryFieldErrors>({});
-  const [formError, setFormError] = useState<FormFailure | null>(null);
   const [busy, setBusy] = useState<"save" | "remove" | null>(null);
   const { dirty } = useFormDirty(JSON.stringify({ values, leaveOff }), true);
 
   const plan = isItem ? "" : planAmountLine(line, words);
   const amountHint = isItem ? null : plan === "" ? tAdd("amountHint") : t("amountHint", { amounts: plan });
   const names = line.sources.map((s) => s.name);
-
-  function change(patch: Partial<GroceryFormValues>): void {
-    setValues((prev) => ({ ...prev, ...patch }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      if ("name" in patch) delete next.name;
-      if ("amount" in patch) delete next.amount;
-      return next;
-    });
-  }
 
   /** What the save changes, field by field: only what differs from the line as opened. */
   function changes(): Omit<GroceryLineChangeBody, "key"> {
@@ -118,25 +97,11 @@ export function LineSheet({
     };
   }
 
-  /** A refusal: a field's line when it names a field, else the footer's. */
-  function refused(done: Extract<GroceryOutcome, { ok: false }>): void {
-    const code = getErrorCode(done.cause);
-    const field = groceryFieldOf(code);
-    if (field && code) {
-      setErrors({ [field]: code });
-      focusField(fieldId(field));
-    } else {
-      setFormError({ line: done.failure, cause: done.cause });
-    }
-  }
-
   async function handleSubmit(): Promise<void> {
     if (busy) return;
-    setFormError(null);
-    const found = groceryFieldErrors(values, isItem);
-    setErrors(found);
-    if (found.name) return focusField(fieldId("name"));
-    if (found.amount) return focusField(fieldId("amount"));
+    // The view shows the sheet only on a list. Without one there is nothing to change.
+    if (!list.list) return onClose();
+    if (!form.check()) return;
     const body = changes();
     if (!leaveOff && Object.keys(body).length === 0) {
       onClose();
@@ -146,12 +111,10 @@ export function LineSheet({
     setBusy("save");
     const done = leaveOff
       ? await actions.leaveOff(list, line, shownOf(line), { name: body.name, amount: body.amount })
-      : list.list
-        ? await actions.changeLine(list.list.id, { key: line.key, ...body })
-        : null;
-    if (done && !done.ok) {
+      : await actions.changeLine(list.list.id, { key: line.key, ...body });
+    if (!done.ok) {
       setBusy(null);
-      refused(done);
+      form.refused(done);
       return;
     }
     // Still busy: the sheet slides out showing what was on screen.
@@ -162,13 +125,13 @@ export function LineSheet({
 
   async function handleRemove(): Promise<void> {
     if (busy) return;
-    setFormError(null);
+    form.setFormError(null);
     const landed = focusAfter(true);
     setBusy("remove");
     const done = await actions.removeLine(list, line, shownOf(line));
     if (!done.ok) {
       setBusy(null);
-      setFormError({ line: done.failure, cause: done.cause });
+      form.setFormError({ line: done.failure, cause: done.cause });
       return;
     }
     onClose();
@@ -184,7 +147,7 @@ export function LineSheet({
       dirty={dirty}
       submitting={busy !== null}
       onSubmit={handleSubmit}
-      formError={formError}
+      formError={form.formError}
       idle={t("save")}
       busy={busy === "save" ? t("saving") : t("save")}
       // Nobody removes a line while typing: the row gives its room to the keyboard.

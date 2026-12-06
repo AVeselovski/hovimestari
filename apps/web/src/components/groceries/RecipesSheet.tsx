@@ -1,7 +1,6 @@
 "use client";
 
-import { useBatchSteps } from "@/components/groceries/useBatchSteps";
-import type { GroceryActions } from "@/components/groceries/useGroceryActions";
+import type { BatchSteps } from "@/components/groceries/useBatchSteps";
 import { Icon } from "@/components/Icon";
 import { BottomSheet, SheetDescription } from "@/components/ui/BottomSheet";
 import { errorTextClass, listRow, rowEdges, rowList, stepperButton, stepperRow } from "@/components/ui/styles";
@@ -12,14 +11,17 @@ import { useId, useState, type ReactElement } from "react";
 // ---------------------------------------------------------------------------
 // RecipesSheet: the recipes on the list, each with the servings planned on
 // the list's days and the whole batches that buy for them, and a stepper
-// for the batches from 0 to 100. Each press sends at once (useBatchSteps).
+// for the batches from 0 to 100. Each press sends at once (useBatchSteps,
+// which the view holds, so a send outlives the sheet).
 //
 // What holds still: the stepper never moves, whatever count it shows. A
 // recipe's figures line keeps the room of its longest form, the one at 100
 // batches, so a count changing rewraps nothing. The line "You set…" keeps
 // its room for the sheet's life once a recipe has shown it, so the count
-// that ends it moves nothing under it. A failure shows in the sheet's own
-// line at its end, which keeps one line of room.
+// that ends it moves nothing under it. A failure shows in a line pinned in
+// the sheet's footer, in sight however far the list is scrolled. The line
+// keeps the room of the longest usual failure whether it shows one or not,
+// so a failure arriving moves nothing.
 // ---------------------------------------------------------------------------
 
 /** One recipe: its name, the stepper, its figures and the count set before the plan changed. */
@@ -37,6 +39,7 @@ function RecipeRow({
   // Shown once, its room stays: the count that ends it moves nothing under it.
   const [setBeforeRoom] = useState(recipe.setBefore !== null);
   const name = recipe.recipe.name;
+  // The servings bought are the batches times the recipe's servings, as the server's `buildGroceryList` counts them.
   const line = (batches: number) => t("line", { planned: recipe.planned, batches, buys: batches * recipe.servings });
   const atLeast = count <= 0;
   const atMost = count >= MAX_GROCERY_BATCHES;
@@ -104,17 +107,17 @@ export function RecipesSheet({
   onClose,
   returnFocusTo,
   list,
-  actions,
+  steps,
 }: {
   open: boolean;
   onClose: () => void;
   returnFocusTo: HTMLElement | null;
   /** The list as it is now: a count's answer changes it under the open sheet. */
   list: GroceryList;
-  actions: GroceryActions;
+  steps: BatchSteps;
 }): ReactElement {
   const t = useTranslations("groceries");
-  const steps = useBatchSteps(list, actions);
+  const tCommon = useTranslations("common");
   return (
     <BottomSheet
       open={open}
@@ -122,6 +125,15 @@ export function RecipesSheet({
       title={t("recipes.title")}
       returnFocusTo={returnFocusTo}
       panelClassName="md:max-w-md"
+      footer={
+        <p role="alert" data-batch-failure="" className={`grid text-sm ${errorTextClass}`}>
+          <span className="[grid-area:1/1]">{steps.failure ?? ""}</span>
+          {/* The room of the longest usual failure, unseen. */}
+          <span aria-hidden="true" data-batch-failure-room="" className="invisible [grid-area:1/1]">
+            {tCommon("unconfirmed")}
+          </span>
+        </p>
+      }
     >
       <SheetDescription className="text-base text-ink-muted">{t("recipes.note")}</SheetDescription>
       <ul className={`${rowList} mt-4 border-t border-rule`}>
@@ -130,9 +142,6 @@ export function RecipesSheet({
         ))}
       </ul>
       <p className="mt-4 text-sm text-ink-muted">{t("recipes.footnote")}</p>
-      <p role="alert" data-batch-failure="" className={`mt-2 min-h-5 text-sm ${errorTextClass}`}>
-        {steps.failure ?? ""}
-      </p>
     </BottomSheet>
   );
 }
