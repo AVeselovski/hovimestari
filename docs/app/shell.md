@@ -6,7 +6,7 @@ The frame every signed-in screen sits in: a page title at the top of most tabs, 
 
 ### The tabs
 
-**Day** opens first, at `/`. **Library**, **Groceries** and **Settings** follow. The current tab is drawn in the accent colour. The **Day** tab leads back to the day it last showed, and pressed on the Day tab it goes to today, as [Coming back to the tab](day.md#coming-back-to-the-tab) says. [Day](day.md) shows one day, its summary and its entries. [Library](recipes.md), at `/recipes`, keeps the recipes, the saved meals and your own foods, and [a recipe's page](recipe.md), at `/recipes/<id>`, is under the Library too. Groceries says "Nothing here yet.".
+**Day** opens first, at `/`. **Library**, **Groceries** and **Settings** follow. The current tab is drawn in the accent colour. The **Day** tab leads back to the day it last showed, and pressed on the Day tab it goes to today, as [Coming back to the tab](day.md#coming-back-to-the-tab) says. [Day](day.md) shows one day, its summary and its entries. [Library](recipes.md), at `/recipes`, keeps the recipes, the saved meals and your own foods, and [a recipe's page](recipe.md), at `/recipes/<id>`, is under the Library too. [Groceries](groceries.md), at `/groceries`, shows the grocery list.
 
 ### The header
 
@@ -65,7 +65,7 @@ The signed-in routes are in `apps/web/src/app/(app)/`. Its layout wraps them in 
 - While the server is out of reach, the shell on a device with a known session, so the app opens offline. On any other device, `OfflineSignedOut` from `apps/web/src/components/auth/SessionStates.tsx`, titled "Not signed in" under the one offline line.
 - On a server fault, `SessionProblem` from the same file, whose button calls the context's `retry`.
 
-Between the query cache and the shell sits [the first-run gate](../features/targets.md#the-first-run-gate). A new account that has not passed the first run sees [the first-run page](first-run.md) in place of the shell, on the same address, and so does a user with no targets who opens it again from a day.
+Between the query cache and the shell sits [the first-run gate](../features/targets.md#the-first-run-gate). Inside the shell, around every page, sits `TickOutboxProvider`, which sends [the grocery ticks waiting on the device](../features/groceries.md#ticks-on-a-device), so a tick keeps going on any tab and its toasts show there. A new account that has not passed the first run sees [the first-run page](first-run.md) in place of the shell, on the same address, and so does a user with no targets who opens it again from a day.
 
 No signed-in page puts user data in its server-rendered HTML. Each renders on the device, behind the session, which is what lets the service worker cache pages.
 

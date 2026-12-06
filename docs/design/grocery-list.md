@@ -732,7 +732,7 @@ Idempotency: every write is a set or carries a client id, so a retry or a replay
 3. The row draws the outbox's state at once, over the server's. A read that started before a tick was confirmed cannot overwrite it: an entry stays, as `sent`, until a read that started after its confirmation has landed, then goes.
 4. On 204 the entry turns `sent` and its tick is written into the cached list. Only an entry equal to the one sent turns `sent`: a later press on the same line stays `waiting`.
 5. On `grocery_list_changed` the outbox drops every entry of that list, the list is read again, and the toast says "The list changed, so 2 ticks were not saved." On another refusal the entry goes, the row shows what the server says, and the toast says "Could not save the tick on Sipuli."
-6. While any entry waits, the line under the days reads "2 ticks not saved yet." It is a line, not a toast, so a glance in the shop finds it.
+6. While any entry is held back (offline, or a send failed and waits to be tried again), the waiting line at the end of the head, under Copy as text, reads "2 ticks not saved yet." It is a line, not a toast, so a glance in the shop finds it. A press on its way with no failure is not counted there (Revision 5).
 
 **The outbox** (`tickOutbox.ts`, held by `TickOutboxProvider`, mounted once in `app/(app)/layout.tsx` inside the tree keyed by the user):
 
@@ -779,7 +779,7 @@ Built on the row primitives from `feat/full-bleed-rows`. The names below are as 
 - **Store link**, a second control spreading `rowControlProps(className)`, an `ExternalLink` whose 44 px `rowControlShape` holds an arrow out of a box at 20 px and washes in `rowControlWash`. `label` "Search S-kaupat for Sipuli". Its slot is absent when the store is `none`.
 - **⋯**, a second control the same way, the row's last, with `rowEdgeEnd`. Label "Change Sipuli". Opens `LineSheet`.
 - **The amount line is one line**, cut short with an ellipsis at the row's width (`truncate`). Its full text is in the accessible name and in the line sheet. What is still to buy leads, so a cut takes the "in all" part first.
-- **`TickMark`**, 24 px: an open circle, or an ink check in a filled circle when ticked. While the press waits for the server, the requested state is drawn in full (check and strike for a tick, open circle and no strike for an untick) with a dashed ring 3 px outside the circle as the waiting cue, and `aria-description` "Waiting for a connection." A waiting tick and a waiting untick look different.
+- **`TickMark`**, 24 px: an open circle, or an ink check in a filled circle when ticked. The requested state is drawn in full at once (check and strike for a tick, open circle and no strike for an untick). While the press is held back, because the browser is offline or a send failed and waits to be tried again, a dashed ring 3 px outside the circle is the waiting cue, and the row is described (`aria-describedby`, a hidden span) by "Waiting for a connection." A press whose first send is on its way shows no cue (Revision 5). A held-back tick and a held-back untick look different.
 - Ticked: the name struck through and in ink-muted, the amount line in ink-muted. Neither the tick nor the check uses a macro hue or the accent: a tick is not a selection.
 - No kind glyph: a grocery line is not an entry or a library item.
 
@@ -1374,3 +1374,28 @@ What G2 settled, after its validation, review and browser check, with the orches
 - **`WRITE_RULES`** names the grocery list among what a writing key can change. Both caps hold.
 - **Removals are held as ticks are.** `setGroceryRemovals` keeps the stored `seen` of a removal the list shows holding (the line is off the list, or a dormant key) and replaces only a lapsed one. One helper, `heldMarks`, answers which stored marks of a state hold for both writes: a mark has lapsed when its line, in an aisle or left off, shows a `more`. A re-removal with a larger `seen` no longer hides a line the first removal would bring back, and one with an older, smaller `seen` no longer brings a hidden line back under "unchanged". The REST route behaves the same, since it calls the same service.
 - **A change is counted by what the list shows.** The recorded tick and the recorded removal record each line whose shown state differs before and after the write: where it sits (an aisle, removed, left off), whether it is ticked, and its `more`. A tick or a removal sent with a `seen` the plan has outgrown lapses at once and gives the line a `more`, so it is recorded under the call's own action ("Ticked 1 line", "Removed 1 line") with the line's name, and the tool answers `changed`. It is not refused: the tool calls the service the screen's route calls and gets what the screen gets. An untick of a lapsed tick takes away the line's `more`, so it is recorded too. A tick or a removal on a key the list does not show at all still stores a dormant mark and records nothing, filed in `TODO.md` under known gaps.
+
+## Revision 5
+
+What changed after G3a's validation, browser check and review, with the orchestrator's decisions.
+
+- **The waiting cue shows only while a press is held back.** The dashed ring, the row's "Waiting for a connection." description, and the count in the waiting line with its `role="status"` announcement show while a press's send is paused because the browser is offline, or after a send failed and the press waits to be tried again. A press whose first send is on its way shows its requested state with no cue. Why: the cue flashed on every online tick for one round trip, a screen reader heard "1 tick not saved yet." each time, and the row said "Waiting for a connection." while one existed. The waiting line keeps its reserved room either way. The outbox marks such an entry `stalled`. Once stalled, an entry keeps the cue until the server answers it or a new press replaces it, so the cue does not flicker on the way back online. A press from another tab is stalled when this device is offline. The days sheet's new-list warning still counts every unconfirmed press, stalled or not.
+- **A superseded press is not sent.** Each press stays its own mutation in the line's scope, so the order holds, and each checks before sending that it is still the line's latest press and still waits. Ten presses made offline, or before the first one went out, send one tick.
+- **The provider tries a tick again itself**, inside the mutation, rather than through TanStack's `retry`. A sleep between tries ends early on the browser's `online` event, so a press waiting on a 60 s backoff goes at once when the connection returns. A 401 is tried again, because it is the session renewing. A session that really ends unmounts the provider, which stops the loop.
+- **Stored presses carry `v: 1`.** An item that cannot be read, is of another version, or has no `name` is removed quietly on load, never sent or toasted. Storage is probed on load, never while rendering. A write that fails later, on a full storage, switches the waiting line to "Keep the app open."
+- **`seenOf` is `seenToKeep` over the line's sources**, in `components/groceries/groceryLine.ts`, so the device sends exactly what the server keeps, and a removal in G3b reuses it.
+- **The empty states are chosen from what the list holds.** No recipe planned and no line: "No recipes are planned on these days. Plan them on the Day tab." until Add item exists. Recipes planned and nothing to buy: "Nothing to buy on these days.", with the chips and Left off still shown. Copy as text with nothing to buy copies nothing and says "Nothing left to buy."
+- **The head sits closer to the list.** Between the head and the first aisle, 16 px (`gap-4`, the Library's head to list) in place of 32 px. Aisles keep 32 px between them. Copy as text keeps its row, because Add item joins it in G3b.
+
+## Revision 6
+
+From the confirm review of the fix batch.
+
+- **A new press on a stalled line stays stalled**, and wakes that line's sleeping retry, so the old press ends and the new one goes at once. Sleepers are keyed by `listId:key`. The `online` event and unmount wake them all.
+- **An offline sleep ends after 60 s at most**, so a tab that missed the `online` event still tries again.
+- **Removing a stored press is guarded on the storage being there**, not on `canPersist`, so a press stored before a quota error leaves storage once it is answered. A failed write also removes the line's older item.
+- **`load()` keeps a press the outbox already holds**, so StrictMode's second load leaves `stalled` as it was.
+- **Two contexts**: `{ outbox, press }`, which never changes, and the version. `useTickEntry` reads only the first, so a row redraws for its own entry alone. `useTick` and `DaysSheet` read the version through `useTickVersion`.
+- **An error that is not a request's is logged** with `console.error`, beside the toast.
+- **Put back tries focus once**, on the render of the list Put back answered.
+- **The days sheet warns of a new list only for a valid span.** An invalid span shows its error alone.
