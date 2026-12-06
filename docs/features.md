@@ -32,7 +32,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 ## Groceries
 
-- **[Grocery list](features/groceries.md)**: one list over the days a person picks, gathered from the recipes planned on them in whole batches and merged by food into lines by aisle, each linking to the store's own search, with ticks that hold until the plan needs more, the person's own items and changes, and lines left off for good. The Groceries tab shows it, with ticks that show at once and wait on the device until the server has them, and a connected assistant reads and changes it, with each change recorded.
+- **[Grocery list](features/groceries.md)**: one list over the days a person picks, gathered from the recipes planned on them in whole batches and merged by food into lines by aisle, each linking to the store's own search, with ticks that hold until the plan needs more, the person's own items and changes, lines left off for good, removals with Undo, a copy as text and Clear. The Groceries tab shows and changes it, with ticks that show at once and wait on the device until the server has them, and a connected assistant reads and changes it, with each change recorded.
 
 ## Connected AI
 
@@ -51,8 +51,8 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 - **[A recipe](app/recipe.md)**: one recipe, its figures at any number of servings, and putting servings on a day.
 - **[The batch sheet](app/batch-sheet.md)**: logging one batch of a recipe with its own ingredients and servings, changed or as written, on one day or several.
 - **[The log sheet](app/log-sheet.md)**: logging a food, a saved meal, a recipe or an estimate to a day, logging a recent item again in one press, finding a food, a meal or a recipe, looking up a barcode typed or scanned with the camera, reading its figures, and keeping foods and saved meals of your own.
-- **[Groceries](app/groceries.md)**: the third tab, with the grocery list by aisle, its days, ticking as things go in the basket, Copy as text and the lines left off.
-- **[Settings](app/settings.md)**: targets, the language of food names, the theme, sign-in methods, the account and the food data credit.
+- **[Groceries](app/groceries.md)**: the third tab, with the grocery list by aisle, its days, ticking as things go in the basket, Copy as text, the lines left off, and changing the list: batches, a line's name, amount and aisle, items, removals and Clear.
+- **[Settings](app/settings.md)**: targets, the language of food names, the store the grocery list links to, the theme, sign-in methods, the account and the food data credit.
 - **[First run](app/first-run.md)**: the page that offers a new account its targets, once, before the tabs, and opens again from a day for a user with none.
 - **[Sign-in and account pages](app/auth.md)**: signing in, creating an account and resetting a password.
 - **[Colours and type](app/colors.md)**: the design tokens every screen paints with.

@@ -113,6 +113,7 @@ A tick shows the moment it is pressed, and the device sends it to the server on 
 - A device that cannot store anything, such as a private window, or whose storage is full, keeps the ticks while the app is open, and the count reads "2 ticks not saved. Keep the app open.". A press stored before storage filled leaves storage once the server answers it, or once a later press on its line replaces it, so a later open never sends it again.
 - A read of the list that lands while ticks wait shows those ticks as pressed.
 - Ticks are kept per person on the device. Signing out removes them, and another person signing in on the device never sends them.
+- A line that the person removes or leaves off drops this device's tick on it still waiting, with no toast, so the tick never brings the line back. A tick already on its way lands first, and the removal follows it. Clear drops every waiting tick of the list.
 
 ### The list and an assistant
 
@@ -150,7 +151,7 @@ A line's key names it: `f:<food id>` for a food, `n:<name key>` for an ingredien
 
 An entry is `waiting` until the server confirms it, then `sent` until a read of the list that started after the confirmation lands, then it goes. A waiting entry is `stalled` once its send is held back, and only a stalled entry draws the waiting cue.
 
-`TickOutboxProvider` in the same folder sends. It is mounted once, inside the shell, so a tick keeps going on any tab. Each press is a mutation scoped by its line, with `networkMode: "online"`, sending `PUT /groceries/list/:id/ticks` with one line. `retryTick` decides what is tried again: no answer, a timeout, a 401 and a 5xx. Any other refusal is final. The waits are 2, 4, 8, 16 and 30 seconds, then 60 seconds without end, and the browser's `online` event ends a wait early. On 204 the tick is written into the cached list. On `grocery_list_changed`, `dropList` drops every entry of that list. `forgetStoredTicks` in `apps/web/src/lib/groceryTicks.ts` removes every stored press at sign-out.
+`TickOutboxProvider` in the same folder sends. It is mounted once, inside the shell, so a tick keeps going on any tab. Each press is a mutation scoped by its line, with `networkMode: "online"`, sending `PUT /groceries/list/:id/ticks` with one line. `retryTick` decides what is tried again: no answer, a timeout, a 401 and a 5xx. Any other refusal is final. The waits are 2, 4, 8, 16 and 30 seconds, then 60 seconds without end, and the browser's `online` event ends a wait early. On 204 the tick is written into the cached list. On `grocery_list_changed`, `dropList` drops every entry of that list. `withdraw` drops the entries of lines the person takes off the list, through `discard`, and ends their waits. A removal and a leave off then run in the line's own mutation scope (`tickScope`), so they go after a press already on its way. `forgetStoredTicks` in `apps/web/src/lib/groceryTicks.ts` removes every stored press at sign-out.
 
 ### Writes and locks
 
@@ -209,5 +210,6 @@ Requirements: FR-GROC-01 to FR-GROC-09 (requirements 3.9)
 
 ## Where it appears
 
-- [Groceries](../app/groceries.md): the list by aisle, its days, its ticks, Copy as text and the lines left off.
+- [Groceries](../app/groceries.md): the list by aisle, its days, its ticks, Copy as text, the lines left off, and every change a person makes to it.
+- [Settings](../app/settings.md#groceries): the store the lines link to.
 - [Settings](../app/settings.md#activity): an assistant's changes to the list read under Activity.
