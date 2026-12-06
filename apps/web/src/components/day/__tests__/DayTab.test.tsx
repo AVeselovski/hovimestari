@@ -113,31 +113,30 @@ describe("DayTab, marking", () => {
     expect(rowNames()).toEqual(order);
   });
 
-  it("marks exactly the planned entries on screen, 130 of them as 100 then 30, with one toast", async () => {
-    const planned = Array.from({ length: 130 }, (_, i) => foodEntry(`Food ${i}`, 10, { status: "planned" }));
-    const server = new FakeDays([foodEntry("Eaten already", 100), ...planned]);
+  // The split into requests of at most 100 is the hook's, shown on plain
+  // data in hooks/__tests__/useEntryActions.test.tsx. Here: the tab hands it
+  // exactly the planned entries on screen, in their order, and one toast says so.
+  it("marks exactly the planned entries on screen, in their order, with one toast", async () => {
+    const planned = ["Oats", "Quark", "Banana", "Rye bread"].map((name, i) =>
+      foodEntry(name, 10, { status: "planned", position: i < 2 ? i : i + 1 }),
+    );
+    const server = new FakeDays([...planned, foodEntry("Eaten already", 100, { position: 2 })]);
     serve(server);
     renderDay();
-    await screen.findByText("Food 129");
-    // Every toast that appears, recorded as it appears: under load, rendering
-    // 130 rows can take longer than a toast stays on screen.
+    await screen.findByText("Rye bread");
+    expect(rowNames()).toEqual(["Oats", "Quark", "Eaten already", "Banana", "Rye bread"]);
     const { shown, stop } = recordToasts();
     try {
       fireEvent.click(screen.getByRole("button", { name: "Mark all eaten" }));
-      await waitFor(() => expect(jest.mocked(setEntriesStatus)).toHaveBeenCalledTimes(2), { timeout: 10_000 });
-      await waitFor(() => expect(shown).toHaveLength(1), { timeout: 10_000 });
-      await waitFor(() => expect(screen.queryByRole("button", { name: "Mark all eaten" })).toBeNull(), {
-        timeout: 10_000,
-      });
+      await waitFor(() => expect(shown).toHaveLength(1));
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Mark all eaten" })).toBeNull());
     } finally {
       stop();
     }
     const calls = jest.mocked(setEntriesStatus).mock.calls;
-    expect(calls.map(([ids]) => ids.length)).toEqual([100, 30]);
-    expect(calls.flatMap(([ids]) => ids)).toEqual(planned.map((e) => e.id));
-    expect(calls.every(([, status]) => status === "eaten")).toBe(true);
-    expect(shown).toEqual([expect.stringContaining("Marked 130 entries eaten.")]);
-  }, 30_000);
+    expect(calls).toEqual([[planned.map((e) => e.id), "eaten"]]);
+    expect(shown).toEqual([expect.stringContaining("Marked 4 entries eaten.")]);
+  });
 
   it("reads the day again when a mark changed nothing and answered no days, with no toast", async () => {
     const quark = foodEntry("Quark", 250, { status: "planned" });
