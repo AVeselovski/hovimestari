@@ -110,12 +110,12 @@ src/
 │   │   ├── ListHead.tsx        The days row, the recipe chips, Add item, Copy as text and the waiting line, and the frame that holds their place before the first read
 │   │   ├── RecipeChips.tsx     The recipes on the list as chips, each with its batches
 │   │   ├── RecipesSheet.tsx    The recipes on the list: planned servings, and a stepper for the batches from 0 to 100
-│   │   ├── useBatchSteps.ts    The steppers' sends: each count shown at once, the last one sent in turn
+│   │   ├── useBatchSteps.ts    The steppers' sends, held by the list view: each count shown at once, one send at a time for the whole list
 │   │   ├── AisleSection.tsx    One aisle's heading, named from the catalog, and its rows
 │   │   ├── GroceryLineRow.tsx  One line: the body that ticks it, with its name and amount line, the store link and ⋯
 │   │   ├── LineSheet.tsx       A line's sheet: name, amount, aisle, Leave off my lists, its recipes, and Remove
 │   │   ├── AddItemSheet.tsx    Add an item of the person's own: name, amount and aisle
-│   │   ├── GroceryFields.tsx   The fields the two sheets share, and their checks before a send
+│   │   ├── GroceryFields.tsx   The fields the two sheets share, and their form state, check and refusals (useGroceryForm)
 │   │   ├── TickMark.tsx        The 24px tick mark, with the dashed ring while a tick waits
 │   │   ├── LeftOffLines.tsx    Left off, closed at the list's end, with Put back
 │   │   ├── DaysSheet.tsx       The days sheet: From and To, and the new-list warning
@@ -262,6 +262,7 @@ src/
 │   ├── useSheetTarget.ts       A kept-mounted sheet's open state: a key no other open in the app holds, the control that opened it and what it opens on
 │   ├── useRetainedValue.ts     The last non-null value, so an overlay slides out with its content
 │   ├── useFormDirty.ts         Whether a form holds unsaved input
+│   ├── useSettingChoice.ts     An account setting chosen from a few options: saved at once, put back with a line when the save fails
 │   ├── useConfirmedDelete.tsx  A confirmation in front of a write that takes a row off the page, and the write
 │   ├── useArmedAtRest.ts       A sheet's action, or a container of its controls, takes a press only once the sheet is at rest on a phone
 │   ├── useArmedAfterChange.ts  A list takes no press from a press that changes it, or while its next rows are on their way, until its rows for the new key have settled
@@ -490,6 +491,6 @@ Tests live in `__tests__/` next to the source. Jest 29 through `next/jest`, with
 - `components/recipes/__tests__/recipeServer.ts` is a fake of the recipe routes that keeps the rules a screen can see: a create applied once, an edit that keeps the id of an identical line, and a refused line named by its index. `recipeFixtures.ts` builds recipes whose figures come from `recipeBasis` and `entryFigures`, never typed by hand. `cookServer.ts` is a fake of `POST /cooks` over the fake days and recipe servers, which answers a second request under one id as a replay. It computes a batch's figures and what it changed with the shared functions too, so a suite's "the figures equal the server's" compares the sheet's reading of its lines with the request it sends. A browser walk against the real backend is what shows the two agree.
 - A tap on a guarded surface is `tap(el)` from `src/__tests__/helpers/tap.ts`: a pointerdown, a pointerup and a click with `detail` 1. A bare `fireEvent.click` has `detail` 0, which the press guards read as Enter or a screen reader, so it walks the keyboard's path and not a tap's.
 - `src/__tests__/sheet.ts` drives sheets through Base UI's own code: `swipeSheetDown`, `pressOutsideSheet`, `holdSheetExits`, `controlSheetAnimations`, `confirmArmed`, `guardArmed`, `trackFocus`. `formSheet.tsx` has `describeFormSheetContract` and `stubPhone`.
-- `components/groceries/__tests__/groceriesTabHarness.tsx` renders the Groceries tab with the real tick outbox and toasts, and reads its rows. `tickOutboxHarness.tsx` is the screen the outbox suites drive: rows through `useTick`, the list's read, and helpers that read what was sent and stored. `groceryFixtures.ts` builds lists with the server's own `buildGroceryList` from a plan described in words, never by hand. `groceryServer.ts` is a faked server for the suites that change the list: it keeps marks, items, choices and batches, and answers each write with the list built from them.
+- `components/groceries/__tests__/groceriesTabHarness.tsx` renders the Groceries tab with the real tick outbox and toasts, and reads its rows. `tickOutboxHarness.tsx` is the screen the outbox suites drive: rows through `useTick`, the list's read, and helpers that read what was sent and stored. `groceryFixtures.ts` builds lists with the server's own `buildGroceryList` from a plan described in words, never by hand. `groceryServer.ts` is a faked server for the suites that change the list: it keeps marks, items, choices and batches, answers each write with the list built from them, and refuses as the real server does. Its header names what it leaves out.
 - The barcode decoder is tested on real barcodes: `components/foods/scanner/__tests__/decoder.test.ts` runs in Node, draws each image with `zxing-wasm/writer` at test time and passes the wasm's bytes as `wasmBinary`. `decoderRetry.test.ts` retries a failed load with the real library. Every other scanner suite stubs the camera, the video, the canvas, the picture's layout and the decoder with `components/foods/__tests__/scannerFakes.ts`, because jsdom has none of them.
 - Layout, motion and the service worker are checked in a real browser against a production build. Unit tests do not show them. The scanner runs in Chromium with `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`, and `--use-file-for-fake-video-capture=<file>.y4m` plays a barcode to it. Make the `.y4m` from a barcode image with `ffmpeg -loop 1 -i code.png -t 5 -pix_fmt yuv420p code.y4m`, outside the repository.

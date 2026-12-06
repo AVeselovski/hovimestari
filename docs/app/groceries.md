@@ -39,13 +39,13 @@ With no recipe planned on the days and no line, the page reads "No recipes are p
 
 Lines the person left off their lists sit closed at the list's end, under **Left off**, with their count. Opened, each one has **Put back**, which puts the line back on the list and confirms with a toast, such as "Put Suola back on your lists.". Focus then moves to the next line's Put back, else to the Left off summary, else to the line put back. Left off goes away with its last line. Opening and closing it moves nothing above it.
 
-**Clear list** sits at the list's end, under Left off. It asks first in a dialog, "Clear the list?", which reads "Ticks, changes and the items you added all go. Aisle moves and lines left off stay. The plan stays as it is.". **Clear list** in the dialog clears it, a toast reads "Cleared the list.", and the page shows no list. Focus then lands on **Choose days**. [The list and its days](../features/groceries.md#the-list-and-its-days) says what Clear keeps.
+**Clear list** sits at the list's end, under Left off. It asks first in a dialog, "Clear the list?", which reads "Ticks, changes and the items you added all go. Aisle moves and lines left off stay. The plan stays as it is.". **Clear list** in the dialog clears it, a toast reads "Cleared the list.", and the page shows no list. Focus then lands on **Choose days**. When another device put a new list in its place first, the dialog reads "The list changed. It now shows as it is." and the page shows that list. [The list and its days](../features/groceries.md#the-list-and-its-days) says what Clear keeps.
 
 ### The recipes sheet
 
 **Recipes on the list** reads each recipe on the list with a stepper for its whole batches, from 0 to 100. Under the name, a line reads the servings planned and what the batches buy, such as "4 servings planned · 1 batch makes 4 servings". When the plan grew past a count the person set, a further line reads such as "You set 3 before the plan changed.". [Whole batches](../features/groceries.md#whole-batches) says how the batches are counted.
 
-A press shows its count at once and sends it. Quick presses on one recipe end on the last count shown. At 0, **Fewer** is unavailable, and at 100, **More** is. A send that fails puts the list's count back, and a line at the sheet's end says why. The stepper never moves whatever count it shows, and each recipe's lines keep the room of their longest form, so a count changing moves nothing.
+A press shows its count at once and sends it. Counts go out one at a time, whichever recipe they are for, and each recipe ends on the last count shown, also when the sheet is closed and opened again while one is on its way. At 0, **Fewer** is unavailable, and at 100, **More** is. A send that fails puts the list's count back, and a line pinned at the sheet's foot says why, in sight however far the list is scrolled. That line keeps its room while empty, so a failure moves nothing. The stepper never moves whatever count it shows, and each recipe's lines keep the room of their longest form, so a count changing moves nothing.
 
 ### The line sheet
 
@@ -61,11 +61,11 @@ A press shows its count at once and sends it. Quick presses on one recipe end on
 
 **Remove from list**, or **Remove item** for an item, sits at the start of the sheet's footer. It removes the line at once, and a toast reads "Removed Sipuli." with **Undo**. A removed recipe's line stays off the list until the plan needs more of it. [Ticks](../features/groceries.md#ticks) says when it comes back.
 
-After a removal or a leave off, focus moves to the next line, else to the line before it, else to the days button. Undo puts back what the line showed, its tick and its aisle included, and from the keyboard it puts focus on the line it brought back. An Undo that fails says so in a toast, with **Try again** when it may not have been sent.
+After a removal or a leave off, focus moves to the next line, else to the line before it, else to the days button. [Undo](../features/groceries.md#undo) says what Undo puts back. Undo or **Try again** pressed from the keyboard puts focus on the line it brought back.
 
 ### The add item sheet
 
-**Add an item** has **Name**, **Amount** with "Optional, as you want to read it." under it, and **Aisle**, which starts on Other. **Add** adds the item to its aisle in name order, and a toast reads such as "Added washing-up liquid.". A name over 80 characters or an amount over 40 is refused under its field.
+**Add an item** has **Name**, **Amount** with "Optional, as you want to read it." under it, and **Aisle**, which starts on Other. **Add** adds the item to its aisle in name order, and a toast names the aisle, such as "Added washing-up liquid to Other.". Focus goes back to **Add item**. A name or an amount over [the limits](../features/groceries.md#api) is refused under its field. An Add pressed again after an answer that was lost adds the item once.
 
 ### The days sheet
 
@@ -93,7 +93,7 @@ The page is one column in `PageContainer`, with the head, the aisles, Left off a
 
 ### Data and refresh
 
-The page reads `GET /groceries` through `groceryListQuery`. The read refreshes when the window regains focus and when the browser comes back online. A write to the plan, a recipe, a food or the food-name language reads the list again. Every change answers the whole list, which replaces the cached one. Clear answers nothing, so the page shows no list at once and reads the list again. A change that takes a line off the list first drops this device's tick on it still waiting to be sent, so the tick never brings the line back. Clear drops every such tick of the list. Each row draws the outbox's entry for its line over the line read, so a read that lands while a tick waits still shows the press. [The tick outbox](../features/groceries.md#the-tick-outbox) says how a tick is sent.
+The page reads `GET /groceries` through `groceryListQuery`. The read refreshes when the window regains focus and when the browser comes back online. A write to the plan, a recipe, a food or the food-name language reads the list again. Every change answers the whole list, which replaces the cached one. Clear answers nothing, so the page reads the list again before it shows no list. A change that takes a line off the list first drops this device's tick on it still waiting to be sent, so the tick never brings the line back, and sends it again when the change fails. Clear drops every such tick of the list once it has landed. Each row draws the outbox's entry for its line over the line read, so a read that lands while a tick waits still shows the press. [The tick outbox](../features/groceries.md#the-tick-outbox) says how a tick is sent.
 
 ## Features on this page
 

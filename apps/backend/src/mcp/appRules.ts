@@ -107,7 +107,7 @@ export const APP_RULES_SOURCES: Record<string, string> = {
   "connected-ai.md": "b45f39712313aa5a28e5cd0de0a72af74b9a0958e079cd47ffedbdd451d26e78",
   "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
   "foods.md": "bb736265e65b4939c9fa62220dd58ffd035ebfbcabd3bff4e52e72eb200d670f",
-  "groceries.md": "dc0ba997b5352d193de886bf8f2b5b3a9aed1679de9550272b82b89cb640c17e",
+  "groceries.md": "0edae0f3f642b35e32fe84b2cce606e8e824838de06bfbe1c6dd0b96af2caa24",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "2a649386e70ba6df4193911fafe9a64c316fc04cee478bd684e55ea5facafc0d",
   "recipes.md": "d0ab1f8021448469a5090a8a83a661a355fe5eded842536d69c7b730fa5418de",

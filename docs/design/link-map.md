@@ -228,6 +228,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | aisles, Fineli classes, moving a line, left off                   | `features/groceries.md#aisles`                      | `### Aisles`                       |
 | ticks, removals, holds until the plan needs more                  | `features/groceries.md#ticks`                       | `### Ticks`                        |
 | a tick waiting on the device, held back, retried                  | `features/groceries.md#ticks-on-a-device`           | `### Ticks on a device`            |
+| Undo of a removal or a leave off, what it puts back               | `features/groceries.md#undo`                        | `### Undo`                         |
 | Groceries, the third tab, the list on screen                      | `app/groceries.md`                                  | Doc                                |
 | the list's head, the recipe chips, Copy as text, the waiting line | `app/groceries.md#the-head`                         | `### The head`                     |
 | a grocery line's row, its tick mark and store link                | `app/groceries.md#the-aisles`                       | `### The aisles`                   |
