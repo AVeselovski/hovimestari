@@ -1316,3 +1316,24 @@
 [frontend-engineer DONE] (2026-12-06T18:09:38Z) 646904d: onStorage reports a removal that ends a wait and the provider reads the list again, four tests in tickOutboxOtherTab.test.tsx (refused case red before the fix), groceries.md says what a second tab does, re-stamped. 21 suites, 317 tests (159k tokens)
 [validator STARTED] (2026-12-06T18:09:38Z) G3b other-tab tick fix, commit 646904d only
 [validator DONE] (2026-12-06T18:13:25Z) G3b other-tab tick fix: PASS. Red before green confirmed (refused, confirmed and offline cases fail without the fix), mocks honest, a dropped entry at the removal is caught as a flicker, no loop and no draw-over of a newer press. Two nits, no change. Report: scratchpad/groceries/validation-g3b5.md (138k tokens)
+[frontend-engineer STARTED] (2026-12-06T12:48:35Z) Library S3a: a star on recipe rows in the Library
+[frontend-engineer DONE] (2026-12-06T13:29:42Z) Library S3a: a star on every active recipe row in the Library, held rows under Favourites; gates green at d4f27e9
+[validator STARTED] (2026-12-06T13:29:42Z) Library S3a at d4f27e9
+[validator DONE] (2026-12-06T13:45:29Z) Library S3a FAIL at d4f27e9. Blocker: a refused write on a recipe that is gone leaves a held row with its star on. Should-fix: one row's read can undo another row's star while its write is out. Report library/validation-s3a.md
+[frontend-engineer STARTED] (2026-12-06T13:45:29Z) Library S3a fix batch: forget the held row on a refused write, read the lists once the last favourite write settles, doc nits
+[frontend-engineer STARTED] (2026-12-06T13:49:22Z) S3a fix batch: B1 ghost row, S1 favourite reads wait for the last write, N1 to N6
+[frontend-engineer DONE] (2026-12-06T17:27:59Z) S3a fix batch: B1, S1, N1 to N6 closed; 15 star tests, browser sweep 72 checks at 390 and 320 both themes, gates green
+[validator STARTED] (2026-12-06T17:29:18Z) Library S3a: confirm of the fix batch b673305..b59d620 (ghost row on a refused write, one row's read undoing another row's star)
+[validator DONE] (2026-12-06T17:49:53Z) S3a confirm: FAIL. B1, S1, N1-N6 resolved. New blocker B2: a press on the recipe page reads the cached list before the recipe, so a stale list row sends the wrong mark. Report: scratchpad/library/validation-s3a-r2.md (165k tokens)
+[frontend-engineer STARTED] (2026-12-06T17:49:53Z) S3a B2 fix: mark from prior.wanted or recipe.favourite, page test with an older list row
+[frontend-engineer DONE] (2026-12-06T17:54:21Z) S3a B2 fixed in e0bcd93: a press sends the opposite of the star it shows or of the last press still out, cachedMark removed, page test red before and green after. 49 suites, 652 tests in recipes, ui and messages (131k tokens)
+[ui-validator STARTED] (2026-12-06T17:54:21Z) S3a after the fix batch and B2: stale list row on the recipe page, quick taps on a slow network, a recipe deleted elsewhere, a refused write under Favourites, both themes at 320 to 1280
+[ui-validator DONE] (2026-12-06T18:12:41Z) S3a: PASS. B2 confirmed fixed in the browser both ways, quick taps on a 1500 ms write never turn a star back (30 samples each), deleted and refused cases move nothing but the gap, 0 px across states at 320 to 1280 in both themes. One page doc line fixed in 124a3d5. Report: scratchpad/library/uiv-s3a-r2.md (196k tokens)
+[reviewer STARTED] (2026-12-06T18:12:41Z) S3a diff c90e19a..HEAD
+[reviewer DONE] (2026-12-06T18:22:16Z) S3a: CHANGES NEEDED, no blockers. S1 the rollback to the confirmed mark has no test (a mutation survives), S2 the gone path should use afterRecipeGone, S3 the write rules belong in the feature doc. Four nits. Report: scratchpad/library/review-s3a.md (120k tokens)
+[frontend-engineer STARTED] (2026-12-06T18:22:16Z) S3a review batch: S1, S2, N1, N2, N4
+[frontend-engineer DONE] (2026-12-06T18:36:28Z) S3a review fix batch: rollback tests, a gone recipe leaves the lists through afterRecipeGone, one failure toast path, and the recipe page ends on its gone view after a star press that meets 404. Tip c2ca511 (172k tokens)
+[documentation-specialist STARTED] (2026-12-06T18:36:50Z) S3a: the favourite write rules move into the recipes feature doc, the page docs link them, the stamp, and the open items
+[documentation-specialist DONE] (2026-12-06T18:40:51Z) S3a: the star rules live under Tags and favourites in the recipes feature doc, the two page docs link them, recipes.md re-stamped, four open items (167k tokens)
+[validator STARTED] (2026-12-06T18:40:51Z) S3a confirm: the review fix batch 152951a..fe940eb
+[validator DONE] (2026-12-06T18:46:23Z) S3a confirm PASS: S1, S2, S3, N1, N2, N4 resolved, the new tests fail without their fixes, one low note filed in TODO.md (142k tokens)
