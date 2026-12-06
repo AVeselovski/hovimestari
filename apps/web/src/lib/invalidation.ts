@@ -113,7 +113,14 @@ export async function afterFoodNameLanguageChange(client: QueryClient, me: Me): 
   client.removeQueries({ queryKey: queryKeys.foods(), type: "inactive" });
   await refresh(
     client,
-    [queryKeys.me(), queryKeys.foods(), queryKeys.days(), queryKeys.log(), queryKeys.suggestions()],
+    [
+      queryKeys.me(),
+      queryKeys.foods(),
+      queryKeys.days(),
+      queryKeys.log(),
+      queryKeys.suggestions(),
+      queryKeys.groceries(),
+    ],
     me,
   );
 }
@@ -318,6 +325,8 @@ export async function afterEntryWrite(
     queryKeys.recipes(),
     // The day's gap and the uses that order its suggestions moved.
     queryKeys.suggestions(),
+    // The grocery list counts the planned recipe servings.
+    queryKeys.groceries(),
   ]);
   return { settled };
 }
@@ -371,7 +380,7 @@ export async function afterAddUnconfirmed(client: QueryClient, date: string, mea
   // A list read already out answers the state before the add, and would clear the mark as it lands.
   await Promise.all(lists.map((queryKey) => client.cancelQueries({ queryKey })));
   await Promise.all([
-    refresh(client, [queryKeys.day(date), queryKeys.dayRanges(), queryKeys.suggestions()]),
+    refresh(client, [queryKeys.day(date), queryKeys.dayRanges(), queryKeys.suggestions(), queryKeys.groceries()]),
     ...[...lists, queryKeys.recipes()].map((queryKey) => client.invalidateQueries({ queryKey, refetchType: "none" })),
   ]);
 }
@@ -391,6 +400,7 @@ export async function afterCookUnconfirmed(client: QueryClient, dates: readonly 
       ...[...new Set(dates)].map((date) => queryKeys.day(date)),
       queryKeys.dayRanges(),
       queryKeys.suggestions(),
+      queryKeys.groceries(),
     ]),
     ...[queryKeys.log(), queryKeys.recipes()].map((queryKey) =>
       client.invalidateQueries({ queryKey, refetchType: "none" }),
@@ -457,7 +467,7 @@ export function beginEntryWrite(client: QueryClient, dates: readonly string[]): 
  * no gap any more, and every item's nearest use moved by a day.
  */
 export async function afterDayChange(client: QueryClient): Promise<void> {
-  await refresh(client, [queryKeys.targets(), queryKeys.days(), queryKeys.suggestions()]);
+  await refresh(client, [queryKeys.targets(), queryKeys.days(), queryKeys.suggestions(), queryKeys.groceries()]);
 }
 
 /**
@@ -465,7 +475,7 @@ export async function afterDayChange(client: QueryClient): Promise<void> {
  * today on take its new values, and a hidden food leaves recent items.
  */
 export async function afterFoodChangeOnDays(client: QueryClient): Promise<void> {
-  await refresh(client, [queryKeys.days(), queryKeys.log(), queryKeys.suggestions()]);
+  await refresh(client, [queryKeys.days(), queryKeys.log(), queryKeys.suggestions(), queryKeys.groceries()]);
 }
 
 // ---------------------------------------------------------------------------
@@ -579,7 +589,7 @@ export function afterRecipeSaved(
     () => putRecipe(client, recipe),
     created
       ? [queryKeys.recipeList(false), queryKeys.suggestions()]
-      : [queryKeys.recipes(), queryKeys.days(), queryKeys.log(), queryKeys.suggestions()],
+      : [queryKeys.recipes(), queryKeys.days(), queryKeys.log(), queryKeys.suggestions(), queryKeys.groceries()],
   );
 }
 
@@ -593,6 +603,7 @@ export function afterRecipeArchived(
     queryKeys.recipes(),
     queryKeys.log(),
     queryKeys.suggestions(),
+    queryKeys.groceries(),
   ]);
 }
 
@@ -619,6 +630,7 @@ export async function afterRecipeGone(client: QueryClient, id: string): Promise<
     queryKeys.recipeList(true),
     queryKeys.log(),
     queryKeys.suggestions(),
+    queryKeys.groceries(),
   ]);
   await settled;
   await client.invalidateQueries({ queryKey: queryKeys.recipeDetail(id), exact: true, refetchType: "none" });

@@ -54,6 +54,9 @@ export const ICONS = {
   /** A filled circle with a check cut out of it: an eaten entry's mark. Drawn solid. */
   checkCircle:
     "M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z",
+  /** An arrow out of a box: a link that leaves the app, such as a grocery line's store search. */
+  externalLink:
+    "M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25",
   /** A recipe's kind mark: a cooking pot with its lid lifted (Lucide `cooking-pot`). */
   kindRecipe:
     "M2.75 12h18.5M19.75 12v7.75a2 2 0 0 1-2 2H6.25a2 2 0 0 1-2-2V12M4.25 8.25l15.5-3.875M8.86 7.1l-.4-1.6a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.4 1.6",

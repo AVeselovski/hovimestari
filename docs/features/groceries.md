@@ -1,8 +1,8 @@
 # Grocery list
 
-The grocery list is one list over the days a person picks. It gathers the recipes planned on those days, buys each in whole batches, and merges their ingredients by food into lines sorted by aisle. Each line links to the store's own search. Ticks live on the server, so every device reads them, and a tick holds until the plan needs more. A person adds items of their own, renames a line, gives it their own amount, moves it to another aisle, leaves a line off their lists for good and clears the list.
+The grocery list is one list over the days a person picks. It gathers the recipes planned on those days, buys each in whole batches, and merges their ingredients by food into lines sorted by aisle. Each line links to the store's own search. Ticks live on the server, so every device reads them, and a tick holds until the plan needs more. A person adds items of their own, renames a line, gives it their own amount, moves it to another aisle, leaves a line off their lists for good and clears the list. The lines still to buy copy as plain text, aisle by aisle, to paste into a message or a store's own list.
 
-The list's lines are worked out from the plan on every read, and what the person did is kept beside them. So a recipe planned, eaten or moved shows on the list at once. The server keeps the list and answers it through the API. A connected assistant reads and changes it too. No screen shows it yet.
+The list's lines are worked out from the plan on every read, and what the person did is kept beside them. So a recipe planned, eaten or moved shows on the list at once. The server keeps the list and answers it through the API. The [Groceries](../app/groceries.md) tab shows it, and a connected assistant reads and changes it too.
 
 ## In detail
 
@@ -99,6 +99,21 @@ Ticking a line that shows ticked keeps the tick it has. A tick that lapsed is re
 
 A tick or a removal is kept for a line the plan does not hold at that moment. When the line comes back, it is judged by what that tick saw. A list holds at most 500 ticks, removals and changes.
 
+### Ticks on a device
+
+A tick shows the moment it is pressed, and the device sends it to the server on its own. Shopping often happens where the signal is weak, so a tick never waits on the connection to show.
+
+- The device keeps each press in its own storage until the server answers. A press made offline waits, and the device sends it when the browser is back online. A closed app loses nothing: the next open sends what waits.
+- Each line keeps only its latest press. A press that a later one replaced before it went out is never sent, so pressing a line ten times while offline sends one tick. Presses on one line go out in the order pressed.
+- The last press to reach the server wins. A phone that ticked a line offline ticks it again when it reconnects, even if another device unticked it meanwhile.
+- A tick is held back while the device is offline, and after a send failed while it waits to be tried again. A held-back tick shows as waiting, and the list counts such ticks, such as "2 ticks not saved yet.". A new press on a held-back line stays held back until the server answers it, and it does not wait out the earlier press's pause. A tick that goes straight through never shows as waiting.
+- A tick that gets no answer, or that meets a server failure, is tried again without end, a little less often each time, up to once a minute. A tick sent while the session renews is tried again too. When the browser is back online, a tick waiting to be tried again goes at once. While the browser reads as offline, such a tick is still tried once a minute, in case the device missed the browser's return.
+- A tick the server refuses is dropped, the list is read again, and a toast names the line: "Could not save the tick on Sipuli.".
+- A tick for a list that was cleared or replaced meanwhile is dropped with every other tick for that list, the list is read again, and a toast counts them: "The list changed, so 2 ticks were not saved.".
+- A device that cannot store anything, such as a private window, or whose storage is full, keeps the ticks while the app is open, and the count reads "2 ticks not saved. Keep the app open.". A press stored before storage filled leaves storage once the server answers it, or once a later press on its line replaces it, so a later open never sends it again.
+- A read of the list that lands while ticks wait shows those ticks as pressed.
+- Ticks are kept per person on the device. Signing out removes them, and another person signing in on the device never sends them.
+
 ### The list and an assistant
 
 A connected assistant reads the list as the API answers it, and makes every change a person makes: it sets the days, sets a batch count, ticks and unticks lines, adds an item, changes a line, removes lines and clears the list. [What an assistant can change](connected-ai.md#what-an-assistant-can-change) names the tools. Each change names the list the assistant read, so a change to a list cleared or replaced meanwhile is refused, and the assistant reads the list again. Clearing is the exception. Clearing a list that is already gone changes nothing, and the answer shows the list there is now.
@@ -128,6 +143,14 @@ All arithmetic is in integers. Servings and every amount but grams count in hund
 `fineliAisle(type, process, igClass, fuClass)` gives a Fineli food's aisle by the table above. `searchWordsOf` and `fineliSearchWords` give the search words, and `storeSearchUrl(store, words)` the link: `https://www.s-kaupat.fi/hakutulokset?queryString=<words>` for S-kaupat, encoded with `URLSearchParams`, and null for no store. `groceryNameKey` folds a name for its key: Unicode NFC, trimmed, runs of space as one, lower case in Finnish.
 
 A line's key names it: `f:<food id>` for a food, `n:<name key>` for an ingredient not counted and `h:<item id>` for an item. Both ids are UUIDs in lower case. `GROCERY_LINE_KEY_PATTERN` and `GROCERY_CHOICE_KEY_PATTERN` hold the patterns, and both the schemas and the table CHECKs use them.
+
+### The tick outbox
+
+`TickOutbox` in `apps/web/src/components/groceries/tickOutbox.ts` holds the presses the server has not confirmed, one entry per list and line key. Each entry is also one `localStorage` item, `hovi-grocery-ticks:<user id>:<list id>:<key>`, holding the press with a version. An item that cannot be read, or is of another version, is removed on load. One item per line means two tabs never overwrite each other's presses, and a `storage` event carries a press from one tab to the other. A storage write that throws turns the outbox to memory only (`persistent` false) for the rest of its life.
+
+An entry is `waiting` until the server confirms it, then `sent` until a read of the list that started after the confirmation lands, then it goes. A waiting entry is `stalled` once its send is held back, and only a stalled entry draws the waiting cue.
+
+`TickOutboxProvider` in the same folder sends. It is mounted once, inside the shell, so a tick keeps going on any tab. Each press is a mutation scoped by its line, with `networkMode: "online"`, sending `PUT /groceries/list/:id/ticks` with one line. `retryTick` decides what is tried again: no answer, a timeout, a 401 and a 5xx. Any other refusal is final. The waits are 2, 4, 8, 16 and 30 seconds, then 60 seconds without end, and the browser's `online` event ends a wait early. On 204 the tick is written into the cached list. On `grocery_list_changed`, `dropList` drops every entry of that list. `forgetStoredTicks` in `apps/web/src/lib/groceryTicks.ts` removes every stored press at sign-out.
 
 ### Writes and locks
 
@@ -182,10 +205,9 @@ Every row carries its `user_id`. A list's children point at the list and its use
 - Two of Fineli's most used foods search weakly: tap water and Fineli's average cooking fat, which no shop sells by that name. The person's own name on the line fixes the link.
 - A Fineli food stored without its classes is in Other until [the import](foods.md#the-fineli-import) runs again.
 
-Requirements: FR-GROC-01 to FR-GROC-08 (requirements 3.9)
+Requirements: FR-GROC-01 to FR-GROC-09 (requirements 3.9)
 
 ## Where it appears
 
-No page shows the list yet. The API answers it, and the account carries the store setting.
-
+- [Groceries](../app/groceries.md): the list by aisle, its days, its ticks, Copy as text and the lines left off.
 - [Settings](../app/settings.md#activity): an assistant's changes to the list read under Activity.
