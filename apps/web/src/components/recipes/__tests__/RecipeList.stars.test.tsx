@@ -11,7 +11,7 @@ import { QueryObserver } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { EGG, FETA, OIL, recipeOf, TOMATO } from "./recipeFixtures";
 import { FakeRecipes, refusedAt, serveRecipes } from "./recipeServer";
-import { pinClock, renderRecipes, serveFoods, serveMeals } from "./recipesHarness";
+import { pinClock, renderRecipes, renderRecipesHolding, serveFoods, serveMeals } from "./recipesHarness";
 
 // ---------------------------------------------------------------------------
 // The star on each row of the Library's recipes: a press marks or clears the
@@ -169,6 +169,26 @@ describe("the star on a recipe row", () => {
     const archived = document.querySelector<HTMLElement>('[data-list="archived-recipes"]')!;
     expect(within(archived).queryByRole("button")).toBeNull();
     expect(screen.queryByRole("button", { name: "Favourite, Kesäkeitto" })).toBeNull();
+  });
+
+  it("dims every star while writes wait and sends nothing on a press, then sends once today is known", async () => {
+    const { setHolding } = renderRecipesHolding(true);
+    await shown();
+    expect(rows().map((li) => li.querySelector("[data-row-star]")!.getAttribute("aria-disabled"))).toEqual([
+      "true",
+      "true",
+      "true",
+      "true",
+      "true",
+    ]);
+    fireEvent.click(star("Tomato soup"));
+    await settle();
+    expect(setRecipeFavourite).not.toHaveBeenCalled();
+    expect(star("Tomato soup")).toHaveAttribute("aria-pressed", "false");
+    setHolding(false);
+    expect(star("Tomato soup")).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(star("Tomato soup"));
+    await waitFor(() => expect(setRecipeFavourite).toHaveBeenCalledWith(idOf("Tomato soup"), true));
   });
 
   it("sends the mark without opening the recipe, and a press on the row opens it without the star", async () => {

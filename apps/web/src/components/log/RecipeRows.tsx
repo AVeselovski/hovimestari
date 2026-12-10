@@ -4,6 +4,7 @@ import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { Icon } from "@/components/Icon";
 import { KindLabel, KindLine, KindWord } from "@/components/items/KindMark";
 import { btnText, fieldHintClass, listRow, rowList, rowMain, rowMainEdges, sectionTitle } from "@/components/ui/styles";
+import { favouritesFirst } from "@/lib/favouritesFirst";
 import { recipesQuery } from "@/lib/queryOptions";
 import { sortRecipes, type RecipeSummary } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
@@ -122,9 +123,8 @@ export interface RecipeBrowsing {
 }
 
 /** The browse list's order: favourites first, then the rest, each by name. */
-function favouritesFirst(recipes: readonly RecipeSummary[]): RecipeSummary[] {
-  const byName = sortRecipes(recipes, "name");
-  return [...byName.filter((recipe) => recipe.favourite), ...byName.filter((recipe) => !recipe.favourite)];
+function browseOrder(recipes: readonly RecipeSummary[]): RecipeSummary[] {
+  return favouritesFirst(sortRecipes(recipes, "name"), (recipe) => recipe.favourite);
 }
 
 export function RecipeBrowseList({
@@ -141,7 +141,7 @@ export function RecipeBrowseList({
   const tList = useTranslations("recipes.list");
   const query = useQuery(recipesQuery(false));
   // Whatever order a write left the cached list in. One array per answer, so the held list can tell a change.
-  const ordered = useMemo(() => (query.data ? favouritesFirst(query.data.recipes) : undefined), [query.data]);
+  const ordered = useMemo(() => (query.data ? browseOrder(query.data.recipes) : undefined), [query.data]);
   // The order this list showed holds while it can be pressed (heldList.tsx).
   const recipes = useHeldList(ordered, (recipe) => recipe.id);
   // Its line waits for the other lists, as its rows do.

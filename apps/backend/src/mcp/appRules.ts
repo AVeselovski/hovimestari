@@ -42,7 +42,7 @@ Recent items are the foods, saved meals and recipes the person ate lately. A rec
 
 ## 7. Saved meals
 *(Sources: saved-meals.md)*
-A saved meal is a meal eaten again and again, saved once with its figures for one meal, read from a label or a menu, and an optional source such as a delivery service. It is logged by count. Editing a saved meal changes its planned entries from today on, and every other entry keeps its figures. An archived meal can still be logged. A saved meal can be a favourite, as a recipe can.
+A saved meal is a meal eaten again and again, saved once with its figures for one meal, read from a label or a menu, and an optional source such as a delivery service. It is logged by count. Editing a saved meal changes its planned entries from today on, and every other entry keeps its figures. An archived meal can still be logged. A saved meal can be a favourite, as a recipe can. A favourite meal comes first where meals are offered for logging.
 
 ## 8. Names are data
 *(Sources: foods.md, saved-meals.md, recipes.md)*
@@ -105,14 +105,14 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "b46c043b7b965321b198a99cb0c3167bcfb0cb43babf3d1b71434400d77e883b",
+  "connected-ai.md": "0b5818d1fdd710e25dd22ab147689a885cb1cb8321fa6d174a95d5968c6bb0d4",
   "days.md": "e827e6ba35a7a7a88ededf56c680264dddb13147d0c78b20ca814fb0a289e2e2",
   "foods.md": "478fc2b46e9402bb1af8b09bf32541eedc2cbc36d7a0dafd8c5b69870fc32758",
   "groceries.md": "0c1565c13a7135b5f26eb6333734a511ef53ca0e91b78250efa8b55186220316",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
-  "quick-logging.md": "1eb6c493b9c554d292b768f36690b1096104ff9671809e9badef6f4ca1138e15",
+  "quick-logging.md": "a33f802ae689ee9211f75e736fbce48b0e255f8db3efaeaaf1ba7ca873bbb89b",
   "recipes.md": "fcf2b2c6445400f47b38bce89ca7b91986d85e1fd37c12bae1a140cba90e71fa",
-  "saved-meals.md": "842129a9c7bbc65554e319a35c1ce938359261cf0d787fac56c3e749f7b40e13",
+  "saved-meals.md": "fc6a5335298a8e1c7b250d878478c3074b06826ee5e576f929c8e534fc5d145a",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
   "the-gap.md": "b6a7889a35a292afecaf45be33f8470ca1ce99099ae1ecf0bcfa1889bf4fba7a",
 };

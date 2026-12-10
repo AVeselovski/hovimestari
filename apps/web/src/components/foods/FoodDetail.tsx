@@ -27,7 +27,8 @@ import type { CopyToOwn } from "./useFoodFinder";
 
 // ---------------------------------------------------------------------------
 // The log sheet's food view, under its log block. The header holds Back, the
-// food's name on one line, and the favourite star. The body scrolls under it
+// food's name on one line, and the favourite star. The meal view's header is
+// the same row, with the meal's star. The body scrolls under it
 // and holds the food's name, the other language's name, where the figures
 // come from, then for a Fineli or Open Food Facts food, which nobody edits,
 // Copy as my food (`CopyToOwnButton`), so it is in view as the food opens.
@@ -44,7 +45,7 @@ import type { CopyToOwn } from "./useFoodFinder";
 export interface FoodDetailHeaderProps {
   /** The food's or the meal's name, on one line between Back and the star. */
   name: string;
-  /** The food's star. A view with no star (a saved meal) leaves both out. */
+  /** The food's or the meal's star. A view with no star (a recipe) leaves both out. */
   favourite?: boolean;
   onToggleFavourite?: () => void;
   /** Writes wait: the star dims and a press does nothing. */

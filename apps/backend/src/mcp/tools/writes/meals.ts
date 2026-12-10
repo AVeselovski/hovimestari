@@ -72,7 +72,8 @@ export const setSavedMealArchivedTool = defineWriteTool({
 
 export const setSavedMealFavouriteTool = defineWriteTool({
   name: "set_saved_meal_favourite",
-  description: "Mark a saved meal as one of the person's favourites, or take it off them.",
+  description:
+    "Mark a saved meal as one of the person's favourites, or take it off them. A favourite meal is listed first where meals are offered for logging.",
   inputSchema: writeInput({
     savedMealId: SavedMealId.describe("The saved meal's id, from list_saved_meals, archived or not."),
     favourite: z.boolean().describe("true to mark it, false to take it off."),

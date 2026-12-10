@@ -10,7 +10,8 @@ import type { LogForm } from "./useLogForm";
 
 // ---------------------------------------------------------------------------
 // MealView: a saved meal in the log sheet, opened from its row. The header
-// (in the sheet) holds Back and the meal's name. The body: the log block
+// (in the sheet) holds Back, the meal's name and its favourite star
+// (`useMealViewStar`). The body: the log block
 // with the number of meals, then the meal's name, where it comes from when it
 // has a source, its own figures per meal, and what can be done to it: Edit
 // meal, Archive meal or Restore meal, Delete meal. Log is in the footer. An

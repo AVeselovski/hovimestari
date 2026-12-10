@@ -28,7 +28,7 @@ Then your [recipes](../features/recipes.md#a-recipe), by name in Finnish order u
 
 With no recipes the list says "Recipes you save appear here.". When they cannot be read it says "Your recipes show here once Hovimestari can reach the server.". A search, a chip or a bound that matches none says "No recipe matches." with **Clear search and filters**, which empties the search, lets go of every chip and every bound, puts the order back to by name, and puts focus in the search field. **Filter** is then plain, with no count, as after the filter sheet's **Clear**.
 
-**Archived recipes**, under the list, opens the archived recipes in place, by name, read the first time it opens, and closes them again. The search narrows them too. With none it says "Recipes you archive appear here.".
+**Archived recipes**, under the list, opens the archived recipes in place, by name, read the first time it opens, and closes them again. Their rows have no star to press. A favourite one shows its star. The search narrows them too. With none it says "Recipes you archive appear here.".
 
 **New recipe** opens [the recipe editor](#the-recipe-editor). A saved recipe opens its page.
 
@@ -88,6 +88,8 @@ Assistive technology hears the sheet by what it shows: "Add ingredient" on the s
 ### Meals
 
 Your [saved meals](../features/saved-meals.md#a-saved-meal) by name, under "My meals". Each row shows the name, the source when it has one, and one meal's calories and protein after their dots, "640 kcal" and "42.0 g protein", and from `md` "per meal" after them, as a recipe row shows a serving's. The figures keep one line at every width. A row opens the meal's edit sheet, "Edit meal". With no meals the list says "Meals you save appear here.". When the meals cannot be read it says "Your saved meals show here once Hovimestari can reach the server.".
+
+Every row has a star at the end of the name's line: filled in the accent for a [favourite](../features/saved-meals.md#favourite-meals), an outline in muted ink for the rest. A press on the star marks or clears the favourite at once, without opening the meal. A screen reader hears "Favourite, Chicken bowl" and whether it is pressed, after the row's button. The list stays by name, so nothing moves when a star is pressed. A change that cannot be saved puts the star back, and a toast says why. When the app knows the device is offline, a press changes nothing and a toast says "You are offline. Changes need a connection.". While the app asks the server for today, the stars are dimmed and take no press. A meal a press finds deleted leaves the list. Archived meals have no star to press. A favourite one shows its star.
 
 **New meal** opens the saved meal sheet with no day, titled "New meal", so it saves only. It asks for the name, where the meal comes from and its figures per meal, as [a new meal from the log sheet](log-sheet.md#a-new-meal) does, but without Eaten or planned. The edit sheet saves an edit with **Save meal**, and the row changes in place or moves to its new place by name. At the end of its form it has **Archive meal**, or **Restore meal** for an archived meal. The press keeps the sheet open, and the button turns into the other one where it is, with focus on it. When an archive or a restore fails, the sheet's own error line says why.
 
@@ -157,5 +159,5 @@ The recipes are read once, active, then the archived ones when they open, and fi
 ## Features on this page
 
 - [Recipes](../features/recipes.md): the recipes, the archived ones, finding them by words, tags, favourites and figures, their orders, and new, edit, tags and the figures as typed.
-- [Saved meals](../features/saved-meals.md): the meals, the archived meals, and new, edit, archive, restore and delete.
+- [Saved meals](../features/saved-meals.md): the meals with their stars, the archived meals, and new, edit, archive, restore and delete.
 - [Foods](../features/foods.md): the user's own foods, the products they scanned, the search with their own foods apart, a food's view, star, copy, edit and delete, and the food search the picker uses.

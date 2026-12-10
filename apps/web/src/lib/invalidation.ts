@@ -578,6 +578,15 @@ export async function afterSavedMealArchived(client: QueryClient, id: string, ar
   ]);
 }
 
+/**
+ * After the last favourite mark of any meal out has settled: both lists are
+ * read again, for the rest of what they show. A meal has no read of its own,
+ * so the meals marked (`ids`) are read with the lists.
+ */
+export async function afterMealFavourite(client: QueryClient, _ids: readonly string[]): Promise<void> {
+  await refresh(client, [queryKeys.savedMealList(false), queryKeys.savedMealList(true)]);
+}
+
 /** After a meal is deleted, or found gone: it leaves both lists and the recent items, in place. */
 export async function afterSavedMealGone(client: QueryClient, id: string): Promise<void> {
   const drop = (): void => {

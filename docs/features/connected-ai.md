@@ -92,7 +92,7 @@ For [saved meals](saved-meals.md#a-saved-meal):
 - `create_saved_meal`: saves a meal with its figures for one meal and an optional source.
 - `update_saved_meal`: changes a saved meal, given whole as the edit form saves it. A source left out is removed. Its planned entries from today on take the new figures.
 - `set_saved_meal_archived`: archives a saved meal or brings it back.
-- `set_saved_meal_favourite`: marks a saved meal as a favourite, or takes it off, archived or not.
+- `set_saved_meal_favourite`: marks a saved meal as a favourite, or takes it off, archived or not. Its description says that [a favourite meal](saved-meals.md#favourite-meals) comes first where meals are offered for logging.
 
 For [recipes](recipes.md#a-recipe):
 

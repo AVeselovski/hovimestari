@@ -2,9 +2,11 @@
 
 import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { Icon } from "@/components/Icon";
+import { useHeldStars, useRowStars } from "@/components/items/useRowStars";
 import { ArchivedMealsView } from "@/components/log/ArchivedMealsView";
 import { mealFilter } from "@/components/log/mealFilter";
 import { SavedMealRow } from "@/components/log/SavedMealRow";
+import { useMealFavourite } from "@/components/log/useMealFavourite";
 import { btnText, fieldHintClass, listLine, listLineFrame, rowList, sectionTitle } from "@/components/ui/styles";
 import { savedMealsQuery } from "@/lib/queryOptions";
 import type { SavedMeal } from "@hovimestari/types";
@@ -24,6 +26,13 @@ import { useId, type ReactElement } from "react";
 // segment's search narrows the active meals on the device, by every word in
 // a meal's name or source, and a search that matches none says so with
 // Clear search.
+//
+// Each active row has a star that marks or clears the favourite without
+// opening the meal (`useMealFavourite`, `useRowStars`). The star turns at
+// once, and turns back with a toast that says why when the write fails. A
+// meal found gone leaves the list. The list stays by name, so nothing moves
+// when a star is pressed: the rows follow their data (`useHeldStars` with no
+// key), and a new meal takes its place by name. Archived meals carry no star.
 // ---------------------------------------------------------------------------
 
 const PAGE_MEALS_LIST = "recipes-meals";
@@ -45,6 +54,9 @@ export interface SavedMealsSectionProps {
   onClearQuery?: () => void;
 }
 
+const mealId = (meal: SavedMeal): string => meal.id;
+const withFavourite = (meal: SavedMeal, favourite: boolean): SavedMeal => ({ ...meal, favourite });
+
 export function SavedMealsSection({
   onOpenMeal,
   archivedOpen,
@@ -64,7 +76,9 @@ export function SavedMealsSection({
   const read = useQuery(savedMealsQuery(false));
   const meals = read.data?.meals;
   const unavailable = meals === undefined && (read.isError || read.fetchStatus === "paused");
-  const shown = meals === undefined || query.trim() === "" ? meals : mealFilter(meals, query, null);
+  const filtered = meals === undefined || query.trim() === "" ? meals : mealFilter(meals, query, null);
+  const stars = useRowStars(useMealFavourite());
+  const { rows: shown, toggle } = useHeldStars(filtered, mealId, withFavourite, null, stars);
   return (
     <section aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className={`${sectionTitle} mb-1`}>
@@ -90,6 +104,7 @@ export function SavedMealsSection({
               meta={<PerOneFiguresLine figures={meal.figures} per="meal" />}
               onOpen={onOpenMeal}
               description={rowDescription}
+              star={{ held: stars.held, onToggle: () => toggle(meal) }}
             />
           ))}
         </ul>

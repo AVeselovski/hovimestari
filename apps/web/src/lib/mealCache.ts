@@ -35,6 +35,12 @@ export function putMeal(client: QueryClient, meal: SavedMeal): void {
   editRecents(client, (m) => (m.id === meal.id ? meal : m));
 }
 
+/** A meal's favourite mark, in its row in both lists and in the recent items, in place, at once. */
+export function putMealFavourite(client: QueryClient, id: string, favourite: boolean): void {
+  editLists(client, (meals) => meals.map((m) => (m.id === id ? { ...m, favourite } : m)));
+  editRecents(client, (m) => (m.id === id ? { ...m, favourite } : m));
+}
+
 /**
  * A new meal in the cached active meals, at the place the server's order by
  * name gives it, so the list shows it as the sheet that saved it closes.

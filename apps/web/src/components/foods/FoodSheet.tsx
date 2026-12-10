@@ -13,6 +13,7 @@ import { StatusLine, useStatusMessage } from "@/components/log/StatusLine";
 import { useLogAgain } from "@/components/log/useLogAgain";
 import { useLogForm, type LogTarget } from "@/components/log/useLogForm";
 import { sayIfFailed, useMealActions } from "@/components/log/useMealActions";
+import { useMealViewStar } from "@/components/log/useMealViewStar";
 import { useSavedMealDelete } from "@/components/log/useSavedMealDelete";
 import { batchStartOf, useCookSheet } from "@/components/recipes/useCookSheet";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -228,6 +229,10 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
 
   const sayFailure = useCallback((text: string) => status.say(text, "failure"), [status]);
   const meals = useMealActions({ held: actions.holding, onGone: mealGone });
+  const mealStar = useMealViewStar(view.kind === "meal" ? view.meal.id : null, {
+    onFailure: sayFailure,
+    onGone: mealGone,
+  });
   /** Archives or restores a meal, a failure on the status line, then `then` with the meal as it now is. */
   const archiveMeal = (meal: SavedMeal, archived: boolean, then?: (now: SavedMeal) => void): void =>
     void meals.setArchived(meal, archived).then((outcome) => {
@@ -296,9 +301,20 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
         onToggleFavourite={() => viewState.toggleFavourite(food)}
       />
     );
+  } else if (view.kind === "meal") {
+    const { meal } = view;
+    viewHeader = (
+      <FoodDetailHeader
+        name={meal.name}
+        favourite={mealStar.on(meal)}
+        favouriteHeld={mealStar.held}
+        backRef={backRef}
+        onBack={nav.back}
+        onToggleFavourite={() => mealStar.toggle(meal)}
+      />
+    );
   } else if (view.kind !== "search" && view.kind !== "food") {
-    const name =
-      view.kind === "meal" ? view.meal.name : view.kind === "recipe" ? view.recipe.name : tLog("archived.title");
+    const name = view.kind === "recipe" ? view.recipe.name : tLog("archived.title");
     viewHeader = <FoodDetailHeader name={name} backRef={backRef} onBack={nav.back} />;
   }
 
