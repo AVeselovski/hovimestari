@@ -6,6 +6,7 @@ import {
   type BarcodeLookupBody,
   type FavouriteFoodList,
   type FoodDetail,
+  type FoodFilter,
   type FoodList,
   type FoodSearchResult,
   type OwnFoodBody,
@@ -27,10 +28,16 @@ export async function searchFoods(q: string, req?: RequestOptions): Promise<Food
 /**
  * `GET /foods/search?own=true`: the same search, with the person's own foods
  * that hold every word apart in `own`. `foods` and `near` then hold no own
- * food. The answer always has `own`, since this call asks for it.
+ * food. The answer always has `own`, since this call asks for it. With
+ * `favourites`, every list holds the person's favourites only. It is sent
+ * only when true: without it the server lists every food.
  */
-export async function searchFoodsSplit(q: string, req?: RequestOptions): Promise<Required<FoodSearchResult>> {
-  const res = await api.get<FoodSearchResult>("/foods/search", { params: { q, own: "true" }, signal: req?.signal });
+export async function searchFoodsSplit(
+  q: string,
+  req?: RequestOptions & FoodFilter,
+): Promise<Required<FoodSearchResult>> {
+  const params = req?.favourites === true ? { q, own: "true", favourites: "true" } : { q, own: "true" };
+  const res = await api.get<FoodSearchResult>("/foods/search", { params, signal: req?.signal });
   return { ...res.data, own: res.data.own ?? [] };
 }
 

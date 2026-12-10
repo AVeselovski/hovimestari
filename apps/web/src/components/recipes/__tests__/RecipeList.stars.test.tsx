@@ -143,7 +143,7 @@ async function settle(): Promise<void> {
 
 /** Opens Filter, makes a change in its sheet, and shows the recipes. */
 async function filterWith(change: (sheet: HTMLElement) => void): Promise<void> {
-  fireEvent.click(document.querySelector<HTMLElement>("[data-recipe-filter]")!);
+  fireEvent.click(document.querySelector<HTMLElement>("[data-list-filter]")!);
   const sheet = await screen.findByRole("dialog", { name: "Filter recipes" });
   change(sheet);
   fireEvent.click(within(sheet).getByRole("button", { name: "Show recipes" }));

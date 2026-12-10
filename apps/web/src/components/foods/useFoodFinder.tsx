@@ -10,7 +10,7 @@ import { barcodeOf, sameBarcode } from "@/lib/barcode";
 import type { FoodDetail, FoodSummary, LastAmount } from "@hovimestari/types";
 import { useId, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { CarriedLine } from "./CarriedLine";
-import { FinderResults, type FinderLayout, type ResultsLead } from "./FinderResults";
+import { FinderResults, type FinderFilter, type FinderLayout, type ResultsLead } from "./FinderResults";
 import type { FoodRowExtras } from "./FoodListSection";
 import type { OwnFoodStart } from "./ownFoodForm";
 import { OwnFoodSheet, type OwnFoodTarget } from "./OwnFoodSheet";
@@ -65,7 +65,7 @@ import { useBarcodeMode } from "./useBarcodeMode";
 /** How long typing must pause before a search is sent. */
 export const SEARCH_DEBOUNCE_MS = 150;
 
-export { MIN_QUERY_LENGTH, type FinderLayout, type ResultsLead } from "./FinderResults";
+export { MIN_QUERY_LENGTH, type FinderFilter, type FinderLayout, type ResultsLead } from "./FinderResults";
 
 export interface FoodFinderOptions {
   /** The host sheet is open. */
@@ -122,6 +122,7 @@ export interface FoodFinder {
   /**
    * The body: the barcode block, or the food results, or `browse` while fewer than two characters are typed.
    * `rowExtras`: what the host adds to each food row of the `mineFirst` layout. `stars`: a star control on each.
+   * `filter`: the `mineFirst` host's filter in force, which its search asks for.
    */
   results: (slots: {
     browse: ReactNode;
@@ -129,6 +130,7 @@ export interface FoodFinder {
     notice: string | null;
     rowExtras?: FoodRowExtras;
     stars?: RowStars<FoodSummary>;
+    filter?: FinderFilter;
   }) => ReactElement;
   /** The scanner sheet and the own-food sheet, for the host's `stacked` slot. */
   stacked: ReactElement;
@@ -267,7 +269,7 @@ export function useFoodFinder({
 
   return {
     field,
-    results: ({ browse, lead, notice, rowExtras, stars }) => (
+    results: ({ browse, lead, notice, rowExtras, stars, filter }) => (
       <FinderResults
         layout={layout}
         query={query}
@@ -292,6 +294,7 @@ export function useFoodFinder({
         onClear={() => clearField(typeText, inputRef)}
         rowExtras={rowExtras}
         stars={stars}
+        filter={filter}
       />
     ),
     stacked,

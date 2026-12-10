@@ -2,10 +2,25 @@
 
 import { SearchField } from "@/components/foods/SearchField";
 import { KindLabel, type LabelGlyph } from "@/components/items/KindMark";
+import { useRowStars } from "@/components/items/useRowStars";
+import { FilterButton } from "@/components/library/FilterButton";
+import { FilterSheet, useMealFilterCopy, useRecipeFilterCopy, type FilterCopy } from "@/components/library/FilterSheet";
+import {
+  filtersInForce,
+  mealChipsOf,
+  NO_CHIPS,
+  NO_SEGMENT_CHIPS,
+  recipeChipsOf,
+  type ChipState,
+} from "@/components/library/librarySegments";
+import { ListChips } from "@/components/library/ListChips";
+import { filterCount, NO_FILTER, type ListFilter } from "@/components/library/listFilterDraft";
 import { sourcesOf } from "@/components/log/mealFilter";
 import { MEAL_ROW_ATTRIBUTE } from "@/components/log/SavedMealRow";
 import { SavedMealSheet, type EditSavedMeal } from "@/components/log/SavedMealSheet";
 import { sayIfFailed, useMealActions } from "@/components/log/useMealActions";
+import { useMealFavourite } from "@/components/log/useMealFavourite";
+import type { FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { PageContainer } from "@/components/ui/PageContainer";
 import {
   btnWide,
@@ -24,18 +39,15 @@ import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
 import { afterSavedMealGone } from "@/lib/invalidation";
-import { savedMealsQuery } from "@/lib/queryOptions";
+import { recipesQuery, savedMealsQuery } from "@/lib/queryOptions";
 import { markOpenedInApp, readListPlace, scrollPageToTop, takeFocusAfterDelete } from "@/lib/recipeNav";
-import type { SavedMeal } from "@hovimestari/types";
+import type { MealSort, RecipeSort, SavedMeal } from "@hovimestari/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { Fragment, useCallback, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { RecipeEditorSheet } from "./RecipeEditorSheet";
-import { RecipeFilterButton } from "./RecipeFilterButton";
-import { RecipeFilterSheet } from "./RecipeFilterSheet";
 import { RecipeList, type ListArrival } from "./RecipeList";
-import { filterCount, NO_FILTER, type ListFilter } from "./recipeListFilter";
 import { SavedMealsSection } from "./SavedMealsSection";
 import { useLibraryFoods } from "./useLibraryFoods";
 
@@ -48,10 +60,17 @@ import { useLibraryFoods } from "./useLibraryFoods";
 // field are one height, 48px, and sit in the same place whatever the
 // segment. On Recipes and Meals the search filters the list on the device.
 // On Foods it is the food finder's, which searches every food (useLibraryFoods.tsx).
-// Each segment keeps its own search while the page is open. On Recipes the search row ends in
-// Filter (`RecipeFilterButton`), which opens the filter sheet: the order of
-// the list and bounds on a serving's figures, held here and given to the
-// list. On Meals and Foods the search field takes the whole row.
+// Each segment keeps its own search while the page is open. On Recipes and
+// Meals the search row ends in Filter (`FilterButton`), which opens the
+// segment's filter sheet: the order of the list and bounds on a serving's or
+// a meal's figures. On Foods the search field takes the whole row. Under the
+// search row, the one chip row (`ListChips`): Favourites, then the tags on
+// Recipes or the sources on Meals (librarySegments.ts). It is drawn from the
+// first frame on every segment, so each list starts at the same place. The
+// chips, the order and the bounds are held here for the segment that shows,
+// given to its list, and let go of when another segment is chosen. Each
+// list's way out of a filter that matches nothing (`ListEmpty`) lets go of
+// all of them and of the search.
 //
 // - Back from a recipe opened by a row, the tab opens on the list as that
 //   row left it: its search here, and the chips, the archived list, the
@@ -92,6 +111,21 @@ const SEGMENT_GLYPH: Record<Segment, LabelGlyph> = {
   foods: { icon: "foods" },
 };
 
+/** A segment's filter, its order type let go of: what is in force, and its sheet over that. */
+interface SegmentFilter {
+  filter: ListFilter<string>;
+  sheet: (props: FormSheetCallerProps) => ReactElement;
+}
+
+/** The filter of a segment that has one, from its words, what is in force and how a new filter is applied. */
+function segmentFilterOf<S extends string>(
+  copy: FilterCopy<S>,
+  filter: ListFilter<S>,
+  apply: (next: ListFilter<S>) => void,
+): SegmentFilter {
+  return { filter, sheet: (props) => <FilterSheet {...props} copy={copy} filter={filter} onApply={apply} /> };
+}
+
 /** The segment an address names, recipes by default. */
 export function segmentOf(show: string | null): Segment {
   return (SEGMENTS as readonly string[]).includes(show ?? "") ? (show as Segment) : "recipes";
@@ -123,11 +157,23 @@ export function RecipesTab(): ReactElement {
   const [arrival, setArrival] = useState<ListArrival | null>(() =>
     typeof window === "undefined" ? null : { place: readListPlace(), focus: takeFocusAfterDelete() },
   );
-  // The recipes' order and bounds, set in the filter sheet. They last as long as the recipes segment shows.
-  const [filter, setFilter] = useState<ListFilter>({
+  // The chips pressed, and each list's order and bounds, set in the filter sheet. They last as long as their
+  // segment shows. Back from a recipe, the Recipes segment's come back as its row left them.
+  const [chips, setChips] = useState<ChipState>({
+    favourites: arrival?.place?.favourites ?? false,
+    picks: arrival?.place?.tags ?? [],
+  });
+  const [filter, setFilter] = useState<ListFilter<RecipeSort>>({
     sort: arrival?.place?.sort ?? "name",
     bounds: arrival?.place?.bounds ?? {},
   });
+  const [mealFilter, setMealFilter] = useState<ListFilter<MealSort>>(NO_FILTER);
+  /** Leaving a segment, or Clear search and filters: no chip, by name, no bound. */
+  const letGo = (): void => {
+    setChips(NO_CHIPS);
+    setFilter(NO_FILTER);
+    setMealFilter(NO_FILTER);
+  };
   const filterSheet = useSheetTarget();
   const [atTop] = useState(arrival === null || (arrival.place === null && arrival.focus === null));
   useLayoutEffect(() => {
@@ -137,7 +183,7 @@ export function RecipesTab(): ReactElement {
     setSeen(named);
     setSegment(named);
     setArrival(null);
-    setFilter(NO_FILTER);
+    letGo();
   }
   // The searches of Recipes and Meals. Foods searches through the food finder, which keeps its own text.
   const [queries, setQueries] = useState<Record<Exclude<Segment, "foods">, string>>({
@@ -162,28 +208,63 @@ export function RecipesTab(): ReactElement {
     if (next === segment) return;
     setSegment(next);
     setArrival(null);
-    setFilter(NO_FILTER);
+    letGo();
     router.replace(next === "recipes" ? pathname : `${pathname}?show=${next}`, { scroll: false });
   }
   // A meal to edit, or null for a new one.
   const mealSheet = useSheetTarget<SavedMeal | null>();
   const [archivedOpen, setArchivedOpen] = useState(false);
-  const foods = useLibraryFoods({ showing: segment === "foods", searchRef, pageRef, actionRef });
+  /** Clear search and filters, from a list that nothing matches: focus moves to the search field. */
+  const clearAll = (): void => {
+    letGo();
+    clearQuery();
+  };
+  const foods = useLibraryFoods({
+    showing: segment === "foods",
+    searchRef,
+    pageRef,
+    actionRef,
+    favourites: segment === "foods" && chips.favourites,
+    onClearFilters: letGo,
+  });
 
   const activeMeals = useQuery(savedMealsQuery(false)).data?.meals;
   const sources = activeMeals ? sourcesOf(activeMeals) : [];
+  // The tags the chips offer. The list itself reads the recipes while Recipes shows.
+  const activeRecipes = useQuery({ ...recipesQuery(false), enabled: segment === "recipes" }).data?.recipes;
+  const segmentChips =
+    segment === "recipes"
+      ? recipeChipsOf(activeRecipes, chips.picks)
+      : segment === "meals"
+        ? mealChipsOf(activeMeals, chips.picks)
+        : NO_SEGMENT_CHIPS;
+  const recipeCopy = useRecipeFilterCopy();
+  const mealCopy = useMealFilterCopy();
+  // Recipes and Meals have a filter. Foods has none, so it has no Filter and no sheet.
+  const segmentFilter =
+    segment === "recipes"
+      ? segmentFilterOf(recipeCopy, filter, setFilter)
+      : segment === "meals"
+        ? segmentFilterOf(mealCopy, mealFilter, setMealFilter)
+        : null;
+  const inForce = filtersInForce(chips, segmentFilter?.filter);
 
   const say = useCallback((message: string) => toast.show({ message }), [toast]);
+  // The star on every active meal row. A meal deleted, archived or found gone is let go of, so a row held with its
+  // star pressed off leaves the list.
+  const mealStars = useRowStars(useMealFavourite());
+  const forgetMeal = mealStars.forget;
 
   /** The meal is gone, deleted on another device: its sheet closes and the lists drop it. */
   const closeMeal = mealSheet.close;
   const mealGone = useCallback(
     (id: string) => {
+      forgetMeal(id);
       closeMeal();
       void afterSavedMealGone(client, id);
       say(tLog("mealGone"));
     },
-    [client, closeMeal, say, tLog],
+    [client, closeMeal, forgetMeal, say, tLog],
   );
   const meals = useMealActions({ held: holding, onGone: mealGone });
 
@@ -195,8 +276,16 @@ export function RecipesTab(): ReactElement {
     return {
       kind: "edit",
       meal,
-      archive: { busy: meals.busyId === meal.id, set: (archived) => meals.setArchived(meal, archived) },
+      archive: {
+        busy: meals.busyId === meal.id,
+        set: async (archived) => {
+          const outcome = await meals.setArchived(meal, archived);
+          if (outcome.ok && archived) forgetMeal(meal.id);
+          return outcome;
+        },
+      },
       onGone: mealGone,
+      onDeleted: forgetMeal,
       focusAfterDelete: () => {
         // The row may have moved between the two lists since the sheet opened.
         const row = pageRef.current?.querySelector<HTMLElement>(`[${MEAL_ROW_ATTRIBUTE}="${CSS.escape(meal.id)}"]`);
@@ -267,19 +356,28 @@ export function RecipesTab(): ReactElement {
                 />
               )}
             </div>
-            {segment === "recipes" && (
-              <RecipeFilterButton inForce={filterCount(filter)} onOpen={(opener) => filterSheet.open(opener)} />
+            {segmentFilter && (
+              <FilterButton inForce={filterCount(segmentFilter.filter)} onOpen={(opener) => filterSheet.open(opener)} />
             )}
           </div>
           <div className="pt-2">
+            <ListChips
+              favourites={chips.favourites}
+              onFavourites={() => setChips((c) => ({ ...c, favourites: !c.favourites }))}
+              options={segmentChips.options}
+              isOn={segmentChips.isOn}
+              onToggle={(option) => setChips((c) => ({ ...c, picks: segmentChips.toggle(option) }))}
+            />
             {segment === "recipes" ? (
               <RecipeList
                 query={query}
-                onClearQuery={clearQuery}
                 newRecipe={actionRef}
                 arrival={arrival}
+                favourites={chips.favourites}
+                tags={chips.picks}
                 filter={filter}
-                onFilter={setFilter}
+                inForce={inForce}
+                onClearAll={clearAll}
               />
             ) : segment === "meals" ? (
               <SavedMealsSection
@@ -291,7 +389,12 @@ export function RecipesTab(): ReactElement {
                 held={holding}
                 rowDescription={rowOpens}
                 query={query}
-                onClearQuery={clearQuery}
+                favourites={chips.favourites}
+                source={chips.picks[0]}
+                filter={mealFilter}
+                inForce={inForce}
+                onClearAll={clearAll}
+                stars={mealStars}
               />
             ) : (
               foods.body
@@ -299,15 +402,14 @@ export function RecipesTab(): ReactElement {
           </div>
         </div>
       </div>
-      {filterSheet.shown && (
-        <RecipeFilterSheet
-          key={`filter-${filterSheet.shown.key}`}
-          open={filterSheet.isOpen}
-          returnFocusTo={filterSheet.shown.opener}
-          onClose={filterSheet.close}
-          filter={filter}
-          onApply={setFilter}
-        />
+      {filterSheet.shown && segmentFilter && (
+        <Fragment key={`filter-${segment}-${filterSheet.shown.key}`}>
+          {segmentFilter.sheet({
+            open: filterSheet.isOpen,
+            returnFocusTo: filterSheet.shown.opener,
+            onClose: filterSheet.close,
+          })}
+        </Fragment>
       )}
       {recipeEditor.shown && (
         <RecipeEditorSheet

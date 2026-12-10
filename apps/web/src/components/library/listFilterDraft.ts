@@ -1,30 +1,29 @@
 import { parseDecimalInput } from "@/lib/decimalInput";
 import { formatDecimalForField } from "@/lib/foodFormat";
-import type { RecipeFilter, RecipeSort } from "@hovimestari/types";
+import type { FigureBounds } from "@hovimestari/types";
 
 // ---------------------------------------------------------------------------
-// The Library's sort and figure filter: what is in force on the list, and
-// the draft the filter sheet holds while it is open. The list filters and
-// sorts with the shared `filterRecipes` and `sortRecipes`, so this file only
-// carries the choice and reads what is typed. It computes no figure.
+// The Library's sort and figure filter, on Recipes and on Meals: what is in
+// force on a list, and the draft the filter sheet holds while it is open.
+// Each list filters and sorts with its shared functions (`filterRecipes` and
+// `sortRecipes`, `filterMeals` and `sortMeals`), so this file only carries
+// the choice and reads what is typed. It computes no figure. A segment's
+// sorts are its own, and every segment's list opens by name.
 // ---------------------------------------------------------------------------
 
 /** The four bounds, in the order the sheet shows them: protein, then calories, each at least, then at most. */
 export const BOUND_KEYS = ["minProteinG", "maxProteinG", "minEnergyKcal", "maxEnergyKcal"] as const;
 
-/** The bounds on a serving's figures a recipe list is narrowed by, as the shared filter names them. A bound left out is not set. */
-export type FigureBounds = Partial<Pick<RecipeFilter, (typeof BOUND_KEYS)[number]>>;
-
-/** The order and the bounds in force on the recipe list. */
-export interface ListFilter {
-  sort: RecipeSort;
+/** The order and the bounds in force on a list. `S` is the segment's sorts, all of which have "name". */
+export interface ListFilter<S extends string> {
+  sort: S;
   bounds: FigureBounds;
 }
 
-export type BoundKey = keyof FigureBounds;
+export type BoundKey = (typeof BOUND_KEYS)[number];
 
-/** A list by name with no bound: what the tab opens on. */
-export const NO_FILTER: ListFilter = { sort: "name", bounds: {} };
+/** A list by name with no bound: what a segment opens on. */
+export const NO_FILTER: ListFilter<"name"> = { sort: "name", bounds: {} };
 
 /** How many bounds are set. */
 export function boundCount(bounds: FigureBounds): number {
@@ -32,17 +31,17 @@ export function boundCount(bounds: FigureBounds): number {
 }
 
 /** What Filter counts on its corner: each bound set, and a sort other than by name. */
-export function filterCount(filter: ListFilter): number {
+export function filterCount(filter: ListFilter<string>): number {
   return boundCount(filter.bounds) + (filter.sort === "name" ? 0 : 1);
 }
 
 /** The filter sheet's fields: the sort, and each bound as typed. */
-export type FilterDraft = { sort: RecipeSort } & Record<BoundKey, string>;
+export type FilterDraft<S extends string> = { sort: S } & Record<BoundKey, string>;
 
 /** Why a typed bound is refused: not a number, or a number that may hold a thousands group. */
 export type BoundError = "invalid" | "group";
 
-export function draftOf(filter: ListFilter): FilterDraft {
+export function draftOf<S extends string>(filter: ListFilter<S>): FilterDraft<S> {
   const typed = (key: BoundKey): string => {
     const value = filter.bounds[key];
     return value === undefined ? "" : formatDecimalForField(value, "en");
@@ -57,16 +56,16 @@ export function draftOf(filter: ListFilter): FilterDraft {
 }
 
 /** A draft with nothing set: by name, every bound empty. */
-export const EMPTY_DRAFT: FilterDraft = draftOf(NO_FILTER);
+export const EMPTY_DRAFT: FilterDraft<"name"> = draftOf(NO_FILTER);
 
 /**
  * The filter a draft comes to, or the bounds it cannot read. An empty bound
  * is not set. A bound is a number from 0 up with one decimal at most, the
- * precision a serving's figures are shown and compared at.
+ * precision a list's figures are shown and compared at.
  */
-export function readDraft(
-  draft: FilterDraft,
-): { ok: true; filter: ListFilter } | { ok: false; errors: Partial<Record<BoundKey, BoundError>> } {
+export function readDraft<S extends string>(
+  draft: FilterDraft<S>,
+): { ok: true; filter: ListFilter<S> } | { ok: false; errors: Partial<Record<BoundKey, BoundError>> } {
   const bounds: FigureBounds = {};
   const errors: Partial<Record<BoundKey, BoundError>> = {};
   for (const key of BOUND_KEYS) {

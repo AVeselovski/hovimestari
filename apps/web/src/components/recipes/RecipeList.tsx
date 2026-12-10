@@ -2,17 +2,10 @@
 
 import { Icon } from "@/components/Icon";
 import { useHeldStars, useRowStars } from "@/components/items/useRowStars";
-import {
-  btnText,
-  chip,
-  chipOff,
-  chipOn,
-  fieldHintClass,
-  listLine,
-  listLineFrame,
-  pageChipRow,
-  rowList,
-} from "@/components/ui/styles";
+import type { ListInForce } from "@/components/library/librarySegments";
+import type { ListFilter } from "@/components/library/listFilterDraft";
+import { ListEmpty } from "@/components/ui/ListEmpty";
+import { btnText, fieldHintClass, listLine, listLineFrame, rowList } from "@/components/ui/styles";
 import { useToday } from "@/hooks/useToday";
 import { formatDayShort } from "@/lib/localDate";
 import { recipesQuery } from "@/lib/queryOptions";
@@ -24,26 +17,21 @@ import {
   takeOpenedInApp,
   type ListPlace,
 } from "@/lib/recipeNav";
-import { filterRecipes, MAX_RECIPE_TAGS, sortRecipes, type RecipeSummary } from "@hovimestari/types";
+import { filterRecipes, sortRecipes, type RecipeSort, type RecipeSummary } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
-import { boundCount, NO_FILTER, type ListFilter } from "./recipeListFilter";
 import { RECIPE_ROW_ATTRIBUTE, RecipeRow } from "./RecipeRow";
-import { sameTag, tagsInUse } from "./tags";
 import { useRecipeActions } from "./useRecipeActions";
 
 // ---------------------------------------------------------------------------
-// RecipeList: the Library's recipes segment, under its action and its
-// search row. A row of chips, Favourites and each tag the recipes use in
-// Finnish order, narrows the list: every chip chosen must hold. The row has
-// the page's whole width: on a phone it scrolls sideways, and from `md` it
-// wraps. It is drawn from the first frame, Favourites at least, and on a
-// phone the tags joining it as the list answers move nothing under it. The
-// order of the list and the bounds on a serving's figures come from the tab
-// (`filter`), which holds Filter beside the search field and its sheet. Then
-// the recipes, filtered and sorted on the device with the shared
-// `filterRecipes` and `sortRecipes` as each key is typed, then Archived
+// RecipeList: the Library's recipes segment, under its action, its search
+// row and the page's chip row. The chips pressed (`favourites`, `tags`), the
+// order of the list and the bounds on a serving's figures (`filter`) come
+// from the tab, which draws the chips, and Filter beside the search field
+// with its sheet. Every tag chosen must hold. Then the recipes, filtered and
+// sorted on the device with the shared `filterRecipes` and `sortRecipes` as
+// each key is typed, then Archived
 // recipes, by name, opened in place and read on its first open. In the order
 // of the latest day, a row says that day.
 //
@@ -68,23 +56,28 @@ import { useRecipeActions } from "./useRecipeActions";
 //
 // While the list loads it keeps one line's room. An empty list, a list that
 // cannot be read and a search that matches none each say so in a line, the
-// last with Clear search and filters, which also puts the order back to by
-// name, as the filter sheet's Clear does.
+// last with the page's one way out under it (`ListEmpty`): Clear search, or
+// Clear search and filters while a chip or the filter is in force, which
+// also puts the order back to by name, as the filter sheet's Clear does.
 // ---------------------------------------------------------------------------
 
 export interface RecipeListProps {
   /** What the search field holds. */
   query: string;
-  /** Empties the search field. */
-  onClearQuery: () => void;
   /** New recipe, which takes focus after the last recipe is deleted. Read when the focus moves, not at render. */
   newRecipe: RefObject<HTMLElement | null>;
   /** How the tab was reached, when that asks something of the list. Read as the list mounts. */
   arrival: ListArrival | null;
+  /** Whether the Favourites chip is pressed. */
+  favourites: boolean;
+  /** The tag chips pressed. */
+  tags: readonly string[];
   /** The order and the bounds in force, set in the filter sheet. */
-  filter: ListFilter;
-  /** Clear search and filters puts the order back to by name with no bound. */
-  onFilter: (filter: ListFilter) => void;
+  filter: ListFilter<RecipeSort>;
+  /** What the chips and the filter put in force, read once by the page. */
+  inForce: ListInForce;
+  /** Clear search and filters: lets go of the search, every chip, the order and the bounds. */
+  onClearAll: () => void;
 }
 
 /** What the list does as it first shows. */
@@ -95,18 +88,18 @@ export interface ListArrival {
   focus: string | null;
 }
 
-/** The most tag chips chosen at once: `tags` in a recipe filter takes at most this many (`RecipeFilterSchema`). */
-const CHOSEN_LIMIT = MAX_RECIPE_TAGS;
-
 export function RecipeList({
   query,
-  onClearQuery,
   newRecipe,
   arrival,
+  favourites,
+  tags,
   filter,
-  onFilter,
+  inForce,
+  onClearAll,
 }: RecipeListProps): ReactElement {
   const t = useTranslations("recipes.list");
+  const tMatch = useTranslations("recipes.noMatch");
   const id = useId();
   const active = useQuery(recipesQuery(false));
   const recipes = active.data?.recipes;
@@ -114,8 +107,6 @@ export function RecipeList({
   // After a delete on a recipe's page, the row it named takes focus once the list is on screen, else New recipe.
   // Back from a recipe's page: the list where the row left it, with focus on that row.
   const [{ place, focus: focusTarget }] = useState<ListArrival>(arrival ?? { place: null, focus: null });
-  const [favourites, setFavourites] = useState(place?.favourites ?? false);
-  const [tags, setTags] = useState<string[]>(place?.tags ?? []);
   const [archivedOpen, setArchivedOpen] = useState(place?.archivedOpen ?? false);
   const { today } = useToday();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -152,12 +143,16 @@ export function RecipeList({
 
   /** A row is leaving for its recipe: the list as it is stays with this history entry. */
   const leave = (rowId: string): void =>
-    keepListPlace({ query, favourites, tags, sort: filter.sort, bounds: filter.bounds, archivedOpen, rowId });
+    keepListPlace({
+      query,
+      favourites,
+      tags: [...tags],
+      sort: filter.sort,
+      bounds: filter.bounds,
+      archivedOpen,
+      rowId,
+    });
 
-  const usedTags = tagsInUse(recipes ?? []);
-  // A chosen tag stays a chip while chosen, also once no recipe holds it any more.
-  const tagChips = [...usedTags, ...tags.filter((tag) => !usedTags.some((u) => sameTag(u, tag)))];
-  const narrowed = favourites || tags.length > 0 || boundCount(filter.bounds) > 0;
   const shown =
     recipes === undefined
       ? undefined
@@ -165,7 +160,7 @@ export function RecipeList({
           filterRecipes(recipes, {
             archived: false,
             q: query,
-            tags: tags.length > 0 ? tags : undefined,
+            tags: tags.length > 0 ? [...tags] : undefined,
             favourites: favourites || undefined,
             ...filter.bounds,
           }),
@@ -184,67 +179,24 @@ export function RecipeList({
         ? t("notOnDay")
         : t("onDay", { date: formatDayShort(recipe.lastPutOn, undefined, today ?? undefined) });
 
-  function clearAll(): void {
-    setFavourites(false);
-    setTags([]);
-    // By name with no bound, as the filter sheet's Clear leaves it, so Filter reads plain after either.
-    onFilter(NO_FILTER);
-    onClearQuery();
-  }
-
   return (
     <div ref={rootRef} data-recipe-list="">
-      <div role="group" aria-label={t("chips")} data-recipe-chips="" className={`${pageChipRow} mb-4`}>
-        <button
-          type="button"
-          aria-pressed={favourites}
-          onClick={() => setFavourites((on) => !on)}
-          className={`${chip} ${favourites ? chipOn : chipOff}`}
-        >
-          {t("favourites")}
-        </button>
-        {tagChips.map((tag) => {
-          const on = tags.some((chosen) => sameTag(chosen, tag));
-          return (
-            <button
-              key={tag}
-              type="button"
-              aria-pressed={on}
-              onClick={() =>
-                setTags((chosen) =>
-                  on
-                    ? chosen.filter((x) => !sameTag(x, tag))
-                    : chosen.length < CHOSEN_LIMIT
-                      ? [...chosen, tag]
-                      : chosen,
-                )
-              }
-              title={tag}
-              className={`${chip} ${on ? chipOn : chipOff}`}
-            >
-              {tag}
-            </button>
-          );
-        })}
-      </div>
       <section aria-labelledby={`${id}-title`}>
         <h2 id={`${id}-title`} className="sr-only">
           {t("title")}
         </h2>
         <p aria-live="polite" className="sr-only">
-          {rows !== undefined && (query.trim() !== "" || narrowed) ? t("count", { count: rows.length }) : ""}
+          {rows !== undefined && (query.trim() !== "" || inForce.narrowed) ? t("count", { count: rows.length }) : ""}
         </p>
         {rows === undefined ? (
           <div className={listLineFrame}>{unavailable && <p className={fieldHintClass}>{t("unavailable")}</p>}</div>
         ) : recipes!.length === 0 ? (
           <p className={listLine}>{t("empty")}</p>
         ) : rows.length === 0 ? (
-          <div className="flex flex-col items-start gap-1 py-3">
-            <p className="text-base text-ink">{t("noMatch")}</p>
-            <button type="button" onClick={clearAll} className={btnText}>
-              {t("clear")}
-            </button>
-          </div>
+          <>
+            <p className={listLine}>{tMatch("recipes")}</p>
+            <ListEmpty filtered={inForce.filtered} onClear={onClearAll} />
+          </>
         ) : (
           <ul data-list="recipes" className={rowList}>
             {rows.map((recipe) => (
@@ -283,6 +235,7 @@ const withFavourite = (recipe: RecipeSummary, favourite: boolean): RecipeSummary
 /** The archived recipes, by name, read when first opened, filtered by the same search. */
 function ArchivedRecipes({ query, onLeave }: { query: string; onLeave: (recipeId: string) => void }): ReactElement {
   const t = useTranslations("recipes.list");
+  const tMatch = useTranslations("recipes.noMatch");
   const archived = useQuery(recipesQuery(true));
   const recipes: RecipeSummary[] | undefined = archived.data?.recipes;
   const unavailable = recipes === undefined && (archived.isError || archived.fetchStatus === "paused");
@@ -296,7 +249,7 @@ function ArchivedRecipes({ query, onLeave }: { query: string; onLeave: (recipeId
       ) : recipes!.length === 0 ? (
         <p className={listLine}>{t("archivedEmpty")}</p>
       ) : shown.length === 0 ? (
-        <p className={listLine}>{t("noMatch")}</p>
+        <p className={listLine}>{tMatch("recipes")}</p>
       ) : (
         <ul data-list="archived-recipes" className={rowList}>
           {shown.map((recipe) => (

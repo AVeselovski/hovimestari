@@ -5,20 +5,31 @@ import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 
 // ---------------------------------------------------------------------------
-// ListEmpty: the one way out of a Library list that nothing matches. Each
-// list says its own line first ("No food matches."), then this one text
-// button sits centred in the column under them, Clear search. 32 px from the
-// last line's text to the button's 44 px target (the host's 24 px stack gap, the
-// line's 12 px padding, and 4 px taken back here), so it reads as the way out
-// of the whole list, not as part of the last section.
+// ListEmpty: the one way out of a Library segment that nothing matches, on
+// Recipes, Meals and Foods alike. Each list says its own line first ("No
+// recipe matches.", "No food matches."), then this one text button sits
+// centred in the column under them. It reads "Clear search" while only the
+// search text is in force, and "Clear search and filters" while a chip or
+// the filter sheet's order or bounds are too (`filtered`). It comes right
+// after the last line, whose 12 px padding and the 20 px here put its 44 px
+// target 32 px under that line's text, so it reads as the way out of the
+// whole segment, not as part of the last list. Room under it keeps it apart
+// from what follows, such as Archived recipes.
 // ---------------------------------------------------------------------------
 
-export function ListEmpty({ onClear }: { onClear: () => void }): ReactElement {
+export interface ListEmptyProps {
+  /** A chip, an order or a bound is in force besides the search text. */
+  filtered: boolean;
+  /** Lets go of the search text and, when `filtered`, of every chip, order and bound. */
+  onClear: () => void;
+}
+
+export function ListEmpty({ filtered, onClear }: ListEmptyProps): ReactElement {
   const t = useTranslations("recipes.noMatch");
   return (
-    <div data-list-empty="" className="-mt-1 flex justify-center">
+    <div data-list-empty="" className="mt-5 mb-4 flex justify-center">
       <button type="button" onClick={onClear} className={btnText}>
-        {t("clear")}
+        {filtered ? t("clearAll") : t("clear")}
       </button>
     </div>
   );

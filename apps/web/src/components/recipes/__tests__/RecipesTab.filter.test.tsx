@@ -2,6 +2,7 @@ import { fakeAuth } from "@/__tests__/helpers/auth";
 import { deferred } from "@/__tests__/helpers/queryClient";
 import { getSheetBackdrop, pressOutsideSheet } from "@/__tests__/sheet";
 import { TODAY } from "@/components/day/__tests__/support";
+import { FilterButton } from "@/components/library/FilterButton";
 import { cornerBadge, iconButtonBesideField, iconButtonOff, iconButtonOn, pageChipRow } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { getRecipes as getRecipesApi } from "@/lib/api/recipes";
@@ -9,7 +10,6 @@ import { formatDayShort } from "@/lib/localDate";
 import { readListPlace } from "@/lib/recipeNav";
 import { filterRecipes, sortRecipes, type Recipe, type RecipeList } from "@hovimestari/types";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { RecipeFilterButton } from "../RecipeFilterButton";
 import { EGG, FETA, OIL, recipeOf, TOMATO } from "./recipeFixtures";
 import { FakeRecipes, serveRecipes } from "./recipeServer";
 import { pinClock, renderRecipes, serveFoods, serveMeals } from "./recipesHarness";
@@ -131,11 +131,11 @@ const recipeNames = () =>
 /** What the shared filter and sort give for the server's recipes: the list the screen must show. */
 const expected = (filter: Parameters<typeof filterRecipes>[1], sort: Parameters<typeof sortRecipes>[1]) =>
   sortRecipes(filterRecipes(summaries(), filter), sort).map((r) => r.name);
-const filterButton = () => document.querySelector<HTMLElement>("[data-recipe-filter]")!;
+const filterButton = () => document.querySelector<HTMLElement>("[data-list-filter]")!;
 /** The count on Filter's corner, or null while nothing is in force. */
-const filterCount = () => filterButton().querySelector("[data-recipe-filter-count]")?.textContent ?? null;
+const filterCount = () => filterButton().querySelector("[data-list-filter-count]")?.textContent ?? null;
 const searchRow = () => document.querySelector<HTMLElement>("[data-recipes-search-row]")!;
-const chipRow = () => document.querySelector<HTMLElement>("[data-recipe-chips]")!;
+const chipRow = () => document.querySelector<HTMLElement>("[data-list-chips]")!;
 const sheet = () => screen.getByRole("dialog", { name: "Filter recipes" });
 const sheetOpen = () => document.querySelector('[role="dialog"][data-open]') !== null;
 const sortSelect = () => within(sheet()).getByLabelText("Sort by") as HTMLSelectElement;
@@ -196,39 +196,44 @@ describe("Filter, beside the search field", () => {
     await waitFor(() => expect(filterCount()).toBe("1"));
     // The same element, with the same box recipe, and the chip row where it was in the page's order.
     expect(box(filterButton())).toEqual(plain);
-    const badge = filterButton().querySelector("[data-recipe-filter-count]")!;
+    const badge = filterButton().querySelector("[data-list-filter-count]")!;
     expect(has(badge, cornerBadge)).toBe(true);
     expect(badge).toHaveAttribute("aria-hidden", "true");
     // A count of any length is drawn by the same button.
-    const alone = render(<RecipeFilterButton inForce={12} onOpen={() => {}} />);
+    const alone = render(<FilterButton inForce={12} onOpen={() => {}} />);
     const wide = within(alone.container).getByRole("button", { name: "Filter, 12 on" });
     expect(box(wide)).toEqual(plain);
-    expect(wide.querySelector("[data-recipe-filter-count]")).toHaveTextContent("12");
+    expect(wide.querySelector("[data-list-filter-count]")).toHaveTextContent("12");
     alone.unmount();
   });
 
-  it("is on the Recipes segment only, and the search row is the same element on every segment", async () => {
+  it("is on Recipes and Meals, not on Foods, and the search row and the chip row are the same elements on every segment", async () => {
     serveFoods([]);
     serveMeals([]);
     await renderLoaded();
     const row = searchRow();
+    const chips = chipRow();
     await openFilter();
     type("Protein at least", "10");
     show();
     await waitFor(() => expect(filterCount()).toBe("1"));
-    for (const [segment, label] of [
-      ["Meals", "Search my meals"],
-      ["Foods", "Search foods"],
-    ] as const) {
-      fireEvent.click(screen.getByRole("tab", { name: segment }));
-      expect(searchRow()).toBe(row);
-      expect(document.querySelector("[data-recipe-filter]")).toBeNull();
-      // The field is the row's one child, so it takes the whole row.
-      expect([...row.children]).toHaveLength(1);
-      expect(row.firstElementChild).toContainElement(screen.getByLabelText(label));
-    }
+    // Meals: Filter ends the row, plain, since leaving Recipes let go of its bounds.
+    fireEvent.click(screen.getByRole("tab", { name: "Meals" }));
+    expect(searchRow()).toBe(row);
+    expect(chipRow()).toBe(chips);
+    expect(row.firstElementChild).toContainElement(screen.getByLabelText("Search my meals"));
+    expect(row.lastElementChild).toBe(filterButton());
+    expect(filterCount()).toBeNull();
+    // Foods: no Filter. The field is the row's one child, so it takes the whole row.
+    fireEvent.click(screen.getByRole("tab", { name: "Foods" }));
+    expect(searchRow()).toBe(row);
+    expect(chipRow()).toBe(chips);
+    expect(document.querySelector("[data-list-filter]")).toBeNull();
+    expect([...row.children]).toHaveLength(1);
+    expect(row.firstElementChild).toContainElement(screen.getByLabelText("Search foods"));
     fireEvent.click(screen.getByRole("tab", { name: "Recipes" }));
     expect(searchRow()).toBe(row);
+    expect(chipRow()).toBe(chips);
     expect(row.lastElementChild).toBe(filterButton());
     // A filter lasts as long as the recipes show: back from another segment, the list is by name with no bound.
     expect(filterCount()).toBeNull();
@@ -644,5 +649,36 @@ describe("A kept place and a list that answers late", () => {
     // What the place held of the list itself is kept: the search, the sort and the bound.
     expect(filterCount()).toBe("2");
     expect(recipeNames()).toEqual(expected({ archived: false, q: "e", minProteinG: 10 }, "protein"));
+  });
+});
+
+describe("The way out when no recipe matches", () => {
+  const way = () => document.querySelector<HTMLElement>("[data-list-empty]");
+
+  it("says Clear search, centred right under the line, while only text is in force", async () => {
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText("Search my recipes"), { target: { value: "zzz" } });
+    const line = screen.getByText("No recipe matches.");
+    expect(line.nextElementSibling).toBe(way());
+    expect(way()!.classList.contains("justify-center")).toBe(true);
+    expect(within(way()!).getByRole("button")).toHaveAccessibleName("Clear search");
+    expect(way()!.compareDocumentPosition(screen.getByRole("button", { name: "Archived recipes" }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("says Clear search and filters while a chip, an order or a bound is in force too", async () => {
+    await renderLoaded();
+    fireEvent.change(screen.getByLabelText("Search my recipes"), { target: { value: "zzz" } });
+    fireEvent.click(within(chipRow()).getByRole("button", { name: "Favourites" }));
+    expect(within(way()!).getByRole("button")).toHaveAccessibleName("Clear search and filters");
+    fireEvent.click(within(chipRow()).getByRole("button", { name: "Favourites" }));
+    expect(within(way()!).getByRole("button")).toHaveAccessibleName("Clear search");
+    // An order alone counts as a filter.
+    await openFilter();
+    fireEvent.change(sortSelect(), { target: { value: "protein" } });
+    show();
+    await waitFor(() => expect(filterCount()).toBe("1"));
+    expect(within(way()!).getByRole("button")).toHaveAccessibleName("Clear search and filters");
   });
 });

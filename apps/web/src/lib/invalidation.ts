@@ -15,7 +15,7 @@ import { daySummaryOf } from "./daySummary";
 import { dropFood, dropPortion, putNewFoodInSearches, putNewOwnFood, putPortion, putSavedFood } from "./foodCache";
 import { dropMeal, putMeal, putNewMeal, takeMealOutOf } from "./mealCache";
 import { forgetSeen } from "./pendingIds";
-import { isSplitSearchKey, queryKeys } from "./queryKeys";
+import { isFavouritesSearchKey, isSplitSearchKey, queryKeys } from "./queryKeys";
 import { dropRecipe, moveRecipe, putRecipe } from "./recipeCache";
 import { refresh } from "./refreshReads";
 import { settledWithin } from "./settledWithin";
@@ -264,6 +264,14 @@ export async function afterFavourite(client: QueryClient, foodIds: readonly stri
     queryKeys.foodFavourites(),
     queryKeys.suggestions(),
   ]);
+  // A cached search of favourites only follows both kinds of mark: a set one is read again here, the next time the
+  // search shows and never under the thumb, since only the server knows where it ranks, and a cleared one was already
+  // dropped by `putFavourite`, so it does not flash back while that read runs. Each half alone leaves the other wrong.
+  await client.invalidateQueries({
+    queryKey: queryKeys.foodSearches(),
+    predicate: (q) => isFavouritesSearchKey(q.queryKey),
+    refetchType: "none",
+  });
 }
 
 /**

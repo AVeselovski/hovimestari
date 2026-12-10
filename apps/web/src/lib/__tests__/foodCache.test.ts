@@ -2,7 +2,7 @@ import { createTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { detailOf, fineliFood, ownFood } from "@/components/foods/__tests__/support";
 import type { FoodList, FoodSearchResult } from "@hovimestari/types";
 import { dropFood, putFavourite, putNewFoodInSearches, putSavedFood } from "../foodCache";
-import { queryKeys } from "../queryKeys";
+import { isFavouritesSearchKey, isSplitSearchKey, queryKeys } from "../queryKeys";
 
 // A search's answer holds two lists, the foods with every word and the foods
 // with all but one. A write that knows a food's new state puts it into both,
@@ -128,5 +128,35 @@ describe("foodCache, the Library's lists", () => {
     // An own food is never among a split answer's other matches.
     expect(held.foods).toEqual([quark]);
     expect(client.getQueryData<Required<FoodSearchResult>>(wider)!.own).toEqual([]);
+  });
+});
+
+describe("foodCache, a search of favourites only", () => {
+  const all = queryKeys.foodSearch("rahka", { own: true });
+  const favourites = queryKeys.foodSearch("rahka", { own: true, favourites: true });
+
+  it("keys the search with Favourites apart from the one without, and the plain key never names the filter", () => {
+    expect(favourites).toEqual(["foods", "search", "rahka", "own", "favourites"]);
+    expect(all).toEqual(["foods", "search", "rahka", "own"]);
+    expect(queryKeys.foodSearch("rahka", { own: true, favourites: false })).toEqual(all);
+    expect(isFavouritesSearchKey(favourites)).toBe(true);
+    expect(isFavouritesSearchKey(all)).toBe(false);
+    expect(isSplitSearchKey(favourites)).toBe(true);
+  });
+
+  it("drops a food whose mark is cleared from the favourites search only, and adds none when one is set", () => {
+    const client = createTestQueryClient();
+    const mine = ownFood("Oma rahka", { isFavourite: true });
+    const quark = fineliFood("Rahka, maustamaton", { isFavourite: true });
+    client.setQueryData<FoodSearchResult>(all, { own: [mine], foods: [quark], near: [] });
+    client.setQueryData<FoodSearchResult>(favourites, { own: [mine], foods: [quark], near: [] });
+    const read = (k: readonly unknown[]) => client.getQueryData<FoodSearchResult>(k)!;
+    putFavourite(client, quark, false);
+    expect(read(favourites).foods).toEqual([]);
+    expect(read(favourites).own).toEqual([mine]);
+    expect(read(all).foods).toEqual([{ ...quark, isFavourite: false }]);
+    putFavourite(client, quark, true);
+    expect(read(favourites).foods).toEqual([]);
+    expect(read(all).foods).toEqual([quark]);
   });
 });
