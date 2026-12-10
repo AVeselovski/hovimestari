@@ -39,16 +39,17 @@ gapFill.ts     Filling days: the fill's limits, the propose and alternatives bod
 groceries.ts   The grocery list's aisles, choices, stores, limits and key patterns, its line, recipe and list shapes, the write bodies, groceryNameKey, fineliAisle with its two class tables, the search words and storeSearchUrl
 groceryList.ts buildGroceryList, the one rule that works out the list from the plan and the person's rows, batchHolds and moreToBuy, which decides whether a tick or a removal still holds
 gtin.ts        A barcode's digits: checkDigitOf, hasValidCheckDigit, expandUpcE for a UPC-E, isWellFormedBarcode, whether digits can be a barcode at all, and sameBarcode, whether two barcodes are one code
+listFilter.ts  What the Library's lists share: fold, which lowers the case and takes off accents, byNameThenId, the name order, MAX_FILTER_QUERY_LENGTH, FigureBoundsSchema and withinBounds, bounds on protein and energy as shown, filterMeals and sortMeals, and the food filter
 log.ts         A recent item, a food, a saved meal or a recipe with its last amount, and the recents query
 query.ts       queryFlag, a query string's `true` or `false` read as a boolean
 recipeFigures.ts  recipeBasis, one serving of a recipe from its counted lines, and scaleRecipe, its lines at another number of servings
-recipeFilter.ts   filterRecipes and sortRecipes, the one way recipes are found, byNameThenId, the name order they share, and fold, which lowers the case and takes off accents
+recipeFilter.ts   filterRecipes and sortRecipes, the one way recipes are found
 recipes.ts     Ingredient units and the recipe limits, distinctLineIds, the line, recipe, edit and preview bodies, a recipe, its summary, its line, a scaled recipe, a preview, the filter as JSON and the list's query
 results.ts     What each entry write and save-and-log answers: the entry or entries, the days they changed, and the outcome
-savedMeals.ts  A saved meal, its bodies, the list query and the save-and-log body
+savedMeals.ts  A saved meal, its bodies, the meal filter (MealFilterSchema, MEAL_SORTS), the list query with the same fields as strings, and the save-and-log body
 targets.ts     The target ranges, the set-targets body, a dated change, the targets overview, and sameTargets, the one bound-for-bound comparison
 ```
 
 ## Tests
 
-`src/__tests__/` holds the schema, date, figure, day summary, gap, recipe, saved meal and grocery list tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`. `groceries.test.ts` pins the list's examples and `groceryMarks.test.ts` the tick and removal cases, both on the builders in `support/groceryInput.ts`, whose `reads` renders a line as the screen reads it.
+`src/__tests__/` holds the schema, date, figure, day summary, gap, recipe, list filter, saved meal and grocery list tests, on Jest 29 in native ESM mode. Run them with `pnpm --filter @hovimestari/types test`. `groceries.test.ts` pins the list's examples and `groceryMarks.test.ts` the tick and removal cases, both on the builders in `support/groceryInput.ts`, whose `reads` renders a line as the screen reads it.

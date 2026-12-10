@@ -19,7 +19,7 @@ import {
   type Suggestion,
   type SuggestionAdd,
 } from "./gap.js";
-import { byNameThenId } from "./recipeFilter.js";
+import { byNameThenId } from "./listFilter.js";
 import { TargetRangesSchema, type TargetRanges } from "./targets.js";
 
 // ---------------------------------------------------------------------------

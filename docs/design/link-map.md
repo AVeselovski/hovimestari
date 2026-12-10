@@ -143,6 +143,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | food search, search ranking                               | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | basic food, one-food dish, recipe uses                    | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | word forms in search, a search's second list (`near`)     | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
+| a search of favourites alone (`favourites`)               | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | own foods apart in a search (`own`)                       | `features/foods.md#searching-for-a-food`          | `### Searching for a food`          |
 | own food                                                  | `features/foods.md#your-own-foods`                | `### Your own foods`                |
 | portions, household measures, a new food's portions       | `features/foods.md#portions`                      | `### Portions`                      |
@@ -190,6 +191,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | a save that could not confirm, saved meal retry          | `features/saved-meals.md#a-save-that-could-not-confirm`      | `### A save that could not confirm`    |
 | archiving and deleting a saved meal                      | `features/saved-meals.md#archiving-and-deleting`             | `### Archiving and deleting`           |
 | favourite meals                                          | `features/saved-meals.md#favourite-meals`                    | `### Favourite meals`                  |
+| the meal filter, meal bounds and sort                    | `features/saved-meals.md#filtering-and-sorting-the-meals`    | `### Filtering and sorting the meals`  |
 | source filter, finding a meal by its source              | `features/saved-meals.md#finding-a-meal-by-its-source`       | `### Finding a meal by its source`     |
 | saving and logging a meal, editing a meal                | `features/saved-meals.md#saving-and-logging-a-meal`          | `### Saving and logging a meal`        |
 | saved meal writes from the web, the meal cache           | `features/saved-meals.md#writes-from-the-web-app`            | `### Writes from the web app`          |

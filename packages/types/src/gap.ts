@@ -5,7 +5,7 @@ import { DayReadingSchema, daysBetween, type DayReading } from "./days.js";
 import { EntryCountSchema, FoodAmountSchema, MAX_ENTRY_GRAMS, MAX_FIGURE_G, MAX_FIGURE_KCAL } from "./entries.js";
 import { entryFigures, FiguresSchema, gramsForPortion, positionOf, scaled, totalOf } from "./figures.js";
 import { FavouriteFoodSchema, FINELI_PORTION_UNITS, type FavouriteFood, type Portion } from "./foods.js";
-import { byNameThenId } from "./recipeFilter.js";
+import { byNameThenId } from "./listFilter.js";
 import { RecipeSummarySchema, type RecipeSummary } from "./recipes.js";
 import { SavedMealSchema, type SavedMeal } from "./savedMeals.js";
 import type { TargetRanges } from "./targets.js";

@@ -1,4 +1,4 @@
-import { fold, type SavedMeal } from "@hovimestari/types";
+import { filterMeals, type SavedMeal } from "@hovimestari/types";
 
 // ---------------------------------------------------------------------------
 // The log sheet finds saved meals on the device: the list is the user's own
@@ -12,12 +12,7 @@ import { fold, type SavedMeal } from "@hovimestari/types";
 
 /** The meals whose name or source holds every word of `query`, from `source` alone when one is chosen. */
 export function mealFilter(meals: readonly SavedMeal[], query: string, source: string | null = null): SavedMeal[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
-  return meals.filter((meal) => {
-    if (source !== null && meal.source !== source) return false;
-    const text = fold(`${meal.name} ${meal.source ?? ""}`);
-    return words.every((word) => text.includes(word));
-  });
+  return filterMeals(meals, { q: query, source: source ?? undefined });
 }
 
 /** The sources the meals name, each once, in the Finnish order the server sorts names in. */

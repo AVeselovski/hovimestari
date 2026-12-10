@@ -174,6 +174,8 @@ export const FoodSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(MAX_SEARCH_LIMIT).default(30),
   /** `true`: the person's own foods that match come in `own`, and `foods` and `near` leave them out. */
   own: queryFlag.optional(),
+  /** `true`: every list keeps only the person's favourites. */
+  favourites: queryFlag.optional(),
 });
 
 /** The query of `GET /foods/favourites` and `GET /foods/own`. */

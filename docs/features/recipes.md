@@ -96,7 +96,7 @@ A line already on a recipe keeps its food when the recipe is saved again, even w
 
 ### Finding recipes in code
 
-`filterRecipes` and `sortRecipes` in `packages/types/src/recipeFilter.ts` are the one filter and the one sort. `listRecipes` reads every active or archived recipe of the person, computes each one's figures and runs both. `fold` there lowers the case and takes the accents off, and the log sheet's meal filter uses it too. The web app reads a person's recipes whole and runs both on the device: the Library for its search, chips, bounds and orders, and the log sheet for the recipes its search finds. A sort by name uses `localeCompare` with Finnish rules.
+`filterRecipes` and `sortRecipes` in `packages/types/src/recipeFilter.ts` are the one filter and the one sort. `listRecipes` reads every active or archived recipe of the person, computes each one's figures and runs both. `fold` and `withinBounds` come from `packages/types/src/listFilter.ts`, which the saved meal filter shares: `fold` lowers the case and takes the accents off, and `withinBounds` compares protein and energy as they are shown. The web app reads a person's recipes whole and runs both on the device: the Library for its search, chips, bounds and orders, and the log sheet for the recipes its search finds. A sort by name uses `localeCompare` with Finnish rules.
 
 ### Saving a recipe
 

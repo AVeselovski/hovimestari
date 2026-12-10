@@ -1366,3 +1366,15 @@
 [documentation-specialist DONE] (2026-12-06T22:08:14Z) Foods tab docs pass, resumed after the usage limit: recipes page doc layout split and focus order, two untrue lines in foods.md fixed and re-stamped, shell.md kind marks, catalog lines, TODO choices; commit c0f0994; docs:check 0 findings (216k tokens)
 [validator STARTED] (2026-12-06T22:08:14Z) confirming check of the Foods tab review fix batch resumed after the usage limit, read-only at 055c1a3
 [validator DONE] (2026-12-06T22:10:06Z) Foods tab fix batch confirmed PASS at 055c1a3: old tests fail against the unfixed code for the key check and the focus wait, DOM unchanged by the shared list section; two low notes filed in TODO.md (127k tokens)
+[backend-engineer STARTED] (2026-12-06T22:30:33Z) S6a: the meal filter and the food favourites filter on the server and for a connected assistant
+[backend-engineer DONE] (2026-12-10T04:23:30Z) S6a: meal filter and favourites search on the server and for assistants, additive; 149 backend suites / 1958 tests, 283 web suites / 3260 tests, mcp:smoke 121 checks; resumed after the weekly limit
+[validator STARTED] (2026-12-10T04:23:30Z) S6a at 86cd9f40591aa42c4b6731cd08dc4f16fce0a802 in a pinned worktree
+[validator DONE] (2026-12-10T04:28:40Z) S6a PASS at 86cd9f4; one low finding: default name order re-sorted in JS can differ from the SQL order for names equal under ICU; sent back for the fix
+[backend-engineer STARTED] (2026-12-10T04:28:40Z) S6a: keep the SQL order for the default name sort
+[backend-engineer DONE] (2026-12-10T04:32:00Z) S6a fix 21e769c: the list by name keeps the SQL order; NFD/NFC test fails before, passes after
+[reviewer STARTED] (2026-12-10T04:32:00Z) S6a in a pinned worktree
+[reviewer DONE] (2026-12-10T04:35:46Z) S6a PASS at f966172; five minor and three nit findings sent back (schema limits written twice, key parity test, pass the whole food filter, tool wording, source trim)
+[backend-engineer STARTED] (2026-12-10T04:35:46Z) S6a: the reviewer's minor findings
+[backend-engineer DONE] (2026-12-10T04:44:20Z) S6a 898bf95: the reviewer's eight findings; 149 backend suites / 1959 tests, 283 web suites / 3260 tests, types 555 tests, mcp:smoke 121 checks
+[documentation-specialist STARTED] (2026-12-10T04:44:20Z) S6a docs against the standard
+[documentation-specialist DONE] (2026-12-10T04:46:48Z) S6a d84791c: saved-meals.md, foods.md, the-gap.md, connected-ai.md, the catalog and the README made true; docs:check 0 findings; appRules 49/49

@@ -15,6 +15,7 @@ export * from "./gapFill.js";
 export * from "./groceries.js";
 export * from "./groceryList.js";
 export * from "./gtin.js";
+export * from "./listFilter.js";
 export * from "./log.js";
 export * from "./numbers.js";
 export * from "./query.js";
