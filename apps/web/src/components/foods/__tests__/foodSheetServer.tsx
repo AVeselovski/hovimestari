@@ -1,5 +1,6 @@
 import { queryWrapper } from "@/__tests__/helpers/queryClient";
 import { viewHoldPassed } from "@/__tests__/sheet";
+import { TodayContext } from "@/hooks/useToday";
 import {
   addPortion,
   createFood,
@@ -16,6 +17,7 @@ import {
 import type { FoodDetail, FoodSearchResult, FoodSummary } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, type RenderResult } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { FoodSheet, SEARCH_DEBOUNCE_MS } from "../FoodSheet";
 import { detailOf, fakeLogActions, favouriteOf, fineliFood, listsInPlace, refusal, SHEET_DATE } from "./support";
 
@@ -129,6 +131,19 @@ export function renderSheet(client?: QueryClient): RenderResult {
     <FoodSheet open onClose={jest.fn()} returnFocusTo={null} date={SHEET_DATE} actions={fakeLogActions()} />,
     client ? { wrapper: queryWrapper(client) } : {},
   );
+}
+
+/** The sheet while the app asks the server for today (`holding`), or once it has answered. */
+export function renderSheetHolding(holding: boolean): { setHolding: (holding: boolean) => void } {
+  const tree = (held: boolean): ReactElement => (
+    <TodayContext.Provider
+      value={{ today: SHEET_DATE, holding: held, confirm: "fresh", unconfirmed: false, retry: () => {} }}
+    >
+      <FoodSheet open onClose={jest.fn()} returnFocusTo={null} date={SHEET_DATE} actions={fakeLogActions()} />
+    </TodayContext.Provider>
+  );
+  const view = render(tree(holding));
+  return { setHolding: (held) => view.rerender(tree(held)) };
 }
 
 export const dialog = () => screen.getAllByRole("dialog")[0];

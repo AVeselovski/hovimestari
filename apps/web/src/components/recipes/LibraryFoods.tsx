@@ -3,6 +3,7 @@
 import { FoodListSection } from "@/components/foods/FoodListSection";
 import type { FoodFinder } from "@/components/foods/useFoodFinder";
 import { KindLabel } from "@/components/items/KindMark";
+import type { RowStars } from "@/components/items/useRowStars";
 import { HeldLists, ListsGuard, useListsReady, type WatchedList } from "@/components/log/heldList";
 import { fieldHintClass } from "@/components/ui/styles";
 import { ownFoodsQuery, scannedFoodsQuery } from "@/lib/queryOptions";
@@ -26,6 +27,12 @@ import type { ReactElement, ReactNode } from "react";
 // waits until rows shown after a wait are at rest (`ListsGuard`). While they
 // wait each keeps one line's room under its heading. A list that cannot be
 // read says so in that line.
+//
+// Every row carries its star (`stars`), which marks or clears the favourite
+// without opening the food. A search's rows hold their order and their set
+// while its answer shows (FinderResults.tsx). The rest lists follow their
+// data, which a star never reorders: My foods by name, Recently scanned by
+// the time of the scan.
 // ---------------------------------------------------------------------------
 
 /** The list names the rows carry, so focus can find a row again. */
@@ -38,17 +45,19 @@ const REST_LISTS: readonly WatchedList[] = [ownFoodsQuery(), scannedFoodsQuery()
 export interface LibraryFoodsProps {
   finder: FoodFinder;
   onOpen: (food: FoodSummary, opener: HTMLElement) => void;
+  /** The star on every row. */
+  stars: RowStars<FoodSummary>;
 }
 
-export function LibraryFoods({ finder, onOpen }: LibraryFoodsProps): ReactElement {
+export function LibraryFoods({ finder, onOpen, stars }: LibraryFoodsProps): ReactElement {
   return (
     <HeldLists follow lists={REST_LISTS}>
-      {finder.results({ notice: null, browse: <RestLists onOpen={onOpen} /> })}
+      {finder.results({ notice: null, browse: <RestLists onOpen={onOpen} stars={stars} />, stars })}
     </HeldLists>
   );
 }
 
-function RestLists({ onOpen }: Pick<LibraryFoodsProps, "onOpen">): ReactElement {
+function RestLists({ onOpen, stars }: Pick<LibraryFoodsProps, "onOpen" | "stars">): ReactElement {
   const t = useTranslations("recipes");
   const tFoods = useTranslations("recipes.foods");
   const tLists = useTranslations("lists");
@@ -64,6 +73,7 @@ function RestLists({ onOpen }: Pick<LibraryFoodsProps, "onOpen">): ReactElement 
         empty={tSheet("ownFoodsEmpty")}
         unavailable={t("foodsUnavailable")}
         onOpen={onOpen}
+        stars={stars}
       />
       <RestList
         title={<KindLabel kind="offFood">{tFoods("scannedTitle")}</KindLabel>}
@@ -72,6 +82,7 @@ function RestLists({ onOpen }: Pick<LibraryFoodsProps, "onOpen">): ReactElement 
         empty={tFoods("scannedEmpty")}
         unavailable={tFoods("scannedUnavailable")}
         onOpen={onOpen}
+        stars={stars}
       />
     </ListsGuard>
   );
@@ -84,6 +95,7 @@ function RestList({
   empty,
   unavailable,
   onOpen,
+  stars,
 }: {
   title: ReactNode;
   list: string;
@@ -92,6 +104,7 @@ function RestList({
   /** Said when the list cannot be read and none is held. */
   unavailable: string;
   onOpen: (food: FoodSummary, opener: HTMLElement) => void;
+  stars: RowStars<FoodSummary>;
 }): ReactElement {
   // No rows until both lists have their first answer (HeldLists).
   const ready = useListsReady();
@@ -104,6 +117,7 @@ function RestList({
       empty={empty}
       pending={cannot && <p className={fieldHintClass}>{unavailable}</p>}
       onOpen={onOpen}
+      stars={stars}
     />
   );
 }

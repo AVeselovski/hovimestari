@@ -251,14 +251,19 @@ async function editFoodDetail(client: QueryClient, key: QueryKey, edit: () => vo
 }
 
 /**
- * After a favourite mark has settled: the food's detail and the favourites
- * list, for the figures only the server knows, such as the last amount.
- * The searches and the own foods keep their order: the mark already flipped
- * their stars in place (`putFavourite`), and a list read again now would
- * re-rank under the thumb.
+ * After the last favourite mark out, of any food, has settled: the details of
+ * the foods marked and the favourites list, for the figures only the server
+ * knows, such as the last amount. The searches, the own foods and the
+ * recently scanned keep their order: the marks already flipped their stars
+ * in place (`putFavourite`), and a list read again now would re-rank under
+ * the thumb.
  */
-export async function afterFavourite(client: QueryClient, foodId: string): Promise<void> {
-  await refresh(client, [queryKeys.foodDetail(foodId), queryKeys.foodFavourites(), queryKeys.suggestions()]);
+export async function afterFavourite(client: QueryClient, foodIds: readonly string[]): Promise<void> {
+  await refresh(client, [
+    ...foodIds.map((id) => queryKeys.foodDetail(id)),
+    queryKeys.foodFavourites(),
+    queryKeys.suggestions(),
+  ]);
 }
 
 /**

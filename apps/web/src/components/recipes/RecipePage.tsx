@@ -2,6 +2,7 @@
 
 import { FavouriteButton } from "@/components/foods/FavouriteButton";
 import { Icon } from "@/components/Icon";
+import { toastFailure } from "@/components/items/useFavouriteMarks";
 import { PageContainer } from "@/components/ui/PageContainer";
 import {
   backButton,
@@ -48,7 +49,6 @@ import { RecipeLogSheet } from "./RecipeLogSheet";
 import { useCookSheet } from "./useCookSheet";
 import { useRecipeActions } from "./useRecipeActions";
 import { useRecipeDelete } from "./useRecipeDelete";
-import { toastFailure } from "./useRecipeFavourite";
 import { useRecipeMeta } from "./useRecipeMeta";
 
 // ---------------------------------------------------------------------------

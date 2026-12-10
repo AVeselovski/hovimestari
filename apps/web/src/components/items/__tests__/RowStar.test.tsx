@@ -1,6 +1,8 @@
+import { fineliFood } from "@/components/foods/__tests__/support";
+import { FoodRow } from "@/components/foods/FoodRow";
 import { recipeOf } from "@/components/recipes/__tests__/recipeFixtures";
 import { RecipeRow } from "@/components/recipes/RecipeRow";
-import { rowControlShape, rowControlWash, rowStarPlaceCentred24 } from "@/components/ui/styles";
+import { rowControlShape, rowControlWash, rowStarPlaceCentred24, rowStarPlaceTop20 } from "@/components/ui/styles";
 import { recipeSummaryOf } from "@/lib/recipeCache";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RowStar } from "../RowStar";
@@ -92,5 +94,58 @@ describe("RowStar on a recipe row", () => {
     expect(tokens(slot)).toEqual(expect.arrayContaining(["flex", "size-6", "shrink-0"]));
     expect(slot!.querySelector("svg")).not.toBeNull();
     expect(slot!.textContent).toBe("Favourite");
+  });
+});
+
+describe("RowStar on a food row", () => {
+  const food = { ...fineliFood("Rahka, maustamaton"), isFavourite: true };
+
+  it("lies beside the row's button, not in it, at the food row's place, while the button keeps its star slot, empty", () => {
+    render(
+      <ul>
+        <FoodRow food={food} onOpen={() => {}} star={{ held: false, onToggle: () => {} }} />
+      </ul>,
+    );
+    const button = document.querySelector("[data-row-main]")!;
+    const star = screen.getByRole("button", { name: "Favourite, Rahka, maustamaton" });
+    expect(button.contains(star)).toBe(false);
+    expect(star.parentElement).toBe(button.parentElement);
+    expect(star).toHaveAttribute("aria-pressed", "true");
+    expect(tokens(star)).toEqual(expect.arrayContaining(rowStarPlaceTop20.split(" ")));
+    const slot = button.querySelector("[data-star-slot]");
+    // The slot the static star takes, so the row's text has the same width with the control and without.
+    expect(tokens(slot)).toEqual(expect.arrayContaining(["relative", "size-5", "invisible"]));
+    expect(slot!.childElementCount).toBe(0);
+    // The favourite is said by the control alone.
+    expect(button.textContent).not.toContain("Favourite");
+  });
+
+  it("keeps the same slot, with the static star in it, on a row without the control, as the log sheet draws it", () => {
+    render(
+      <ul>
+        <FoodRow food={food} onOpen={() => {}} />
+      </ul>,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    const slot = document.querySelector("[data-row-main] [data-star-slot]");
+    expect(tokens(slot)).toEqual(expect.arrayContaining(["relative", "size-5"]));
+    expect(tokens(slot)).not.toContain("invisible");
+    expect(slot!.querySelector("svg")).not.toBeNull();
+  });
+
+  it("turns the star on a press of the control, and opens the food on a press of the row, never the other", () => {
+    const onToggle = jest.fn();
+    const onOpen = jest.fn();
+    render(
+      <ul>
+        <FoodRow food={food} onOpen={onOpen} star={{ held: false, onToggle }} />
+      </ul>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Favourite, Rahka, maustamaton" }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.click(document.querySelector("[data-row-main]")!);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 });

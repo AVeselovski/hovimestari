@@ -1,6 +1,7 @@
 "use client";
 
 import { KindLabel } from "@/components/items/KindMark";
+import type { RowStars } from "@/components/items/useRowStars";
 import { ListEmpty } from "@/components/ui/ListEmpty";
 import { btnSecondary, btnWide, noticeClass, rowList, sectionTitle } from "@/components/ui/styles";
 import type { PressGuard } from "@/hooks/usePressGuard";
@@ -63,6 +64,8 @@ export interface FinderResultsProps {
   onClear: () => void;
   /** What the host adds to each food row of the `mineFirst` layout. */
   rowExtras?: FoodRowExtras;
+  /** A star control on each food row of the `mineFirst` layout. The rows of an answer hold while it shows. */
+  stars?: RowStars<FoodSummary>;
 }
 
 /** A search runs: two characters or more typed and settled, and no barcode. */
@@ -126,6 +129,7 @@ function SplitFinderResults(props: FinderResultsProps): ReactElement {
           onOpen={props.onOpen}
           onClear={props.onClear}
           rowExtras={props.rowExtras}
+          stars={props.stars}
         />
       )}
     />
@@ -335,7 +339,8 @@ function SplitResults({
   onOpen,
   onClear,
   rowExtras,
-}: Pick<FinderResultsProps, "onOpen" | "onClear" | "rowExtras"> & {
+  stars,
+}: Pick<FinderResultsProps, "onOpen" | "onClear" | "rowExtras" | "stars"> & {
   answered: string | null;
   search: UseQueryResult<Required<FoodSearchResult>>;
 }): ReactElement {
@@ -362,6 +367,8 @@ function SplitResults({
             busy={busy}
             onOpen={onOpen}
             rowExtras={rowExtras}
+            stars={stars}
+            hold={stars === undefined ? undefined : (answered ?? "")}
             empty={lists.own.length === 0 && other.length === 0 ? <ListEmpty onClear={onClear} /> : null}
           />
         )
@@ -376,6 +383,8 @@ function SplitSections({
   busy,
   onOpen,
   rowExtras,
+  stars,
+  hold,
   empty,
 }: {
   own: readonly FoodSummary[];
@@ -383,6 +392,9 @@ function SplitSections({
   busy: true | undefined;
   onOpen: (food: FoodSummary, opener: HTMLElement) => void;
   rowExtras: FoodRowExtras | undefined;
+  stars: RowStars<FoodSummary> | undefined;
+  /** The search the rows answer, which rows with stars hold while it shows. */
+  hold: string | undefined;
   /** Clear search, when neither section has a row. */
   empty: ReactElement | null;
 }): ReactElement {
@@ -399,6 +411,8 @@ function SplitSections({
         busy={busy}
         onOpen={onOpen}
         rowExtras={rowExtras}
+        stars={stars}
+        hold={hold}
       />
       <FoodListSection
         title={tFoods("otherTitle")}
@@ -408,6 +422,8 @@ function SplitSections({
         busy={busy}
         onOpen={onOpen}
         rowExtras={rowExtras}
+        stars={stars}
+        hold={hold}
       />
       {empty}
     </div>

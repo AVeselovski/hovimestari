@@ -69,7 +69,7 @@ describe("the list of suggestions", () => {
     ["an entry write", (c: QueryClient) => afterEntryWrite(c, [dayOf([])]).then((r) => r.settled)],
     ["an add that could not confirm", (c: QueryClient) => afterAddUnconfirmed(c, "2026-11-16")],
     ["a targets change", (c: QueryClient) => afterTargetsChange(c)],
-    ["a favourite mark", (c: QueryClient) => afterFavourite(c, "00000000-0000-4000-8000-000000000001")],
+    ["a favourite mark", (c: QueryClient) => afterFavourite(c, ["00000000-0000-4000-8000-000000000001"])],
     [
       "a saved meal archived",
       (c: QueryClient) => afterSavedMealArchived(c, "00000000-0000-4000-8000-000000000002", true),

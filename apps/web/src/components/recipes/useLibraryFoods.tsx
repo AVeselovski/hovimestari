@@ -2,7 +2,9 @@
 
 import { FOOD_ROW_ATTRIBUTE } from "@/components/foods/FoodRow";
 import { FoodViewSheet } from "@/components/foods/FoodViewSheet";
+import { useFoodFavourite } from "@/components/foods/useFoodFavourite";
 import { MIN_QUERY_LENGTH, useFoodFinder, type FoodFinder } from "@/components/foods/useFoodFinder";
+import { useRowStars } from "@/components/items/useRowStars";
 import { useToast } from "@/components/ui/Toast";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
@@ -31,6 +33,8 @@ import { LibraryFoods, OWN_FOODS_LIST } from "./LibraryFoods";
 // view: focus goes to the barcode answer's row when the finder holds one,
 // else to the new food's row in My foods at rest, once it is drawn and unless
 // the person pressed or typed first, else to the search field.
+// Every food row carries its star (`useRowStars`). A food deleted or found
+// gone is let go of every list that held its row.
 // A delete moves focus to the next row of the list the view came from, else
 // the one before, else New food. A food found gone closes the view, focus
 // goes to the search field, and a toast says so.
@@ -63,6 +67,7 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
   const client = useQueryClient();
   const toast = useToast();
   const view = useSheetTarget<FoodSummary>();
+  const stars = useRowStars(useFoodFavourite());
   // Where focus goes when the view closes, when not to the row that opened it: set by a delete or a gone food.
   const [viewReturn, setViewReturn] = useState<HTMLElement | null>(null);
   // A selector for the element to focus once it is on the page, or the search field: after a new food is saved.
@@ -88,6 +93,7 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
 
   function foodGone(id: string): void {
     finder.forget(id);
+    stars.forget(id);
     // Its row leaves every list, so focus goes to the field.
     setViewReturn(searchRef.current);
     view.close();
@@ -110,6 +116,7 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
     },
     onOwnFoodDeleted: (id) => {
       finder.forget(id);
+      stars.forget(id);
       view.close();
     },
     onFoodGone: foodGone,
@@ -121,8 +128,9 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
 
   // After the finder's own-food sheet has closed and given focus back. The field takes focus at once. A row takes
   // it once, when it is first on the page, which can be later than its data: the rest lists draw no row until both
-  // have answered. The wait has a fixed end, and ends early when the person presses or types anything, so focus never
-  // leaves a place the person moved it to.
+  // have answered. The wait has a fixed end, and ends early when the person moves: a press, a key, a click alone (as
+  // some assistive technology sends one) or focus moved by anything but this wait. So focus never leaves a place the
+  // person moved it to.
   useEffect(() => {
     if (focusNext === null) return;
     if (focusNext === "field") {
@@ -130,8 +138,8 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
       setFocusNext(null);
       return;
     }
-    const page = pageRef.current;
     const done = (): void => setFocusNext(null);
+    // The focus this wait gives the row ends the wait too, which is where it ends anyway.
     const focusRow = (): boolean => {
       const target = document.querySelector<HTMLElement>(focusNext);
       if (target) {
@@ -140,17 +148,21 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
       }
       return target !== null;
     };
-    if (focusRow() || page === null) return;
+    if (focusRow()) return;
+    const page = pageRef.current;
+    if (page === null) {
+      done();
+      return;
+    }
     const drawn = new MutationObserver(() => void focusRow());
     drawn.observe(page, { childList: true, subtree: true });
     const timer = setTimeout(done, NEW_ROW_WAIT_MS);
-    document.addEventListener("pointerdown", done, true);
-    document.addEventListener("keydown", done, true);
+    const ends = ["pointerdown", "keydown", "click", "focusin"] as const;
+    for (const type of ends) document.addEventListener(type, done, true);
     return () => {
       drawn.disconnect();
       clearTimeout(timer);
-      document.removeEventListener("pointerdown", done, true);
-      document.removeEventListener("keydown", done, true);
+      for (const type of ends) document.removeEventListener(type, done, true);
     };
   }, [focusNext, searchRef, pageRef]);
 
@@ -173,7 +185,7 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
   }
   return {
     field: finder.field,
-    body: <LibraryFoods finder={finder} onOpen={(food, opener) => openView(food, opener)} />,
+    body: <LibraryFoods finder={finder} onOpen={(food, opener) => openView(food, opener)} stars={stars} />,
     sheets: (
       <>
         {finder.stacked}

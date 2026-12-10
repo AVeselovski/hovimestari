@@ -1,5 +1,6 @@
 "use client";
 
+import type { FavouritePress } from "@/components/items/useFavouriteMarks";
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
 import { useToday } from "@/hooks/useToday";
@@ -9,7 +10,7 @@ import { afterRecipeArchived } from "@/lib/invalidation";
 import type { RecipeSummary } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { useRecipeFavourite, type FavouritePress } from "./useRecipeFavourite";
+import { useRecipeFavourite } from "./useRecipeFavourite";
 
 // ---------------------------------------------------------------------------
 // useRecipeActions: a recipe's favourite mark and its archive, one at a

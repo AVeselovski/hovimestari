@@ -251,7 +251,12 @@ describe("The Library's states", () => {
       "ownFood",
       "ownFood",
     ]);
-    expect(within(section("My foods")).getAllByText("Favourite")).toHaveLength(2);
+    // Each row's favourite shows on its own star control.
+    expect(
+      within(section("My foods"))
+        .getAllByRole("button", { name: /^Favourite, / })
+        .map((star) => star.getAttribute("aria-pressed")),
+    ).toEqual(["true", "true"]);
     // A food row opens the food's view, not its edit form, so it says nothing of editing.
     expect(foodRow("Rye bread")).not.toHaveAttribute("aria-description");
     expectRowList(document.querySelector<HTMLElement>('[data-list="recipes-foods"]')!);
