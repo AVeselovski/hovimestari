@@ -1378,3 +1378,23 @@
 [backend-engineer DONE] (2026-12-10T04:44:20Z) S6a 898bf95: the reviewer's eight findings; 149 backend suites / 1959 tests, 283 web suites / 3260 tests, types 555 tests, mcp:smoke 121 checks
 [documentation-specialist STARTED] (2026-12-10T04:44:20Z) S6a docs against the standard
 [documentation-specialist DONE] (2026-12-10T04:46:48Z) S6a d84791c: saved-meals.md, foods.md, the-gap.md, connected-ai.md, the catalog and the README made true; docs:check 0 findings; appRules 49/49
+[frontend-engineer STARTED] (2026-12-06T22:30:33Z) S3b: a star on every Library food row, one favourite-marks hook for recipes and foods, one food view state hook
+[frontend-engineer DONE] (2026-12-10T04:32:21Z) S3b: a star on every Library food row, one useFavouriteMarks hook, useFoodViewState, the focus-wait fix; 284 web suites / 3274 tests; resumed after the weekly limit
+[validator STARTED] (2026-12-10T04:32:21Z) S3b in a pinned worktree
+[validator DONE] (2026-12-10T04:37:09Z) S3b FAIL at fe19124 on tests only: forget(id) and the held star in the food view are untested; behaviour and gates are right
+[frontend-engineer STARTED] (2026-12-10T04:37:09Z) S3b: tests for forget and for the held star, the note's offline wording
+[frontend-engineer DONE] (2026-12-10T04:43:06Z) S3b 3c6b696: tests for forget on both paths and for the held star on rows and in the view, each seen failing first; 284 suites / 3278 tests
+[validator STARTED] (2026-12-10T04:43:06Z) S3b confirm of the test fixes
+[ui-validator STARTED] (2026-12-10T04:43:06Z) S3b in a real browser, pinned worktree
+[validator DONE] (2026-12-10T04:47:56Z) S3b PASS at 08a62fd: each new test fails with its guarded code removed; 284 suites / 3278 tests
+[ui-validator DONE] (2026-12-10T04:58:55Z) S3b PASS WITH FINDINGS at 08a62fd: 0 rows moved across every star press at 390 and 320, star target 48x44, no row grew, focus lands on the new row in 10 of 10 runs; two low findings (page doc says an offline press goes back, the toast covers lower rows' stars); no real iPhone
+[reviewer STARTED] (2026-12-10T04:58:55Z) S3b in a pinned worktree
+[reviewer DONE] (2026-12-10T05:04:06Z) S3b CHANGES NEEDED at b541dba, docs only as blockers: log-sheet.md and recipes.md say an offline star press goes back; minors on the kind contract, one test, RecipeList duplication, dead work when nothing holds
+[frontend-engineer STARTED] (2026-12-10T05:04:06Z) S3b: the reviewer's findings
+[frontend-engineer DONE] (2026-12-10T05:13:03Z) S3b 397a3ba: the reviewer's findings; RecipeList on useRowStars and useHeldStars, docs made true, two log sheet tests; 284 suites / 3279 tests
+[validator STARTED] (2026-12-10T05:13:03Z) S3b confirm of the review round
+[reviewer STARTED] (2026-12-10T05:13:03Z) S3b confirm of the review round
+[documentation-specialist STARTED] (2026-12-10T05:13:03Z) S3b docs against the standard
+[reviewer DONE] (2026-12-10T05:15:52Z) S3b PASS at b9377ff: all twelve findings dealt with; one comment rewrapped after
+[documentation-specialist DONE] (2026-12-10T05:15:52Z) S3b 1f7f442: foods.md, recipes.md and log-sheet.md made true and measured facts added; docs:check 0 findings; appRules 49/49
+[validator DONE] (2026-12-10T05:23:01Z) S3b PASS at b9377ff after the review round: eight mutation runs, recipe star tests unmodified; 284 suites / 3279 tests
