@@ -1398,3 +1398,17 @@
 [reviewer DONE] (2026-12-10T05:15:52Z) S3b PASS at b9377ff: all twelve findings dealt with; one comment rewrapped after
 [documentation-specialist DONE] (2026-12-10T05:15:52Z) S3b 1f7f442: foods.md, recipes.md and log-sheet.md made true and measured facts added; docs:check 0 findings; appRules 49/49
 [validator DONE] (2026-12-10T05:23:01Z) S3b PASS at b9377ff after the review round: eight mutation runs, recipe star tests unmodified; 284 suites / 3279 tests
+[frontend-engineer STARTED] (2026-12-10T05:32:09Z) S5b: favourite saved meals on screen, web half
+[frontend-engineer DONE] (2026-12-10T05:51:58Z) S5b built: meal kind on useFavouriteMarks, stars on Library meal rows, the meal view's star, favourites first in My meals, app rules sentence; gates green (web 288 suites / 3305 tests) (362k tokens)
+[validator STARTED] (2026-12-10T05:51:58Z) S5b at 2b3c941, pinned worktree
+[ui-validator STARTED] (2026-12-10T05:51:58Z) S5b at 2b3c941, pinned worktree, read-only
+[validator DONE] (2026-12-10T06:01:17Z) S5b FAIL on docs only: log-sheet.md and recipes.md do not say where a favourite meal's static star shows; two guards untested (late gone answer, cancelQueries in put); code and gates pass (194k tokens)
+[frontend-engineer STARTED] (2026-12-10T06:01:17Z) S5b validator fixes: two page docs, saved-meals.md wording, two tests
+[ui-validator DONE] (2026-12-10T06:07:04Z) S5b PASS WITH FINDINGS: 0 px moved across every star press at 320-1280, both themes; target 48x44 phones; findings: star place makes some long-name rows 24 px taller on phones (decision filed), Back from a meal view loses scroll (already on master, filed), view star name, recipe view has no star (212k tokens)
+[frontend-engineer DONE] (2026-12-10T06:08:14Z) S5b validator fixes: page docs say where a favourite meal's star shows, two new tests seen failing without their guards, four browser-check items in TODO.md; web 288 suites / 3307 tests (121k tokens)
+[validator STARTED] (2026-12-10T06:08:14Z) S5b confirm pass at ca0e720
+[reviewer STARTED] (2026-12-10T06:08:14Z) S5b at ca0e720
+[validator DONE] (2026-12-10T06:10:12Z) S5b confirm PASS at ca0e720: docs true, both surviving mutations now killed, re-stamp right (208k tokens)
+[reviewer DONE] (2026-12-10T06:11:35Z) S5b PASS at ca0e720: no blocking finding; minors carried to TODO.md and the S6b design note (109k tokens)
+[documentation-specialist STARTED] (2026-12-10T06:11:35Z) S5b docs pass, reviewer's doc notes, TODO items
+[documentation-specialist DONE] (2026-12-10T06:15:09Z) S5b docs reviewed against the code, reviewer's notes applied, follow-ups filed in TODO.md, S6b note on lifting useRowStars; docs:check 0 findings (180k tokens)
