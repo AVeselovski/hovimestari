@@ -1,7 +1,10 @@
 import { FoodSheet } from "@/components/foods/FoodSheet";
 import { detailOf, fineliFood, listsInPlace } from "@/components/foods/__tests__/support";
+import { TodayContext } from "@/hooks/useToday";
 import { getFood } from "@/lib/api/foods";
 import { getRecents } from "@/lib/api/log";
+import { getSavedMeals, setSavedMealFavourite } from "@/lib/api/savedMeals";
+import type { SavedMeal } from "@hovimestari/types";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { loosely } from "./logHarness";
 
@@ -16,6 +19,7 @@ jest.mock("@/lib/api/savedMeals", () => ({
   saveAndLog: jest.fn(),
   updateSavedMeal: jest.fn(),
   setSavedMealArchived: jest.fn(),
+  setSavedMealFavourite: jest.fn(),
   deleteSavedMeal: jest.fn(),
 }));
 jest.mock("@/lib/api/foods", () => ({
@@ -55,4 +59,35 @@ it("holds '+' and Log while the app asks for today, and Back still works", async
   expect(actions.add).not.toHaveBeenCalled();
   fireEvent.click(back);
   expect(await within(screen.getByRole("dialog")).findByRole("region", { name: "Recent" })).toBeInTheDocument();
+});
+
+it("dims the meal view's star while the app asks for today, and a press sends nothing", async () => {
+  const shake: SavedMeal = {
+    id: "00000000-0000-4000-8000-0000000000b1",
+    name: "Shake",
+    source: null,
+    figures: { energyKcal: 60, proteinG: 8, carbsG: 3, fatG: 1 },
+    archived: false,
+    favourite: false,
+    lastCount: null,
+  };
+  jest.mocked(getSavedMeals).mockResolvedValue({ meals: [shake] });
+  const actions = { add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: true };
+  render(
+    <TodayContext.Provider
+      value={{ today: "2026-11-16", holding: true, confirm: "fresh", unconfirmed: false, retry: () => {} }}
+    >
+      <FoodSheet open onClose={jest.fn()} returnFocusTo={null} date="2026-11-16" actions={actions} />
+    </TodayContext.Provider>,
+  );
+  await listsInPlace();
+  const myMeals = await screen.findByRole("region", { name: "My meals" });
+  fireEvent.click(await within(myMeals).findByRole("button", { name: /^Shake/ }));
+  await screen.findByRole("button", { name: "Back" });
+  const star = screen.getByRole("button", { name: "Favourite" });
+  expect(star).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(star);
+  await act(async () => {});
+  expect(star).toHaveAttribute("aria-pressed", "false");
+  expect(setSavedMealFavourite).not.toHaveBeenCalled();
 });

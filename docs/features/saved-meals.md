@@ -57,7 +57,11 @@ The meal's edit sheet has **Delete** in its footer wherever it opens, and it ask
 
 ### Favourite meals
 
-A saved meal can be one of the user's favourites. The user's connected assistant marks a meal as a favourite, or takes it off, when the user asks. Every list and every read of a meal says whether it is a favourite. The lists keep their Finnish alphabetical order.
+A saved meal can be one of the user's favourites. The user marks a meal as a favourite, or takes it off, with the star on its row in [the Library](../app/recipes.md#meals) or in its view in [the log sheet](../app/log-sheet.md#a-saved-meal). The user's connected assistant does the same when the user asks. Every list and every read of a meal says whether it is a favourite.
+
+A favourite meal comes first where meals are offered for logging. The log sheet's **My meals** lists the favourite meals first and then the others, each by name. The server's lists, the assistant's, the Library's list and the log sheet's search results keep their Finnish alphabetical order.
+
+A star turns at once, and every row of that meal turns with it. A mark that fails puts the star back to what the server holds, and a message says why: a toast in the Library, the status line in the log sheet. When the app knows the device is offline, a press sends nothing and the message says so. While the app asks the server for today, the star is dimmed and a press does nothing. A meal a press finds deleted leaves every list. Quick presses follow the same rules as [a recipe's star](recipes.md#tags-and-favourites): the last press is the one the server keeps.
 
 Marking a meal that already is a favourite changes nothing, and it keeps the time it was first marked. Taking a meal off the favourites when it is not one changes nothing either. An archived meal can be marked too. Archiving and restoring keep the mark.
 
@@ -80,6 +84,7 @@ The log sheet and the Library send every saved meal write, through the same shee
 - **An edit** sends `PUT /saved-meals/:id`. Its answer replaces the meal's row in place in both lists and the recent items. Then the lists, the days and the recent items are read again, since its planned entries from today on take the new figures.
 - **Archive and restore** send `PUT` and `DELETE /saved-meals/:id/archived`. The meal leaves the list it was in, in place, and the lists and the recent items are read again. On the edit sheet, **Save meal** and **Delete** wait while an archive or a restore from that sheet runs, so a save or a delete never crosses it.
 - **A delete** sends `DELETE /saved-meals/:id`, from `apps/web/src/components/log/useSavedMealDelete.ts`. A 404 counts as deleted. A deleted meal, and a meal found gone, leaves both lists and the recent items in place. Then the lists, the days and the recent items are read again.
+- **The star** sends `PUT` or `DELETE /saved-meals/:id/favourite`, through `useMealFavourite` in `apps/web/src/components/log/`, on the generic favourite hook (`useFavouriteMarks` in `apps/web/src/components/items/`). The mark turns in both lists and the recent items in place. Marks of one meal run one after another. Once the last mark of any meal has settled, both lists are read again. A failure puts back what the server last confirmed for that meal and lets the log sheet's held lists show it. A 404 drops the meal from every list. A meal from a server that does not send `favourite` reads as no favourite. `favouritesFirst` in `apps/web/src/lib/favouritesFirst.ts` orders My meals, as it orders the log sheet's recipes. The meal view's star is `useMealViewStar`, which shows a press still out first and then the meal as the cached lists hold it.
 
 ### API
 
@@ -110,5 +115,5 @@ Requirements: FR-MEAL-01 to FR-MEAL-04 (requirements 3.6)
 
 ## Where it appears
 
-- [The log sheet](../app/log-sheet.md): the saved meals while browsing and in the results, with their source chips, each logged again in one press or opened to log a number of meals. A new meal saved alone or saved and logged in one request, an edit, archiving, restoring and deleting, and the archived meals.
-- [The Library](../app/recipes.md): the Meals segment, with the saved meals and the archived meals in one list each, a search over their names and sources, a new meal saved without logging, and an edit, archiving, restoring and deleting from the meal's edit sheet.
+- [The log sheet](../app/log-sheet.md): the saved meals while browsing and in the results, with their source chips, each logged again in one press or opened to log a number of meals, the favourites first in My meals, and the star in a meal's view. A new meal saved alone or saved and logged in one request, an edit, archiving, restoring and deleting, and the archived meals.
+- [The Library](../app/recipes.md): the Meals segment, with the saved meals and the archived meals in one list each, a star on every active meal, a search over their names and sources, a new meal saved without logging, and an edit, archiving, restoring and deleting from the meal's edit sheet.

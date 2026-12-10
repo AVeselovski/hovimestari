@@ -46,7 +46,7 @@ A [fill](the-gap.md#filling-days) the person accepted goes on the plan in one wr
 
 ### The log sheet
 
-The log sheet is where an entry is added on screen, to the day it opened on. Before anything is typed it offers what the user is most likely to log: a new saved meal and an estimate first, then the recent items, the favourites, the recipes, the saved meals and the user's own foods. A recent item, a recipe, a saved meal, and a favourite eaten before, logs again with its last amount in one action, so a food eaten before takes two presses from the day. A saved meal never eaten logs one meal, and a recipe never eaten one serving. Typed text finds the user's recipes and saved meals as well as foods.
+The log sheet is where an entry is added on screen, to the day it opened on. Before anything is typed it offers what the user is most likely to log: a new saved meal and an estimate first, then the recent items, the favourites, the recipes, the saved meals and the user's own foods. Favourite recipes and [favourite meals](saved-meals.md#favourite-meals) lead their lists. A recent item, a recipe, a saved meal, and a favourite eaten before, logs again with its last amount in one action, so a food eaten before takes two presses from the day. A saved meal never eaten logs one meal, and a recipe never eaten one serving. Typed text finds the user's recipes and saved meals as well as foods.
 
 A meal the user has not saved yet is [saved and logged in one action](saved-meals.md#saving-and-logging-a-meal), as one request. A meal that cannot be weighed is logged as an estimate with its typed figures.
 

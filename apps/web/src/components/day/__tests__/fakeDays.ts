@@ -19,6 +19,7 @@ import {
   getSavedMeals,
   saveAndLog,
   setSavedMealArchived,
+  setSavedMealFavourite,
   updateSavedMeal,
 } from "@/lib/api/savedMeals";
 import { getTargets } from "@/lib/api/targets";
@@ -394,6 +395,11 @@ export class FakeDays {
     this.meal(id).archived = archived;
   }
 
+  /** `PUT` or `DELETE /saved-meals/:id/favourite`: 204, also when already so, an archived meal too. */
+  setMealFavourite(id: string, favourite: boolean): void {
+    this.meal(id).favourite = favourite;
+  }
+
   deleteMeal(id: string): void {
     this.meal(id);
     this.meals.delete(id);
@@ -506,6 +512,12 @@ export function serve(server: FakeDays, { recipes = true }: { recipes?: boolean 
     jest.mocked(updateSavedMeal).mockImplementation(async (id, body) => server.updateMeal(id, body));
     jest.mocked(setSavedMealArchived).mockImplementation(async (id, archived) => server.setMealArchived(id, archived));
     jest.mocked(deleteSavedMeal).mockImplementation(async (id) => server.deleteMeal(id));
+  }
+  // Mocked by the suites that press a meal's star.
+  if (jest.isMockFunction(setSavedMealFavourite)) {
+    jest
+      .mocked(setSavedMealFavourite)
+      .mockImplementation(async (id, favourite) => server.setMealFavourite(id, favourite));
   }
   if (jest.isMockFunction(getFavouriteFoods) && !jest.mocked(getFavouriteFoods).getMockImplementation()) {
     jest.mocked(getFavouriteFoods).mockResolvedValue({ foods: [] });

@@ -1,9 +1,11 @@
 import { fineliFood } from "@/components/foods/__tests__/support";
 import { FoodRow } from "@/components/foods/FoodRow";
+import { SavedMealRow } from "@/components/log/SavedMealRow";
 import { recipeOf } from "@/components/recipes/__tests__/recipeFixtures";
 import { RecipeRow } from "@/components/recipes/RecipeRow";
 import { rowControlShape, rowControlWash, rowStarPlaceCentred24, rowStarPlaceTop20 } from "@/components/ui/styles";
 import { recipeSummaryOf } from "@/lib/recipeCache";
+import type { SavedMeal } from "@hovimestari/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RowStar } from "../RowStar";
 
@@ -16,6 +18,20 @@ import { RowStar } from "../RowStar";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn() }) }));
 
+let ids = 0;
+function savedMeal(name: string, source: string | null, overrides: Partial<SavedMeal> = {}): SavedMeal {
+  ids += 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`,
+    name,
+    source,
+    figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
+    archived: false,
+    favourite: false,
+    lastCount: null,
+    ...overrides,
+  };
+}
 const tokens = (el: Element | null): string[] => (el?.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
 
 describe("RowStar", () => {
@@ -147,5 +163,58 @@ describe("RowStar on a food row", () => {
     fireEvent.click(document.querySelector("[data-row-main]")!);
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("RowStar on a saved meal row", () => {
+  const meal = savedMeal("Chicken bowl", "Wolt", { favourite: true });
+
+  it("lies beside the row's button, not in it, at the food row's place, while the button keeps its star slot, empty", () => {
+    render(
+      <ul>
+        <SavedMealRow meal={meal} onOpen={() => {}} meta="600 kcal" star={{ held: false, onToggle: () => {} }} />
+      </ul>,
+    );
+    const button = document.querySelector("[data-row-main]")!;
+    const star = screen.getByRole("button", { name: "Favourite, Chicken bowl" });
+    expect(button.contains(star)).toBe(false);
+    expect(star.parentElement).toBe(button.parentElement);
+    expect(star).toHaveAttribute("aria-pressed", "true");
+    expect(tokens(star)).toEqual(expect.arrayContaining(rowStarPlaceTop20.split(" ")));
+    const slot = button.querySelector("[data-star-slot]");
+    // The slot the static star takes, so the row's text has the same width with the control and without.
+    expect(tokens(slot)).toEqual(expect.arrayContaining(["size-5", "invisible"]));
+    expect(tokens(slot!.parentElement)).toEqual(expect.arrayContaining(["flex", "shrink-0", "pt-0.5"]));
+    expect(slot!.childElementCount).toBe(0);
+    expect(button.textContent).not.toContain("Favourite");
+  });
+
+  it("keeps the same slot, with the static star in it, on a row without the control, as the log sheet draws it", () => {
+    render(
+      <ul>
+        <SavedMealRow meal={meal} onOpen={() => {}} meta="600 kcal" />
+      </ul>,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    const slot = document.querySelector("[data-row-main] [data-star-slot]");
+    expect(tokens(slot)).toEqual(expect.arrayContaining(["size-5"]));
+    expect(tokens(slot)).not.toContain("invisible");
+    expect(slot!.querySelector("svg")).not.toBeNull();
+    expect(slot!.textContent).toBe("Favourite");
+  });
+
+  it("keeps the slot, empty and hidden, for a meal that is no favourite, or whose server does not send the mark", () => {
+    const older: Partial<SavedMeal> = savedMeal("Porridge", null);
+    delete older.favourite;
+    render(
+      <ul>
+        <SavedMealRow meal={{ ...meal, favourite: false }} onOpen={() => {}} meta="600 kcal" />
+        <SavedMealRow meal={older as SavedMeal} onOpen={() => {}} meta="600 kcal" />
+      </ul>,
+    );
+    for (const slot of document.querySelectorAll("[data-star-slot]")) {
+      expect(tokens(slot)).toEqual(expect.arrayContaining(["size-5", "invisible"]));
+      expect(slot.childElementCount).toBe(0);
+    }
   });
 });

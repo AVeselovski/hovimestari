@@ -48,6 +48,12 @@ export async function setSavedMealArchived(id: string, archived: boolean): Promi
   else await api.delete(`/saved-meals/${id}/archived`);
 }
 
+/** `PUT` or `DELETE /saved-meals/:id/favourite`: marks a meal as a favourite or clears the mark, also when it already is so. */
+export async function setSavedMealFavourite(id: string, favourite: boolean): Promise<void> {
+  if (favourite) await api.put(`/saved-meals/${id}/favourite`);
+  else await api.delete(`/saved-meals/${id}/favourite`);
+}
+
 /** `DELETE /saved-meals/:id`: deletes a meal. Days it was logged on keep their figures. */
 export async function deleteSavedMeal(id: string): Promise<void> {
   await api.delete(`/saved-meals/${id}`);
