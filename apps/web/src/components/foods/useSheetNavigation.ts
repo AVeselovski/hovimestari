@@ -9,8 +9,10 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "
 //   which row opened the new one, scrolls the new view to its top and puts
 //   focus on Back.
 // - Back returns to the view under it as it was: the same scroll position,
-//   with focus on the row that opened the view just left. A row that is gone
-//   gives focus to the root's field, or to Back in a view deeper down.
+//   with focus on the row that opened the view just left. A row that moved
+//   out of view meanwhile, such as a meal starred in its view, is scrolled
+//   just into view. A row that is gone gives focus to the root's field, or
+//   to Back in a view deeper down.
 // - Reset returns to the root view at its top, with focus in its field.
 // - Replace puts a new state of the same view on top, such as a meal just
 //   archived, and moves neither the scroll nor the focus.
@@ -63,6 +65,19 @@ export interface SheetNavigation<V> {
 /** The sheet's scrolling body, found from an element inside it. */
 function bodyOf(ref: RefObject<HTMLElement | null>): HTMLElement | null {
   return ref.current?.closest<HTMLElement>("[data-sheet-body]") ?? null;
+}
+
+/**
+ * A row that took focus on Back but is no longer where it was, such as a meal
+ * starred in its view that moved up among the favourites, is scrolled just
+ * into view. A row wholly in view moves nothing, so Back keeps the scroll.
+ */
+function revealRow(body: HTMLElement, row: HTMLElement): void {
+  const view = body.getBoundingClientRect();
+  const box = row.getBoundingClientRect();
+  if (box.top < view.top) body.scrollTop -= view.top - box.top;
+  // The smaller step, so a row taller than the body shows its top rather than its foot.
+  else if (box.bottom > view.bottom) body.scrollTop += Math.min(box.bottom - view.bottom, box.top - view.top);
 }
 
 export function useSheetNavigation<V>(root: V, refs: SheetNavigationRefs, start?: V): SheetNavigation<V> {
@@ -135,6 +150,7 @@ export function useSheetNavigation<V>(root: V, refs: SheetNavigationRefs, start?
     const row = target.row ? content.current?.querySelector<HTMLElement>(target.row) : null;
     const fallback = stack.length === 1 ? field.current : backRef.current;
     (row ?? fallback)?.focus({ preventScroll: true });
+    if (row && body) revealRow(body, row);
   }, [stack, content, backRef, field]);
 
   return { view: stack[stack.length - 1].view, depth: stack.length, open, swap, replace, back, reset };

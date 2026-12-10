@@ -285,3 +285,39 @@ describe("IngredientPicker", () => {
     );
   });
 });
+
+const body = () => picker().querySelector<HTMLElement>("[data-sheet-body]")!;
+
+// The search's results never move the scroll as they mount, so the picker
+// sends its body to the top itself. jsdom lays nothing out and clamps no
+// scroll, so the amount view's scroll is set by hand and read back.
+describe("IngredientPicker, the search's place", () => {
+  it("starts the search at the top after Add", async () => {
+    renderPicker();
+    await pick("feta", /^Fetajuusto/);
+    fireEvent.change(amount(), { target: { value: "60" } });
+    body().scrollTop = 300;
+    fireEvent.click(within(picker()).getByRole("button", { name: "Add" }));
+    await act(async () => {});
+    expect(search()).toHaveFocus();
+    expect(body().scrollTop).toBe(0);
+  });
+
+  it("starts the search at the top after Back", async () => {
+    renderPicker();
+    await pick("feta", /^Fetajuusto/);
+    body().scrollTop = 300;
+    fireEvent.click(within(picker()).getByRole("button", { name: "Back" }));
+    expect(search()).toHaveFocus();
+    expect(body().scrollTop).toBe(0);
+  });
+
+  it("starts the search at the top after Change food", async () => {
+    renderPicker();
+    await pick("feta", /^Fetajuusto/);
+    body().scrollTop = 300;
+    fireEvent.click(within(picker()).getByRole("button", { name: "Change food" }));
+    expect(search()).toHaveFocus();
+    expect(body().scrollTop).toBe(0);
+  });
+});

@@ -57,10 +57,11 @@ import { readWritten, writtenFieldsOf } from "./WrittenFields";
 // from assistive technology.
 //
 // After Add the line is already in the editor behind the picker, and the
-// picker returns to its search, empty, focus in the field, and a barcode
+// picker returns to its search, empty, at its top, focus in the field, and a barcode
 // carried from a miss is dropped, since a food was chosen without it, so five
 // ingredients are five searches and five amounts with no sheet opening or
-// closing. Back and Change food put focus in the search field too. A food
+// closing. Back and Change food show the search at its top with focus in
+// its field too. A food
 // saved from the own-food sheet goes straight to its amount.
 //
 // The amount appears under the finger that pressed a row, in the search or
@@ -154,6 +155,13 @@ export function IngredientPicker({
   const kept = useRef<number | null>(null);
   // Focus goes to the search field after an add, Back or Change food, once the search view is back on screen.
   const focusSearch = useRef(false);
+  // The search starts at the body's top whenever it takes the amount's place: after an add, Back, Change food
+  // or a food found gone. A view change is the host's to scroll, as `ResultsFrame` in FinderResults.tsx says.
+  useLayoutEffect(() => {
+    if (view.kind !== "search") return;
+    const body = contentRef.current?.closest<HTMLElement>("[data-sheet-body]");
+    if (body) body.scrollTop = 0;
+  }, [view.kind]);
   useLayoutEffect(() => {
     if (view.kind !== "search" || !focusSearch.current) return;
     focusSearch.current = false;

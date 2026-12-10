@@ -2,7 +2,7 @@
 
 import { ArchivedMealsView } from "@/components/log/ArchivedMealsView";
 import type { BrowseLogging } from "@/components/log/browseLogging";
-import { HeldLists, releaseHeldLists } from "@/components/log/heldList";
+import { HeldLists, releaseHeldLists, useKeepLogLists } from "@/components/log/heldList";
 import { LogBlock } from "@/components/log/LogBlock";
 import { LogFooter } from "@/components/log/LogFooter";
 import { sourcesOf } from "@/components/log/mealFilter";
@@ -103,6 +103,8 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
   const { today } = useToday();
   const nameLanguage = useFoodNameLanguage();
   const armed = useArmedAtRest(open, isMobile);
+  // The lists stay in the cache while a view covers them, so Back draws them in its first render.
+  useKeepLogLists(open);
   // A press in the lists opened the view on show: its body and footer wait out a double tap.
   const opened = usePressGuard();
 

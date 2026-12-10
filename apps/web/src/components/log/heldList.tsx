@@ -1,6 +1,7 @@
 "use client";
 
 import { useArmedAtRest } from "@/hooks/useArmedAtRest";
+import { useKeptQueries } from "@/hooks/useKeptQueries";
 import { usePressLatch } from "@/hooks/usePressGuard";
 import { keepShownRows } from "@/lib/heldRows";
 import { favouriteFoodsQuery, ownFoodsQuery, recentsQuery, recipesQuery, savedMealsQuery } from "@/lib/queryOptions";
@@ -82,6 +83,23 @@ function useEveryListAnswered(lists: readonly WatchedList[]): boolean {
     queries: lists.map((list) => ({ queryKey: list.queryKey, enabled: false })),
   });
   return queries.every((q) => q.data !== undefined || q.isError || q.fetchStatus === "paused");
+}
+
+/**
+ * Keeps the log sheet's lists in the cache while `open`, also while a view
+ * covers them. Back from a view shows them in its first render, so the sheet
+ * scrolls back into lists that are there. A list no screen observes is
+ * collected after the cache's idle time, and a person can stay on a food's
+ * view longer than that: the lists then had to be read again on Back, and
+ * the scroll was put back into a body too short to hold it.
+ *
+ * Kept with `useKeptQueries`, so a refetch skips them while a view covers
+ * them, and a write only marks them stale. The writes a view makes, a star,
+ * a saved own food or meal, an archive, put their change in the cached lists
+ * first (`lib/invalidation.ts`), so Back shows them before the read lands.
+ */
+export function useKeepLogLists(open: boolean): void {
+  useKeptQueries(open ? logSheetLists().map((list) => list.queryKey) : []);
 }
 
 /** How many times the held lists were asked to show their data, per query client, and who listens. */

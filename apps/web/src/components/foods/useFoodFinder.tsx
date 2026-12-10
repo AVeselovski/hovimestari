@@ -4,13 +4,14 @@ import type { RowStars } from "@/components/items/useRowStars";
 import { useCameraApi } from "@/hooks/useCameraApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useKeptQueries } from "@/hooks/useKeptQueries";
 import { usePressGuard } from "@/hooks/usePressGuard";
 import { useSheetTarget, type SheetTarget } from "@/hooks/useSheetTarget";
 import { barcodeOf, sameBarcode } from "@/lib/barcode";
 import type { FoodDetail, FoodSummary, LastAmount } from "@hovimestari/types";
 import { useId, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { CarriedLine } from "./CarriedLine";
-import { FinderResults, type FinderFilter, type FinderLayout, type ResultsLead } from "./FinderResults";
+import { FinderResults, searchKeyOf, type FinderFilter, type FinderLayout, type ResultsLead } from "./FinderResults";
 import type { FoodRowExtras } from "./FoodListSection";
 import type { OwnFoodStart } from "./ownFoodForm";
 import { OwnFoodSheet, type OwnFoodTarget } from "./OwnFoodSheet";
@@ -214,6 +215,11 @@ export function useFoodFinder({
     },
     onScan: scan,
   });
+  // A sheet's last answer, the log sheet's or the ingredient picker's, stays in the cache while a view covers it, so
+  // Back draws it in its first render. The key is the one the results read (`searchKeyOf`).
+  const keepsAnswer = open && layout === "one";
+  const answerKey = keepsAnswer ? searchKeyOf({ layout, barcode: barcode.block, query, settled }) : null;
+  useKeptQueries(answerKey === null ? [] : [answerKey]);
 
   const field = (
     <SearchField

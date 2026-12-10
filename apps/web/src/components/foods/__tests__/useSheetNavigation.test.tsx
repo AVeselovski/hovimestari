@@ -79,3 +79,57 @@ describe("useSheetNavigation", () => {
     expect(screen.getByRole("textbox", { name: "Field" })).toHaveFocus();
   });
 });
+
+// A row that moved while the view over it was open, such as a meal starred
+// there that moved up among the favourites. jsdom lays nothing out, so the
+// layout is given as the browser computes it: the body's box stays put, and
+// a row's box is its place in the content less the body's scroll.
+describe("useSheetNavigation, a row that moved", () => {
+  const BODY_TOP = 100;
+  const BODY_HEIGHT = 500;
+  const ROW_HEIGHT = 56;
+  /** Where each row starts in the content, by its `data-row`. */
+  let places: Record<string, number> = {};
+
+  beforeEach(() => {
+    places = { a: 0, b: 600 };
+    jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.hasAttribute("data-sheet-body")) return new DOMRect(0, BODY_TOP, 390, BODY_HEIGHT);
+      const row = this.getAttribute("data-row");
+      if (row === null) return new DOMRect(0, 0, 0, 0);
+      const body = this.closest<HTMLElement>("[data-sheet-body]")!;
+      return new DOMRect(0, BODY_TOP + places[row] - body.scrollTop, 390, ROW_HEIGHT);
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps the scroll when the opened row is still in view", () => {
+    render(<Harness />);
+    body().scrollTop = 400;
+    fireEvent.click(screen.getByRole("button", { name: "Open b" }));
+    places.b = 700;
+    act(() => screen.getByRole("button", { name: "Back" }).click());
+    expect(body().scrollTop).toBe(400);
+    expect(screen.getByRole("button", { name: "Open b" })).toHaveFocus();
+  });
+
+  it("scrolls a row that moved up out of view just into view, at the body's top", () => {
+    render(<Harness />);
+    body().scrollTop = 400;
+    fireEvent.click(screen.getByRole("button", { name: "Open b" }));
+    places.b = 150;
+    act(() => screen.getByRole("button", { name: "Back" }).click());
+    expect(body().scrollTop).toBe(150);
+    expect(screen.getByRole("button", { name: "Open b" })).toHaveFocus();
+  });
+
+  it("scrolls a row that moved down out of view just into view, at the body's foot", () => {
+    render(<Harness />);
+    body().scrollTop = 400;
+    fireEvent.click(screen.getByRole("button", { name: "Open b" }));
+    places.b = 1200;
+    act(() => screen.getByRole("button", { name: "Back" }).click());
+    expect(body().scrollTop).toBe(1200 + ROW_HEIGHT - BODY_HEIGHT);
+    expect(screen.getByRole("button", { name: "Open b" })).toHaveFocus();
+  });
+});
