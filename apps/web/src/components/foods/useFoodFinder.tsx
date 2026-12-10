@@ -1,5 +1,6 @@
 "use client";
 
+import type { RowStars } from "@/components/items/useRowStars";
 import { useCameraApi } from "@/hooks/useCameraApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -120,13 +121,14 @@ export interface FoodFinder {
   field: ReactElement;
   /**
    * The body: the barcode block, or the food results, or `browse` while fewer than two characters are typed.
-   * `rowExtras`: what the host adds to each food row of the `mineFirst` layout.
+   * `rowExtras`: what the host adds to each food row of the `mineFirst` layout. `stars`: a star control on each.
    */
   results: (slots: {
     browse: ReactNode;
     lead?: ResultsLead;
     notice: string | null;
     rowExtras?: FoodRowExtras;
+    stars?: RowStars<FoodSummary>;
   }) => ReactElement;
   /** The scanner sheet and the own-food sheet, for the host's `stacked` slot. */
   stacked: ReactElement;
@@ -265,7 +267,7 @@ export function useFoodFinder({
 
   return {
     field,
-    results: ({ browse, lead, notice, rowExtras }) => (
+    results: ({ browse, lead, notice, rowExtras, stars }) => (
       <FinderResults
         layout={layout}
         query={query}
@@ -289,6 +291,7 @@ export function useFoodFinder({
         onAddOwn={(name, opener) => ownSheet.open(opener, { start: { name } })}
         onClear={() => clearField(typeText, inputRef)}
         rowExtras={rowExtras}
+        stars={stars}
       />
     ),
     stacked,

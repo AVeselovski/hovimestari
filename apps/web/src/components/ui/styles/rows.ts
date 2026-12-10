@@ -151,3 +151,12 @@ export const rowStarControl =
  * button's box runs from 22px before it to the row's end edge.
  */
 export const rowStarPlaceCentred24 = "inset-y-0 my-auto w-[calc(var(--row-bleed-r)+--spacing(8.5))]";
+
+/**
+ * Where the star lies in a row whose star slot is 20px wide at the top of its
+ * content, as on a food row: the glyph's top 14px under the row's top (the
+ * row's 12px padding and the slot's 2px), so the 44px button starts 2px under
+ * it, and the glyph's centre 10px before the row's content edge, so the
+ * button's box runs from 22px before it to the row's end edge.
+ */
+export const rowStarPlaceTop20 = "top-0.5 w-[calc(var(--row-bleed-r)+--spacing(8))]";

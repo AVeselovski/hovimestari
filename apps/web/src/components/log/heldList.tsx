@@ -2,6 +2,7 @@
 
 import { useArmedAtRest } from "@/hooks/useArmedAtRest";
 import { usePressLatch } from "@/hooks/usePressGuard";
+import { keepShownRows } from "@/lib/heldRows";
 import { favouriteFoodsQuery, ownFoodsQuery, recentsQuery, recipesQuery, savedMealsQuery } from "@/lib/queryOptions";
 import { notifyManager, useQueries, useQueryClient, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import {
@@ -204,6 +205,6 @@ export function useHeldList<T>(items: readonly T[] | undefined, idOf: (item: T) 
     return items;
   }
   if (items === held) return held;
-  const latest = new Map(items.map((item) => [idOf(item), item]));
-  return held.map((row) => latest.get(idOf(row)) ?? row);
+  // A row `items` no longer holds stays as it last showed, and no row joins.
+  return keepShownRows(held, items, idOf, { gone: (row) => row, join: false });
 }

@@ -4,6 +4,7 @@ import { TODAY } from "@/components/day/__tests__/support";
 import { detailOf, ownFood, refusal, uuid } from "@/components/foods/__tests__/support";
 import { TodayProvider } from "@/components/targets/TodayProvider";
 import { ToastProvider, ToastRegion } from "@/components/ui/Toast";
+import { TodayContext } from "@/hooks/useToday";
 import {
   createFood,
   deleteFood,
@@ -138,6 +139,29 @@ export function RecipesHarness(): ReactElement {
 export function renderRecipes(client: QueryClient = seededClient()): { client: QueryClient; unmount: () => void } {
   const view = render(<RecipesHarness />, { wrapper: queryWrapper(client) });
   return { client, unmount: view.unmount };
+}
+
+/**
+ * The page under a today the test holds, in place of the provider that asks
+ * the server: `setHolding(true)` makes writes wait, as while the app asks
+ * the server for today, and `setHolding(false)` is today's answer landing.
+ */
+export function renderRecipesHolding(
+  holding: boolean,
+  client: QueryClient = seededClient(),
+): { client: QueryClient; setHolding: (holding: boolean) => void } {
+  const tree = (held: boolean): ReactElement => (
+    <TodayContext.Provider
+      value={{ today: TODAY, holding: held, confirm: "fresh", unconfirmed: false, retry: () => {} }}
+    >
+      <ToastProvider>
+        <RecipesTab />
+        <ToastRegion />
+      </ToastProvider>
+    </TodayContext.Provider>
+  );
+  const view = render(tree(holding), { wrapper: queryWrapper(client) });
+  return { client, setHolding: (held) => view.rerender(tree(held)) };
 }
 
 /** Pins the device's clock to the fixtures' today, in the morning. */

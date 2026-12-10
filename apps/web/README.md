@@ -103,14 +103,15 @@ src/
 │   │   ├── useBarcodeMode.tsx  The search in barcode mode: text of 8 to 14 digits puts the barcode block in place of the lists
 │   │   ├── BarcodeResult.tsx   The barcode block: "Barcode {code}", Look up, the lookup's answer or failure, and the ways on from a miss
 │   │   ├── useBarcodeLookup.ts The lookup of the held code, sent on a press, with its answer kept true to the foods
-│   │   ├── FoodListSection.tsx One titled list of food rows in the Library: its rows, its empty line or its held line, with what the host adds to each row
-│   │   ├── FoodRow.tsx         One food in a list: names, energy and protein per 100 g or a meta line after the food's source mark, the star, and a trailing control
+│   │   ├── FoodListSection.tsx One titled list of food rows in the Library: its rows, its empty line or its held line, with what the host adds to each row and the star on each
+│   │   ├── FoodRow.tsx         One food in a list: names, energy and protein per 100 g or a meta line after the food's source mark, the star, as a mark or as its own control, and a trailing control
 │   │   ├── FoodDetail.tsx      A food's view: the header with Back, the name and the star, and the detail with figures, portions and Copy as my food
 │   │   ├── CopyToOwnButton.tsx Copy as my food, the one button the log sheet, the Library and the picker show on a Fineli or Open Food Facts food, labelled by whether a barcode is carried
 │   │   ├── Per100gFigures.tsx  The four figures per 100 g, through MacroFigures
 │   │   ├── FavouriteButton.tsx The star: a 44px toggle with aria-pressed
 │   │   ├── FoodSourceLine.tsx  Where a food's figures come from, one row, with the link to the credit, the words Open Food Facts linked to the product's page, and an own food's barcode
-│   │   ├── useFavourite.ts     Marking a favourite optimistically, and rolling back on a failure
+│   │   ├── useFoodFavourite.ts A food's favourite star: what a food's marks turn, put back and read again
+│   │   ├── useFoodViewState.ts What a food's view holds around its body: the detail, the star, its line, and a food found gone
 │   │   ├── OwnFoodSheet.tsx    Add an own food, empty or filled from a start with its portions, or edit one with its delete, offering a carried barcode
 │   │   ├── useOwnFoodDelete.ts The one delete of an own food: asks first, takes a food already gone as deleted, drops it from the lists
 │   │   ├── PortionSheet.tsx    Add or edit an own portion, with its delete
@@ -180,10 +181,12 @@ src/
 │   ├── FullPageSpinner.tsx     What shows while the session is restored
 │   ├── GoogleSignInButton.tsx  "Continue with Google", when the deployment offers it
 │   ├── Icon.tsx                The outline icon set: Heroicons, and Lucide glyphs for the kind marks and the Foods segment
-│   ├── items/                  What kind a row stands for, and the star a row of the Library carries:
+│   ├── items/                  What kind a row stands for, the star a row of the Library carries, and the favourite marks of every kind:
 │   │   ├── KindMark.tsx        What kind a row is: the mark at the start of its amount line, the word only a screen reader hears, and the heading or segment label with its mark
 │   │   ├── RowStar.tsx         A row's favourite star as a control of its own, laid over the slot the row keeps for its star
-│   │   └── useHeldMembership.ts Keeps a row whose star was pressed in its place until the list's search or filter changes
+│   │   ├── useFavouriteMarks.ts The one favourite star for every kind of item: marks one after another per item, lists read once the last of the kind has its answer
+│   │   ├── useHeldMembership.ts Keeps a row whose star was pressed in its place until the list's search or filter changes
+│   │   └── useRowStars.ts      A page's star presses with their toast, and a list's rows held around a star press
 │   ├── QueryProvider.tsx       The query client for one signed-in user
 │   ├── ConnectionRevealProvider.tsx  The one new connection key not yet confirmed copied, in React state only
 │   ├── ServiceWorkerRegistration.tsx  Registers sw.js in production builds
@@ -220,7 +223,7 @@ src/
 │   │   ├── lineAmount.ts       How a line's amount reads
 │   │   ├── useRecipeMeta.tsx   "Serves 2 · 25 min" for a recipe's row and page
 │   │   ├── useRecipeActions.ts A recipe's favourite and archive
-│   │   ├── useRecipeFavourite.ts A recipe's favourite star: marks one after another per recipe, lists read once the last has its answer
+│   │   ├── useRecipeFavourite.ts A recipe's favourite star: what a recipe's marks turn, and what they read again
 │   │   └── useRecipeDelete.ts  The one delete of a recipe, which asks first
 │   ├── shell/                  AppShell, AppHeader, TabBar, SideRail, NavLinks, OfflineStrip, EmptyTab, tabs.ts
 │   ├── targets/                Targets on the web:

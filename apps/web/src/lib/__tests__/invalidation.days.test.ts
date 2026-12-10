@@ -169,7 +169,7 @@ describe("the writes elsewhere that change what a day shows", () => {
     const client = registerTestQueryClient(new QueryClient());
     const day = observed(client, queryKeys.day("2026-11-16"));
     await tick();
-    await afterFavourite(client, food.id);
+    await afterFavourite(client, [food.id]);
     await tick();
     expect(day.fn).toHaveBeenCalledTimes(1);
     day.unsubscribe();

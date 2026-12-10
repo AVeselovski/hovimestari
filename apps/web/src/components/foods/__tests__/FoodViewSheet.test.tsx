@@ -18,6 +18,7 @@ import {
   foodStore,
   pinClock,
   renderRecipes,
+  renderRecipesHolding,
   rowNames,
   serveCatalogue,
   serveFoods,
@@ -159,7 +160,25 @@ describe("The food view, opened from a row", () => {
     await waitFor(() => expect(row).toHaveFocus());
   });
 
+  it("dims the star while writes wait for today, sends nothing on a press, and takes a press once today answers", async () => {
+    const { setHolding } = renderRecipesHolding(true);
+    await open(SCANNED, product);
+    const star = () => inView(product).getByRole("button", { name: "Favourite" });
+    expect(star()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(star());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(setFavourite).not.toHaveBeenCalled();
+    expect(star()).toHaveAttribute("aria-pressed", "false");
+    setHolding(false);
+    expect(star()).not.toHaveAttribute("aria-disabled");
+    fireEvent.click(star());
+    await waitFor(() => expect(star()).toHaveAttribute("aria-pressed", "true"));
+    expect(setFavourite).toHaveBeenCalledWith(product.id, true);
+  });
+
   it("stars the food, and its Recently scanned row shows the star at once", async () => {
+    // The row's own star control, read from the page under the open sheet.
+    const rowStar = () => rowIn(SCANNED, product)!.parentElement!.querySelector("[data-row-star]");
     renderRecipes();
     await open(SCANNED, product);
     const gate = deferred<void>();
@@ -169,10 +188,10 @@ describe("The food view, opened from a row", () => {
     await waitFor(() =>
       expect(inView(product).getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "true"),
     );
-    expect(within(rowIn(SCANNED, product)!).getByText("Favourite")).toBeInTheDocument();
+    await waitFor(() => expect(rowStar()).toHaveAttribute("aria-pressed", "true"));
     expect(setFavourite).toHaveBeenCalledWith(product.id, true);
     await act(async () => gate.resolve());
-    expect(within(rowIn(SCANNED, product)!).getByText("Favourite")).toBeInTheDocument();
+    expect(rowStar()).toHaveAttribute("aria-pressed", "true");
   });
 
   it("opened offline: the row's figures, the portions line and no Copy as my food, which comes once back online", async () => {
@@ -204,7 +223,7 @@ describe("The food view, opened from a row", () => {
     }
   });
 
-  it("says on the view's own line that the server cannot be reached when a star is pressed offline", async () => {
+  it("says on the view's own line that the device is offline when a star is pressed offline, and sends nothing", async () => {
     renderRecipes();
     await open(SCANNED, product);
     const onLine = jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
@@ -213,8 +232,9 @@ describe("The food view, opened from a row", () => {
       act(() => void window.dispatchEvent(new Event("offline")));
       fireEvent.click(inView(product).getByRole("button", { name: "Favourite" }));
       // The line at the top of the body, as in the log sheet's view: a toast would sit under the sheet.
-      await waitFor(() => expect(view("Valio rahka")).toHaveTextContent(messages.errors.server_unreachable));
+      await waitFor(() => expect(view("Valio rahka")).toHaveTextContent(messages.common.offline));
       expect(inView(product).getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "false");
+      expect(setFavourite).not.toHaveBeenCalled();
       expect(toasts()).toEqual([]);
     } finally {
       onLine.mockRestore();

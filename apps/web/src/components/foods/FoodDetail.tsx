@@ -47,6 +47,8 @@ export interface FoodDetailHeaderProps {
   /** The food's star. A view with no star (a saved meal) leaves both out. */
   favourite?: boolean;
   onToggleFavourite?: () => void;
+  /** Writes wait: the star dims and a press does nothing. */
+  favouriteHeld?: boolean;
   onBack: () => void;
   backRef?: Ref<HTMLButtonElement>;
   /** The name's language, for its hyphenation and its voice. */
@@ -67,6 +69,7 @@ export function FoodDetailHeader({
   name,
   favourite,
   onToggleFavourite,
+  favouriteHeld = false,
   onBack,
   backRef,
   lang,
@@ -93,7 +96,7 @@ export function FoodDetailHeader({
           {name}
         </p>
         {favourite !== undefined && onToggleFavourite ? (
-          <FavouriteButton on={favourite} onToggle={onToggleFavourite} />
+          <FavouriteButton on={favourite} onToggle={onToggleFavourite} held={favouriteHeld} />
         ) : (
           !wide && <span aria-hidden="true" className="size-11 shrink-0" />
         )}

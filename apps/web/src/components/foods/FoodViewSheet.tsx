@@ -1,22 +1,19 @@
 "use client";
 
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { foodNameLangs, useFoodNameLanguage } from "@/hooks/useFoodNameLanguage";
 import { usePressGuard } from "@/hooks/usePressGuard";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
-import { getErrorCode } from "@/lib/errors";
 import { summaryOf } from "@/lib/foodCache";
-import { detailUnavailable, foodDetailQuery } from "@/lib/queryOptions";
+import { detailUnavailable } from "@/lib/queryOptions";
 import type { FoodSummary } from "@hovimestari/types";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { ADD_PORTION_ATTRIBUTE, FoodDetailBody, FoodDetailHeader } from "./FoodDetail";
 import type { PortionTarget } from "./FoodSheetStack";
 import { OwnFoodSheet, type OwnFoodTarget } from "./OwnFoodSheet";
 import { PortionSheet } from "./PortionSheet";
-import { useFavourite } from "./useFavourite";
 import type { OwnSheetHandlers } from "./useFoodFinder";
+import { useFoodViewState } from "./useFoodViewState";
 import { useOwnFoodDelete } from "./useOwnFoodDelete";
 
 // ---------------------------------------------------------------------------
@@ -68,12 +65,11 @@ export function FoodViewSheet({
   handlers,
   focusAfterDelete,
 }: FoodViewSheetProps): ReactElement {
-  const errors = useErrorCopy();
   const nameLanguage = useFoodNameLanguage();
   // The food on show: the row's, then the copy saved from it.
   const [summary, setSummary] = useState(opened);
-  const detail = useQuery(foodDetailQuery(summary.id));
-  const favourite = useFavourite(summary.id);
+  const state = useFoodViewState(summary.id, { active: open, onGone: foodGone });
+  const { detail } = state;
   const entry = usePressGuard(true);
   const backRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -90,15 +86,7 @@ export function FoodViewSheet({
     handlers.onFoodGone(id);
   }
 
-  const gone = getErrorCode(detail.error) === "food_not_found";
-  const favouriteGone = getErrorCode(favourite.error) === "food_not_found";
-  useEffect(() => {
-    if (open && (gone || favouriteGone)) foodGone(summary.id);
-    // Runs when the food turns out to be gone, not on every render.
-  }, [gone, favouriteGone]);
-
   const food = detail.data ?? summary;
-  const shownFavourite = favourite.pending ?? food.isFavourite;
 
   return (
     <BottomSheet
@@ -109,10 +97,11 @@ export function FoodViewSheet({
         <FoodDetailHeader
           name={food.name}
           lang={foodNameLangs(food, nameLanguage).name}
-          favourite={shownFavourite}
+          favourite={state.favouriteOf(food)}
+          favouriteHeld={state.favouriteHeld}
           backRef={backRef}
           onBack={onClose}
-          onToggleFavourite={() => favourite.toggle(food, !shownFavourite)}
+          onToggleFavourite={() => state.toggleFavourite(food)}
         />
       }
       size="tall"
@@ -161,7 +150,7 @@ export function FoodViewSheet({
           summary={summary}
           detail={detail.data}
           unavailable={detailUnavailable(detail)}
-          favouriteError={favourite.error && !favouriteGone ? errors.forError(favourite.error) : null}
+          favouriteError={state.favouriteError}
           onLeave={onClose}
           onAddPortion={(opener) => portionSheet.open(opener, { foodId: food.id })}
           onEditPortion={(portion, opener) => portionSheet.open(opener, { foodId: food.id, portion })}

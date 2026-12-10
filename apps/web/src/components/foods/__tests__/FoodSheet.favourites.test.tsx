@@ -2,9 +2,11 @@ import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__te
 import { searchFoods, setFavourite } from "@/lib/api/foods";
 import { getRecents } from "@/lib/api/log";
 import { queryKeys } from "@/lib/queryKeys";
+import { favouriteFoodsQuery } from "@/lib/queryOptions";
 import type { FavouriteFoodList, FoodList, RecentList } from "@hovimestari/types";
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, QueryObserver } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import messages from "../../../../messages/en.json";
 import {
   addOwn,
   back,
@@ -13,6 +15,7 @@ import {
   openDetail,
   quarks,
   renderSheet,
+  renderSheetHolding,
   server,
   settle,
   type,
@@ -153,6 +156,40 @@ describe("FoodSheet, favourite marks", () => {
     await waitFor(() => expect(within(body()).getByRole("alert")).not.toBeEmptyDOMElement());
   });
 
+  it("sends nothing while the app knows the device is offline: the star stays and the line says so", async () => {
+    renderSheet();
+    type("rahka");
+    await settle();
+    await openDetail("Rahka, maustettu");
+    const onLine = jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      act(() => void window.dispatchEvent(new Event("offline")));
+      fireEvent.click(starOf());
+      await waitFor(() => expect(within(body()).getByRole("alert")).toHaveTextContent(messages.common.offline));
+      expect(starOf()).toHaveAttribute("aria-pressed", "false");
+      expect(setFavourite).not.toHaveBeenCalled();
+    } finally {
+      onLine.mockRestore();
+      act(() => void window.dispatchEvent(new Event("online")));
+    }
+  });
+
+  it("dims the star while writes wait for today, sends nothing on a press, and takes a press once today answers", async () => {
+    const { setHolding } = renderSheetHolding(true);
+    type("rahka");
+    await settle();
+    await openDetail("Rahka, maustettu");
+    expect(starOf()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(starOf());
+    await settle();
+    expect(setFavourite).not.toHaveBeenCalled();
+    expect(starOf()).toHaveAttribute("aria-pressed", "false");
+    setHolding(false);
+    expect(starOf()).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(starOf());
+    await waitFor(() => expect(setFavourite).toHaveBeenCalledWith(quarks[0].id, true));
+  });
+
   it("still puts back a failed mark, in every list and the recent items, after the sheet has closed and unmounted", async () => {
     const client = registerTestQueryClient(createTestQueryClient());
     const calls = heldMarks();
@@ -229,6 +266,37 @@ describe("FoodSheet, favourite marks", () => {
     expect(within(within(own).getByRole("button", { name: /^Oma rahka/ })).getByText("Favourite")).toBeInTheDocument();
     const favourites = screen.getByRole("region", { name: "Favourites" });
     expect(within(favourites).getByText("Oma rahka")).toBeInTheDocument();
+  });
+
+  it("reads the favourites again only once the last mark of any food has settled: another food's star never turns back", async () => {
+    const client = registerTestQueryClient(createTestQueryClient());
+    // A list of favourites on screen, such as the log sheet's: the read after a mark answers it.
+    const onScreen = new QueryObserver(client, favouriteFoodsQuery()).subscribe(() => {});
+    const calls = heldMarks();
+    renderSheet(client);
+    type("rahka");
+    await settle();
+    await openDetail("Rahka, maustettu");
+    fireEvent.click(starOf());
+    await waitFor(() => expect(calls).toHaveLength(1));
+    back();
+    await openDetail("Rahka, maustamaton");
+    fireEvent.click(starOf());
+    await waitFor(() => expect(calls).toHaveLength(2));
+    const favouriteIds = (): string[] =>
+      (client.getQueryData<FavouriteFoodList>(queryKeys.foodFavourites())?.foods ?? []).map((f) => f.id).sort();
+    const both = [quarks[0].id, quarks[1].id].sort();
+    expect(favouriteIds()).toEqual(both);
+    // The first food's mark is saved while the second's is still out: a read now would answer without the second.
+    await act(async () => calls[0].resolve());
+    await settle();
+    expect(favouriteIds()).toEqual(both);
+    expect(starOf()).toHaveAttribute("aria-pressed", "true");
+    await act(async () => calls[1].resolve());
+    await settle();
+    expect(favouriteIds()).toEqual(both);
+    expect(starOf()).toHaveAttribute("aria-pressed", "true");
+    onScreen();
   });
 
   it("an earlier mark that fails while later ones are on their way puts nothing back", async () => {

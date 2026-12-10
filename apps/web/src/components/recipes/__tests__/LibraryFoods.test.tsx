@@ -324,6 +324,30 @@ describe("New food from the Foods segment", () => {
     expect(searchField()).toHaveFocus();
   });
 
+  it("leaves focus where it was moved without a press or a key before the new food's row was drawn", async () => {
+    const gate = holdScanned();
+    await saveWhileListsWait("Barley porridge");
+    // Assistive technology or code moves focus: no pointerdown and no keydown reach the page.
+    act(() => searchField().focus());
+    await act(async () => gate.resolve());
+    await waitFor(() => expect(rowNames("My foods", OWN)).toContain("Barley porridge"));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(searchField()).toHaveFocus();
+  });
+
+  it("leaves focus alone after a click that came with no press, before the new food's row was drawn", async () => {
+    const gate = holdScanned();
+    await saveWhileListsWait("Barley porridge");
+    const before = document.activeElement;
+    // A click alone, as some assistive technology sends it.
+    fireEvent.click(panel());
+    await act(async () => gate.resolve());
+    await waitFor(() => expect(rowNames("My foods", OWN)).toContain("Barley porridge"));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(document.activeElement).toBe(before);
+    expect(document.activeElement?.hasAttribute("data-food-row")).toBe(false);
+  });
+
   it("puts focus on the search field when a search shows", async () => {
     renderRecipes();
     await search("pancake");
