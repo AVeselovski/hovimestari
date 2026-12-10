@@ -187,7 +187,9 @@ export async function afterOwnFoodSaved(client: QueryClient, food: FoodDetail, c
     () =>
       Promise.all([
         client.invalidateQueries({ queryKey: queryKeys.foods() }),
-        // Read at once, also while not on screen, for its order.
+        // Read at once, also while not on screen, for its order. While a log sheet view covers the lists, only
+        // disabled observers keep them (`useKeepLogLists`), so this marks them stale and the read waits for Back.
+        // `putNewOwnFood` has already put the food in its place, so Back shows it either way.
         change === "added" && client.invalidateQueries({ queryKey: queryKeys.foodOwn(), refetchType: "all" }),
         // Its planned entries from today on take its new values, and so do the recipes that use it.
         change !== "added" && afterFoodChangeOnDays(client),

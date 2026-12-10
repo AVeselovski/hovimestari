@@ -8,7 +8,7 @@ import type { PressGuard } from "@/hooks/usePressGuard";
 import { barcodeOf } from "@/lib/barcode";
 import { foodSearchQuery, splitFoodSearchQuery } from "@/lib/queryOptions";
 import type { FoodSearchResult, FoodSummary } from "@hovimestari/types";
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useQuery, type QueryKey, type UseQueryResult } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FoodListSection, type FoodRowExtras } from "./FoodListSection";
@@ -94,14 +94,40 @@ function isSearching({ barcode, query, settled }: Pick<FinderResultsProps, "barc
   );
 }
 
+/** What decides which search the results read. */
+export type SearchInput = Pick<FinderResultsProps, "layout" | "barcode" | "query" | "settled" | "filter">;
+
+/** The search the one-list layout reads. */
+function oneSearch(settled: string) {
+  return foodSearchQuery(settled);
+}
+
+/** The search the `mineFirst` layout reads. Favourites goes into the request and the key only while in force, never as false. */
+function splitSearch(settled: string, filter: FinderFilter | undefined) {
+  return splitFoodSearchQuery(settled, { favourites: filter?.favourites });
+}
+
+/**
+ * The cache key of the search the results read for `input`, or null while
+ * none runs. The results read by it, and the finder keeps the same key in
+ * the cache while a view covers them (`useFoodFinder`), so the two cannot
+ * name different queries.
+ */
+export function searchKeyOf(input: SearchInput): QueryKey | null {
+  if (!isSearching(input)) return null;
+  return input.layout === "mineFirst"
+    ? splitSearch(input.settled, input.filter).queryKey
+    : oneSearch(input.settled).queryKey;
+}
+
 export function FinderResults(props: FinderResultsProps): ReactElement {
   // A host's layout never changes, so each layout keeps its one query.
   return props.layout === "mineFirst" ? <SplitFinderResults {...props} /> : <OneFinderResults {...props} />;
 }
 
 function OneFinderResults(props: FinderResultsProps): ReactElement {
-  const searching = isSearching(props);
-  const search = useQuery({ ...foodSearchQuery(props.settled), enabled: searching });
+  const searching = searchKeyOf(props) !== null;
+  const search = useQuery({ ...oneSearch(props.settled), enabled: searching });
   const tResults = useTranslations("log.results");
   return (
     <ResultsFrame
@@ -131,10 +157,9 @@ function OneFinderResults(props: FinderResultsProps): ReactElement {
 }
 
 function SplitFinderResults(props: FinderResultsProps): ReactElement {
-  const searching = isSearching(props);
-  // Favourites goes into the request and the cache key only while it is in force, never as false.
+  const searching = searchKeyOf(props) !== null;
   const favourites = props.filter?.favourites;
-  const search = useQuery({ ...splitFoodSearchQuery(props.settled, { favourites }), enabled: searching });
+  const search = useQuery({ ...splitSearch(props.settled, props.filter), enabled: searching });
   return (
     <ResultsFrame
       {...props}
@@ -199,12 +224,21 @@ function ResultsFrame<D>({
   // Without an answer the results still show what stops one: no connection, or a failure.
   const showsResults = searching && (answered !== null || search.fetchStatus !== "fetching");
   const rootRef = useRef<HTMLDivElement>(null);
-  // In a sheet, its body goes to its top, so the best matches are the first
-  // thing in view. On a mount too, where it changes nothing: Back from a view
-  // mounts this again, and `useSheetNavigation`'s layout effect, the
-  // parent's, runs after this one and puts the scroll back where it was left.
+  // Who owns a sheet body's scroll: the host on a view change, this frame on
+  // a change of the text. The host is `useSheetNavigation` in the log sheet
+  // and the picker's own effect in `IngredientPicker`. So in a sheet, its
+  // body goes to its top here when the text changes or the results take the
+  // lists' place, so the best matches are the first thing in view, and never
+  // on a mount: Back from a view mounts this again, and a mount that also
+  // scrolled would undo the host's put-back whenever it ran after it, as
+  // React's development StrictMode runs a new component's layout effect a
+  // second time.
   // On a page (the Library) nothing scrolls: the field is in view while typing.
+  const scrolledFor = useRef({ query, showsResults });
   useLayoutEffect(() => {
+    const last = scrolledFor.current;
+    if (last.query === query && last.showsResults === showsResults) return;
+    scrolledFor.current = { query, showsResults };
     const body = rootRef.current?.closest<HTMLElement>("[data-sheet-body]");
     if (body) body.scrollTop = 0;
   }, [query, showsResults]);
