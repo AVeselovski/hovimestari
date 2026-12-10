@@ -189,19 +189,22 @@ src/
 │   │   ├── useFavouriteMarks.ts The one favourite star for every kind of item: marks one after another per item, lists read once the last of the kind has its answer
 │   │   ├── useHeldMembership.ts Keeps a row whose star was pressed in its place until the list's search or filter changes
 │   │   └── useRowStars.ts      A page's star presses with their toast, and a list's rows held around a star press
+│   ├── library/                What every Library segment shares:
+│   │   ├── ListChips.tsx       The chip row under the search: Favourites, then the segment's chips
+│   │   ├── librarySegments.ts  Each segment's chips: the recipes' tags, the meals' sources one at a time, and what a press chooses
+│   │   ├── FilterButton.tsx    Filter, the icon button after the search field on Recipes and Meals, with the count in force on its corner
+│   │   ├── FilterSheet.tsx     The filter sheet: Sort by and four bounds per serving or per meal, held as a draft that only its Show button applies
+│   │   └── listFilterDraft.ts  A list's order and bounds, the count on Filter, and the sheet's draft read into them
 │   ├── QueryProvider.tsx       The query client for one signed-in user
 │   ├── ConnectionRevealProvider.tsx  The one new connection key not yet confirmed copied, in React state only
 │   ├── ServiceWorkerRegistration.tsx  Registers sw.js in production builds
 │   ├── recipes/                The Library and a recipe's page:
-│   │   ├── RecipesTab.tsx      The Library: the three segments, each one's action and search, Filter and its order and bounds, and the editor and meal sheets
-│   │   ├── RecipeFilterButton.tsx  Filter, the icon button after the recipes' search field, with the count in force on its corner
-│   │   ├── RecipeList.tsx      The recipes segment: Favourites and tag chips, the recipes in the order chosen, the archived recipes
-│   │   ├── RecipeFilterSheet.tsx  The filter sheet: Sort by and four bounds per serving, held as a draft that only Show recipes applies
-│   │   ├── recipeListFilter.ts The list's order and bounds, their one type and key list, the count on Filter, and the sheet's draft read into them
+│   │   ├── RecipesTab.tsx      The Library: the three segments, each one's action and search, the chip row, Filter with its order and bounds, and the editor and meal sheets
+│   │   ├── RecipeList.tsx      The recipes segment: the recipes narrowed by the chips and in the order chosen, the archived recipes
 │   │   ├── RecipeRow.tsx       One recipe in the list, a link to its page, with the latest day under the order by it and its star beside the link
-│   │   ├── SavedMealsSection.tsx  The saved meals, searched, each active row with its star, and the archived meals opened in place
+│   │   ├── SavedMealsSection.tsx  The saved meals, narrowed by the search, the chips and the filter, each active row with its star, and the archived meals opened in place
 │   │   ├── useLibraryFoods.tsx The Foods segment for the page: the food finder's field, the segment's body, its sheets and the food view, and where focus goes
-│   │   ├── LibraryFoods.tsx    The Foods segment's body: My foods and Recently scanned, which wait for each other, or the finder's results
+│   │   ├── LibraryFoods.tsx    The Foods segment's body: My foods and Recently scanned, which wait for each other, or the Favourites list, or the finder's results
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
 │   │   ├── RecipeFigures.tsx   The figures card: Per serving and Total, with the servings row and its stepper on the page
 │   │   ├── RecipeLogSheet.tsx  Servings of a recipe on a day, eaten or planned
@@ -252,7 +255,7 @@ src/
 │       │   ├── sheets.ts       The parts of a sheet: backdrop, viewport, popup, handle, header and its status line, body, footer and its actions, and a group's heading and closing line inside a body
 │       │   ├── toasts.ts       The toast's viewport, box, line and action
 │       │   └── shared.ts       Pieces two area files share, which the index does not export
-│       ├── ListEmpty.tsx       Clear search, centred under a Library search that matches nothing
+│       ├── ListEmpty.tsx       Clear search, or Clear search and filters, centred under a Library list that matches nothing
 │       ├── ExternalLink.tsx    A link to another site over https, in a new tab, that tells a screen reader so, with a longer name when its words are short
 │       ├── NativeDateInput.tsx The platform's date field, uncontrolled so iOS's Reset can empty it
 │       ├── SelectField.tsx     The one select: a native select in a field's shape, with the app's chevron
