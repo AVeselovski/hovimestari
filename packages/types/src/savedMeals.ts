@@ -2,6 +2,8 @@ import { z } from "zod";
 import { IsoDateSchema } from "./dates.js";
 import { ENTRY_STATUSES, EntryCountSchema, NameSchema, TypedFiguresSchema } from "./entries.js";
 import { FiguresSchema } from "./figures.js";
+import { FigureBoundsSchema, MAX_FILTER_QUERY_LENGTH } from "./listFilter.js";
+import { queryFlag } from "./query.js";
 
 /** The longest source tag, in characters. */
 export const MAX_MEAL_SOURCE_LENGTH = 40;
@@ -40,12 +42,38 @@ export const SavedMealSchema = z.object({
 
 export const SavedMealListSchema = z.object({ meals: z.array(SavedMealSchema) });
 
-/** The query of `GET /saved-meals`: the active meals, or with `archived=true` the archived ones. */
+export const MEAL_SORTS = ["name", "protein", "energy"] as const;
+
+/** The meals from one source: trimmed as a stored source is, and never blank. */
+const FilterSourceSchema = z.string().trim().min(1).max(MAX_MEAL_SOURCE_LENGTH);
+
+/** A saved meal filter as JSON: what `filterMeals`, `listSavedMeals` and the `list_saved_meals` tool take. */
+export const MealFilterSchema = FigureBoundsSchema.extend({
+  archived: z.boolean().default(false),
+  /** Every word in the name or the source, case and accents folded. */
+  q: z.string().max(MAX_FILTER_QUERY_LENGTH).optional(),
+  /** Meals from this source alone, compared exactly once trimmed. */
+  source: FilterSourceSchema.optional(),
+  favourites: z.boolean().optional(),
+  sort: z.enum(MEAL_SORTS).default("name"),
+});
+
+/**
+ * The query of `GET /saved-meals`, as Express hands it over: the active
+ * meals, or with `archived=true` the archived ones, and the meal filter's
+ * other fields as strings. Parses to a MealFilter. With none of them it lists
+ * every meal by name.
+ */
 export const SavedMealsQuerySchema = z.object({
-  archived: z
-    .enum(["true", "false"])
-    .default("false")
-    .transform((v) => v === "true"),
+  archived: queryFlag.default(false),
+  q: z.string().max(MAX_FILTER_QUERY_LENGTH).optional(),
+  source: FilterSourceSchema.optional(),
+  minProteinG: z.coerce.number().min(0).optional(),
+  maxProteinG: z.coerce.number().min(0).optional(),
+  minEnergyKcal: z.coerce.number().min(0).optional(),
+  maxEnergyKcal: z.coerce.number().min(0).optional(),
+  favourites: queryFlag.optional(),
+  sort: z.enum(MEAL_SORTS).default("name"),
 });
 
 /** `POST /saved-meals/log`: create a meal and log it in one request. */
@@ -58,5 +86,7 @@ export type SavedMealBody = z.infer<typeof SavedMealBodySchema>;
 export type SavedMealEditBody = z.infer<typeof SavedMealEditBodySchema>;
 export type SavedMeal = z.infer<typeof SavedMealSchema>;
 export type SavedMealList = z.infer<typeof SavedMealListSchema>;
-export type SavedMealsQuery = z.infer<typeof SavedMealsQuerySchema>;
+export type SavedMealsQuery = z.output<typeof SavedMealsQuerySchema>;
+export type MealSort = (typeof MEAL_SORTS)[number];
+export type MealFilter = z.output<typeof MealFilterSchema>;
 export type SaveAndLogBody = z.infer<typeof SaveAndLogBodySchema>;

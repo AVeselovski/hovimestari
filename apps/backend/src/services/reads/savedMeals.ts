@@ -1,4 +1,4 @@
-import type { SavedMeal } from "@hovimestari/types";
+import { filterMeals, sortMeals, type MealFilter, type SavedMeal } from "@hovimestari/types";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { entries, savedMeals } from "../../db/schema/index.js";
 import type { Db } from "../../db/types.js";
@@ -34,8 +34,18 @@ export async function lastCountsOf(db: Db, userId: string, mealIds: string[]): P
   return new Map(rows.map((r) => [r.mealId!, r.count!]));
 }
 
-/** The user's saved meals, active or archived, in Finnish alphabetical order. Deleted ones never. */
-export async function listSavedMeals(ctx: ReadContext, { archived }: { archived: boolean }): Promise<SavedMeal[]> {
+/**
+ * The user's saved meals, active or archived, that the rest of `filter` keeps
+ * (`filterMeals`). By name, they keep the database's order (`byName`, then the
+ * id), which `filterMeals` does not change, so the list without a filter is
+ * the one it always was. By protein or energy, `sortMeals` orders them.
+ * Deleted ones never.
+ */
+export async function listSavedMeals(
+  ctx: ReadContext,
+  filter: Partial<MealFilter> & Pick<MealFilter, "archived">,
+): Promise<SavedMeal[]> {
+  const { archived } = filter;
   const rows = await ctx.db
     .select()
     .from(savedMeals)
@@ -46,7 +56,10 @@ export async function listSavedMeals(ctx: ReadContext, { archived }: { archived:
     ctx.userId,
     rows.map((r) => r.id),
   );
-  return rows.map((r) => savedMealOf(r, counts.get(r.id) ?? null));
+  const meals = rows.map((r) => savedMealOf(r, counts.get(r.id) ?? null));
+  const sort = filter.sort ?? "name";
+  const kept = filterMeals(meals, filter);
+  return sort === "name" ? kept : sortMeals(kept, sort);
 }
 
 /** One of the user's saved meals, archived or not. Unknown, deleted or another user's: 404 `saved_meal_not_found`. */

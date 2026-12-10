@@ -34,11 +34,12 @@ const { limit: scannedLimit } = ScannedFoodsQuerySchema.shape;
 export const searchFoodsTool = defineTool({
   name: "search_foods",
   description:
-    "Foods whose Finnish or English name holds every word of q. Among foods that match as strongly, basic foods come before dishes. Within each of the two, the person's favourites, own foods and scanned products come first, and then, among basic foods, one that more of Fineli's recipes use. For meats and a few staples, a Finnish base form also finds its genitive and the reverse, such as nauta and naudan. near lists up to 8 foods that hold all words but one, when q has two words or more and few foods hold them all: fewer than 8, or fewer than limit when limit is under 8. Each with its source and its figures per 100 g. With own true, own lists the person's own foods that match, and foods and near leave them out.",
+    "Foods whose Finnish or English name holds every word of q. Among foods that match as strongly, basic foods come before dishes. Within each of the two, the person's favourites, own foods and scanned products come first, and then, among basic foods, one that more of Fineli's recipes use. For meats and a few staples, a Finnish base form also finds its genitive and the reverse, such as nauta and naudan. near lists up to 8 foods that hold all words but one, when q has two words or more and few foods hold them all: fewer than 8, or fewer than limit when limit is under 8. Each with its source and its figures per 100 g. With own true, own lists the person's own foods that match, and foods and near leave them out. With favourites true, every list keeps only favourites.",
   inputSchema: z.strictObject({
     q: q.describe("The words to find, 1 to 100 characters."),
     limit: searchLimit.describe("At most this many foods, 1 to 50."),
     own: z.boolean().optional().describe("True to list the person's own foods apart, in own."),
+    favourites: z.boolean().optional().describe("True to keep only the person's favourite foods, in every list."),
   }),
   run: (args, { service }) => searchFoods(service, args),
 });

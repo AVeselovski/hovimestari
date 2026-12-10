@@ -2,6 +2,7 @@ import {
   FINELI_PORTION_UNITS,
   type FavouriteFoodList,
   type FoodDetail,
+  type FoodFilter,
   type FoodList,
   type FoodSearchResult,
   type Portion,
@@ -10,6 +11,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { foodFavourites, foodLookups, foodPortions, foods } from "../../db/schema/index.js";
 import { appError } from "../../lib/errors.js";
 import { isUuid } from "../../lib/isUuid.js";
+import { foodFilterWhere } from "../foodFilter.js";
 import { byName, displayName, portionOf, summaryColumns, summaryOf } from "../foodRows.js";
 import { portionVisibleTo, visibleFood, visibleTo } from "../foodScope.js";
 import { NEAR_BELOW, nearQuery, searchQuery, searchWords, type SearchScope } from "../foodSearch.js";
@@ -29,21 +31,26 @@ import { lastAmountsOf } from "./log.js";
  * the searches that read it without `own`. An own food that holds all words but
  * one is in no list. Every caller passes the pool, never a transaction, so
  * the two ranked lists run at once.
+ *
+ * With `favourites`, every list keeps the user's favourites alone. The test
+ * runs in each query before its limit (`foodFilterWhere`), so a favourite far
+ * down the whole search is still found.
  */
 export async function searchFoods(
   ctx: ReadContext,
-  { q, limit, own }: { q: string; limit: number; own?: boolean },
+  { q, limit, own, ...filter }: { q: string; limit: number; own?: boolean } & FoodFilter,
 ): Promise<FoodSearchResult> {
   const words = await searchWords(ctx.db, q);
   const empty = { foods: [], near: [] };
   if (words.length === 0) return own ? { ...empty, own: [] } : empty;
   const scope: SearchScope = own ? "catalogue" : "all";
+  const where = foodFilterWhere(ctx.userId, filter);
   const [mine, rows] = await Promise.all([
-    own ? searchQuery(ctx.db, ctx.userId, words, { limit, scope: "own" }) : [],
-    searchQuery(ctx.db, ctx.userId, words, { limit, scope }),
+    own ? searchQuery(ctx.db, ctx.userId, words, { limit, scope: "own", where }) : [],
+    searchQuery(ctx.db, ctx.userId, words, { limit, scope, where }),
   ]);
   const few = words.length >= 2 && mine.length + rows.length < Math.min(limit, NEAR_BELOW);
-  const near = few ? notAmong(rows, await nearQuery(ctx.db, ctx.userId, words, { scope })) : [];
+  const near = few ? notAmong(rows, await nearQuery(ctx.db, ctx.userId, words, { scope, where })) : [];
   const answer = { foods: rows.map(summaryOf), near: near.map(summaryOf) };
   return own ? { ...answer, own: mine.map(summaryOf) } : answer;
 }

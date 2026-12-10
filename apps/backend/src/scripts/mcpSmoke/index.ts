@@ -286,6 +286,12 @@ async function main(): Promise<void> {
       await rest("GET", "/foods/search?q=smoke%20rahka&own=true"),
     );
     same("search_foods own holds the own food apart", [split.own.map((f: Json) => f.id), split.foods], [[food.id], []]);
+    // The food is a favourite: with favourites, every list keeps it alone, on both sides.
+    same(
+      "search_foods favourites = GET /foods/search favourites",
+      await call("search_foods", { q: "smoke rahka", own: true, favourites: true }),
+      await rest("GET", "/foods/search?q=smoke%20rahka&own=true&favourites=true"),
+    );
     same("get_food", await call("get_food", { foodId: food.id }), await rest("GET", `/foods/${food.id}`));
     same("list_favourite_foods", await call("list_favourite_foods"), await rest("GET", "/foods/favourites"));
     same("list_own_foods", await call("list_own_foods"), await rest("GET", "/foods/own"));
@@ -300,6 +306,11 @@ async function main(): Promise<void> {
       [{ recipe: recipe.id, last: { servings: 0.5 }, lastServings: 0.5 }],
     );
     same("list_saved_meals", await call("list_saved_meals"), await rest("GET", "/saved-meals"));
+    same(
+      "list_saved_meals with a filter",
+      await call("list_saved_meals", { favourites: true, minProteinG: 1, sort: "protein" }),
+      await rest("GET", "/saved-meals?favourites=true&minProteinG=1&sort=protein"),
+    );
     same(
       "get_saved_meal",
       await call("get_saved_meal", { savedMealId: mealId }),

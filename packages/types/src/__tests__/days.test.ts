@@ -8,7 +8,6 @@ import {
   EntrySchema,
   FoodAmountSchema,
   SavedMealBodySchema,
-  SavedMealsQuerySchema,
 } from "../index.js";
 
 function firstMessage(result: { success: boolean; error?: { issues: { message: string }[] } }): string | undefined {
@@ -84,12 +83,6 @@ describe("SavedMealBodySchema", () => {
     expect(firstMessage(SavedMealBodySchema.safeParse({ ...body, source: "x".repeat(41) }))).toBe(
       "meal_source_too_long",
     );
-  });
-
-  it("reads archived=true as the archived list and anything absent as the active one", () => {
-    expect(SavedMealsQuerySchema.parse({})).toEqual({ archived: false });
-    expect(SavedMealsQuerySchema.parse({ archived: "true" })).toEqual({ archived: true });
-    expect(SavedMealsQuerySchema.safeParse({ archived: "yes" }).success).toBe(false);
   });
 });
 

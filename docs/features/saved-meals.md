@@ -12,7 +12,7 @@ The source says where the meal comes from, such as a delivery service. It is one
 
 A saved meal is logged to any day as a count of meals, such as 1 or 2.5. 2.5 meals of 60 kcal and 8 g of protein are 150 kcal and 20.0 g. A saved meal carries [its last count](quick-logging.md#recent-items-and-the-last-amount).
 
-Saved meals are listed in Finnish alphabetical order, where å, ä and ö come after z.
+Saved meals are listed in Finnish alphabetical order, where å, ä and ö come after z, unless a sort asks for another order.
 
 ### Saving and logging a meal
 
@@ -23,6 +23,17 @@ An edit changes the meal everywhere it is listed. Its planned entries from today
 ### Finding a meal by its source
 
 The source is how a user who orders from several services finds a meal. A meal matches a search when every typed word is part of its name or its source, whatever the case and the accents. When the meals name two sources or more, a chip per source keeps that source's meals alone, in the list and in the search results. A chosen source holds only while its chips show: once the meals name fewer than two sources, or none names the chosen one any more, every meal shows again.
+
+### Filtering and sorting the meals
+
+A [connected assistant](connected-ai.md) can narrow and sort the list of saved meals. Each choice is optional:
+
+- **Words**: every word is part of the name or the source, as in a search.
+- **Source**: the meals from that one source, written as the meal has it. Spaces at either end are ignored, as they are when a source is saved. A blank source is refused.
+- **Favourites**: the favourite meals alone.
+- **Protein and energy**: at least or at most so much protein or so many kcal in one meal. A figure is compared as it is shown, to one decimal, so "at least 22.3 g" keeps a meal that shows 22.3 g.
+
+The list sorts by name, by protein with the most per meal first, or by energy with the fewest kcal per meal first. Meals that tie on protein or energy go by name. With no choice made, the list is every active meal, or every archived one, by name.
 
 ### A save that could not confirm
 
@@ -46,7 +57,7 @@ The meal's edit sheet has **Delete** in its footer wherever it opens, and it ask
 
 ### Favourite meals
 
-A saved meal can be one of the user's favourites. The user's [connected assistant](connected-ai.md) marks a meal as a favourite, or takes it off, when the user asks. Every list and every read of a meal says whether it is a favourite. The lists keep their Finnish alphabetical order.
+A saved meal can be one of the user's favourites. The user's connected assistant marks a meal as a favourite, or takes it off, when the user asks. Every list and every read of a meal says whether it is a favourite. The lists keep their Finnish alphabetical order.
 
 Marking a meal that already is a favourite changes nothing, and it keeps the time it was first marked. Taking a meal off the favourites when it is not one changes nothing either. An archived meal can be marked too. Archiving and restoring keep the mark.
 
@@ -54,11 +65,11 @@ Marking a meal that already is a favourite changes nothing, and it keeps the tim
 
 ### Filtering in code
 
-The web app reads the list once and filters it on the device (`apps/web/src/components/log/mealFilter.ts`), so the meals follow every key. Case and accents are folded before the words are compared. The API answers the whole list and filters nothing.
+`filterMeals` and `sortMeals` in `packages/types/src/listFilter.ts` are the one filter and the one sort. `MealFilterSchema` in `packages/types/src/savedMeals.ts` is the filter as JSON, and `SavedMealsQuerySchema` the same fields as query strings. The server runs `filterMeals` for `GET /saved-meals` and the assistant's `list_saved_meals`, after it reads the person's meals. The log sheet and the Library read the list once and run `filterMeals` on the device for their search, and the log sheet for its source chips too, through `mealFilter` in `apps/web/src/components/log/mealFilter.ts`. The meals follow every key. Case and accents are folded before the words are compared. A source is compared exactly, once trimmed. Bounds compare the figure as shown with `withinBounds`, the test the recipe filter uses. `sortMeals` breaks a tie with `byNameThenId`: by name with `localeCompare` and Finnish rules, then by id.
 
 ### Services
 
-`apps/backend/src/services/reads/savedMeals.ts` has `listSavedMeals` and `getSavedMeal`. `apps/backend/src/services/writes/savedMeals.ts` has `createSavedMeal`, `updateSavedMeal`, `setSavedMealArchived`, `setSavedMealFavourite`, `deleteSavedMeal` and `saveAndLog`, which runs `createSavedMeal` then `addEntry` in one transaction. A create carries an id the app chose, so a repeat answers the meal again, also one that arrives while the first is still being written. Its insert skips a conflict on either of the meal's unique keys, the id and the id with the user. The list sorts with `byName`, the `fi-x-icu` order own foods use. The list answers all of the user's active or archived meals at once, with no search or source filter on the server. Another user's meal, and a deleted one, answers 404 `saved_meal_not_found` on every route. A repeated create answers the first meal and ignores the body. Archiving and the favourite are each one update of the meal's own row and take no user lock. Every other write takes [the user lock](quick-logging.md#locks-and-races) first. A connected assistant saves, edits, archives and marks meals as favourites through these same services, each change recorded in the same transaction, as [what an assistant can change](connected-ai.md#what-an-assistant-can-change) describes. It cannot delete one.
+`apps/backend/src/services/reads/savedMeals.ts` has `listSavedMeals` and `getSavedMeal`. `apps/backend/src/services/writes/savedMeals.ts` has `createSavedMeal`, `updateSavedMeal`, `setSavedMealArchived`, `setSavedMealFavourite`, `deleteSavedMeal` and `saveAndLog`, which runs `createSavedMeal` then `addEntry` in one transaction. A create carries an id the app chose, so a repeat answers the meal again, also one that arrives while the first is still being written. Its insert skips a conflict on either of the meal's unique keys, the id and the id with the user. The list reads the user's active or archived meals ordered by `byName`, the `fi-x-icu` order own foods use, then by id. `filterMeals` keeps that order, so the list by name is the database's order. `sortMeals` orders the list by protein or energy only, because its name order can differ from the database's for one name written in two Unicode forms. Another user's meal, and a deleted one, answers 404 `saved_meal_not_found` on every route. A repeated create answers the first meal and ignores the body. Archiving and the favourite are each one update of the meal's own row and take no user lock. Every other write takes [the user lock](quick-logging.md#locks-and-races) first. A connected assistant saves, edits, archives and marks meals as favourites through these same services, each change recorded in the same transaction, as [what an assistant can change](connected-ai.md#what-an-assistant-can-change) describes. It cannot delete one.
 
 ### Writes from the web app
 
@@ -74,18 +85,18 @@ The log sheet and the Library send every saved meal write, through the same shee
 
 All under `/api/v1`, all Bearer. A refused request answers `{ message, code }`.
 
-| Method      | Path                         | Answers                                                                                                                                                                                                                             |
-| ----------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET         | `/saved-meals?archived=`     | 200 `{ meals }`, the active ones, or the archived ones with `archived=true`                                                                                                                                                         |
-| GET         | `/saved-meals/:id`           | 200 with the meal, archived or not. 404 `saved_meal_not_found`                                                                                                                                                                      |
-| POST        | `/saved-meals`               | 201 with the meal, 200 on a repeat. Takes `{ id, name, source, figures }`. 409 `saved_meal_id_taken`                                                                                                                                |
-| POST        | `/saved-meals/log`           | 201 `{ meal, entry, days, outcome }`. Takes `{ meal, entry: { id, date, status, count } }`. A repeat answers 200, with no entry when it was removed since. 409 `saved_meal_id_taken`, `entry_id_taken`. 400 `entry_eaten_in_future` |
-| PUT         | `/saved-meals/:id`           | 200 with the meal. Takes `{ name, source, figures }`. 404                                                                                                                                                                           |
-| PUT, DELETE | `/saved-meals/:id/archived`  | 204, archives or restores, also when it already is. 404                                                                                                                                                                             |
-| PUT, DELETE | `/saved-meals/:id/favourite` | 204, marks or takes off the favourite, also when it already is so. An archived meal too. 404                                                                                                                                        |
-| DELETE      | `/saved-meals/:id`           | 204. 404                                                                                                                                                                                                                            |
+| Method      | Path                         | Answers                                                                                                                                                                                                                                                                              |
+| ----------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET         | `/saved-meals`               | 200 `{ meals }`, the active ones, or the archived ones with `archived=true`. Takes the filter: `q`, `source`, `favourites`, `minProteinG`, `maxProteinG`, `minEnergyKcal`, `maxEnergyKcal` and `sort` (`name`, `protein` or `energy`). A malformed one answers 400 `invalid_request` |
+| GET         | `/saved-meals/:id`           | 200 with the meal, archived or not. 404 `saved_meal_not_found`                                                                                                                                                                                                                       |
+| POST        | `/saved-meals`               | 201 with the meal, 200 on a repeat. Takes `{ id, name, source, figures }`. 409 `saved_meal_id_taken`                                                                                                                                                                                 |
+| POST        | `/saved-meals/log`           | 201 `{ meal, entry, days, outcome }`. Takes `{ meal, entry: { id, date, status, count } }`. A repeat answers 200, with no entry when it was removed since. 409 `saved_meal_id_taken`, `entry_id_taken`. 400 `entry_eaten_in_future`                                                  |
+| PUT         | `/saved-meals/:id`           | 200 with the meal. Takes `{ name, source, figures }`. 404                                                                                                                                                                                                                            |
+| PUT, DELETE | `/saved-meals/:id/archived`  | 204, archives or restores, also when it already is. 404                                                                                                                                                                                                                              |
+| PUT, DELETE | `/saved-meals/:id/favourite` | 204, marks or takes off the favourite, also when it already is so. An archived meal too. 404                                                                                                                                                                                         |
+| DELETE      | `/saved-meals/:id`           | 204. 404                                                                                                                                                                                                                                                                             |
 
-A meal has `id`, `name`, `source`, `figures`, `archived`, `favourite` and `lastCount`. A refused meal answers `name_required`, `name_too_long`, `meal_source_too_long`, `figure_required` or `figure_invalid`. The shapes are in `packages/types/src/savedMeals.ts`.
+`q` takes up to 100 characters and `source` up to 40, trimmed and not blank. `favourites` is `true` or `false`, and each bound is a number of 0 or more. With none of the filter's fields, the list is every active meal, or every archived one with `archived=true`, by name. A meal has `id`, `name`, `source`, `figures`, `archived`, `favourite` and `lastCount`. A refused meal answers `name_required`, `name_too_long`, `meal_source_too_long`, `figure_required` or `figure_invalid`. The shapes are in `packages/types/src/savedMeals.ts`.
 
 ### Data
 
