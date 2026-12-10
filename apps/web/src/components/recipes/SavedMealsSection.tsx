@@ -2,14 +2,15 @@
 
 import { PerOneFiguresLine } from "@/components/figures/PerOneFiguresLine";
 import { Icon } from "@/components/Icon";
-import { useHeldStars, useRowStars } from "@/components/items/useRowStars";
+import { useHeldStars, type RowStars } from "@/components/items/useRowStars";
+import type { ListInForce } from "@/components/library/librarySegments";
+import type { ListFilter } from "@/components/library/listFilterDraft";
 import { ArchivedMealsView } from "@/components/log/ArchivedMealsView";
-import { mealFilter } from "@/components/log/mealFilter";
 import { SavedMealRow } from "@/components/log/SavedMealRow";
-import { useMealFavourite } from "@/components/log/useMealFavourite";
+import { ListEmpty } from "@/components/ui/ListEmpty";
 import { btnText, fieldHintClass, listLine, listLineFrame, rowList, sectionTitle } from "@/components/ui/styles";
 import { savedMealsQuery } from "@/lib/queryOptions";
-import type { SavedMeal } from "@hovimestari/types";
+import { filterMeals, sortMeals, type MealFilter, type MealSort, type SavedMeal } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, type ReactElement } from "react";
@@ -22,17 +23,25 @@ import { useId, type ReactElement } from "react";
 // first open, each row with Restore. While the list loads it keeps one
 // line's room (`listLineFrame`), the height of the empty list, under the
 // heading. An empty list and a list that cannot be read each say so in a
-// line. Each row says what a press does (`rowDescription`). The Meals
-// segment's search narrows the active meals on the device, by every word in
-// a meal's name or source, and a search that matches none says so with
-// Clear search.
+// line. Each row says what a press does (`rowDescription`).
+//
+// The Meals segment's search, the page's chips and its filter sheet narrow
+// and order the active meals on the device, with the shared `filterMeals`
+// and `sortMeals`: every word in a meal's name or source, Favourites, one
+// source, the bounds per meal, and the order (by name, most protein per meal
+// or fewest calories per meal). A filter that matches none says so, with the
+// page's one way out under it (`ListEmpty`).
 //
 // Each active row has a star that marks or clears the favourite without
-// opening the meal (`useMealFavourite`, `useRowStars`). The star turns at
-// once, and turns back with a toast that says why when the write fails. A
-// meal found gone leaves the list. The list stays by name, so nothing moves
-// when a star is pressed: the rows follow their data (`useHeldStars` with no
-// key), and a new meal takes its place by name. Archived meals carry no star.
+// opening the meal (`stars`, from the page, which lets go of a meal it
+// deleted, archived or found gone). The star turns at once, and turns back
+// with a toast that says why when the write fails. Nothing moves when a star
+// is pressed. With Favourites off no order reads the mark, so the rows follow
+// their data and a new meal takes its place. With Favourites on they hold
+// (`useHeldStars` with a key) while the search, the chips and the filter stay
+// as they are: a meal whose star was pressed off stays in its place, its star
+// empty, until one of those changes or the segment is left. Archived meals
+// carry no star.
 // ---------------------------------------------------------------------------
 
 const PAGE_MEALS_LIST = "recipes-meals";
@@ -49,9 +58,19 @@ export interface SavedMealsSectionProps {
   /** What a row's press does, for assistive tech. */
   rowDescription: string;
   /** The segment's search, as typed. */
-  query?: string;
-  /** Empties the segment's search. */
-  onClearQuery?: () => void;
+  query: string;
+  /** Whether the Favourites chip is pressed. */
+  favourites: boolean;
+  /** The source chip pressed, or undefined for every source. */
+  source: string | undefined;
+  /** The order and the bounds per meal in force, set in the filter sheet. */
+  filter: ListFilter<MealSort>;
+  /** What the chips and the filter put in force, read once by the page. */
+  inForce: ListInForce;
+  /** Lets go of the search, the chips, the order and the bounds. */
+  onClearAll: () => void;
+  /** The star on every active row. */
+  stars: RowStars<SavedMeal>;
 }
 
 const mealId = (meal: SavedMeal): string => meal.id;
@@ -65,8 +84,13 @@ export function SavedMealsSection({
   busyId,
   held,
   rowDescription,
-  query = "",
-  onClearQuery,
+  query,
+  favourites,
+  source,
+  filter,
+  inForce,
+  onClearAll,
+  stars,
 }: SavedMealsSectionProps): ReactElement {
   const t = useTranslations("recipes");
   const tLists = useTranslations("lists");
@@ -76,25 +100,36 @@ export function SavedMealsSection({
   const read = useQuery(savedMealsQuery(false));
   const meals = read.data?.meals;
   const unavailable = meals === undefined && (read.isError || read.fetchStatus === "paused");
-  const filtered = meals === undefined || query.trim() === "" ? meals : mealFilter(meals, query, null);
-  const stars = useRowStars(useMealFavourite());
-  const { rows: shown, toggle } = useHeldStars(filtered, mealId, withFavourite, null, stars);
+  // A chip that is off is left out of the filter, never sent as false.
+  const narrowing: Omit<Partial<MealFilter>, "sort"> = {
+    q: query,
+    source,
+    favourites: favourites || undefined,
+    ...filter.bounds,
+  };
+  const filtered = meals === undefined ? undefined : sortMeals(filterMeals(meals, narrowing), filter.sort);
+  // Only Favourites can take a row away at a press, so only then do the rows hold, on everything that decides them.
+  const holdKey = favourites ? JSON.stringify([query, source, filter.sort, filter.bounds]) : null;
+  const { rows: shown, toggle } = useHeldStars(filtered, mealId, withFavourite, holdKey, stars);
   return (
     <section aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`} className={`${sectionTitle} mb-1`}>
         {tLists("myMeals")}
       </h2>
+      <p aria-live="polite" className="sr-only">
+        {shown !== undefined && (query.trim() !== "" || inForce.narrowed)
+          ? t("mealCount", { count: shown.length })
+          : ""}
+      </p>
       {meals === undefined ? (
         <div className={listLineFrame}>{unavailable && <p className={fieldHintClass}>{t("mealsUnavailable")}</p>}</div>
       ) : meals.length === 0 ? (
         <p className={listLine}>{tBrowse("savedMealsEmpty")}</p>
       ) : shown!.length === 0 ? (
-        <div className="flex flex-col items-start gap-1 py-3">
-          <p className="text-base text-ink">{tMatch("meals")}</p>
-          <button type="button" onClick={onClearQuery} className={btnText}>
-            {tMatch("clear")}
-          </button>
-        </div>
+        <>
+          <p className={listLine}>{tMatch("meals")}</p>
+          <ListEmpty filtered={inForce.filtered} onClear={onClearAll} />
+        </>
       ) : (
         <ul data-list={PAGE_MEALS_LIST} className={rowList}>
           {shown!.map((meal) => (

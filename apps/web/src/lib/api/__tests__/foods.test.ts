@@ -1,5 +1,5 @@
 import { api } from "@/lib/api";
-import { getOwnFoods, lookupBarcode } from "../foods";
+import { getOwnFoods, lookupBarcode, searchFoodsSplit } from "../foods";
 
 // The own-food list asks the route for its most: without a limit the server
 // answers its default of 100, and every list of own foods stopped there.
@@ -29,5 +29,31 @@ describe("lookupBarcode", () => {
   it("sends a scan's format with the code", async () => {
     await lookupBarcode("40000017", "ean_8");
     expect(api.post).toHaveBeenCalledWith("/foods/lookup", { barcode: "40000017", format: "ean_8" });
+  });
+});
+
+describe("searchFoodsSplit", () => {
+  beforeEach(() =>
+    jest
+      .mocked(api.get)
+      .mockReset()
+      .mockResolvedValue({ data: { own: [], foods: [], near: [] } }),
+  );
+
+  it("asks for the person's own foods apart, and no filter, without Favourites", async () => {
+    const signal = new AbortController().signal;
+    await searchFoodsSplit("rahka", { signal });
+    await searchFoodsSplit("rahka", { signal, favourites: undefined });
+    for (const call of jest.mocked(api.get).mock.calls)
+      expect(call).toEqual(["/foods/search", { params: { q: "rahka", own: "true" }, signal }]);
+  });
+
+  it("sends favourites=true with Favourites, and never favourites=false", async () => {
+    await searchFoodsSplit("rahka", { favourites: true });
+    await searchFoodsSplit("rahka", { favourites: false });
+    expect(jest.mocked(api.get).mock.calls).toEqual([
+      ["/foods/search", { params: { q: "rahka", own: "true", favourites: "true" }, signal: undefined }],
+      ["/foods/search", { params: { q: "rahka", own: "true" }, signal: undefined }],
+    ]);
   });
 });

@@ -7,6 +7,7 @@ import {
   afterAccountChange,
   afterAddUnconfirmed,
   afterBarcodeFound,
+  afterFavourite,
   afterFoodGone,
   afterFoodNameLanguageChange,
   afterOwnFoodSaved,
@@ -151,3 +152,25 @@ async function waitForAnswer(client: QueryClient, key: QueryKey, times = 1): Pro
   }
   expect(client.getQueryState(key)!.dataUpdateCount).toBeGreaterThanOrEqual(times);
 }
+
+describe("afterFavourite", () => {
+  it("marks a search of favourites only as stale without reading it now, and leaves every other search fresh", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    registerTestQueryClient(client);
+    const favourites = queryKeys.foodSearch("rahka", { own: true, favourites: true });
+    const all = queryKeys.foodSearch("rahka", { own: true });
+    const plain = queryKeys.foodSearch("rahka");
+    const reads = jest.fn().mockResolvedValue({ own: [], foods: [], near: [] });
+    // Each search cached and on screen.
+    for (const key of [favourites, all, plain]) {
+      client.setQueryData(key, { own: [], foods: [], near: [] });
+      new QueryObserver(client, { queryKey: key, queryFn: reads }).subscribe(() => {});
+    }
+    await afterFavourite(client, []);
+    expect(client.getQueryState(favourites)!.isInvalidated).toBe(true);
+    expect(client.getQueryState(all)!.isInvalidated).toBe(false);
+    expect(client.getQueryState(plain)!.isInvalidated).toBe(false);
+    // Nothing on screen is read under the thumb.
+    expect(reads).not.toHaveBeenCalled();
+  });
+});

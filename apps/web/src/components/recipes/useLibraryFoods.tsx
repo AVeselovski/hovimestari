@@ -34,7 +34,9 @@ import { LibraryFoods, OWN_FOODS_LIST } from "./LibraryFoods";
 // else to the new food's row in My foods at rest, once it is drawn and unless
 // the person pressed or typed first, else to the search field.
 // Every food row carries its star (`useRowStars`). A food deleted or found
-// gone is let go of every list that held its row.
+// gone is let go of every list that held its row. While the page's
+// Favourites chip is pressed, the body shows the favourites at rest and the
+// search asks for favourites only (`filter`).
 // A delete moves focus to the next row of the list the view came from, else
 // the one before, else New food. A food found gone closes the view, focus
 // goes to the search field, and a toast says so.
@@ -49,6 +51,10 @@ export interface LibraryFoodsOptions {
   pageRef: RefObject<HTMLDivElement | null>;
   /** The segment's action, New food here: focus after the last row is deleted. */
   actionRef: RefObject<HTMLButtonElement | null>;
+  /** The Favourites chip is pressed: the favourites at rest, and a search of favourites only. */
+  favourites: boolean;
+  /** Lets go of the chip: Clear search and filters, with the finder's own clear. */
+  onClearFilters: () => void;
 }
 
 export interface LibraryFoodsPart {
@@ -61,7 +67,14 @@ export interface LibraryFoodsPart {
 /** How long a new food's row is waited for before focus is left where it is. */
 const NEW_ROW_WAIT_MS = 3000;
 
-export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: LibraryFoodsOptions): LibraryFoodsPart {
+export function useLibraryFoods({
+  showing,
+  searchRef,
+  pageRef,
+  actionRef,
+  favourites,
+  onClearFilters,
+}: LibraryFoodsOptions): LibraryFoodsPart {
   const t = useTranslations("recipes.search");
   const tFoods = useTranslations("foods.sheet");
   const client = useQueryClient();
@@ -185,7 +198,14 @@ export function useLibraryFoods({ showing, searchRef, pageRef, actionRef }: Libr
   }
   return {
     field: finder.field,
-    body: <LibraryFoods finder={finder} onOpen={(food, opener) => openView(food, opener)} stars={stars} />,
+    body: (
+      <LibraryFoods
+        finder={finder}
+        onOpen={(food, opener) => openView(food, opener)}
+        stars={stars}
+        filter={favourites ? { favourites: true, clear: onClearFilters } : undefined}
+      />
+    ),
     sheets: (
       <>
         {finder.stacked}

@@ -192,12 +192,15 @@ describe("The Library's states", () => {
     expect(screen.getByRole("tab", { name: "Recipes" })).toHaveAttribute("aria-selected", "true");
     show("Meals");
     expect(await screen.findByText("Meals you save appear here.")).toBeInTheDocument();
-    expect(panel().textContent).toBe("New mealSearch my mealsMy mealsMeals you save appear here.Archived meals");
+    // Favourites is the chip row's one chip on Meals with no source, as on every segment.
+    expect(panel().textContent).toBe(
+      "New mealSearch my mealsFavouritesMy mealsMeals you save appear here.Archived meals",
+    );
     show("Foods");
     expect(await screen.findByText("Foods you add appear here.")).toBeInTheDocument();
     expect(await screen.findByText("Products you scan appear here.")).toBeInTheDocument();
     expect(panel().textContent).toBe(
-      "New foodSearch foodsMy foodsFoods you add appear here.Recently scannedProducts you scan appear here.",
+      "New foodSearch foodsFavouritesMy foodsFoods you add appear here.Recently scannedProducts you scan appear here.",
     );
   });
 
@@ -474,12 +477,13 @@ describe("Recipes in the Library", () => {
     expect(within(archived).getByRole("link")).toHaveTextContent(/^Kesäkeitto/);
   });
 
-  it("puts focus in the search field after Clear search and filters, never on the page", async () => {
+  it("puts focus in the search field after Clear search, never on the page", async () => {
     hold();
     renderRecipes();
     await waitFor(() => expect(recipeNames()).toHaveLength(4));
     fireEvent.change(screen.getByLabelText("Search my recipes"), { target: { value: "zzz" } });
-    const clear = button("Clear search and filters");
+    // Only the search text is in force, so the way out says Clear search.
+    const clear = button("Clear search");
     clear.focus();
     fireEvent.click(clear);
     expect(clear).not.toBeInTheDocument();

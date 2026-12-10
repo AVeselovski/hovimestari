@@ -26,10 +26,10 @@ The source is how a user who orders from several services finds a meal. A meal m
 
 ### Filtering and sorting the meals
 
-A [connected assistant](connected-ai.md) can narrow and sort the list of saved meals. Each choice is optional:
+The Library's Meals segment and a [connected assistant](connected-ai.md) can narrow and sort the list of saved meals. Each choice is optional:
 
 - **Words**: every word is part of the name or the source, as in a search.
-- **Source**: the meals from that one source, written as the meal has it. Spaces at either end are ignored, as they are when a source is saved. A blank source is refused.
+- **Source**: the meals from that one source, written as the meal has it. In the Library a chip chooses it, one at a time. Spaces at either end are ignored, as they are when a source is saved. A blank source is refused.
 - **Favourites**: the favourite meals alone.
 - **Protein and energy**: at least or at most so much protein or so many kcal in one meal. A figure is compared as it is shown, to one decimal, so "at least 22.3 g" keeps a meal that shows 22.3 g.
 
@@ -69,7 +69,7 @@ Marking a meal that already is a favourite changes nothing, and it keeps the tim
 
 ### Filtering in code
 
-`filterMeals` and `sortMeals` in `packages/types/src/listFilter.ts` are the one filter and the one sort. `MealFilterSchema` in `packages/types/src/savedMeals.ts` is the filter as JSON, and `SavedMealsQuerySchema` the same fields as query strings. The server runs `filterMeals` for `GET /saved-meals` and the assistant's `list_saved_meals`, after it reads the person's meals. The log sheet and the Library read the list once and run `filterMeals` on the device for their search, and the log sheet for its source chips too, through `mealFilter` in `apps/web/src/components/log/mealFilter.ts`. The meals follow every key. Case and accents are folded before the words are compared. A source is compared exactly, once trimmed. Bounds compare the figure as shown with `withinBounds`, the test the recipe filter uses. `sortMeals` breaks a tie with `byNameThenId`: by name with `localeCompare` and Finnish rules, then by id.
+`filterMeals` and `sortMeals` in `packages/types/src/listFilter.ts` are the one filter and the one sort. `MealFilterSchema` in `packages/types/src/savedMeals.ts` is the filter as JSON, and `SavedMealsQuerySchema` the same fields as query strings. The server runs `filterMeals` for `GET /saved-meals` and the assistant's `list_saved_meals`, after it reads the person's meals. The log sheet and the Library read the list once and narrow it on the device. The log sheet runs `filterMeals` for its search and its source chips through `mealFilter` in `apps/web/src/components/log/mealFilter.ts`. The Library runs `filterMeals` and then `sortMeals` in `apps/web/src/components/recipes/SavedMealsSection.tsx`, with its search, its chips and the bounds and order from its filter sheet. A chip that is off leaves its key out of the filter. The meals follow every key. Case and accents are folded before the words are compared. A source is compared exactly, once trimmed. Bounds compare the figure as shown with `withinBounds`, the test the recipe filter uses. `sortMeals` breaks a tie with `byNameThenId`: by name with `localeCompare` and Finnish rules, then by id.
 
 ### Services
 
@@ -116,4 +116,4 @@ Requirements: FR-MEAL-01 to FR-MEAL-04 (requirements 3.6)
 ## Where it appears
 
 - [The log sheet](../app/log-sheet.md): the saved meals while browsing and in the results, with their source chips, each logged again in one press or opened to log a number of meals, the favourites first in My meals, and the star in a meal's view. A new meal saved alone or saved and logged in one request, an edit, archiving, restoring and deleting, and the archived meals.
-- [The Library](../app/recipes.md): the Meals segment, with the saved meals and the archived meals in one list each, a star on every active meal, a search over their names and sources, a new meal saved without logging, and an edit, archiving, restoring and deleting from the meal's edit sheet.
+- [The Library](../app/recipes.md): the Meals segment, with the saved meals and the archived meals in one list each, a star on every active meal, a search over their names and sources, chips for the favourites and each source, a filter sheet for the order and the bounds per meal, a new meal saved without logging, and an edit, archiving, restoring and deleting from the meal's edit sheet.

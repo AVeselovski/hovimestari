@@ -29,7 +29,8 @@ import { FoodRow } from "./FoodRow";
 //   in the server's order, as one list. Each section says "No food matches."
 //   when it is empty, and when both are, Clear search sits centred under
 //   them. Nothing offers to add the text as a food: New food is at the top of
-//   the tab.
+//   the tab. With the host's Favourites in force (`filter`), the search asks
+//   for favourites only, and its way out reads Clear search and filters.
 //
 // The results keep to the browse lists until typing has settled on two
 // characters or more and the first answer is in, and keep the last answer on
@@ -44,6 +45,18 @@ export type ResultsLead = (query: string) => { node: ReactNode; foodsTitled: boo
 
 /** How the finder lays out a search's answer: one list (the log sheet, the picker), or My foods first (the Library). */
 export type FinderLayout = "one" | "mineFirst";
+
+/** A filter a `mineFirst` host has in force: favourites only, and how the host lets go of it. */
+export interface FinderFilter {
+  favourites: true;
+  clear: () => void;
+}
+
+/** What a search's answer on screen answers: the text, and the filter in force when it was asked. */
+interface Answered {
+  text: string;
+  filter: string;
+}
 
 export interface FinderResultsProps {
   layout: FinderLayout;
@@ -66,6 +79,8 @@ export interface FinderResultsProps {
   rowExtras?: FoodRowExtras;
   /** A star control on each food row of the `mineFirst` layout. The rows of an answer hold while it shows. */
   stars?: RowStars<FoodSummary>;
+  /** The host's filter in force on the `mineFirst` search, or undefined for none. */
+  filter?: FinderFilter;
 }
 
 /** A search runs: two characters or more typed and settled, and no barcode. */
@@ -93,7 +108,8 @@ function OneFinderResults(props: FinderResultsProps): ReactElement {
       {...props}
       searching={searching}
       search={search}
-      render={(answered) => {
+      render={(shown) => {
+        const answered = shown?.text ?? null;
         const led = props.lead ? props.lead(props.query) : null;
         return (
           <>
@@ -116,10 +132,13 @@ function OneFinderResults(props: FinderResultsProps): ReactElement {
 
 function SplitFinderResults(props: FinderResultsProps): ReactElement {
   const searching = isSearching(props);
-  const search = useQuery({ ...splitFoodSearchQuery(props.settled), enabled: searching });
+  // Favourites goes into the request and the cache key only while it is in force, never as false.
+  const favourites = props.filter?.favourites;
+  const search = useQuery({ ...splitFoodSearchQuery(props.settled, { favourites }), enabled: searching });
   return (
     <ResultsFrame
       {...props}
+      filterKey={favourites ? "favourites" : ""}
       searching={searching}
       search={search}
       render={(answered) => (
@@ -130,6 +149,7 @@ function SplitFinderResults(props: FinderResultsProps): ReactElement {
           onClear={props.onClear}
           rowExtras={props.rowExtras}
           stars={props.stars}
+          filter={props.filter}
         />
       )}
     />
@@ -152,19 +172,29 @@ function ResultsFrame<D>({
   searching,
   search,
   render,
+  filterKey = "",
 }: FinderResultsProps & {
   searching: boolean;
   search: UseQueryResult<D>;
-  render: (answered: string | null) => ReactNode;
+  render: (answered: Answered | null) => ReactNode;
+  /** The host's filter in force, as text: part of what an answer answers. */
+  filterKey?: string;
 }): ReactElement {
-  // The text the lists on screen answer, kept here, where the query lives,
-  // since the results below unmount whenever the field empties. It is the
-  // settled text once its own answer is in, stays while the next answer
-  // loads, and is null while no search runs. An answer held from before the
-  // field emptied is no answer to the text typed after, so that text is a
-  // first load again and the host's lists stay until its answer lands.
-  const [held, setHeld] = useState<string | null>(null);
-  const answered = !searching ? null : search.data !== undefined && !search.isPlaceholderData ? settled : held;
+  // What the lists on screen answer, kept here, where the query lives, since
+  // the results below unmount whenever the field empties. It is the settled
+  // text and the filter once their own answer is in, stays while the next
+  // answer loads, and is null while no search runs. An answer held from
+  // before the field emptied is no answer to the text typed after, so that
+  // text is a first load again and the host's lists stay until its answer lands.
+  const [held, setHeld] = useState<Answered | null>(null);
+  const current = search.data !== undefined && !search.isPlaceholderData;
+  const answered = !searching
+    ? null
+    : !current
+      ? held
+      : held !== null && held.text === settled && held.filter === filterKey
+        ? held
+        : { text: settled, filter: filterKey };
   if (answered !== held) setHeld(answered);
   // Without an answer the results still show what stops one: no connection, or a failure.
   const showsResults = searching && (answered !== null || search.fetchStatus !== "fetching");
@@ -191,13 +221,13 @@ function ResultsFrame<D>({
   );
 }
 
-/** What a search's answer shows on screen, shared by both layouts. */
+/** What a search's answer shows on screen, shared by both layouts. `answered`: the frame holds an answer to show. */
 function answerState<D>(
-  answered: string | null,
+  answered: boolean,
   search: UseQueryResult<D>,
 ): { lists: D | undefined; offline: boolean; failed: boolean; busy: true | undefined; said: D | undefined } {
   // The last answer stays while the next loads, marked busy. Data held for no answered text is not shown.
-  const shown = answered === null ? undefined : search.data;
+  const shown = answered ? search.data : undefined;
   const offline = search.fetchStatus === "paused" && (search.isPlaceholderData || search.data === undefined);
   const failed = search.isError && shown === undefined;
   // The lists, when nothing stands in their place. Each state is decided from them alone.
@@ -242,7 +272,7 @@ function Results({
   titled: boolean;
 }): ReactElement {
   const t = useTranslations("foods.sheet");
-  const { lists, offline, failed, busy, said } = answerState(answered, search);
+  const { lists, offline, failed, busy, said } = answerState(answered !== null, search);
   const text = answered ?? "";
 
   // The foods that hold every word, or the line that says none does. With
@@ -340,13 +370,14 @@ function SplitResults({
   onClear,
   rowExtras,
   stars,
-}: Pick<FinderResultsProps, "onOpen" | "onClear" | "rowExtras" | "stars"> & {
-  answered: string | null;
+  filter,
+}: Pick<FinderResultsProps, "onOpen" | "onClear" | "rowExtras" | "stars" | "filter"> & {
+  answered: Answered | null;
   search: UseQueryResult<Required<FoodSearchResult>>;
 }): ReactElement {
   const t = useTranslations("foods.sheet");
   const tCount = useTranslations("recipes.foods");
-  const { lists, offline, failed, busy, said } = answerState(answered, search);
+  const { lists, offline, failed, busy, said } = answerState(answered !== null, search);
   const other = lists ? [...lists.foods, ...lists.near] : [];
   return (
     <>
@@ -368,8 +399,19 @@ function SplitResults({
             onOpen={onOpen}
             rowExtras={rowExtras}
             stars={stars}
-            hold={stars === undefined ? undefined : (answered ?? "")}
-            empty={lists.own.length === 0 && other.length === 0 ? <ListEmpty onClear={onClear} /> : null}
+            // The rows hold while one answer shows: a new text or a new filter starts from its own order.
+            hold={stars === undefined ? undefined : JSON.stringify([answered?.text ?? "", answered?.filter ?? ""])}
+            empty={
+              lists.own.length === 0 && other.length === 0 ? (
+                <ListEmpty
+                  filtered={filter !== undefined}
+                  onClear={() => {
+                    filter?.clear();
+                    onClear();
+                  }}
+                />
+              ) : null
+            }
           />
         )
       )}
@@ -395,37 +437,39 @@ function SplitSections({
   stars: RowStars<FoodSummary> | undefined;
   /** The search the rows answer, which rows with stars hold while it shows. */
   hold: string | undefined;
-  /** Clear search, when neither section has a row. */
+  /** The way out, when neither section has a row. */
   empty: ReactElement | null;
 }): ReactElement {
   const tLists = useTranslations("lists");
   const tFoods = useTranslations("recipes.foods");
   const tNoMatch = useTranslations("recipes.noMatch");
   return (
-    <div className="space-y-6">
-      <FoodListSection
-        title={<KindLabel kind="ownFood">{tLists("myFoods")}</KindLabel>}
-        list="results-own"
-        foods={own}
-        empty={tNoMatch("foods")}
-        busy={busy}
-        onOpen={onOpen}
-        rowExtras={rowExtras}
-        stars={stars}
-        hold={hold}
-      />
-      <FoodListSection
-        title={tFoods("otherTitle")}
-        list="results"
-        foods={other}
-        empty={tNoMatch("foods")}
-        busy={busy}
-        onOpen={onOpen}
-        rowExtras={rowExtras}
-        stars={stars}
-        hold={hold}
-      />
+    <>
+      <div className="space-y-6">
+        <FoodListSection
+          title={<KindLabel kind="ownFood">{tLists("myFoods")}</KindLabel>}
+          list="results-own"
+          foods={own}
+          empty={tNoMatch("foods")}
+          busy={busy}
+          onOpen={onOpen}
+          rowExtras={rowExtras}
+          stars={stars}
+          hold={hold}
+        />
+        <FoodListSection
+          title={tFoods("otherTitle")}
+          list="results"
+          foods={other}
+          empty={tNoMatch("foods")}
+          busy={busy}
+          onOpen={onOpen}
+          rowExtras={rowExtras}
+          stars={stars}
+          hold={hold}
+        />
+      </div>
       {empty}
-    </div>
+    </>
   );
 }

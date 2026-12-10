@@ -19,7 +19,7 @@ import { getMe } from "@/lib/api/users";
 import { forgetSeen } from "@/lib/pendingIds";
 import { STALE } from "@/lib/queryClient";
 import { foodSearchKey, queryKeys } from "@/lib/queryKeys";
-import { DEFAULT_SCANNED_LIMIT } from "@hovimestari/types";
+import { DEFAULT_SCANNED_LIMIT, type FoodFilter } from "@hovimestari/types";
 import { infiniteQueryOptions, keepPreviousData, queryOptions, type QueryClient } from "@tanstack/react-query";
 
 // ---------------------------------------------------------------------------
@@ -113,14 +113,16 @@ export function foodSearchQuery(q: string) {
 
 /**
  * The Library's search for `q`: the person's own foods that match in `own`,
- * the rest in `foods` and `near`. Kept on screen while the next loads, as the
- * plain search is.
+ * the rest in `foods` and `near`, each holding favourites only with
+ * `favourites`. Kept on screen while the next loads, as the plain search is.
+ * The filter is part of the key, so the search with it and without it are
+ * cached apart.
  */
-export function splitFoodSearchQuery(q: string) {
+export function splitFoodSearchQuery(q: string, filter: FoodFilter = {}) {
   const key = foodSearchKey(q);
   return queryOptions({
-    queryKey: queryKeys.foodSearch(key, { own: true }),
-    queryFn: ({ signal }) => searchFoodsSplit(key, { signal }),
+    queryKey: queryKeys.foodSearch(key, { own: true, ...filter }),
+    queryFn: ({ signal }) => searchFoodsSplit(key, { signal, ...filter }),
     placeholderData: keepPreviousData,
     staleTime: STALE.live,
   });

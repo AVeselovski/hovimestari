@@ -22,9 +22,11 @@ export const queryKeys = {
    * own foods apart (the Library's search), under the same prefix, marked `"own"` at index 3. A filter the split
    * search gains goes after `"own"`, so `isSplitSearchKey` still knows the key.
    */
-  foodSearch: (q: string, options?: { own: true }) =>
+  foodSearch: (q: string, options?: { own: true; favourites?: boolean }) =>
     options?.own
-      ? (["foods", "search", foodSearchKey(q), "own"] as const)
+      ? options.favourites === true
+        ? (["foods", "search", foodSearchKey(q), "own", "favourites"] as const)
+        : (["foods", "search", foodSearchKey(q), "own"] as const)
       : (["foods", "search", foodSearchKey(q)] as const),
   /** Every cached search, for a write that changes what a row shows. */
   foodSearches: () => ["foods", "search"] as const,
@@ -120,4 +122,9 @@ export function foodSearchKey(q: string): string {
  */
 export function isSplitSearchKey(key: readonly unknown[]): boolean {
   return key[0] === "foods" && key[1] === "search" && key[3] === "own";
+}
+
+/** Whether a cached search key is a split search of the person's favourites only. */
+export function isFavouritesSearchKey(key: readonly unknown[]): boolean {
+  return isSplitSearchKey(key) && key[4] === "favourites";
 }

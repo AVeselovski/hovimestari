@@ -8,7 +8,7 @@ import type {
   RecentList,
 } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
-import { queryKeys } from "./queryKeys";
+import { isFavouritesSearchKey, queryKeys } from "./queryKeys";
 
 // ---------------------------------------------------------------------------
 // Edits to the cached food reads, from a write's own answer. A list that is
@@ -202,7 +202,9 @@ export function dropFood(client: QueryClient, id: string): void {
  * that shows the food, the recent items and the recently scanned products
  * included, and no list is put in a new order, so the list under
  * the thumb never moves. The favourites list gains the food at its top,
- * newest first, or loses it. `previous` puts back a row at the place it held.
+ * newest first, or loses it. A search of favourites only loses it too, and
+ * gains nothing, since only the server knows whether the food matches.
+ * `previous` puts back a row at the place it held.
  */
 export function putFavourite(
   client: QueryClient,
@@ -217,6 +219,15 @@ export function putFavourite(
   client.setQueriesData<FoodList>({ queryKey: queryKeys.foodOwn() }, (l) => mapRows(l, flip));
   client.setQueriesData<FoodList>({ queryKey: queryKeys.foodScanned() }, (l) => mapRows(l, flip));
   client.setQueriesData<FoodSearchResult>({ queryKey: queryKeys.foodSearches() }, (l) => mapSearchRows(l, flip));
+  // A cached search of favourites only follows both kinds of mark: a cleared one is dropped here, so the food does
+  // not flash back when the search shows again, and a set one is read again through `afterFavourite`'s stale mark,
+  // since only the server knows where it ranks. Each half alone leaves the other kind wrong. A list on screen still
+  // holds the row its person pressed (useHeldMembership).
+  if (!on)
+    client.setQueriesData<FoodSearchResult>(
+      { queryKey: queryKeys.foodSearches(), predicate: (q) => isFavouritesSearchKey(q.queryKey) },
+      (l) => mapSearchRows(l, (row) => (row.id === id ? null : row)),
+    );
   client.setQueryData<RecentList>(queryKeys.recents(), (l) => mapRecentFoods(l, flip));
   client.setQueriesData<FavouriteFoodList>({ queryKey: queryKeys.foodFavourites() }, (l) => {
     if (!l) return l;

@@ -1412,3 +1412,16 @@
 [reviewer DONE] (2026-12-10T06:11:35Z) S5b PASS at ca0e720: no blocking finding; minors carried to TODO.md and the S6b design note (109k tokens)
 [documentation-specialist STARTED] (2026-12-10T06:11:35Z) S5b docs pass, reviewer's doc notes, TODO items
 [documentation-specialist DONE] (2026-12-10T06:15:09Z) S5b docs reviewed against the code, reviewer's notes applied, follow-ups filed in TODO.md, S6b note on lifting useRowStars; docs:check 0 findings (180k tokens)
+[frontend-engineer STARTED] (2026-12-10T06:36:10Z) S6b: the filter row on all three Library tabs, the Favourites chip on Foods, one centred empty state
+[frontend-engineer DONE] (2026-12-10T07:04:27Z) S6b built: one chip row on every Library tab, Meals filter sheet and source chips, Foods Favourites list and favourites-only search, one centred empty state; gates green (web 290 suites / 3336 tests) (174k tokens)
+[validator STARTED] (2026-12-10T07:04:27Z) S6b at 2e795c9, pinned worktree
+[ui-validator STARTED] (2026-12-10T07:04:27Z) S6b at 2e795c9, pinned worktree, read-only
+[validator DONE] (2026-12-10T07:23:37Z) S6b PASS at 2e795c9: f.7 table holds per tab, 24 of 26 mutations killed; two low test gaps (hold key's sort and bounds, a source alone counting as in force) (230k tokens)
+[reviewer STARTED] (2026-12-10T07:23:37Z) S6b at 2e795c9, pinned worktree
+[reviewer DONE] (2026-12-10T07:27:27Z) S6b PASS at 2e795c9: no blocking finding; cheap fixes sent back (one filter object per segment, one "in force" helper, a test that passes without its guard, comments, a unit test for the segment chips) (159k tokens)
+[frontend-engineer STARTED] (2026-12-10T07:27:27Z) S6b review and validator fixes
+[frontend-engineer DONE] (2026-12-10T07:36:04Z) S6b fix round 3d77b56: one filter object per segment, one reading of what is in force, four tests seen failing without their guard, comments, segment chip unit tests; web 291 suites / 3352 tests (237k tokens)
+[ui-validator DONE] (2026-12-10T07:38:32Z) S6b PASS WITH FINDINGS at 2e795c9: on phones 0 px moved across segments, loading and every state, both themes; empty state centred, 32 px gap, 44 px target; Recipes pixel-identical to master but the empty state; findings: from md the chip row wraps and the list moves when tags load (design narrowed to phones, filed), a chip tapped at the screen edge is not scrolled into view (filed), two page doc figures (291k tokens)
+[documentation-specialist STARTED] (2026-12-10T07:38:32Z) S6b docs pass with the browser check's doc figures and TODO items
+[validator DONE] (2026-12-10T07:41:33Z) S6b confirm PASS at 3d77b56: Recipes unchanged, both surviving mutations now killed (249k tokens)
+[documentation-specialist DONE] (2026-12-10T07:41:33Z) S6b docs 4c38085: measured figures in the page doc, f.9 narrowed to phones, follow-ups filed; docs:check 0 findings (200k tokens)

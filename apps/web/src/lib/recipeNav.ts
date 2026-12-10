@@ -1,4 +1,5 @@
-import { BOUND_KEYS, type FigureBounds } from "@/components/recipes/recipeListFilter";
+import { BOUND_KEYS } from "@/components/library/listFilterDraft";
+import type { FigureBounds } from "@hovimestari/types";
 import { RECIPE_SORTS, type RecipeSort } from "@hovimestari/types";
 
 // ---------------------------------------------------------------------------
