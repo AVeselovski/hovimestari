@@ -143,7 +143,7 @@ src/
 │   │   ├── CreateActions.tsx   "New meal" and "Add an estimate", the first controls while browsing
 │   │   ├── RecentList.tsx      The recent items, foods, meals and recipes, each with its last amount and "+"
 │   │   ├── RecipeRows.tsx      A recipe's row in the log sheet, the rows the search finds, and the Recipes list while browsing: five recipes and All 30 recipes
-│   │   ├── heldList.tsx        Open lists hold their order and rows while they can be pressed
+│   │   ├── heldList.tsx        Open lists hold their order and rows while they can be pressed, and stay in the cache while the sheet is open
 │   │   ├── SavedMealList.tsx   The saved meals while browsing: the source chips, each meal with "+", Archived meals
 │   │   ├── SourceChips.tsx     "All" and one chip per source, one row that scrolls sideways
 │   │   ├── mealFilter.ts       Meals whose name or source holds every typed word, folded, and the sources they name
@@ -305,7 +305,8 @@ src/
 │   ├── useAnchoredPanel.ts     Holds a centred panel's top where it opened
 │   ├── useHeldSheetHeight.ts   Holds a phone's bottom sheet at the height it opened at
 │   ├── useScrolledUnder.ts     Whether <main> is scrolled from its top, so content sits under a header that stays
-│   └── useScrollHold.ts        Keeps a scrolled container still when its content shrinks
+│   ├── useScrollHold.ts        Keeps a scrolled container still when its content shrinks
+│   └── useKeptQueries.ts       Keeps queries in the cache while no screen shows them, without reading them
 ├── lib/
 │   ├── api.ts                  The axios client: bearer token, one shared renewal on a 401
 │   ├── api/                    The calls, one file per area: auth.ts, users.ts, targets.ts, settings.ts, foods.ts, days.ts, entries.ts, log.ts, savedMeals.ts, recipes.ts, cooks.ts, connections.ts, gap.ts, fills.ts

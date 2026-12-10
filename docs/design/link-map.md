@@ -114,6 +114,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | meal view, edit meal, archive meal, delete meal                  | `app/log-sheet.md#a-saved-meal`                                         | `### A saved meal`                               |
 | the log sheet's recipe view, Open recipe from it                 | `app/log-sheet.md#a-recipe`                                             | `### A recipe`                                   |
 | the log sheet opened on an item from the Day tab                 | `app/log-sheet.md#an-item-from-the-day-tab`                             | `### An item from the Day tab`                   |
+| Back from a view, the log sheet's scroll and focus on Back       | `app/log-sheet.md#back-from-a-view`                                     | `### Back from a view`                           |
 | archived meals view, restore                                     | `app/log-sheet.md#archived-meals`                                       | `### Archived meals`                             |
 | saved meal sheet, save and log, save meal                        | `app/log-sheet.md#a-new-meal`                                           | `### A new meal`                                 |
 | estimate sheet, add an estimate                                  | `app/log-sheet.md#an-estimate`                                          | `### An estimate`                                |
