@@ -1425,3 +1425,21 @@
 [documentation-specialist STARTED] (2026-12-10T07:38:32Z) S6b docs pass with the browser check's doc figures and TODO items
 [validator DONE] (2026-12-10T07:41:33Z) S6b confirm PASS at 3d77b56: Recipes unchanged, both surviving mutations now killed (249k tokens)
 [documentation-specialist DONE] (2026-12-10T07:41:33Z) S6b docs 4c38085: measured figures in the page doc, f.9 narrowed to phones, follow-ups filed; docs:check 0 findings (200k tokens)
+[frontend-engineer STARTED] (2026-12-10T06:36:10Z) fix: Back from a meal view in Log food restores the sheet's scroll
+[frontend-engineer DONE] (2026-12-10T07:16:02Z) Back-scroll fix built: results no longer scroll to the top on mount, the log lists stay cached while the sheet is open, a moved row is brought just into view; measured in Chromium at 320 and 390, dev and production builds; web 290 suites / 3314 tests (298k tokens)
+[validator STARTED] (2026-12-10T07:16:02Z) Back-scroll fix at d76305e, pinned worktree
+[ui-validator STARTED] (2026-12-10T07:16:02Z) Back-scroll fix at d76305e, pinned worktree, read-only
+[ui-validator DONE] (2026-12-10T07:40:10Z) Back-scroll fix PASS WITH FINDINGS at d76305e: production builds at 320, 390, 1280: scroll, row place and focus restored in every list and view, also after 11 minutes in a view (master lands at 0), a moved row brought just into view; 0 px per-frame travel; one doc sentence to correct (215k tokens)
+[validator DONE] (2026-12-10T07:43:41Z) Back-scroll fix FAIL at d76305e: the ingredient picker no longer returns its search to the top (it relied on the scroll on mount); three low findings; the log sheet fix itself is right and 6 of 7 mutations killed (172k tokens)
+[frontend-engineer STARTED] (2026-12-10T07:43:41Z) Back-scroll fix: the picker regression and the low findings
+[frontend-engineer DONE] (2026-12-10T09:16:31Z) Back-scroll fix round: the picker's search starts at its top again (its own effect), kept search stated for both sheets, comments on disabled observers, a test for the kept observer; web 292 suites / 3318 tests (341k tokens)
+[validator STARTED] (2026-12-10T09:18:27Z) Back-scroll fix confirm pass at 85c6892, rebased on #129
+[reviewer STARTED] (2026-12-10T09:18:27Z) Back-scroll fix at 85c6892
+[reviewer DONE] (2026-12-10T09:22:02Z) PASS on 85c6892, no blocking or major; minors M1 one shared keep hook, M2 one search predicate, M3 copied picker test setup, M4 scroll ownership comment, nits N1-N4
+[frontend-engineer STARTED] (2026-12-10T09:22:02Z) review round: M1-M4, N1-N4
+[frontend-engineer DONE] (2026-12-10T09:35:36Z) review round 83356f3: useKeptQueries hook, searchKeyOf shared key, picker scroll cases moved, comments, docs; web 295 suites / 3367 tests pass; Chromium production 390x844 scroll restored in all cases
+[validator DONE] (2026-12-10T09:37:10Z) confirm PASS on 85c6892: four findings resolved, 7 mutations killed, web 295 suites / 3363 tests; low: picker food-gone path has no scroll test
+[validator STARTED] (2026-12-10T09:37:10Z) short confirm of review round 83356f3 (useKeptQueries, searchKeyOf)
+[validator DONE] (2026-12-10T09:51:18Z) confirm PASS on 83356f3: behaviour unchanged, 6 mutations killed, typecheck and lint pass, 106 suites / 1136 tests
+[documentation-specialist STARTED] (2026-12-10T09:51:18Z) Back-scroll fix docs
+[documentation-specialist DONE] (2026-12-10T09:52:15Z) 03d50bc: log-sheet.md links once, README lines for useKeptQueries and heldList, TODO item for the picker's food-gone test; docs:check 0 findings in 46 files
