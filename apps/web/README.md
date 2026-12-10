@@ -147,7 +147,7 @@ src/
 │   │   ├── SavedMealList.tsx   The saved meals while browsing: the source chips, each meal with "+", Archived meals
 │   │   ├── SourceChips.tsx     "All" and one chip per source, one row that scrolls sideways
 │   │   ├── mealFilter.ts       Meals whose name or source holds every typed word, folded, and the sources they name
-│   │   ├── SavedMealRow.tsx    One saved meal in a list, a button that opens its view, and a trailing control
+│   │   ├── SavedMealRow.tsx    One saved meal in a list, a button that opens its view, its star slot, and a star control or a trailing control
 │   │   ├── LogAgainButton.tsx  The 44px "+", with its busy ring
 │   │   ├── AgainButton.tsx     A "+" named for what it adds, on the sheet's one-press add
 │   │   ├── againItems.ts       What "+" adds for a food, a meal or a recipe: its last amount
@@ -160,10 +160,12 @@ src/
 │   │   ├── AmountFigures.tsx   "For this amount" and the four figures under an amount, shared with the ingredient picker and a recipe's log sheet
 │   │   ├── foodChips.ts        A food's unit chips: grams, the last amount's portion, the food's other portions
 │   │   ├── LogFooter.tsx       The pinned footer: the refusal line and Log or Add to plan
-│   │   ├── MealView.tsx        A saved meal: the log block, its figures per meal, Edit, Archive or Restore, Delete
+│   │   ├── MealView.tsx        A saved meal: the log block, its figures per meal, Edit, Archive or Restore, Delete. Its star is in the sheet's header
 │   │   ├── RecipeView.tsx      A recipe in the log sheet: the log block with servings, its figures per serving, Open recipe
 │   │   ├── ArchivedMealsView.tsx  The archived meals, read when the view opens, each with Restore
 │   │   ├── useMealActions.ts   Archiving and restoring a meal, one at a time, with the failure on the status line or where the press names
+│   │   ├── useMealFavourite.ts A meal's favourite star: what a meal's marks turn, put back and read again
+│   │   ├── useMealViewStar.ts  The meal view's star: a press still out, else the meal as the cached lists hold it
 │   │   ├── SavedMealSheet.tsx  A new meal or an edit with Delete: Save and log with the log sheet's logging, save only without, Archive meal where passed
 │   │   ├── useSavedMealDelete.ts  The one delete of a saved meal, behind the meal view and the meal sheet
 │   │   ├── EstimateSheet.tsx   Add an estimate, stacked on the log sheet
@@ -197,7 +199,7 @@ src/
 │   │   ├── RecipeFilterSheet.tsx  The filter sheet: Sort by and four bounds per serving, held as a draft that only Show recipes applies
 │   │   ├── recipeListFilter.ts The list's order and bounds, their one type and key list, the count on Filter, and the sheet's draft read into them
 │   │   ├── RecipeRow.tsx       One recipe in the list, a link to its page, with the latest day under the order by it and its star beside the link
-│   │   ├── SavedMealsSection.tsx  The saved meals, searched, and the archived meals opened in place
+│   │   ├── SavedMealsSection.tsx  The saved meals, searched, each active row with its star, and the archived meals opened in place
 │   │   ├── useLibraryFoods.tsx The Foods segment for the page: the food finder's field, the segment's body, its sheets and the food view, and where focus goes
 │   │   ├── LibraryFoods.tsx    The Foods segment's body: My foods and Recently scanned, which wait for each other, or the finder's results
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
@@ -333,6 +335,7 @@ src/
 │   ├── recipeCache.ts          Edits to the cached recipe lists, the recent items and a recipe's page from a recipe write's own answer
 │   ├── recipeRead.ts           A recipe as the server holds it, for a form that starts from it: the cached one when fresh, else read first
 │   ├── heldRows.ts             keepShownRows(): rows in the order they were shown, each with its latest data
+│   ├── favouritesFirst.ts      The favourites first, then the rest, each group in the order given
 │   ├── recipeNav.ts            Whether a recipe's page was opened from inside the app, the list's place, with its order and bounds, and the day's place for the way back, kept on the history entry, the row to focus after a delete
 │   ├── connectionCache.ts      Edits to the cached connections list from a connection write's own answer
 │   ├── revealRefused.ts        Brings a form sheet's first refused field, its label and line where they fit, into view in its body

@@ -16,10 +16,10 @@ The search field sits under the status line, with the search icon in it and "Foo
 
 With nothing typed, or one character, the sheet starts with two buttons side by side, **New meal** and **Add an estimate**, then shows five lists:
 
-- **Recent**: the foods, saved meals and recipes eaten most recently, newest first, up to 12, from [recent items](../features/quick-logging.md#recent-items-and-the-last-amount). Each row shows "Last 250 g", "Last 2 × Medium piece · 110 g", "Last 1 meal" or "Last 1.5 servings", and a saved meal its source. "Foods, meals and recipes you log appear here." when there is none.
+- **Recent**: the foods, saved meals and recipes eaten most recently, newest first, up to 12, from [recent items](../features/quick-logging.md#recent-items-and-the-last-amount). Each row shows "Last 250 g", "Last 2 × Medium piece · 110 g", "Last 1 meal" or "Last 1.5 servings", and a saved meal its source. A favourite saved meal has a star. "Foods, meals and recipes you log appear here." when there is none.
 - **Favourites**: the foods marked as favourite, newest first, or "Tap any food here or in search, then tap its star.". A favourite eaten before shows its last amount the same way.
 - **Recipes**: your active [recipes](../features/recipes.md#a-recipe), favourites first and then by name, five at most. Each shows one serving's calories and protein after their dots, "365 kcal" and "21.8 g protein", and from `md` "per serving" after them. A favourite recipe has a star. With more than five, the list ends in one button, such as **All 30 recipes**, which [shows the rest in place](#the-recipes-list). "Recipes you save appear here." when there is none.
-- **My meals**: your [saved meals](../features/saved-meals.md#a-saved-meal) by name, each with its source and one meal's calories and protein after their dots, "640 kcal" and "42.0 g protein", and from `md` "per meal" after them, drawn as the recipe rows above draw theirs. Or "Meals you save appear here.". When they name two sources or more, chips over the list read **All** and each source, one row that scrolls sideways, the chosen one in the accent. A chip [keeps that source's meals alone](../features/saved-meals.md#finding-a-meal-by-its-source), in the search results too. **Archived meals** always sits under the list.
+- **My meals**: your [saved meals](../features/saved-meals.md#a-saved-meal), [favourites](../features/saved-meals.md#favourite-meals) first and then the others, each by name. A favourite meal has a star at the end of its name's line. Each meal shows its source and one meal's calories and protein after their dots, "640 kcal" and "42.0 g protein", and from `md` "per meal" after them, drawn as the recipe rows above draw theirs. Or "Meals you save appear here.". When they name two sources or more, chips over the list read **All** and each source, one row that scrolls sideways, the chosen one in the accent. A chip [keeps that source's meals alone](../features/saved-meals.md#finding-a-meal-by-its-source), in the search results too. **Archived meals** always sits under the list.
 - **My foods**: the foods you added, or "Foods you add appear here.".
 
 After **Search by name** on [a barcode that found nothing](#a-typed-barcode), the search [carries that barcode](../features/foods.md#a-barcode-carried-from-a-miss). A line at the top of the body says "Barcode 6416710030208 goes on the food you save as your own.", with **Forget the barcode** under it, above the lists or the results. A screen reader hears the line once, as it appears. The food you then save as your own takes the barcode: a copy from [a food's view](#a-food), a new food from the search, or your own food through **Use barcode** in [its edit](#adding-or-editing-your-own-food). **Forget the barcode** drops it, and for half a second after it, as after **Search by name**, the lists that move up take no press.
@@ -35,7 +35,7 @@ From two characters the sheet shows what matches, in [the search's order](../fea
 - "131 kcal · 7.0 g protein per 100 g" in the monospaced face, the protein with one decimal always and "per 100 g" at every width, after [the food's source mark](../features/foods.md#a-foods-source-mark), which says whether the food is your own, from Fineli or from Open Food Facts,
 - a star at the end of a favourite. The star's place is kept on every row, so marking a food never rewraps its name or moves the rows below.
 
-Above the foods come your own things that match the text. First the recipes, under **Recipes**: every word part of a recipe's name or one of its tags, as [finding a recipe](../features/recipes.md#finding-a-recipe) says. Then the saved meals, under **My meals**, from the chosen source alone when a chip is chosen. Both follow every key, since they are found on the device. The foods under them then have a heading of their own, **Foods**. When no meal matches, two buttons take the meals' place, such as **Save “Pizza night” as a meal** and **Add “Pizza night” as an estimate**, each opening its sheet with the name filled in.
+Above the foods come your own things that match the text. First the recipes, under **Recipes**: every word part of a recipe's name or one of its tags, as [finding a recipe](../features/recipes.md#finding-a-recipe) says. Then the saved meals, under **My meals**, by name, from the chosen source alone when a chip is chosen. A favourite meal has a star. Both follow every key, since they are found on the device. The foods under them then have a heading of their own, **Foods**. When no meal matches, two buttons take the meals' place, such as **Save “Pizza night” as a meal** and **Add “Pizza night” as an estimate**, each opening its sheet with the name filled in.
 
 When few foods hold every word of a text of two words or more, a second list follows the foods under the heading **Other matches**. It holds the foods that hold [all words but one](../features/foods.md#searching-for-a-food), and its rows open a food like any other. "jauheliha 10 nauta" lists the two minces at 10 %, then the heading over the beef minces at other fat levels. Under the second list sits **Add “jauheliha 10 nauta” as your own food**, which opens the own-food sheet with that name filled in. When no food holds every word, the line "No exact match for “banaani 120 kuivattu”." takes the foods' place over the heading. The foods above the heading sit where they would without it. A search that lists foods and no second list shows the list alone, however short. A screen reader hears the count of each list, such as "2 foods found. 8 other matches.".
 
@@ -129,7 +129,7 @@ The view appears under the finger that tapped the row, so the second tap of a do
 
 ### A saved meal
 
-Tapping a saved meal opens it. The top row holds **Back** and the meal's name. The log block asks for **Meals**, filled in with the last count, else 1, and shows the figures for that many meals and **Eaten or planned**. Under it come the meal's name, "From Wolt" when it has a source, and **Per meal** with its four figures. **Log** in the footer logs it as a food's does. An archived meal can be logged too.
+Tapping a saved meal opens it. The top row holds **Back**, the meal's name and the favourite star. The log block asks for **Meals**, filled in with the last count, else 1, and shows the figures for that many meals and **Eaten or planned**. Under it come the meal's name, "From Wolt" when it has a source, and **Per meal** with its four figures. **Log** in the footer logs it as a food's does. An archived meal can be logged too.
 
 Under the figures:
 
@@ -137,7 +137,9 @@ Under the figures:
 - **Archive meal** moves it to the archived meals at once, and the button turns into **Restore meal**, which brings it back. Each is the other's undo. Focus stays on the button and the view does not scroll, so the two can be pressed in turn.
 - **Delete meal** asks first: "Delete Chicken bowl?" with "Days it was logged on keep their figures." and **Delete**. Afterwards the sheet shows the lists, with focus in the search field.
 
-A meal that is gone, deleted on another device, sends the sheet back to the search with "This saved meal is no longer available.", also when a log, an edit or an archive finds it gone.
+The star marks the meal as a [favourite](../features/saved-meals.md#favourite-meals) at once, and every row of the meal turns with it. My meals keeps its order while it is on screen. Back from the view, My meals starts from what is cached, so a meal starred there moves up among the favourites. A mark that fails puts the star back, and the status line says why. When the app knows the device is offline, a press sends nothing and the status line says "You are offline. Changes need a connection.". While the app asks the server for today, the star is dimmed and a press does nothing.
+
+A meal that is gone, deleted on another device, sends the sheet back to the search with "This saved meal is no longer available.", also when a log, an edit, an archive or the star finds it gone.
 
 For half a second after its row opens it, the view takes no press but in **Meals**, as [a food's view](#a-food) does.
 
@@ -159,7 +161,7 @@ A tap on a row of [From your library](day.md#from-your-library) opens the sheet 
 
 ### Archived meals
 
-**Archived meals** opens the list of archived meals, with **Back** and "Archived meals" in the top row. The list is read when it opens. Each row opens its meal and carries **Restore** at its end, which takes it off this list and back to the saved meals. "Meals you archive appear here." when there is none. For half a second after **Archived meals** opens it, the list takes no press, as [a food's view](#a-food) does.
+**Archived meals** opens the list of archived meals, with **Back** and "Archived meals" in the top row. The list is read when it opens. Each row opens its meal and carries **Restore** at its end, which takes it off this list and back to the saved meals. A favourite meal has a star. "Meals you archive appear here." when there is none. For half a second after **Archived meals** opens it, the list takes no press, as [a food's view](#a-food) does.
 
 ### A new meal
 
@@ -295,5 +297,5 @@ The screen shows the figures the API answers and computes none but a log's figur
 - [Quick logging](../features/quick-logging.md): logging a food, a saved meal, a recipe or an estimate, logging again with its last amount, the recent items, replays and undo.
 - [Recipes](../features/recipes.md): the recipes listed and found here, a recipe's figures per serving, and its last servings.
 - [Foods](../features/foods.md): the catalogue, the search and its order, own foods, portions, favourites and the food-name language.
-- [Saved meals](../features/saved-meals.md): saving a meal, alone or with its first log, editing, archiving, restoring and deleting it, and the source filter.
+- [Saved meals](../features/saved-meals.md): saving a meal, alone or with its first log, editing, archiving, restoring and deleting it, its favourite star and the favourites first in My meals, and the source filter.
 - [Days](../features/days.md): the estimates the estimate sheet adds.
