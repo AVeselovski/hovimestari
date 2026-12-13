@@ -1,7 +1,37 @@
+import { zPageHeader } from "./base";
+import { rowBleedBox } from "./rows";
+
 // ---------------------------------------------------------------------------
 // Lists: the line a list shows in place of its rows, the Day tab's Entries
-// head, and the lines inside a row of a list.
+// head, a list's heading that stays in view, and the lines inside a row of a
+// list.
 // ---------------------------------------------------------------------------
+
+/**
+ * A list's heading that stays at the top of `<main>` while its rows scroll
+ * under it, such as an aisle's name on the grocery list. It sticks inside
+ * its own section, so the section's end carries it away and the next
+ * section's heading takes its place with no jump. Its background is the
+ * page's, solid, and it reaches as far past the column as the rows do
+ * (`rowBleedBox`), so no part of a row shows beside or behind it. Its bottom
+ * edge is the list's top rule, so the rows under it start where they would
+ * under a plain heading and a list (`rowsUnderStickyHeading`). The 8px over
+ * its words come out of the gap above it (`-mt-2`), so at rest nothing
+ * moves, and stuck it keeps that room under the page's header. Needs a gap
+ * of at least 8px above it. Its words stay on one line and a name too long
+ * for it is cut with an ellipsis, so at a large text size it never grows
+ * past the rows' scroll margin. The heading's accessible name is still the
+ * whole text. No shadow.
+ */
+export const stickyListHeading = `section-label sticky top-0 ${zPageHeader} ${rowBleedBox} -mt-2 truncate border-b border-rule bg-bg pt-2 pb-2`;
+
+/**
+ * The rows under a `stickyListHeading`. A control focused by the keyboard or
+ * by script stops below the heading, not behind it. The heading is 35px
+ * tall: 8px over its words, which overlap the gap above it, its 18px line,
+ * 8px under it and its 1px rule. 40px leaves a focus ring clear.
+ */
+export const rowsUnderStickyHeading = "[&_*]:scroll-mt-10";
 
 /**
  * The line a Day tab column's heading sits on: 16px on a phone, 20px from
