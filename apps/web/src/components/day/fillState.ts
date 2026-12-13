@@ -1,14 +1,15 @@
+import type { FillProposalAnswer } from "@/lib/api/fills";
 import { leftOutOf } from "@/lib/leftOut";
 import { newId } from "@/lib/newId";
 import {
   fillOutcome,
   MAX_SHOWN_BEFORE,
+  refKey,
   refOf,
-  repeatsOf,
+  repeatedItemsOf,
   type DayGap,
   type DayReading,
   type FillAlternativesBody,
-  type FillProposal,
   type GapItem,
   type ItemUse,
   type ListLeftOut,
@@ -62,7 +63,7 @@ export interface FillSheetProposal {
 }
 
 /** A proposal as the server answered it, each item with a slot and an id of its own. */
-export function proposalOf(answer: FillProposal): FillSheetProposal {
+export function proposalOf(answer: FillProposalAnswer): FillSheetProposal {
   return {
     days: answer.days.map((day) => ({
       date: day.date,
@@ -123,16 +124,21 @@ export function countOf(proposal: FillSheetProposal): { entries: number; days: n
   };
 }
 
-/** The other dates each recipe of the proposal is on, by the recipe's id in lower case. */
+/**
+ * The dates each item of the proposal is on, of every kind, by its kind and
+ * id in lower case. Worked out from the rows on screen, so a swap or a
+ * removal changes it at once, and the same from any server.
+ */
 export function repeatDates(proposal: FillSheetProposal): Map<string, string[]> {
-  const repeats = repeatsOf(proposal.days.map((day) => ({ date: day.date, items: day.rows.map((row) => row.item) })));
-  return new Map(repeats.map((r) => [r.recipeId.toLowerCase(), r.dates]));
+  const repeats = repeatedItemsOf(
+    proposal.days.map((day) => ({ date: day.date, items: day.rows.map((row) => row.item) })),
+  );
+  return new Map(repeats.map((r) => [refKey(r), r.dates]));
 }
 
-/** The other dates `row`'s recipe is proposed on, or none. */
+/** The other dates `row`'s item is proposed on, or none. */
 export function otherDates(repeats: Map<string, string[]>, row: FillRow, date: string): string[] {
-  if (row.item.kind !== "recipe") return [];
-  return (repeats.get(row.item.recipe.id.toLowerCase()) ?? []).filter((d) => d !== date);
+  return (repeats.get(refKey(refOf(row.item))) ?? []).filter((d) => d !== date);
 }
 
 /** What Add to plan sends: every item, in date order and the order shown, each with its id and date. */

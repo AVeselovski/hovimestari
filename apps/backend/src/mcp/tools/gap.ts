@@ -83,7 +83,7 @@ export const proposeFillTool = defineTool({
     "for each day in date order, the first item of get_suggestions' order that fits under the upper calorie bound and covers some of the protein to the floor or the calories to the lower bound, then the list again with it added. " +
     `It stops at the floor and the lower bound, when nothing fits and covers anything, or at ${MAX_FILL_ITEMS} items. Entries already on a day stay. ` +
     "Each day answers before (its withPlan reading now), its items with their add fields and figures, after (withPlan with them added), and closes. " +
-    "closes false means the rule's proposal does not reach the floor and the lower bound. repeats lists each recipe proposed on two days or more. " +
+    "closes false means the rule's proposal does not reach the floor and the lower bound. repeatedItems lists each item proposed on two days or more, and repeats the recipes among them. " +
     "Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names them. " +
     "Nothing is written.",
   inputSchema: z

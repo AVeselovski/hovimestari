@@ -1,6 +1,14 @@
 import { useAmountLabels, type AmountLabels } from "@/components/log/amountLabel";
 import type { LogAgainItem } from "@/components/log/useLogAgain";
-import type { Day, DayGap, DayReading, GapItem, Suggestion, TargetRanges } from "@hovimestari/types";
+import {
+  itemName,
+  type Day,
+  type DayGap,
+  type DayReading,
+  type GapItem,
+  type Suggestion,
+  type TargetRanges,
+} from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -61,9 +69,7 @@ export function suggestionKey(s: GapItem): string {
 }
 
 /** The item's name, as a suggestion or as an item of a proposal. */
-export function suggestionName(s: GapItem): string {
-  return s.kind === "recipe" ? s.recipe.name : s.kind === "saved_meal" ? s.meal.name : s.food.name;
-}
+export const suggestionName = (s: GapItem): string => itemName(s);
 
 /** The words an amount is written in, as `useAmountLabels` gives them, and a meal's source after its count. */
 export interface SuggestionAmountLabels extends AmountLabels {

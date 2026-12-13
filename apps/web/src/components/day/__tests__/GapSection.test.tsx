@@ -2,6 +2,7 @@ import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { deferred } from "@/__tests__/helpers/queryClient";
 import { tap } from "@/__tests__/helpers/tap";
+import { change } from "@/components/targets/__tests__/support";
 import { useAuth } from "@/contexts/AuthContext";
 import { ARM_DELAY_MS } from "@/hooks/usePressGuard";
 import { getDay } from "@/lib/api/days";
@@ -92,6 +93,22 @@ describe("From your library, its states", () => {
     server.entries.push(foodEntry("Dinner", 1700, { basis: { energyKcal: 70, proteinG: 2, carbsG: 5, fatG: 3 } }));
     await act(() => view.client.invalidateQueries({ queryKey: queryKeys.day(TODAY) }));
     await waitFor(() => expect(section().querySelector("[data-gap-planned]")).toBeNull());
+  });
+
+  it("gives the Planned line's calories to a tenth, as the summary gives its distance", async () => {
+    // Equal bounds of 2000.3 kcal and 2000 planned: 0.3 kcal below the range. In whole calories the
+    // line would say 0 kcal to the upper bound while the summary says 0.3 kcal below the range.
+    const server = new FakeDays([
+      foodEntry("Dinner", 100, { basis: { energyKcal: 2000, proteinG: 100, carbsG: 5, fatG: 3 } }),
+    ]);
+    server.changes = [change("2026-01-01", [2000.3, 2000.3], [140, 180])];
+    serve(server);
+    renderDay();
+    await waitFor(() => expect(section().querySelector("[data-gap-planned]")).not.toBeNull());
+    expect(section().querySelector("[data-gap-planned]")).toHaveTextContent(
+      /^Planned: 0\.3 kcal to the upper bound\.$/,
+    );
+    expect(screen.getAllByText("0.3 kcal below the range").length).toBeGreaterThan(0);
   });
 
   it("says a day at or past the floor and the lower bound is, with no rule line and no rows", async () => {

@@ -10,7 +10,7 @@ import { formatTarget } from "@/lib/targetFormat";
 import type { Day, DayReading } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
-import { distanceCopy, LONGEST_DISTANCE, POSITIONS } from "./distanceCopy";
+import { distanceCopy, distanceForms, LONGEST_DISTANCE } from "./distanceCopy";
 import { Gauge, GaugeFrame, type GaugeMacro } from "./Gauge";
 import type { NoTargets } from "./noTargets";
 
@@ -97,12 +97,12 @@ function MacroBlock({ macro, date, day, figuresOnly }: MacroBlockProps): ReactEl
   const noneEaten = names("noneEaten");
   // The same room in both columns: the longest of this macro's three forms, and the words a past
   // reading with nothing recorded shows, so neither kind of slot is ever taller than the other.
-  const longest = [...POSITIONS.map((p) => distanceCopy(t, macro, p, LONGEST_DISTANCE).shown), noEntries, noneEaten];
+  const longest = [...distanceForms(t, macro, LONGEST_DISTANCE), noEntries, noneEaten];
 
   const cell = (which: "eaten" | "withPlan") => {
     const reading = readingOf(day, which);
     const position = reading ? (macro === "energy" ? reading.energy : reading.protein) : null;
-    const copy = position ? distanceCopy(t, macro, position.position, formatTarget(position.distance)) : null;
+    const copy = position ? distanceCopy(t, macro, position.position, position.distance) : null;
     // A day with targets whose reading has no position: a past reading with nothing recorded. The
     // server positions every other reading of a day with targets. Only Eaten can be empty on a day
     // that holds entries, so the day's own count picks the words.

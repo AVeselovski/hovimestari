@@ -24,6 +24,7 @@ import { formatKcal } from "@/lib/foodFormat";
 import { afterFoodGone, afterRecipeGone, afterSavedMealGone } from "@/lib/invalidation";
 import { answeredLeftOut, leftOutCountOf, leftOutInEffect, leftOutKey } from "@/lib/leftOut";
 import { suggestionsQuery } from "@/lib/queryOptions";
+import { formatTarget } from "@/lib/targetFormat";
 import { leftOutSize, type Suggestion } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -450,7 +451,7 @@ export function GapSection({ day, actions, onOpenItem, onFillDays, onLeftOut }: 
       <LeftOutLine leftOut={shownLeftOut} className="mb-2" />
       {toUpper !== null && (
         <p data-gap-planned="" className="mb-2 text-sm text-ink">
-          {t("plannedToUpper", { upper: `${approx}${formatKcal(toUpper)}` })}
+          {t("plannedToUpper", { upper: `${approx}${formatTarget(toUpper)}` })}
         </p>
       )}
       {body}

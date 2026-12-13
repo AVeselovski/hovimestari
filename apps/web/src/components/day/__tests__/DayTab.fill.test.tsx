@@ -1,6 +1,7 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { setTestLocale } from "@/__tests__/helpers/locale";
+import { fineliFood } from "@/components/foods/__tests__/support";
 import { refusal } from "@/components/targets/__tests__/support";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDay, getDaySummaries } from "@/lib/api/days";
@@ -270,6 +271,34 @@ describe("Fill days, the proposal", () => {
       fireEvent.click(within(row).getByRole("button", { name: "Remove Chicken curry from the proposal" }));
     }
     await waitFor(() => expect(repeatOf(curry(TODAY))).toBe(""));
+  });
+
+  it("says when a saved meal or a food is also proposed on another day, as for a recipe, and stops once it is not", async () => {
+    const server = fillWorld();
+    // A library of one small meal and one favourite food, so both are on every day.
+    server.recipeSummaries = [];
+    server.meals.clear();
+    const egg = meal("Egg salad", 300, 20);
+    server.meals.set(egg.id, egg);
+    const rahka = { ...fineliFood("Rahka"), isFavourite: true, lastAmount: { grams: 250, portion: null } };
+    server.favourites = [rahka];
+    server.foods.set(rahka.id, rahka);
+    renderDay();
+    await screen.findByText("Quark");
+    const sheet = await openFill();
+    await propose(sheet, [TOMORROW]);
+
+    const row = (date: string, name: string) => rowsOf(sheet, date).find((r) => nameOf(r) === name)!;
+    for (const name of ["Egg salad", "Rahka"]) {
+      expect(repeatOf(row(TODAY, name))).toBe("Also proposed for Tue 17 Nov.");
+      expect(repeatOf(row(TOMORROW, name))).toBe("Also proposed for Mon 16 Nov.");
+    }
+
+    fireEvent.click(
+      within(row(TOMORROW, "Egg salad")).getByRole("button", { name: "Remove Egg salad from the proposal" }),
+    );
+    await waitFor(() => expect(repeatOf(row(TODAY, "Egg salad"))).toBe(""));
+    expect(repeatOf(row(TODAY, "Rahka"))).toBe("Also proposed for Tue 17 Nov.");
   });
 
   it("sends every item shown so far as shownBefore for a different proposal", async () => {

@@ -218,9 +218,7 @@ function FillDayGroup({ day, label, listedOnly, inert, repeatsOf, onSwap, onRemo
   // room holds whatever the line wraps to.
   const resultForms = useMemo(() => {
     const figures = t("afterFigures", { kcal: `${tRow("approx")}${formatKcal(8888)}`, protein: formatGrams(888.8) });
-    return longestDistances(tSummary, formatTarget(8888), formatTarget(888.8)).map((parts) => (
-      <ResultLine figures={figures} parts={parts} />
-    ));
+    return longestDistances(tSummary, 8888, 888.8).map((parts) => <ResultLine figures={figures} parts={parts} />);
   }, [t, tRow, tSummary]);
 
   return (

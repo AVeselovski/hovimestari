@@ -27,7 +27,7 @@ An entry's figures are rounded once: kcal to a whole number, grams to one decima
 Each reading gives the position of its energy against the calorie range and of its protein against the protein range:
 
 - below: under the lower bound, with the distance to it. For protein, the lower bound is the floor.
-- within: from the lower to the upper bound, both included, with the distance to the upper bound.
+- within: from the lower to the upper bound, both included, with the distance to the upper bound. Exactly on the upper bound that distance is 0, and the app says "At the upper bound". Below and above are always at least a tenth away.
 - above: past the upper bound, with the distance past it.
 
 A distance has at most one decimal. Eaten protein of 129.9 g against a floor of 130 g is below, 0.1 g from it. Eaten protein of exactly 130 g is within. A day without targets gets the figures and no position. A day has no targets before the user's first change, and none at all for a user with no change. The targets a day uses are [the ones in force on its date](targets.md#which-targets-a-day-uses).
