@@ -1512,3 +1512,11 @@
 [frontend-engineer STARTED] (2026-12-13T14:38:34Z) fill wording fix round: review, validator and browser check findings
 [frontend-engineer DONE] (2026-12-13T15:02:13Z) fix round: rule 10 names items, shared key and name helpers, one forms helper, the Planned line to a tenth; holding the longest note's room measured and not shipped (16 to 36 px per row), filed with numbers; web 305 suites/3454, backend 152/1980, types 32/576, mcp:smoke 121 checks
 [orchestrator DONE] (2026-12-13T15:18:08Z) gates on the rebased tip: build 3/3, typecheck 4/4, lint 4/4, docs:check 0 findings, backend 153 suites/1985, web 309 suites/3501, mcp:smoke 121 checks; one racing grocery test from master fixed (0 of 15 runs fail)
+[backend-engineer STARTED] (2026-12-13T20:51:14Z) assistant sets what the gap's list leaves out
+[backend-engineer DONE] (2026-12-13T21:09:02Z) set_list_left_out tool, list_left_out.set record and Activity line, docs and TODO
+[validator STARTED] (2026-12-13T21:10:15Z) assistant sets what the list leaves out, pinned at d2c5e91
+[validator DONE] (2026-12-13T21:25:00Z) PASS WITH FINDINGS: 2 minor, 2 nits
+[reviewer STARTED] (2026-12-13T21:30:00Z) same tip
+[reviewer DONE] (2026-12-13T21:45:00Z) PASS WITH FINDINGS: 4 minor, 4 nits
+[backend-engineer STARTED] (2026-12-13T21:25:06Z) fix round: V1 to V3, R1 to R8
+[backend-engineer DONE] (2026-12-13T21:53:56Z) fix round: V1 to V3 and R1 to R8 done, leftOutOf in services/reads/listLeftOut.ts
