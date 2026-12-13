@@ -115,7 +115,7 @@ There is no shared space between users and no administrator role in the app.
 ### 3.8 The gap and suggestions
 
 - **FR-GAP-01**: The system shall show for a day the gap after everything eaten and planned: the protein still needed to reach the floor, and the calories left before the lower and the upper bound of the range.
-- **FR-GAP-02**: The system shall show, on any day that has a gap, a list of recipes, saved meals and favourite foods from the user's own library ranked by how well adding them closes it, without the user asking.
+- **FR-GAP-02**: The system shall show, on any day that has a gap, a list of recipes, saved meals and the favourite foods the user has eaten, from the user's own library and less what the user left out, ranked by how well adding them closes it, without the user asking.
 - **FR-GAP-03**: The system shall never suggest something that takes the day above the upper calorie bound, unless the user asks to see those too.
 - **FR-GAP-04**: The system shall show for each suggestion the amount it proposes and what the day's totals would become.
 - **FR-GAP-05**: The system shall let a user add a suggestion to the day's plan in one tap, change its amount first, or ignore it.
@@ -125,6 +125,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-GAP-09**: The system shall show a proposed fill before it is applied, and let the user accept it, swap any one item for an alternative, remove an item, or ask for a different proposal.
 - **FR-GAP-10**: The system shall, when it proposes a recipe on more than one of the selected days, say so plainly, so that the user can decline the repeat.
 - **FR-GAP-11**: The system shall say plainly when the user's library cannot close a day's gap, and propose the closest it can.
+- **FR-GAP-12**: The system shall let a user leave kinds of item, and saved meals from chosen sources, out of the gap's list and out of every fill, and keep that choice on every device and for a connected assistant. Anything the user has not left out, such as a source added later, is listed.
 
 ### 3.9 Grocery list
 
