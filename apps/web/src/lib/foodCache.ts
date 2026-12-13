@@ -198,19 +198,32 @@ function formsOf(barcode: string): string[] {
   return upcA === null ? [barcode.padStart(14, "0")] : [barcode.padStart(14, "0"), upcA.padStart(14, "0")];
 }
 
+/** Whether two answers name the same own food under the same name, or both name none. */
+function sameHolder(a: FoodDetail["ownFoodWithBarcode"], b: FoodDetail["ownFoodWithBarcode"]): boolean {
+  if (a == null || b == null) return a == b;
+  return a.id === b.id && a.name === b.name;
+}
+
 /**
- * Whether one of the user's own foods holds `barcode` (`owned`), written into
- * every cached detail of a product that holds it in any form
- * (`barcodeInOwnFood`), so Copy as my food reads the change before the
- * detail's read lands. That read settles it, also in the rare case it reads
- * a UPC-E the server does not.
+ * Which of the user's own foods holds `barcode` (`holder`), or none (null),
+ * written into every cached detail of a product that holds it in any form
+ * (`barcodeInOwnFood` and `ownFoodWithBarcode`), so Copy as my food reads the
+ * change, and the name its form shows, before the detail's read lands. A
+ * rename of that own food writes its new name the same way. That read settles
+ * it, also in the rare case it reads a UPC-E the server does not.
  */
-export function putBarcodeOwned(client: QueryClient, barcode: string, owned: boolean): void {
+export function putBarcodeOwned(
+  client: QueryClient,
+  barcode: string,
+  holder: { id: string; name: string } | null,
+): void {
   const forms = new Set(formsOf(barcode));
+  const owned = holder !== null;
   for (const [key, detail] of client.getQueriesData<FoodDetail>({ queryKey: queryKeys.foodDetails() })) {
     if (detail === undefined || detail.source === "user" || detail.barcode === null) continue;
     if (!formsOf(detail.barcode).some((f) => forms.has(f))) continue;
-    if (detail.barcodeInOwnFood !== owned) client.setQueryData<FoodDetail>(key, { ...detail, barcodeInOwnFood: owned });
+    if (detail.barcodeInOwnFood === owned && sameHolder(detail.ownFoodWithBarcode, holder)) continue;
+    client.setQueryData<FoodDetail>(key, { ...detail, barcodeInOwnFood: owned, ownFoodWithBarcode: holder });
   }
 }
 

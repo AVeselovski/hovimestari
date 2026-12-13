@@ -113,8 +113,8 @@ export function EntrySheet({
   const tKind = useTranslations("items.kind");
   const kind = entryKind(entry);
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form", "save");
-  const removeFailureLine = useFailureLine("form", "other");
+  const failureLine = useFailureLine("full", "save");
+  const removeFailureLine = useFailureLine("full", "other");
   const { today } = useToday();
   const timeZone = useAccountTimeZone();
   const id = useId();

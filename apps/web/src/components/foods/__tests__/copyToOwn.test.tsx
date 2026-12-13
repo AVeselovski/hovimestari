@@ -67,6 +67,22 @@ describe("copyStartOf", () => {
     );
   });
 
+  it("names the own food that holds the barcode it leaves out, for the line under the empty field", () => {
+    const holder = { id: "00000000-0000-4000-8000-0000000000f1", name: "Oma ladolia" };
+    const food = { ...offFood("Filos ladolia", CODE), barcodeInOwnFood: true, ownFoodWithBarcode: holder };
+    expect(copyStartOf(copyable(food), label).barcodeHeldBy).toBe("Oma ladolia");
+    const free = { ...offFood("Filos ladolia", CODE), barcodeInOwnFood: false, ownFoodWithBarcode: null };
+    expect(copyStartOf(copyable(free), label).barcodeHeldBy).toBeUndefined();
+  });
+
+  it("names no food when the server says an own food has the barcode but not which, as one from before the name", () => {
+    const food: Partial<FoodDetail> = { ...offFood("Filos ladolia", CODE), barcodeInOwnFood: true };
+    delete food.ownFoodWithBarcode;
+    const start = copyStartOf(copyable(food as FoodDetail), label);
+    expect(start.barcode).toBeUndefined();
+    expect(start.barcodeHeldBy).toBeUndefined();
+  });
+
   it("keeps the barcode when the detail does not say, as from a server that does not send it", () => {
     const food: Partial<FoodDetail> = { ...offFood("Filos ladolia", CODE) };
     delete food.barcodeInOwnFood;

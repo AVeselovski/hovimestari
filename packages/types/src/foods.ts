@@ -136,6 +136,12 @@ export const FoodDetailSchema = FoodSummarySchema.extend({
    * it as unknown.
    */
   barcodeInOwnFood: z.boolean().optional(),
+  /**
+   * The own food that holds this food's barcode: null exactly when `barcodeInOwnFood` is false, and sent whenever
+   * it is. When two own foods hold the barcode in two digit forms, the one a scan of it finds, changed last. Optional,
+   * since a server from before it leaves it out.
+   */
+  ownFoodWithBarcode: z.object({ id: z.uuid(), name: z.string() }).nullable().optional(),
   fineli: z.object({ id: z.number().int(), type: z.string(), process: z.string() }).nullable(),
   /** Fineli's first in a fixed unit order, then the user's by name. */
   portions: z.array(PortionSchema),

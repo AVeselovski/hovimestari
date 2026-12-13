@@ -23,7 +23,7 @@ import { useFoodFavourite } from "./useFoodFavourite";
 //   row's star shows in its toast (`useFavouriteMarks`), so one failure reads
 //   one way in both places. A press of another food starts clean.
 // - With `onFailure`, a failed press says its line there instead, in the
-//   status line's own short words (`useFailureLine("status", "save")`), and
+//   status line's own short words (`useFailureLine("short", "save")`), and
 //   `favouriteError` stays null. The log sheet's food view passes it, so its
 //   line shows where the meal and recipe views show theirs, and nothing in
 //   its body moves.
@@ -60,7 +60,7 @@ export function useFoodViewState(
   { active, onGone, onFailure }: { active: boolean; onGone: (id: string) => void; onFailure?: (line: string) => void },
 ): FoodViewState {
   const { holding } = useToday();
-  const statusLine = useFailureLine("status", "save");
+  const statusLine = useFailureLine("short", "save");
   const said = useRef(onFailure);
   const detail = useQuery({ ...foodDetailQuery(id ?? ""), enabled: id !== null });
   const press = useFoodFavourite();

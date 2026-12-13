@@ -1,7 +1,6 @@
 "use client";
 
 import { useFavouriteMarks, type FavouriteKind, type FavouritePress } from "@/components/items/useFavouriteMarks";
-import { releaseHeldLists } from "@/components/log/heldList";
 import { setFavourite } from "@/lib/api/foods";
 import { favouriteRowOf, putFavourite } from "@/lib/foodCache";
 import { afterFavourite, afterFoodGone } from "@/lib/invalidation";
@@ -20,11 +19,13 @@ import type { FoodSummary } from "@hovimestari/types";
 //   mark, so a failure puts the food back where it was. Favourites marked or
 //   unmarked since may have moved that place, so the order is right only
 //   after the next read of the list.
-// - A failure that puts a mark back also lets every held list show its data
-//   (`releaseHeldLists`), so an open list shows the server's state, not a
-//   star it refused. The searches, own foods, recently scanned and recent
-//   items it wrote into are marked stale, to read the server's state the next
-//   time one shows.
+// - A failure that puts a mark back turns the star back in place, as a mark
+//   that lands does: an open list keeps its order, and a row the favourites
+//   list showed stays there unstarred until the next open (the Favourites
+//   list's `left={unstarred}` in `FoodSearchView.tsx`). The next open shows
+//   the server's order.
+//   The searches, own foods, recently scanned and recent items it wrote into
+//   are marked stale, to read the server's state the next time one shows.
 // - Once the last mark of any food has settled, the details of the foods
 //   marked and the favourites list are read again (`afterFavourite`).
 // - A food found gone leaves every list (`afterFoodGone`).
@@ -47,7 +48,6 @@ const FOOD_MARKS: FavouriteKind<FoodSummary, FavouriteRow> = {
   keep: favouriteRowOf,
   putBack: (client, food, favourite, kept) => {
     putFavourite(client, food, favourite, kept);
-    releaseHeldLists(client);
     void client.invalidateQueries({ queryKey: queryKeys.foodSearches(), refetchType: "none" });
     void client.invalidateQueries({ queryKey: queryKeys.foodOwn(), refetchType: "none" });
     void client.invalidateQueries({ queryKey: queryKeys.foodScanned(), refetchType: "none" });

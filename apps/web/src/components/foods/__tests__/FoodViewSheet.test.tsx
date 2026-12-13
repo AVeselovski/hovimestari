@@ -344,14 +344,19 @@ describe("Copy as my food, from the view", () => {
 
   it("saves a second copy of the same scanned product at once: its form leaves out the barcode the first copy has", async () => {
     // As the server: a product's detail says whether an own food has its barcode, and a barcode belongs to one own food.
-    const owned = (code: string | null) =>
-      code !== null && [...foodStore.values()].some((f) => f.barcode?.padStart(14, "0") === code.padStart(14, "0"));
+    const holderOf = (code: string | null) => {
+      const held = [...foodStore.values()].find(
+        (f) => code !== null && f.barcode?.padStart(14, "0") === code.padStart(14, "0"),
+      );
+      return held ? { id: held.id, name: held.name } : null;
+    };
+    const owned = (code: string | null) => holderOf(code) !== null;
     const read = jest.mocked(getFood).getMockImplementation()!;
     jest.mocked(getFood).mockImplementation(async (id, req) => {
       const food = await read(id, req);
       return food.source === "user"
-        ? { ...food, barcodeInOwnFood: false }
-        : { ...food, barcodeInOwnFood: owned(food.barcode) };
+        ? { ...food, barcodeInOwnFood: false, ownFoodWithBarcode: null }
+        : { ...food, barcodeInOwnFood: owned(food.barcode), ownFoodWithBarcode: holderOf(food.barcode) };
     });
     const create = jest.mocked(createFood).getMockImplementation()!;
     jest.mocked(createFood).mockImplementation(async (body) => {
@@ -376,6 +381,8 @@ describe("Copy as my food, from the view", () => {
     await screen.findByRole("dialog", { name: "New food" });
     // The first copy keeps the barcode, so a scan keeps finding it. This copy opens without it.
     expect(formField("Barcode (optional)").value).toBe("");
+    // The empty field says why, and names the food a scan finds.
+    expect(within(ownForm()).getByText("Your food Rahka, first already has this barcode.")).toBeInTheDocument();
     expect(formField("Name").value).toBe("Valio rahka");
     fireEvent.change(formField("Name"), { target: { value: "Rahka, second" } });
     fireEvent.click(within(ownForm()).getByRole("button", { name: "Save food" }));

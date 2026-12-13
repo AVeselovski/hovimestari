@@ -148,7 +148,7 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
   const tMeal = useTranslations("log.meal");
   const tCommon = useTranslations("common");
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const client = useQueryClient();
   const labels = useAmountLabels();
   const offline = useKnownOffline();

@@ -18,7 +18,7 @@ import type { FavouritePress, Markable } from "./useFavouriteMarks";
 //   press's answer never overwrites a later press.
 // - A press that sends nothing (known offline) and a mark the server refused
 //   say why through `onFailure`, in the status line's own short words
-//   (`useFailureLine("status", "save")`): the status line has one line of
+//   (`useFailureLine("short", "save")`): the status line has one line of
 //   room. An item a press finds gone calls `onGone`, while the view still
 //   shows that item.
 // - `held`: writes wait, so the star dims and a press sends nothing.
@@ -71,7 +71,7 @@ export function useViewStar<T extends ViewStarred>(
   { press, cached, favouriteOf, onFailure, onGone }: ViewStarOptions<T>,
 ): ViewStar<T> {
   const { holding } = useToday();
-  const lineOf = useFailureLine("status", "save");
+  const lineOf = useFailureLine("short", "save");
   const [last, setLast] = useState<Press | null>(null);
   const seq = useRef(0);
   const shown = useRef(id);

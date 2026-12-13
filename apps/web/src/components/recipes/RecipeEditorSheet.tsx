@@ -100,7 +100,7 @@ export function RecipeEditorSheet(props: RecipeEditorSheetProps): ReactElement {
   const tRow = useTranslations("day.row");
   const tCommon = useTranslations("common");
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const client = useQueryClient();
   const offline = useKnownOffline();
   const { holding } = useToday();

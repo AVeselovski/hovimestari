@@ -31,10 +31,11 @@ import {
 // person's own writes in it. A fresh open starts from what the cache holds,
 // which the sheet reads once it has closed (`prefetchLogLists`).
 //
-// The person's own write in a stacked sheet or a rollback of one asks the
-// lists to show their data where they are (`releaseHeldLists`): a meal saved
-// from the stacked sheet takes its place by name as that sheet closes, and a
-// favourite mark the server refused takes its row back out. A food, a saved
+// The person's own write in a stacked sheet asks the lists to show their
+// data where they are (`releaseHeldLists`): a meal saved from the stacked
+// sheet takes its place by name as that sheet closes. A favourite mark the
+// server refused does not: its star turns back in place, as a mark that lands
+// turns, and the row keeps its place until the next open. A food, a saved
 // meal or a recipe the person's press found gone does the same, so its row
 // leaves every list (`afterFoodGone`, `afterSavedMealGone`, `afterRecipeGone`). A release makes every held
 // list follow the cache at once, so a read that landed earlier shows in that
@@ -113,7 +114,7 @@ function releasesOf(client: QueryClient): { count: number; listeners: Set<() => 
   return entry;
 }
 
-/** Asks every held list to show its data as it now is, once. For a write of the person's own the cache rolled back. */
+/** Asks every held list to show its data as it now is, once. For a write of the person's own that changes the lists. */
 export function releaseHeldLists(client: QueryClient): void {
   // After the observers hear of the cache edit made before this call: TanStack tells them on its own schedule.
   notifyManager.schedule(() => {
@@ -204,10 +205,16 @@ export function ListsGuard({ className, children }: { className?: string; childr
 /**
  * `items` in the order, and with the set of rows, this list first showed
  * while it could be pressed. Each row shows its latest data where `items`
- * still holds it, else the data it last showed. Undefined until `items` is,
- * and until every list has its first answer.
+ * still holds it, else the data it last showed, through `left` when given: a
+ * list whose rows share a trait (the Favourites) draws a row that left as one
+ * without it. Undefined until `items` is, and until every list has its first
+ * answer.
  */
-export function useHeldList<T>(items: readonly T[] | undefined, idOf: (item: T) => string): readonly T[] | undefined {
+export function useHeldList<T>(
+  items: readonly T[] | undefined,
+  idOf: (item: T) => string,
+  left: (row: T) => T = (row) => row,
+): readonly T[] | undefined {
   const { follow: follows, ready } = useContext(Lists);
   const released = useReleaseCount();
   // State set during render, so a render React throws away leaves nothing behind.
@@ -223,6 +230,6 @@ export function useHeldList<T>(items: readonly T[] | undefined, idOf: (item: T) 
     return items;
   }
   if (items === held) return held;
-  // A row `items` no longer holds stays as it last showed, and no row joins.
-  return keepShownRows(held, items, idOf, { gone: (row) => row, join: false });
+  // A row `items` no longer holds stays where it showed, and no row joins.
+  return keepShownRows(held, items, idOf, { gone: left, join: false });
 }

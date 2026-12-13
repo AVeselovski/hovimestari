@@ -68,6 +68,8 @@ export interface OwnFoodStart {
   from?: "open_food_facts" | "fineli";
   copied?: true;
   portions?: PortionBody[];
+  /** The name of the user's own food that holds the copied food's barcode, which the copy leaves out. */
+  barcodeHeldBy?: string;
 }
 
 export type Parsed<B, E> = { ok: true; body: B } | { ok: false; errors: E };
@@ -120,7 +122,9 @@ export function isCopyable(food: FoodDetail): food is CopyableFood {
 /**
  * The start Copy as my food opens the form with: the food's name, its
  * figures, its barcode unless one of the user's own foods already has it
- * (`barcodeInOwnFood`), and its portions, marked by where they came from, so
+ * (`barcodeInOwnFood`), then with that food's name when the server sends it
+ * (`ownFoodWithBarcode`), so the form says why the field is empty, and its
+ * portions, marked by where they came from, so
  * the form asks to check each value against the label. Each portion is named
  * by `label`: a Fineli measure by the catalog's name for it, such as
  * Tablespoon, an own portion by its own name. Only the portions the server
@@ -143,6 +147,8 @@ export function copyStartOf(food: CopyableFood, label: (portion: Portion) => str
     from: food.source,
     copied: true,
     portions: portions.slice(0, MAX_NEW_FOOD_PORTIONS).sort((a, b) => compareNames(a.name, b.name)),
+    // A server from before the name sends none: the field is then empty with no line under it.
+    barcodeHeldBy: food.barcodeInOwnFood === true ? food.ownFoodWithBarcode?.name : undefined,
   };
 }
 

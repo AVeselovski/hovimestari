@@ -1,7 +1,6 @@
 "use client";
 
 import { useFavouriteMarks, type FavouriteKind, type FavouritePress } from "@/components/items/useFavouriteMarks";
-import { releaseHeldLists } from "@/components/log/heldList";
 import { setRecipeFavourite } from "@/lib/api/recipes";
 import { afterRecipeFavourite, afterRecipeGone } from "@/lib/invalidation";
 import { queryKeys } from "@/lib/queryKeys";
@@ -15,9 +14,8 @@ import type { RecipeSummary } from "@hovimestari/types";
 //
 // - The star turns in the recipe's page, both lists and the recent items
 //   (`putRecipeFavourite`), after the recipe reads out are cancelled.
-// - A failure that puts a mark back also lets every held list show its data
-//   (`releaseHeldLists`), since the log sheet's Recipes list puts favourites
-//   first and its recipe view has a star.
+// - A failure that puts a mark back turns the star back in place, as a mark
+//   that lands does: an open list keeps its order, and the next open sorts it.
 // - Once the last mark of any recipe has settled, both lists and the pages
 //   of the recipes marked are read again (`afterRecipeFavourite`).
 // - A recipe found gone leaves every list (`afterRecipeGone`), and its page
@@ -35,7 +33,6 @@ const RECIPE_MARKS: FavouriteKind<RecipeSummary> = {
   },
   putBack: (client, recipe, favourite) => {
     putRecipeFavourite(client, recipe.id, favourite);
-    releaseHeldLists(client);
   },
   goneCode: "recipe_not_found",
   gone: afterRecipeGone,

@@ -98,6 +98,26 @@ export const fieldHintClass = "mt-1.5 text-sm text-ink-muted";
 export const lineRoom = "min-h-5 field-line";
 
 /**
+ * A field's line that holds a hint it does not show, under what it shows:
+ * its children share one grid cell (`lineLayer`), so the line is as tall as
+ * the taller of the two.
+ */
+export const lineStack = "grid";
+
+/** A child of a `lineStack`: every child sits in the same cell. */
+export const lineLayer = "[grid-area:1/1]";
+
+/**
+ * A field's hint while it does not apply, such as a hint about an empty
+ * field once a code is typed in it, or under a refusal: still in the line,
+ * so the line keeps the height the hint gave it, but not drawn and not read
+ * out. Under a refusal it keeps the hint's own weight, so it wraps as the
+ * hint does. A hint that takes more than one line at a narrow width keeps its
+ * room this way, so typing or a refusal moves nothing in the form.
+ */
+export const lineHeld = `invisible font-normal ${lineLayer}`;
+
+/**
  * A form's fields, top to bottom: 8px between one field's block and the
  * next. A block ends in its reserved line, which already sets it apart.
  */

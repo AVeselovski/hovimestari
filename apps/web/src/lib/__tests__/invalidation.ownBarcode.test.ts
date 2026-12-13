@@ -87,3 +87,45 @@ describe("barcodeInOwnFood in the cached details", () => {
     expect(owned(client, other.id)).toBeUndefined();
   });
 });
+
+const holder = (client: QueryClient, id: string) =>
+  client.getQueryData<FoodDetail>(queryKeys.foodDetail(id))?.ownFoodWithBarcode;
+
+describe("ownFoodWithBarcode in the cached details", () => {
+  it("names the own food a save put the barcode on, while the product's detail is read again", async () => {
+    const product = offFood("Filos ladolia", CODE, { barcodeInOwnFood: false, ownFoodWithBarcode: null });
+    const client = clientWith(product);
+    const read = onScreen(client, product);
+    const copy = detailOf(ownFood("Oma ladolia"), { barcode: CODE });
+    const done = afterOwnFoodSaved(client, copy, "added");
+    await waitForRead(read.reads);
+    expect(holder(client, product.id)).toEqual({ id: copy.id, name: "Oma ladolia" });
+    read.answer({ ...product, barcodeInOwnFood: true, ownFoodWithBarcode: { id: copy.id, name: "Oma ladolia" } });
+    await done;
+  });
+
+  it("takes the new name of the own food that holds the barcode when it is renamed", async () => {
+    const own = detailOf(ownFood("Oma ladolia"), { barcode: CODE });
+    const product = offFood("Filos ladolia", CODE, {
+      barcodeInOwnFood: true,
+      ownFoodWithBarcode: { id: own.id, name: own.name },
+    });
+    const client = clientWith(own, product);
+    await afterOwnFoodSaved(client, { ...own, name: "Ladolia, kotona" }, "renamed");
+    expect(holder(client, product.id)).toEqual({ id: own.id, name: "Ladolia, kotona" });
+    expect(owned(client, product.id)).toBe(true);
+  });
+
+  it("names none once an edit took the barcode off, or the own food is deleted", async () => {
+    const own = detailOf(ownFood("Oma ladolia"), { barcode: CODE });
+    const held = { barcodeInOwnFood: true, ownFoodWithBarcode: { id: own.id, name: own.name } };
+    const product = offFood("Filos ladolia", CODE, held);
+    const edited = clientWith(own, product);
+    await afterOwnFoodSaved(edited, { ...own, barcode: null }, "edited");
+    expect(holder(edited, product.id)).toBeNull();
+    const deleted = clientWith(own, product);
+    await afterFoodGone(deleted, own.id);
+    expect(holder(deleted, product.id)).toBeNull();
+    expect(owned(deleted, product.id)).toBe(false);
+  });
+});

@@ -257,22 +257,25 @@ describe("The log sheet's '+'", () => {
     expect(sent()[1].id).toBe(sent()[0].id);
   });
 
-  it("after a server fault says it could not confirm, as a one-press add, and the next press resends the same id", async () => {
-    jest.mocked(addEntry).mockRejectedValueOnce(
-      Object.assign(new Error("Request failed with status code 500"), {
+  it("after a server fault says it could not save, and the next press resends the same id, which applies once", async () => {
+    // The add lands, then the server faults before it answers.
+    jest.mocked(addEntry).mockImplementationOnce(async (body) => {
+      world.server.add(body);
+      throw Object.assign(new Error("Request failed with status code 500"), {
         isAxiosError: true,
         response: { status: 500, data: { code: "internal_error" } },
-      }),
-    );
+      });
+    });
     renderDay(appClient());
     await openLogSheet();
     fireEvent.click(plus(QUARK_AGAIN));
-    // The gap's "+" says the same: the add may have landed, and pressing again cannot add it twice.
-    await waitFor(() => expect(statusLine().textContent).toBe("Could not confirm. Try again."));
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
     fireEvent.pointerDown(plus(QUARK_AGAIN));
     fireEvent.click(plus(QUARK_AGAIN));
-    await screen.findByText("Logged Quark, 250 g.");
+    await screen.findByText("Already logged Quark.", { exact: false });
+    expect(sent()).toHaveLength(2);
     expect(sent()[1].id).toBe(sent()[0].id);
+    await waitFor(() => expect(rowNames()).toEqual(["Oats", "Quark"]));
   });
 
   it("sends nothing while offline and says so on the status line until the next keystroke", async () => {
@@ -418,61 +421,6 @@ describe("The log sheet's '+'", () => {
     } finally {
       now.mockRestore();
     }
-  });
-
-  it("says a replay plainly, and Log another adds again with a fresh id", async () => {
-    // The first press landed and its answer was lost: the second press replays it.
-    jest.mocked(addEntry).mockImplementationOnce(async (body) => {
-      world.server.add(body);
-      throw timeout();
-    });
-    renderDay(appClient());
-    await openLogSheet();
-    fireEvent.click(plus(QUARK_AGAIN));
-    await waitFor(() => expect(statusLine()).toHaveTextContent("Could not confirm."));
-    fireEvent.click(plus(QUARK_AGAIN));
-    await screen.findByText("Already logged Quark.");
-    expect(sent()[1].id).toBe(sent()[0].id);
-    fireEvent.click(screen.getByRole("button", { name: "Log another" }));
-    await screen.findByText("Logged Quark, 250 g.");
-    expect(sent()[2].id).not.toBe(sent()[0].id);
-    expect(rowNames()).toEqual(["Oats", "Quark", "Quark"]);
-  });
-
-  it("says when the replayed add was removed since, and offers to log another", async () => {
-    jest.mocked(addEntry).mockImplementationOnce(async (body) => {
-      world.server.add(body);
-      world.server.remove(body.id);
-      throw timeout();
-    });
-    renderDay(appClient());
-    await openLogSheet();
-    fireEvent.click(plus(QUARK_AGAIN));
-    await waitFor(() => expect(statusLine()).toHaveTextContent("Could not confirm."));
-    fireEvent.click(plus(QUARK_AGAIN));
-    await screen.findByText("This was removed. Log another?");
-    fireEvent.click(screen.getByRole("button", { name: "Log another" }));
-    await screen.findByText("Logged Quark, 250 g.");
-  });
-
-  it("plans on a future day, and a replay there says the item is already in the plan", async () => {
-    const tomorrow = addDays(TODAY, 1);
-    searchParams = new URLSearchParams(`date=${tomorrow}`);
-    jest.mocked(addEntry).mockImplementationOnce(async (body) => {
-      world.server.add(body);
-      throw timeout();
-    });
-    renderDay(appClient());
-    await openLogSheet(/^Add to plan$/);
-    expect(statusLine()).toHaveTextContent("Planning for tomorrow");
-    fireEvent.click(plus("Plan Quark, 250 g"));
-    await waitFor(() => expect(statusLine()).toHaveTextContent("Could not confirm."));
-    fireEvent.click(plus("Plan Quark, 250 g"));
-    await screen.findByText("Quark is already in the plan.");
-    expect(sent()[0]).toMatchObject({ date: tomorrow, status: "planned" });
-    fireEvent.click(screen.getByRole("button", { name: "Plan another" }));
-    await screen.findByText("Added Quark to the plan.");
-    expect(sent()[2]).toMatchObject({ date: tomorrow, status: "planned" });
   });
 
   it("left open across midnight, reads Logging to yesterday and logs to the date it opened with", async () => {

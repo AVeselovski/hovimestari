@@ -179,8 +179,9 @@ export async function afterOwnFoodSaved(client: QueryClient, food: FoodDetail, c
     () => {
       // The barcode it held before, as its cached detail says, is no longer one of the user's own.
       const before = client.getQueryData<FoodDetail>(queryKeys.foodDetail(food.id))?.barcode ?? null;
-      if (before !== null && before !== food.barcode) putBarcodeOwned(client, before, false);
-      if (food.barcode !== null) putBarcodeOwned(client, food.barcode, true);
+      if (before !== null && before !== food.barcode) putBarcodeOwned(client, before, null);
+      // With its name, so a copy's form names the food a scan finds, a renamed one by its new name.
+      if (food.barcode !== null) putBarcodeOwned(client, food.barcode, { id: food.id, name: food.name });
       putSavedFood(client, food);
       if (change === "added") putNewOwnFood(client, food);
       if (change === "edited") return;
@@ -221,7 +222,7 @@ export async function afterFoodGone(client: QueryClient, id: string): Promise<vo
     client,
     () => {
       const gone = client.getQueryData<FoodDetail>(queryKeys.foodDetail(id));
-      if (gone?.source === "user" && gone.barcode !== null) putBarcodeOwned(client, gone.barcode, false);
+      if (gone?.source === "user" && gone.barcode !== null) putBarcodeOwned(client, gone.barcode, null);
       dropFood(client, id);
       releaseHeldLists(client);
     },

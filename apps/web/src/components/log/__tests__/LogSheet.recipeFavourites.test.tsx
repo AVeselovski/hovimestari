@@ -118,6 +118,12 @@ async function settle(client: QueryClient): Promise<void> {
   await act(() => new Promise((r) => setTimeout(r, 50)));
 }
 
+/** Waits until no favourite mark is out and its callbacks have run, and a moment more for TanStack's notify timer. */
+async function settleMarks(client: QueryClient): Promise<void> {
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+}
+
 /**
  * The header row a view shows: Back, the name, then the star or its kept room, as the elements' tags and classes.
  * The star's pressed state is in aria-pressed and its colour, never in its box, so its colour reads as one.
@@ -198,8 +204,8 @@ describe("The recipe view's star", () => {
     expect(recipes()).toEqual(["Shakshuka *", "Lentil soup"]);
   });
 
-  it("takes a recipe back to its place in Recipes when its mark is refused after Back", async () => {
-    renderDay();
+  it("keeps Recipes in its order when a mark fails after Back: only the recipe's star turns back", async () => {
+    const { client } = renderDay();
     await openLogSheet();
     await openRecipe("Lentil soup");
     const write = deferred<void>();
@@ -212,8 +218,9 @@ describe("The recipe view's star", () => {
     expect(recipes()).toEqual(["Lentil soup *", "Shakshuka *"]);
     await act(async () => write.reject(refusedAt(500, "internal_error")));
     await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
-    // The person's own write rolled back: the held list lets the row go back where the server has it.
-    await waitFor(() => expect(recipes()).toEqual(["Shakshuka *", "Lentil soup"]));
+    await settleMarks(client);
+    // The star turns back in place, as a mark that lands would: no row moves while the list is on screen.
+    expect(recipes()).toEqual(["Lentil soup", "Shakshuka *"]);
   });
 
   it("leaves the view of a recipe found gone, says so, and its row is gone", async () => {

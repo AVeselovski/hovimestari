@@ -91,7 +91,7 @@ export function CopyEntriesSheet({
   const tRow = useTranslations("day.row");
   const meta = useEntryMeta();
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form", "other");
+  const failureLine = useFailureLine("full", "other");
   const { today } = useToday();
   const id = useId();
   const toId = `${id}-to`;

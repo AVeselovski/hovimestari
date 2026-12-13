@@ -303,6 +303,27 @@ describe("From your library, its +", () => {
     expect(sent[1]).toBe(sent[0]);
   });
 
+  it("says an add the server faulted on could not save, and Try again sends the same id, which applies once", async () => {
+    const { server } = world();
+    renderDay();
+    await waitFor(() => expect(rowNames()).toHaveLength(3));
+    await armed();
+    // The add lands, then the server faults before it answers.
+    jest.mocked(addEntry).mockImplementationOnce(async (body) => {
+      server.add(body);
+      throw refused(500, "internal_error");
+    });
+    tap(plusOf("Egg salad"));
+    await waitFor(() => expect(liveToast()).toHaveTextContent("Could not save. Try again."));
+    expect(liveToast()).not.toHaveTextContent("Could not confirm");
+    fireEvent.click(within(liveToast()).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(liveToast()).toHaveTextContent("Egg salad is already in the plan."));
+    const sent = jest.mocked(addEntry).mock.calls.map((c) => c[0].id);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toBe(sent[0]);
+    expect(server.day(TODAY).entries.filter((e) => e.name === "Egg salad")).toHaveLength(1);
+  });
+
   it("drops a row whose item is gone and reads the list again", async () => {
     const { server, bowl } = world();
     renderDay();

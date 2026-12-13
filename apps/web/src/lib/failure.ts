@@ -2,8 +2,8 @@ import { AnsweredRefusal, getErrorCode, getErrorStatus } from "./errors";
 
 // ---------------------------------------------------------------------------
 // What a failed write says. Every write the app sends reads its failure the
-// same way, so the forms, the log block and the log sheet's status line say
-// one of four things:
+// same way, so the forms, the log block, the toasts and the log sheet's
+// status line say one of four things (`useFailureLine` words them):
 //
 // - Nothing was sent, because the app knows it is offline (`OfflineError`).
 // - The server answered with a fault of its own, 500 and up (`serverFault`).

@@ -31,7 +31,8 @@ import { useCallback } from "react";
 //   landed.
 // - A failure puts back what the server last confirmed for that item, and
 //   only when no later press of it is out: a later press, and every other
-//   item's star, stand. An item found gone (`goneCode`) leaves every list
+//   item's star, stand. The star turns back in place, so no list on screen
+//   moves a row for it. An item found gone (`goneCode`) leaves every list
 //   (`gone`), and is never read again.
 // - The callbacks live on the mutation, so a mark settles, rolls back and
 //   reads again after the screen that sent it has gone. A mark lets the next
@@ -41,9 +42,9 @@ import { useCallback } from "react";
 //   comes back down.
 // - Nothing is sent while writes wait (the app asking the server for today),
 //   or while the app knows it is offline, which the press's line says.
-// - Every failure line is built for a form's place (`useFailureLine("form", "save")`),
+// - Every failure line is the full one (`useFailureLine("full", "save")`),
 //   as a toast or the Library's food view shows it. Each failure also carries
-//   its cause, so the log sheet's views word it for their status line.
+//   its cause, so the log sheet's views word it short for their status line.
 //
 // The record of marks out is kept per query client and per kind, so a test's
 // fresh client starts clean.
@@ -74,8 +75,8 @@ export interface FavouriteKind<T extends Markable, K = undefined> {
   keep?: (client: QueryClient, id: string) => K;
   /**
    * Puts back the server's last confirmed mark after a failure. `kept` is the run's, or undefined once a mark
-   * worked. A kind whose items show in the log sheet's held lists (components/log/heldList.tsx) also calls
-   * `releaseHeldLists(client)` here, so an open list drops a star the server refused.
+   * worked. It turns the star back in place, as a mark that lands turns it: a list on screen, held
+   * (components/log/heldList.tsx) or not, keeps its order, and the next open sorts it.
    */
   putBack: (client: QueryClient, item: T, favourite: boolean, kept: K | undefined) => void;
   /** The refusal that says the item is gone. */
@@ -164,7 +165,7 @@ export function useFavouriteMarks<T extends Markable, K = undefined>(
   kind: FavouriteKind<T, K>,
 ): (item: T) => FavouritePress {
   const client = useQueryClient();
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const offline = useKnownOffline();
   const { holding } = useToday();
   const { key } = kind;
