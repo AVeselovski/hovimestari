@@ -205,6 +205,12 @@ export const EntrySchema = z.object({
   basis: FiguresSchema,
   figures: FiguresSchema,
   isEstimate: z.boolean(),
+  /**
+   * When the entry was added, as an ISO-8601 UTC instant. A copy is a new
+   * entry with its own time. A move, an edit or a status change keeps it, and
+   * a restore brings back the time the entry had.
+   */
+  createdAt: z.iso.datetime(),
 });
 
 export type EntryKind = (typeof ENTRY_KINDS)[number];

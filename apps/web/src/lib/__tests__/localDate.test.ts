@@ -6,6 +6,8 @@ import {
   formatDay,
   formatDayShort,
   formatMomentDay,
+  formatMomentShort,
+  formatMomentTime,
   formatWeekRange,
   formatWeekRowDate,
   isIsoDate,
@@ -120,5 +122,61 @@ describe("today and its neighbours", () => {
     );
     expect(formatMomentDay(at, "Not/AZone", "en-GB")).toBe(device);
     expect(formatMomentDay(at, undefined, "en-GB")).toBe(device);
+  });
+
+  it("writes an instant short, as the day and the time it falls on in the zone given", () => {
+    // 22:30 in UTC is already the next morning in Tokyo and still the afternoon in Los Angeles.
+    const at = "2026-11-16T22:30:00.000Z";
+    expect(formatMomentShort(at, "Asia/Tokyo", "en-GB", "2026-11-16")).toEqual({ day: "Tue 17 Nov", time: "07:30" });
+    expect(formatMomentShort(at, "America/Los_Angeles", "en-GB", "2026-11-16")).toEqual({
+      day: "Mon 16 Nov",
+      time: "14:30",
+    });
+    expect(formatMomentShort(at, "America/Los_Angeles", "en-US", "2026-11-16")).toEqual({
+      day: "Mon, Nov 16",
+      time: "2:30 PM",
+    });
+    expect(formatMomentShort(at, "Europe/Helsinki", "fi", "2026-11-16")?.time).toBe("0.30");
+  });
+
+  it("adds the year when the day in the zone is not in today's year", () => {
+    const at = "2025-12-31T23:30:00.000Z";
+    // In Tokyo it is already 1 January 2026, this year.
+    expect(formatMomentShort(at, "Asia/Tokyo", "en-GB", "2026-11-16")).toEqual({ day: "Thu 1 Jan", time: "08:30" });
+    expect(formatMomentShort(at, "America/Los_Angeles", "en-GB", "2026-11-16")).toEqual({
+      day: "Wed 31 Dec 2025",
+      time: "15:30",
+    });
+  });
+
+  it("reads a zone the runtime does not know as Helsinki, for the day and the time alike", () => {
+    const at = "2026-11-16T22:30:00.000Z";
+    expect(formatMomentShort(at, "Not/AZone", "en-GB", "2026-11-16")).toEqual({ day: "Tue 17 Nov", time: "00:30" });
+  });
+
+  it("answers null for anything that is not an instant", () => {
+    for (const value of [undefined, null, "", "2026-11-16", "not a time", "2026-11-16T25:99:00Z", 1763332200000]) {
+      expect(formatMomentShort(value, "Europe/Helsinki", "en-GB")).toBeNull();
+    }
+  });
+
+  it("writes a time of day the way the language writes a short time", () => {
+    const at = "2026-11-16T07:30:00Z";
+    expect(formatMomentTime(at, "UTC", "en-GB")).toBe("07:30");
+    expect(formatMomentTime(at, "UTC", "en-US")).toBe("7:30 AM");
+    expect(formatMomentTime("2026-11-16T19:05:00Z", "UTC", "en-US")).toBe("7:05 PM");
+  });
+
+  it("reads an instant on the night clocks go back by the zone's offset at that instant", () => {
+    // Helsinki leaves summer time at 01:00 UTC on 25 October 2026: 00:30 UTC is still 03:30 at +3,
+    // and 01:30 UTC is 03:30 again at +2.
+    expect(formatMomentShort("2026-10-25T00:30:00Z", "Europe/Helsinki", "en-GB", "2026-11-16")).toEqual({
+      day: "Sun 25 Oct",
+      time: "03:30",
+    });
+    expect(formatMomentShort("2026-10-25T01:30:00Z", "Europe/Helsinki", "en-GB", "2026-11-16")).toEqual({
+      day: "Sun 25 Oct",
+      time: "03:30",
+    });
   });
 });

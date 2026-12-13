@@ -61,13 +61,14 @@ export function formatMomentDay(iso: string, timeZone: string | undefined, local
 }
 
 /**
- * The instant `iso` as the time of day in `timeZone`, hours and minutes, in
- * this device's language: "14.32" on a Finnish phone, "14:32" on a British
- * one, "2:32 PM" on an American one. A zone the runtime does not know falls
- * back to the device's own, as `formatMomentDay` does.
+ * The instant `iso` as the time of day in `timeZone`, hours and minutes, the
+ * way this device's language writes a short time: "14.32" on a Finnish
+ * phone, "14:32" and "07:30" on a British one, "2:32 PM" on an American one.
+ * A zone the runtime does not know falls back to the device's own, as
+ * `formatMomentDay` does.
  */
 export function formatMomentTime(iso: string, timeZone: string | undefined, locale?: string): string {
-  const options: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
+  const options: Intl.DateTimeFormatOptions = { timeStyle: "short" };
   try {
     return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(new Date(iso));
   } catch {
@@ -94,6 +95,34 @@ export function todayIn(timeZone: string, now: number): string {
   const parts = format.formatToParts(new Date(now));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+/** An ISO-8601 instant with a zone, such as `2026-11-16T07:42:05.123Z`. */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * The instant `iso` short, as the day and the time it falls on in
+ * `timeZone`: `{ day: "Tue 17 Nov", time: "12:30" }` on a British phone.
+ * The day is `formatDayShort` of the date in that zone, so the year follows
+ * only when it is not `today`'s. A zone the runtime does not know reads as
+ * Helsinki, as the server and `todayIn` read it, so the day and the time
+ * always come from one zone. Null for anything that is not an instant, such
+ * as a field an older server does not answer.
+ */
+export function formatMomentShort(
+  iso: unknown,
+  timeZone: string,
+  locale?: string,
+  today?: string,
+): { day: string; time: string } | null {
+  if (typeof iso !== "string" || !INSTANT.test(iso)) return null;
+  const at = Date.parse(iso);
+  if (!Number.isFinite(at)) return null;
+  const zone = canonicalTimeZone(timeZone) ?? DEFAULT_TIME_ZONE;
+  return {
+    day: formatDayShort(todayIn(zone, at), locale, today),
+    time: formatMomentTime(iso, zone, locale),
+  };
 }
 
 /** Whole days from `from` to `to`, both `YYYY-MM-DD`. Negative when `to` is earlier. */

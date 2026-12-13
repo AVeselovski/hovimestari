@@ -1,12 +1,13 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { accountTimeZoneOf } from "@/hooks/useAccountTimeZone";
 import { TodayContext, type TodayConfirm, type TodayState } from "@/hooks/useToday";
 import { afterDayChange } from "@/lib/invalidation";
 import { todayIn } from "@/lib/localDate";
 import { queryKeys } from "@/lib/queryKeys";
 import { targetsQuery } from "@/lib/queryOptions";
-import { DEFAULT_TIME_ZONE, type Me } from "@hovimestari/types";
+import type { Me } from "@hovimestari/types";
 import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
@@ -73,7 +74,7 @@ export function TodayProvider({ children }: { children: ReactNode }): ReactEleme
   userZone.current = user?.timeZone;
 
   const zone = useCallback(
-    (): string => client.getQueryData<Me>(queryKeys.me())?.timeZone ?? userZone.current ?? DEFAULT_TIME_ZONE,
+    (): string => accountTimeZoneOf(client.getQueryData<Me>(queryKeys.me()), { timeZone: userZone.current }),
     [client],
   );
 

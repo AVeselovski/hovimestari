@@ -7,6 +7,7 @@ import { useCookSheet } from "@/components/recipes/useCookSheet";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { NativeDateInput, dateHintId } from "@/components/ui/NativeDateInput";
 import { btnText, labelClass, noticeClass, sectionStart } from "@/components/ui/styles";
+import { useAccountTimeZone } from "@/hooks/useAccountTimeZone";
 import type { EntryActions } from "@/hooks/useEntryActions";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFailureLine } from "@/hooks/useFailureLine";
@@ -14,7 +15,7 @@ import { useFormDirty } from "@/hooks/useFormDirty";
 import { useToday } from "@/hooks/useToday";
 import { getErrorCode } from "@/lib/errors";
 import { entryKind } from "@/lib/itemKind";
-import { formatDayShort, isIsoDate } from "@/lib/localDate";
+import { formatDayShort, formatMomentShort, isIsoDate } from "@/lib/localDate";
 import { foodDetailQuery } from "@/lib/queryOptions";
 import { isPlainPress, keepDayPlace, markOpenedInApp } from "@/lib/recipeNav";
 import type { Entry, ErrorCode } from "@hovimestari/types";
@@ -67,6 +68,10 @@ import { StateChoice } from "./StateChoice";
 // "Save or cancel first.", and describes both. Its room is kept, so the
 // date under it is at one place whatever the row holds. A recipe read for
 // Log a batch that answers after the sheet changed opens nothing.
+//
+// Under the date, one muted line says when the entry was first added, in the
+// account's time zone (`useAccountTimeZone`), so two entries of one recipe
+// can be told apart the next day.
 // ---------------------------------------------------------------------------
 
 export interface EntrySheetProps extends FormSheetCallerProps {
@@ -110,6 +115,7 @@ export function EntrySheet({
   const errorCopy = useErrorCopy();
   const failureLine = useFailureLine("form");
   const { today } = useToday();
+  const timeZone = useAccountTimeZone();
   const id = useId();
   const chipLabel = usePortionChipLabel();
 
@@ -259,6 +265,10 @@ export function EntrySheet({
   }
 
   const dateLine = errors.date ? errorCopy.forCode(errors.date) : null;
+  // When the entry was first added, on the account's clock. The type says it
+  // is always there, but the web reads answers unparsed, so a server one
+  // deploy behind answers none.
+  const added = formatMomentShort(entry.createdAt as unknown, timeZone, undefined, today ?? undefined);
   return (
     <FormSheet
       open={open}
@@ -406,6 +416,14 @@ export function EntrySheet({
               // Why Eaten is unavailable, under the date that makes it so.
               hint={future ? t("futureHint") : null}
             />
+            {/* When the entry was added, under the date's reserved line, so a
+                hint or a refusal there moves it nowhere. An older server
+                answers no time, and then nothing shows and nothing is kept. */}
+            {added && (
+              <p data-entry-added="" className="text-center text-sm text-ink-muted">
+                {t("added", added)}
+              </p>
+            )}
           </div>
         </>
       )}

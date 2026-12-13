@@ -168,6 +168,7 @@ export function entryOf(row: EntryRow, differs: ReadonlyMap<string, boolean>): E
     basis: basisOf(e),
     figures: entryFigures(basisOf(e), scaleOf(e)),
     isEstimate: e.kind === "estimate",
+    createdAt: e.createdAt.toISOString(),
   };
 }
 

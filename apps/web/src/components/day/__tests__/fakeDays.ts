@@ -217,6 +217,7 @@ export class FakeDays {
       recipe: null,
       cook: null,
       isEstimate: false,
+      createdAt: `${this.today}T08:00:00.000Z`,
     };
     let entry: Entry;
     if (body.kind === "food") {

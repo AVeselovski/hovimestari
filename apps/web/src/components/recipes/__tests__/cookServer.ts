@@ -170,6 +170,7 @@ export class FakeCooks {
         basis,
         figures: entryFigures(basis, { per: "serving", count: add.servings }),
         isEstimate: false,
+        createdAt: `${add.date}T08:00:00.000Z`,
       });
     }
     this.cooks.set(body.id, {
