@@ -13,14 +13,14 @@ With no list, the page reads "Choose the days you shop for. The list gathers wha
 The head sits above the aisles:
 
 - Under **Days**, a row names the list's days, such as "Mon 7 Dec to Sun 13 Dec", in the display face. Pressing it opens the days sheet.
+- The **Days** label's line ends with the count of this device's ticks held back on their way to the server, such as "2 ticks not saved yet.". Where the device cannot keep ticks past a closed app, it reads such as "2 ticks not saved. Keep the app open.". [Ticks on a device](../features/groceries.md#ticks-on-a-device) says when a tick is held back. The count is empty while nothing is held back. It is the label's size, so it never makes the line taller, and it appearing or going moves nothing. At the default text size its longest form fits beside the label at 320 pixels wide. When it does not fit, such as at a large text size, it is cut with an ellipsis, not wrapped. A screen reader hears it whole as it changes.
 - The recipes on the list follow as chips, each with its whole batches, such as "Chili con carne ×2". The chips scroll sideways. A chip opens [the recipes sheet](#the-recipes-sheet).
 - **Add item** opens [the add item sheet](#the-add-item-sheet). It sits first in the row of buttons under the chips.
 - **Copy as text**, beside it, copies the lines still to buy, aisle by aisle, and a toast counts them, such as "Copied 7 lines.". With nothing left to buy it copies nothing, and the toast reads "Nothing left to buy.". When the browser refuses the copy, the toast reads "Could not copy the list.".
-- The waiting line counts this device's ticks held back on their way to the server, such as "2 ticks not saved yet.". Where the device cannot keep ticks past a closed app, it reads such as "2 ticks not saved. Keep the app open.". [Ticks on a device](../features/groceries.md#ticks-on-a-device) says when a tick is held back. The line is empty while nothing is held back, and keeps its one line of room either way.
 
 ### The aisles
 
-Each aisle is a heading in small capitals, such as "Fruit and vegetables", over its lines. Aisles come in store order and an aisle with no lines is not shown. [Aisles](../features/groceries.md#aisles) says which aisle a line takes.
+Each aisle is a heading in small capitals, such as "Fruit and vegetables", over its lines. While the aisle's lines scroll by, its name stays at the top of the page on one line, over the page's own background and a rule in the rule colour, so no row shows through it. A name too long for its line is cut with an ellipsis, and a screen reader hears it whole. The aisle's end carries the name away, and the next aisle's name follows with no jump. A row the keyboard moves to stops below the name. Aisles come in store order and an aisle with no lines is not shown. [Aisles](../features/groceries.md#aisles) says which aisle a line takes.
 
 A line is a full-width row:
 
@@ -89,7 +89,7 @@ The route is `app/(app)/groceries/page.tsx`, which renders `GroceriesTab`. It si
 
 ### Layout
 
-The page is one column in `PageContainer`, with the head, the aisles, Left off and Clear list in that order. The first aisle sits 16px under the head, and the aisles and Left off 32px apart. Every row is at least 56px tall, and the pressed shapes of the store link and of ⋯ are 44px. Pressing the row washes it edge to edge, and pressing the link or ⋯ washes only its shape. A row with no store link keeps its name where a row with one has it. The rows use [the row primitives](shell.md#the-row-primitives).
+The page is one column in `PageContainer`, with the head, the aisles, Left off and Clear list in that order. The aisle names' words sit 16px under the head and 32px under the aisle before, and Left off sits 32px under the last aisle. An aisle's name is `stickyListHeading` from `apps/web/src/components/ui/styles/lists.ts`, sticky in `<main>`, the page's one scroll container. It is 35px tall: 8px over the words, which overlap the gap above it, 8px under them and the aisle's top rule as its bottom edge. Its words stay on one line. Its rows take `rowsUnderStickyHeading`, whose scroll margin keeps a focused row below the name. Every row is at least 56px tall, and the pressed shapes of the store link and of ⋯ are 44px. Pressing the row washes it edge to edge, and pressing the link or ⋯ washes only its shape. A row with no store link keeps its name where a row with one has it. The rows use [the row primitives](shell.md#the-row-primitives).
 
 ### Data and refresh
 

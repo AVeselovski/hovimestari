@@ -96,7 +96,7 @@ On a phone a sheet with another stacked on it shrinks to `--sheet-stack-scale` (
 
 ### Layers
 
-One ladder, in `apps/web/src/components/ui/styles/base.ts`: the page at the default, a page header that stays in view while its page scrolls under it at 20 (`zPageHeader`, the Day tab's date bar and launcher), the header, tab bar and side rail at 30 (`zShell`), the toast at 40 (`zToast`), and a sheet with its scrim at 50 (`zSheet`). The tab bar and the toast sit under every sheet. A new layer takes its class from the ladder, never a number of its own.
+One ladder, in `apps/web/src/components/ui/styles/base.ts`: the page at the default, what stays in view while the page scrolls under it at 20 (`zPageHeader`): the Day tab's date bar and launcher, and the grocery list's aisle names that stay in view, the header, tab bar and side rail at 30 (`zShell`), the toast at 40 (`zToast`), and a sheet with its scrim at 50 (`zSheet`). The tab bar and the toast sit under every sheet. A new layer takes its class from the ladder, never a number of its own.
 
 ### Type
 

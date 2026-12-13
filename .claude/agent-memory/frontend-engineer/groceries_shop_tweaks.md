@@ -1,0 +1,12 @@
+---
+name: Groceries shop tweaks
+description: Why the offline strip was not laid over the page, how the aisle names stick, the count on the Days line, and the live probes that measured them
+type: decision
+---
+
+- **The offline strip over the page's top was stopped, not built (December 2026).** Artur chose "overlay, moves nothing". Measured with the strip restyled `position:absolute` in a live page (no code change needed to measure an overlay): it hides 29 of 44 px of the Day tab's date bar and 10 of 42 px of the Library's segments at every scroll (both stay at the top of `<main>`), 13 px of a recipe page's Back, and 13 of 18 px of the Groceries Days line. Proposed instead: the strip over the page's bottom, above the tab bar, which covers nothing at any page's end (every page keeps 48 px or more there). Wait for Artur's answer in TODO.md before touching `OfflineStrip.tsx`. If the strip ever leaves the flow, `summary-stays` in globals.css counts the strip's 2.3125rem and must change with it, and the sticky aisle names stop sitting under it for free.
+- **A sticky heading inside its own `<section>` needs no script.** The section's end carries it away, so there is no hand-over code to write or test.
+- **A sticky heading needs a scroll margin on the rows under it.** Without `[&_*]:scroll-mt-10` a Shift+Tab'd row landed 35 px behind the name (measured). The class sits on the `<ul>`, read from `rowsUnderStickyHeading`. At 200% text a wrapping name grew to 105 px, past that margin, so the heading is `truncate`.
+- **Move a status line, never remount it.** The count kept its one `role="status"` element, now on the Days line. `text-xs` keeps it inside the label's 18 px line, so it can never grow the line. `text-sm` did not fit the memory-only form at 320 px (254 px wide against 235 free).
+- **Probe positions against `<main>`'s content** (`rect.top - main.top + main.scrollTop`). For the before and after comparison, build master first, save the numbers, then rebuild. All rows moving by exactly the removed room (32 px) proved the sticky change itself added 0 px.
+- **A Shift+Tab sweep at 200% text at 320 px reports rows under the aisle name that no margin can fix.** There a row's name is one letter wide and the row is taller than the list area, so the browser cannot show it whole. Count only the rows that fit under the name (`rect.height <= main.bottom - heading.bottom`). It is a TODO.md item of its own.
