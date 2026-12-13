@@ -10,7 +10,7 @@ On Android the browser offers to install the app. On an iPhone, Safari's Share m
 
 ### Without a network
 
-On a device that was signed in, a tab opened once opens again offline. The header, the tabs and the page frame load from the device, and a line under the header says "You are offline." It never covers the screen. Nobody is signed out because the network went away. When the connection returns the line goes and the app carries on.
+On a device that was signed in, a tab opened once opens again offline. The header, the tabs and the page frame load from the device, and a strip over the bottom of the page says "You are offline." It moves nothing on the page. Nobody is signed out because the network went away. When the connection returns the strip goes and the app carries on.
 
 On a device that was signed out, or never signed in, the app does not open offline. Any address shows the sign-in side instead: the sign-in page if it was cached, or a page titled "You are offline" that says "Sign in once you are back online."
 
@@ -41,7 +41,9 @@ The offline page is the one piece of copy outside the message catalog, and its c
 
 ### Offline state
 
-`useOnlineStatus` reads the browser's own online flag. The auth context reports `offline` when the server cannot be reached even though the browser thinks it is online. The offline line shows for either.
+`useOnlineStatus` reads the browser's own online flag. The auth context reports `offline` when the server cannot be reached even though the browser thinks it is online. The offline strip shows for either. It shows on the guest pages too, over the bottom of their column.
+
+The strip is laid over the bottom of the page's scroll area, so it never moves the page. It reaches its own height and the gap it hangs by up from that area's bottom edge. Every room a page keeps at its end is at least that reach, on every tab and every guest page, so with a page scrolled to its end the strip covers nothing. The room is there online too, so nothing moves when the strip shows. From a tablet's width the scroll area runs under the home indicator while the strip hangs above it, so the area keeps the bottom inset at its end as well. The rooms are tokens in `apps/web/src/app/globals.css`, and `offlineRoom.test.ts` in `apps/web/src/components/ui/styles/__tests__/` adds them up, with and without an inset. [The app shell](../app/shell.md#offline) gives the measured pixels.
 
 Whether the app or the sign-in side shows offline is `AuthGuard`'s choice, made from the known-session flag the auth context keeps on the device. [The authentication doc](authentication.md#the-browser-session-through-the-web-server) describes it.
 
@@ -58,4 +60,4 @@ Requirements: NFR-PWA-01, NFR-PWA-02 (requirements 4)
 
 ## Where it appears
 
-- [The app shell](../app/shell.md): the offline line under the header, and the safe-area padding.
+- [The app shell](../app/shell.md): where the offline strip sits, and the safe-area padding.

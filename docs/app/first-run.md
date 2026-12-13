@@ -41,9 +41,9 @@ While the app first asks whether the first run is due, a spinner fills the scree
 
 ### Without a connection
 
-The page never shows because a request failed. Opened offline, the app shows the tabs with "You are offline." under the header, and this page comes at the first answer that says the first run is due. [The first-run gate](../features/targets.md#the-first-run-gate) holds the rule.
+The page never shows because a request failed. Opened offline, the app shows the tabs with "You are offline." over the bottom of the page, and this page comes at the first answer that says the first run is due. [The first-run gate](../features/targets.md#the-first-run-gate) holds the rule.
 
-On the page, "You are offline." shows at the top while the device is offline. Save and Continue without targets then keep the page and show "You are offline. Changes need a connection." above Save, as every form does, and both work again. Opened again from a day, Continue without targets sends nothing, so it goes back offline too.
+On the page, "You are offline." shows over the bottom of the column while the device is offline. Save and Continue without targets then keep the page and show "You are offline. Changes need a connection." above Save, as every form does, and both work again. Opened again from a day, Continue without targets sends nothing, so it goes back offline too.
 
 ### On a phone
 
@@ -59,7 +59,7 @@ Opened again, the page is a history entry the gate pushed on the same address. T
 
 ### Layout
 
-The guest pages' frame, `AuthPage`: one column, 26rem wide from `md`, anchored to the top, with the offline line at the top while the app is offline. From `md` the first field takes focus on load. The two fields of a pair are equal halves. Each pair keeps one line of room under it whether or not it holds anything, and every line it can show fits that line at 320 pixels wide, so an error appearing moves nothing below it. The groups stand 16 pixels apart, and so does the note under them. The line above the buttons keeps no room on a phone and two lines from `md`. Measured on a production build at 390 by 844 and at 320 wide, Save runs from 625 to 673 pixels from the top and Continue without targets from 689 to 733. At 390 by 844 both are in view. At 320 by 568 and 1280 by 800 they follow on a short scroll. The form is named by the page title. Save is 48 pixels tall and Continue without targets 44.
+The guest pages' frame, `AuthPage`: one column, 26rem wide from `md`, anchored to the top. While the app is offline, "You are offline." is laid over the bottom of the column, and nothing moves when it shows. [The guest pages' offline strip](auth.md#errors) gives the room the column keeps at its end. From `md` the first field takes focus on load. The two fields of a pair are equal halves. Each pair keeps one line of room under it whether or not it holds anything, and every line it can show fits that line at 320 pixels wide, so an error appearing moves nothing below it. The groups stand 16 pixels apart, and so does the note under them. The line above the buttons keeps no room on a phone and two lines from `md`. Measured on a production build at 390 by 844 and at 320 wide, Save runs from 625 to 673 pixels from the top and Continue without targets from 689 to 733. At 390 by 844 both are in view. At 320 by 568 and 1280 by 800 they follow on a short scroll. The form is named by the page title. Save is 48 pixels tall and Continue without targets 44.
 
 ### Data and refresh
 
@@ -67,7 +67,7 @@ Save sends `PUT /targets/<today>`, with today from the targets answer the gate a
 
 Continue without targets, on the page shown by itself, sends `PUT /users/me/first-run` and then reads the targets again. The answer says the first run is no longer due, and the shell replaces the page, with focus on the Day tab's date button. Opened again from a day, it sends nothing.
 
-When a save or Continue on the page shown by itself lands just before the connection drops, the page waits for the connection under the offline line, then gives way to the tabs.
+When a save or Continue on the page shown by itself lands just before the connection drops, the page waits for the connection with the offline strip showing, then gives way to the tabs.
 
 The gate also stores the device's time zone on the account, once per app start, when the two differ ([Today and the time zone](../features/targets.md#today-and-the-time-zone)).
 

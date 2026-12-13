@@ -49,7 +49,7 @@ describe("AuthGuard", () => {
     renderGuard();
     expect(screen.queryByText("Protected content")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Not signed in" })).toBeInTheDocument();
-    // Said once, by the offline line, not again by the title.
+    // Said once, by the offline strip, not again by the title.
     expect(screen.getAllByText(/offline/i).map((el) => el.textContent)).toEqual(["You are offline."]);
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });

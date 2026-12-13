@@ -104,15 +104,15 @@ export function appRulesFor(canWrite: boolean): string {
  */
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
-  "authentication.md": "1ba2589567d956be34cac1acf14668a709ce6f90bcaab4717b6d7290968ce5bc",
+  "authentication.md": "872a8ab45daabfcd0af4047cc9299faa041838eee8ccfb6915088137bc5d9c1b",
   "connected-ai.md": "26f837b0589f1fc6fe5b3a17c4882c1a2912db2dafd1715ce5453dcbbaa6499f",
   "days.md": "179f4ad5e31a417c60ed868504e923f5b284b2d274787211ed7b8d926f27652a",
   "foods.md": "f0836efb0313fa3fe6e054811e1f07eb0704556d83156a5d0b7667779b22da4a",
   "groceries.md": "0c1565c13a7135b5f26eb6333734a511ef53ca0e91b78250efa8b55186220316",
-  "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
+  "installable-app.md": "e14671557eee10895eddc0f8f4b1a0ae7f14c7e167079fd477eb3c7a11e027b1",
   "quick-logging.md": "258144d7c7f9541e614e27ab4b2b0eff4084a0f53da2919cc3bf48435149de8a",
   "recipes.md": "fc0abf9f9978ffd4ae277d2f0df8493dbc105b53611def5350f11ecc4cd81d55",
   "saved-meals.md": "1dcce7e3e50d43c17dcce95825cfa8ef1572196b535e2693b90187b5587bdbc2",
-  "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
+  "targets.md": "bc34ad4f3d261cdbbecaa1ec41a8e1dda12a169ef5f908ffe50b9d12556b6b64",
   "the-gap.md": "cb77e0058aa1a00f81ad0c58817c92441028e734f4e6825986bde5654c4ef703",
 };

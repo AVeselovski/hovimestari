@@ -1520,3 +1520,14 @@
 [reviewer DONE] (2026-12-13T21:45:00Z) PASS WITH FINDINGS: 4 minor, 4 nits
 [backend-engineer STARTED] (2026-12-13T21:25:06Z) fix round: V1 to V3, R1 to R8
 [backend-engineer DONE] (2026-12-13T21:53:56Z) fix round: V1 to V3 and R1 to R8 done, leftOutOf in services/reads/listLeftOut.ts
+[frontend-engineer STARTED] (2026-12-13T20:51:12Z) offline strip moves to bottom, out of flow
+[frontend-engineer DONE] (2026-12-13T21:19:40Z) offline strip laid over the page bottom on the toasts' line, 0 px movement on every tab at 320/375/390/1280 both themes, docs and TODO updated
+[validator STARTED] 2026-12-13T21:22:06Z offline strip over the page bottom, feat/offline-strip-bottom b232f8f
+[frontend-engineer STARTED] (2026-12-13T21:30:00Z) fix round: md end room from the strip's tokens, token test, guest cost in auth.md, wording nits
+[frontend-engineer DONE] (2026-12-13T21:53:04Z) fix round: --spacing-page-end 66px from md, offlineRoom.test.ts, 0 px moved and nothing covered at the end in 110 cases at 320/375/390/1024x600/1280
+[validator DONE] (2026-12-13, time not recorded) FAIL on b232f8f (md end room under the strip's reach), then fixed in c459209; read-only, line added by the frontend-engineer
+[reviewer DONE] (2026-12-13, time not recorded) PASS WITH FINDINGS on 18d1843: M1-M4, N1-N7, nothing must-fix; read-only, line added by the frontend-engineer
+[ui-validator DONE] (2026-12-13, time not recorded) PASS WITH FINDINGS on 18d1843: U1 major (bottom inset from md), U2-U8 minor or nit; read-only, line added by the frontend-engineer
+[frontend-engineer STARTED] (2026-12-13T22:21:13Z) second fix batch on the offline strip: U1 safe-bottom end rooms, M1-M4, N1-N7, docs
+[frontend-engineer DONE] (2026-12-13T22:53:17Z) second fix batch: <main> keeps the bottom inset from md (nothing covered with insets, 0 px moved without), M1-M4, N1-N7, U3-U6 docs, U2 and M3 to TODO; sweep 0 px at 320/375/390/768/1024x600/1280; web 311 suites/3515 tests
+[validator DONE] (2026-12-13T23:11:59Z) confirmation round on the rebased offline strip tip 9f1e31c: PASS, no new findings; bottom inset from md, 0 px movement online/offline in 120 runs, five mutations red

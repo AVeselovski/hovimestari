@@ -14,7 +14,11 @@ The current tab's name in the display face, large, over a dashed rule like the e
 
 ### Offline
 
-When the device is offline, or the server cannot be reached, one line under the header says "You are offline." It never covers the page and goes away when the connection returns. This holds on a device that was signed in. A device that was signed out, or never signed in, sees [the sign-in side](../features/installable-app.md#without-a-network) offline, never the tabs.
+When the device is offline, or the server cannot be reached, a strip says "You are offline." It is laid over the bottom of the page, where toasts show. On a phone it sits just above the tab bar. From a tablet's width up it sits near the screen's bottom edge, in the toasts' own 40rem box, centred in the area right of the side rail. On the Day tab's two columns from a laptop's width that box is narrower than the columns. Nothing on the page moves when the strip shows or when it goes, on any tab. It goes away when the connection returns.
+
+The strip is a solid surface with a hairline rule in the tab bar's colour, so it reads over whatever scrolls under it. It is 34 pixels tall. On a phone it ends 7 pixels above the tab bar's top rule, 8 above its cell, so it reaches 41 pixels up from the bottom of the page's scroll area. From a tablet's width it hangs 24 pixels above the bottom edge and reaches 58. [The room every page keeps at its end](../features/installable-app.md#offline-state) is at least that reach. A plain page keeps 50 pixels on a phone and 66 from a tablet's width, a page whose last rows a toast can cover keeps 116, and a recipe's page keeps 58. From a tablet's width the scroll area also keeps the bottom inset at its end. Measured in Chromium with every page scrolled to its end, the strip covers nothing on the Day tab, the Library, Groceries, Settings or a recipe's page. That holds at 320, 390, 768, 1024 and 1280 pixels wide, and with a bottom inset of 21 pixels at 844 by 390, 20 at 1024 by 768 and 1180 by 820, and 34 on a phone. On a recipe's page from a tablet's width **Delete recipe** ends just above the strip.
+
+Mid-scroll the strip covers the row passing just above the tab bar, and a tap there lands on the strip and presses nothing. A toast covers the strip while the toast shows, and the strip is back when the toast goes. An open sheet or dialog covers both. On a phone a sheet hides the strip while it is open. From a tablet's width a dialog that ends above the strip leaves it in view behind the dimmed page. A sheet that could not save offline says so in its own footer. A screen reader hears "You are offline." once, as the strip appears. This holds on a device that was signed in. A device that was signed out, or never signed in, sees [the sign-in side](../features/installable-app.md#without-a-network) offline, never the tabs.
 
 ### When the server is at fault
 
@@ -30,7 +34,7 @@ A sheet that is sliding away still catches every tap until it has gone, so the s
 
 ### Toasts
 
-A short line that says what just happened, such as "Removed Rahka.", with one action such as **Undo**. It appears at the bottom of the screen, above the tab bar on a phone and at the bottom of the page's column from a tablet's width up. It stays six seconds, longer while pointed at or focused, and a swipe down puts it away. Only one is ever on screen: a new one replaces the one showing. An open sheet covers it, and a sheet shows its own outcomes inside itself. Pressing the action closes the toast at once, so it runs once. Its line takes at most three lines, a long name cut short, and the cut leaves no part of a fourth line in view. A page whose last rows hold actions keeps the room of the tallest toast at its end, so a toast never covers the last row.
+A short line that says what just happened, such as "Removed Rahka.", with one action such as **Undo**. It appears at the bottom of the screen, above the tab bar on a phone and near the bottom edge from a tablet's width up, in a 40rem box centred right of the side rail. It stays six seconds, longer while pointed at or focused, and a swipe down puts it away. Only one is ever on screen: a new one replaces the one showing. An open sheet covers it, and a sheet shows its own outcomes inside itself. Pressing the action closes the toast at once, so it runs once. Its line takes at most three lines, a long name cut short, and the cut leaves no part of a fourth line in view. A page whose last rows hold actions keeps the room of the tallest toast at its end. On a phone a toast then never covers the last row with the page scrolled to its end. From a tablet's width a toast hangs higher, so a three-line toast can cover up to 16 pixels of the last row there.
 
 ### Rows
 
@@ -62,7 +66,7 @@ The signed-in routes are in `apps/web/src/app/(app)/`. Its layout wraps them in 
 
 - While the session is restored, a spinner.
 - Without a session, nothing, while it sends the visitor to sign-in with [the redirect](../features/authentication.md#the-redirect-after-sign-in) for the path they opened. After signing out on this tab it sends them to the sign-in page the sign-out named.
-- While the server is out of reach, the shell on a device with a known session, so the app opens offline. On any other device, `OfflineSignedOut` from `apps/web/src/components/auth/SessionStates.tsx`, titled "Not signed in" under the one offline line.
+- While the server is out of reach, the shell on a device with a known session, so the app opens offline. On any other device, `OfflineSignedOut` from `apps/web/src/components/auth/SessionStates.tsx`, titled "Not signed in", with the one offline strip over the bottom of its column.
 - On a server fault, `SessionProblem` from the same file, whose button calls the context's `retry`.
 
 Between the query cache and the shell sits [the first-run gate](../features/targets.md#the-first-run-gate). Inside the shell, around every page, sits `TickOutboxProvider`, which sends [the grocery ticks waiting on the device](../features/groceries.md#ticks-on-a-device), so a tick keeps going on any tab and its toasts show there. A new account that has not passed the first run sees [the first-run page](first-run.md) in place of the shell, on the same address, and so does a user with no targets who opens it again from a day.
@@ -73,13 +77,16 @@ No signed-in page puts user data in its server-rendered HTML. Each renders on th
 
 `AppShell` in `apps/web/src/components/shell/` is the full height of the viewport (`h-dvh`). `<main>` is the only scroll container, so the header and the tab bar never move. An open sheet locks `<main>` alone.
 
-- Below `md`: `AppHeader`, `OfflineStrip`, `<main>`, then `TabBar`.
-- From `md`: `SideRail` at the left, 14rem wide, with the wordmark and the same four links, and the header, the offline line and `<main>` beside it.
+- Below `md`: `AppHeader`, `<main>`, then `TabBar`.
+- From `md`: `SideRail` at the left, 14rem wide, with the wordmark and the same four links, and the header and `<main>` beside it.
+- `OfflineStrip` is fixed and mounted beside `ToastRegion`, outside the column. It hangs from the toasts' line and sits in the toasts' box, `offlineStripLine` and `offlineStrip` in `apps/web/src/components/ui/styles/toasts.ts`, one layer under the toast at `zShell` (30).
 - `TabBar` is `md:hidden` and `SideRail` is `hidden md:flex`. Both are mounted and CSS shows one, so the first paint is right at any width.
 - From `md` every tab shares one centred 40rem column, the header's, so the title sits at the same place on the three tabs that show one and the header's rule spans exactly the content under it. `PageContainer` holds the column and the one horizontal gutter. The Day tab, with no title to line up with, widens to 64rem from `lg` (`wide`) for its two columns.
 - The rail's wordmark sits on the page title's baseline.
 - What stays in view while the page scrolls sits at z-index 20 (`zPageHeader`), inside `<main>`: the Day tab's date bar and launcher, and the grocery list's aisle names that stay in view. The header, the tab bar and the rail sit at 30, the toast at 40, and the sheets at 50. The ladder is in `apps/web/src/components/ui/styles/base.ts`.
-- The tab bar's cell height is the token `--spacing-tab-bar`, which the toast's place above it reads too.
+- The tab bar's cell height is the token `--spacing-tab-bar`, which the toast's place and the offline strip's above it read too.
+- A page's plain end room is the token `--spacing-page-end`: the offline strip's reach (`--spacing-offline-strip` and the hang, `--spacing-hang` on a phone and `--spacing-hang-md` from `md`) and `--spacing-hang` of air. `PageContainer` takes it unless the page asks for a toast's room.
+- From `md` `<main>` keeps the bottom inset at its end (`scrollAreaEnd` in `apps/web/src/components/ui/styles/toasts.ts`), because it runs under the home indicator while the toasts' line hangs above it.
 - The room a page keeps at its end for a toast is the token `--spacing-toast-clearance`, which `PageContainer` takes with `clearToast="full"`. `--spacing-toast-clearance-half` is half of it, for `clearToast="half"`.
 
 `tabs.ts` lists the four tabs, their paths and icons, and `tabOf()` names the tab a path belongs to.
@@ -141,11 +148,11 @@ A list of rows is built from the recipes in `apps/web/src/components/ui/styles/r
 
 ### Safe areas
 
-The header pads by `--safe-top` and the side insets, the tab bar by `--safe-bottom` and the side insets, the rail by `--safe-top` and `--safe-left`, the page gutter by the side insets (`--page-pad-left` and `--page-pad-right`, which a page's chip row bleeds through), and a sheet's footer by `--safe-bottom`. The tokens come from `globals.css`, which is the only file that reads the device's insets.
+The header pads by `--safe-top` and the side insets, the tab bar by `--safe-bottom` and the side insets, the rail by `--safe-top` and `--safe-left`, the page gutter by the side insets (`--page-pad-left` and `--page-pad-right`, which a page's chip row bleeds through), and a sheet's footer by `--safe-bottom`. A toast and the offline strip hang above the tab bar and `--safe-bottom`, and take their sides from `--page-pad-left` and `--page-pad-right`, so they line up with the page's column on a phone held sideways too. From a tablet's width `<main>` pads its end by `--safe-bottom`, so every page's end room still clears them over a home indicator. Measured at 844 by 390 with 44 pixel side insets, the column, a toast and the strip all span 256 to 768 pixels. The tokens come from `globals.css`, which is the only file that reads the device's insets.
 
 ### Data and refresh
 
-The shell reads nothing from the server. The offline line follows `useOnlineStatus` and the auth context's `offline` state.
+The shell reads nothing from the server. The offline strip follows `useOnlineStatus` and the auth context's `offline` state.
 
 ### Known gaps
 
@@ -154,5 +161,5 @@ The shell reads nothing from the server. The offline line follows `useOnlineStat
 ## Features on this page
 
 - [Authentication](../features/authentication.md): the session every tab sits behind.
-- [Installable app](../features/installable-app.md): the offline line, the cached pages and the safe areas.
+- [Installable app](../features/installable-app.md): the offline strip, the cached pages and the safe areas.
 - [Appearance](../features/appearance.md): the theme every tab paints in.

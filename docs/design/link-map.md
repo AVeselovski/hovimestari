@@ -38,7 +38,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the browser chrome colour, `theme-color`                         | `features/appearance.md#the-browser-chrome-colour`                      | `### The browser chrome colour`                  |
 | installing the app, home screen                                  | `features/installable-app.md#installing`                                | `### Installing`                                 |
 | the web manifest                                                 | `features/installable-app.md#the-manifest`                              | `### The manifest`                               |
-| offline, the offline line                                        | `features/installable-app.md#without-a-network`                         | `### Without a network`                          |
+| offline, the offline strip                                       | `features/installable-app.md#without-a-network`                         | `### Without a network`                          |
+| the offline strip's reach, a page's end room                     | `features/installable-app.md#offline-state`                             | `### Offline state`                              |
 | the service worker, cached pages                                 | `features/installable-app.md#the-service-worker`                        | `### The service worker`                         |
 | safe areas, insets                                               | `features/installable-app.md#safe-areas`                                | `### Safe areas`                                 |
 | the app shell, tabs, tab bar, side rail                          | `app/shell.md`                                                          | Doc                                              |

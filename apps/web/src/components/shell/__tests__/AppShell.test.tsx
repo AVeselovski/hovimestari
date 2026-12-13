@@ -1,3 +1,4 @@
+import { scrollAreaEnd } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { fakeAuth } from "../../../__tests__/helpers/auth";
@@ -82,6 +83,13 @@ describe("AppShell", () => {
     );
   });
 
+  it("keeps the bottom inset at the end of <main> from md, where the toasts' line hangs above it", () => {
+    render(<AppShell>{null}</AppShell>);
+    // offlineRoom.test.ts adds up why: from md <main> runs under the home indicator, the strip and a toast do not.
+    expect(scrollAreaEnd.split(/\s+/)).toEqual(["md:pb-(--safe-bottom)"]);
+    expect(screen.getByRole("main").className.split(/\s+/)).toContain("md:pb-(--safe-bottom)");
+  });
+
   it("pads the header, the tab bar and the rail clear of the safe areas", () => {
     render(<AppShell>{null}</AppShell>);
     const [rail, bar] = screen.getAllByRole("navigation", { name: "Main" });
@@ -90,7 +98,7 @@ describe("AppShell", () => {
     expect(rail.className).toContain("var(--safe-left)");
   });
 
-  it("shows the offline line while the browser is offline", () => {
+  it("shows the offline strip while the browser is offline", () => {
     render(<AppShell>{null}</AppShell>);
     expect(screen.queryByText("You are offline.")).not.toBeInTheDocument();
     act(() => {
@@ -105,7 +113,7 @@ describe("AppShell", () => {
     expect(screen.queryByText("You are offline.")).not.toBeInTheDocument();
   });
 
-  it("shows the offline line while the server cannot be reached", () => {
+  it("shows the offline strip while the server cannot be reached", () => {
     jest.mocked(useAuth).mockReturnValue(fakeAuth("offline"));
     render(<AppShell>{null}</AppShell>);
     expect(screen.getByRole("status")).toHaveTextContent("You are offline.");

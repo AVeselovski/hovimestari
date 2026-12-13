@@ -513,11 +513,10 @@ describe("DayTab, the header", () => {
     expect(css).toContain("--day-header-height: calc(var(--day-header-top) + 3rem + var(--day-header-clear));");
     const contentTop = Number(md![1]) + 3 + rem("--day-header-clear") + rem("--day-header-rest");
     // Measured on a production build: the tallest summary at 1024 wide
-    // (a past day with both notes and five-digit figures, 380px), and the
-    // offline line that pushes <main> down (37px).
+    // (a past day with both notes and five-digit figures, 380px). The offline
+    // strip is laid over the page inside the toast's room, so it adds nothing.
     const tallestSummary = 23.75;
-    const offlineLine = 2.3125;
-    const sum = contentTop + tallestSummary + rem("--spacing-toast-clearance") + offlineLine;
+    const sum = contentTop + tallestSummary + rem("--spacing-toast-clearance");
     expect(threshold).toBeGreaterThanOrEqual(sum);
     // Rounded up, never padded far past it, or a laptop screen loses the staying summary.
     expect(threshold - sum).toBeLessThan(0.5);
