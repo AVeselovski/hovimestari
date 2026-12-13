@@ -134,6 +134,13 @@
       "when": 1797160478856,
       "tag": "0018_list_left_out",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797195228565,
+      "tag": "0019_list_left_out_action",
+      "breakpoints": true
     }
   ]
 }

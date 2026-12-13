@@ -160,6 +160,12 @@ export const EVERY_ACTION: Record<AssistantChangeAction, () => AssistantChange> 
     change("targets.set", { entity: "targets", effectiveFrom: "2026-12-01", before: null, after: ranges }),
   "targets.removed": () =>
     change("targets.removed", { entity: "targets", effectiveFrom: "2026-12-01", before: ranges, after: null }),
+  "list_left_out.set": () =>
+    change("list_left_out.set", {
+      entity: "list_left_out",
+      before: { kinds: [], sources: [] },
+      after: { kinds: ["recipe"], sources: ["Calori"] },
+    }),
   "grocery_list.days_set": () =>
     change("grocery_list.days_set", {
       entity: "grocery_list",

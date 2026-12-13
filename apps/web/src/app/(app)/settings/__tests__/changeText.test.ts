@@ -375,6 +375,20 @@ describe("changeText: one line per recorded action", () => {
       read(change("targets.removed", { entity: "targets", effectiveFrom: "2026-12-01", before, after: null })),
     ).toEqual(["Removed the targets from 1 December 2026", "Calories 1900 to 2300 kcal · Protein 130.5 to 170 g"]);
   });
+
+  it("set_list_left_out, whatever it left out, and a summary of another kind as any change", () => {
+    const before = { kinds: [], sources: [] };
+    const after = { kinds: ["recipe" as const], sources: ["Calori"] };
+    expect(read(change("list_left_out.set", { entity: "list_left_out", before, after }))).toEqual([
+      "Changed what From your library leaves out",
+    ]);
+    expect(read(change("list_left_out.set", { entity: "list_left_out", before: after, after: before }))).toEqual([
+      "Changed what From your library leaves out",
+    ]);
+    expect(read(change("list_left_out.set", { entity: "food", name: "Rahka", changes: [] }))).toEqual([
+      "Made a change",
+    ]);
+  });
 });
 
 describe("changeText: names are data, dates and figures are the device's", () => {

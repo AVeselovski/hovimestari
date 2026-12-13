@@ -11,7 +11,7 @@ import { WRITE_TOOLS } from "../tools/writes/index.js";
 const isWriteTool = (tool: object) => "destructive" in tool || "replay" in tool;
 
 describe("the tool registries", () => {
-  it("hold the 21 read tools and the 34 write tools", () => {
+  it("hold the 21 read tools and the 35 write tools", () => {
     expect(READ_TOOLS).toHaveLength(21);
     expect(WRITE_TOOLS.map((tool) => tool.name)).toEqual([
       "log_food",
@@ -41,6 +41,7 @@ describe("the tool registries", () => {
       "save_cook_as_recipe",
       "set_targets",
       "remove_targets",
+      "set_list_left_out",
       "set_grocery_days",
       "set_grocery_batches",
       "tick_grocery_lines",

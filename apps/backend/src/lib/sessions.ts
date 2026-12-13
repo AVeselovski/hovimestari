@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm"
 import { db } from "../db/index.js";
 import { refreshTokens, users } from "../db/schema/index.js";
 import type { Db, Tx } from "../db/types.js";
+import { leftOutOf } from "../services/reads/listLeftOut.js";
 import { env } from "./env.js";
 import { appError } from "./errors.js";
 import { isUuid } from "./isUuid.js";
@@ -44,8 +45,7 @@ export const meOf = (user: UserRow): Me => ({
   timeZone: user.timeZone,
   // A CHECK keeps the column to the two stores.
   groceryStore: user.groceryStore as GroceryStore,
-  // A CHECK keeps the kinds to the three. setListLeftOut stores both lists normalised.
-  listLeftOut: { kinds: user.listLeftOutKinds, sources: user.listLeftOutSources },
+  listLeftOut: leftOutOf(user),
 });
 
 /**

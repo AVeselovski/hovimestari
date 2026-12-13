@@ -33,6 +33,7 @@ import { portionVisibleTo } from "../foodScope.js";
 import type { ReadContext } from "./context.js";
 import { getDay, getDayRange } from "./days.js";
 import { listFavouriteFoods } from "./foods.js";
+import { leftOutOf } from "./listLeftOut.js";
 import { listRecipes } from "./recipes.js";
 import { listSavedMeals } from "./savedMeals.js";
 
@@ -88,11 +89,11 @@ export async function candidatesOf(ctx: ReadContext): Promise<GapItem[]> {
  */
 export async function storedLeftOut(ctx: ReadContext): Promise<ListLeftOut> {
   const [row] = await ctx.db
-    .select({ kinds: users.listLeftOutKinds, sources: users.listLeftOutSources })
+    .select({ listLeftOutKinds: users.listLeftOutKinds, listLeftOutSources: users.listLeftOutSources })
     .from(users)
     .where(eq(users.id, ctx.userId));
-  // A CHECK keeps the kinds to the three. A user gone meanwhile leaves nothing out of an empty library.
-  return { kinds: row?.kinds ?? [], sources: row?.sources ?? [] };
+  // A user gone meanwhile leaves nothing out of an empty library.
+  return row ? leftOutOf(row) : { kinds: [], sources: [] };
 }
 
 /**

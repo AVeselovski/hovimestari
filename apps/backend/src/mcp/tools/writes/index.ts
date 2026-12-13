@@ -21,6 +21,7 @@ import {
   setGroceryDaysTool,
   tickGroceryLinesTool,
 } from "./groceries.js";
+import { setListLeftOutTool } from "./listLeftOut.js";
 import {
   createSavedMealTool,
   setSavedMealArchivedTool,
@@ -67,6 +68,7 @@ export const WRITE_TOOLS: readonly AnyWriteTool[] = [
   saveCookAsRecipeTool,
   setTargetsTool,
   removeTargetsTool,
+  setListLeftOutTool,
   setGroceryDaysTool,
   setGroceryBatchesTool,
   tickGroceryLinesTool,

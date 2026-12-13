@@ -412,6 +412,9 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
         lines: s.before ? [line(rangesParts(s.before, t))] : [],
       };
     }
+    case "list_left_out.set":
+      // The headline alone: the Day tab's filter sheet shows what is left out now.
+      return of(summary, "list_left_out") ? { headline: t("headline.listLeftOutSet"), lines: [] } : unreadable(t);
     case "deletion.requested": {
       const s = of(summary, "deletion");
       return s ? { headline: t("headline.deletionRequested", { name: s.name }), lines: [] } : unreadable(t);
