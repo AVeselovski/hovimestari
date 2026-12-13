@@ -1542,3 +1542,15 @@
 [frontend-engineer STARTED] (2026-12-13T23:01:26Z) last batch: colour allowlist test, TODO for button hovers, year check from dates, FilterButton props, RowActionButton test, comment wraps
 [reviewer DONE] (2026-12-13) confirmation round PASS WITH FINDINGS on fb7a92a: two minor findings, four nits
 [frontend-engineer DONE] (2026-12-13T23:08:01Z) last batch done: colour allowlist test with red and green proof, RowActionButton suite, year from dates, FilterButton shared props, comments wrapped, TODO for dimmed button hovers
+[backend-engineer STARTED] (2026-12-13T20:51:14Z) own food name beside barcodeInOwnFood on the food detail and get_food
+[backend-engineer DONE] (2026-12-13T20:57:35Z) ownFoodWithBarcode on GET /foods/:id and get_food, tests red then green, docs re-stamped
+[frontend-engineer STARTED] (2026-12-13T20:58:25Z) fault save line, star roll-back order, barcode hint
+[frontend-engineer DONE] (2026-12-13T21:33:28Z) fault save line in one-press writes, failed star in place, barcode hint; web 3514, backend 1988, types 576 green
+[validator DONE] (2026-12-13T22:19:52Z) logged by frontend-engineer, run time not recorded; tip 82c351e: FAIL on docs only (log-sheet and saved-meals sentences on the failed star), code and gates green
+[reviewer DONE] (2026-12-13T22:19:52Z) logged by frontend-engineer, run time not recorded; tip 82c351e: PASS WITH FINDINGS (doc order on the recipe star, failure line places, stale comments, settle in two tests, nits)
+[ui-validator DONE] (2026-12-13T22:19:52Z) logged by frontend-engineer, run time not recorded; tip 82c351e: PASS WITH FINDINGS (Barcode field jumps on the first digit at 320 and 375, unstar case missing from the log sheet doc, three items for TODO)
+[frontend-engineer STARTED] (2026-12-13T22:19:52Z) fix batch on 82c351e: docs (V1-V4, R1, U2), Barcode field jump (U1, U3), failure line hook (R2-R3), tests (V5, R5), nits (R4, R6-R9), TODO (U4-U6)
+[frontend-engineer DONE] (2026-12-13T22:38:02Z) fix batch: docs V1-V4 R1 U2, Barcode hint keeps its room (0 px at 320/375/390/1280), failure hook full/short, Log another fault test, settled star tests, scan order shared, TODO U4-U6 R6; web 3516, backend 1989, types 576 green
+[validator DONE] (2026-12-13T23:00:00Z) logged by frontend-engineer, run time not recorded; confirmation on 2779e43: PASS WITH FINDINGS (refused Barcode gives up the hint's room, two Try again decisions untested, a measurement note in the log sheet doc)
+[frontend-engineer STARTED] (2026-12-13T22:51:46Z) follow-up on 2779e43: refused Barcode keeps the hint's room (N1), Try again decision tests (N2)
+[frontend-engineer DONE] (2026-12-13T23:08:33Z) refused Barcode keeps the hint's room (0 px empty/typed/refused/emptied at 320/375/390/1280), log-sheet doc nit, refused mark and offline gap Try again tests; web 3520 green
