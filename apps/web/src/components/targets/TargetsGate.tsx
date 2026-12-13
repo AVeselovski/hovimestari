@@ -65,7 +65,7 @@ import { TodayProvider } from "./TodayProvider";
 //   doing, so a refetch (at midnight, after a save, after removing the only
 //   change) never unmounts a sheet with typed input in it.
 // - No answer because the device is offline (the read is paused) or the
-//   server failed: the tabs, with the shell's offline line. Only a definite
+//   server failed: the tabs, with the shell's offline strip. Only a definite
 //   answer shows the first-run page by itself. A real offline cold start goes
 //   through the session's `offline` status, not a paused read: the read is
 //   disabled until the session is signed in, then starts with no data, and

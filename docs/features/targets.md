@@ -63,7 +63,7 @@ The web app decides between the first-run page and the tabs on the targets read,
 - No answer yet while the read runs: a spinner, and only on the first decision. Once the tabs have shown, a read that starts later keeps them until it answers.
 - An answer with the first run due: the first-run page, in place of the tabs.
 - Any other answer: the tabs, whatever a later read is doing, so a refetch never closes an open sheet. Removing the only change keeps the tabs.
-- No answer because the device is offline or the server failed: the tabs, with the offline line.
+- No answer because the device is offline or the server failed: the tabs, with the offline strip.
 
 Only a definite answer shows the first-run page by itself, so a person is never asked again because a request failed. An app that starts without a connection has an offline session, and makes no read at all until the session is back. The page has no address of its own, so a deep link survives the gate.
 

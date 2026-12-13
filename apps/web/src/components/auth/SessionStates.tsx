@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 
 /**
  * Offline on a device with no known session: the guest side, never the app.
- * The offline line comes from AuthPage.
+ * The offline strip comes from AuthPage.
  */
 export function OfflineSignedOut(): ReactElement {
   const t = useTranslations("session");

@@ -40,7 +40,7 @@ A session lasts 7 days without use and renews itself while the app is in use. Cl
 
 Signing out ends the session on this device. **Sign out on all devices** asks first, then ends every session, including a renewal or a sign-in that is under way at that moment, and opens the sign-in page on this device. When the server cannot be reached it ends nothing: this device stays signed in and says so. A device that is open at that moment keeps working until its short-lived pass runs out, within 15 minutes, and only while the app is open there. A closed app cannot use it at all. Changing or resetting the password ends every session the same way, and a sign-in that checked the old password just before the change is refused.
 
-When the server cannot be reached, nobody is signed out. A device that was signed in opens the app as usual, says it is offline and tries again on its own, and again as soon as it is back online. A device that was signed out, or never signed in, opens the sign-in side instead, with the same offline line. When the server answers but with a fault of its own, the app keeps the session, says something went wrong and offers **Try again**.
+When the server cannot be reached, nobody is signed out. A device that was signed in opens the app as usual, says it is offline and tries again on its own, and again as soon as it is back online. A device that was signed out, or never signed in, opens the sign-in side instead, with the same offline strip. When the server answers but with a fault of its own, the app keeps the session, says something went wrong and offers **Try again**.
 
 Two tabs, or the installed app beside a browser tab, stay signed in together. Each renews in turn and uses the other's latest renewal.
 

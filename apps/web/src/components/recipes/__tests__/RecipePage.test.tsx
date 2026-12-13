@@ -346,7 +346,7 @@ describe("The recipe page", () => {
     const page = document.querySelector("[data-recipe-page]")!;
     // The page's end room: its padding classes on the container around the page.
     const endRoom = () =>
-      [...page.closest(".pb-toast-clearance, .pb-toast-clearance-half, .pb-12")!.classList].filter((c) =>
+      [...page.closest(".pb-toast-clearance, .pb-toast-clearance-half, .pb-page-end")!.classList].filter((c) =>
         c.startsWith("pb-"),
       );
     const endsInDelete = () =>

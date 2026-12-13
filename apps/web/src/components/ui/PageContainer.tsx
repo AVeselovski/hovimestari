@@ -13,8 +13,11 @@ import type { ReactElement, ReactNode } from "react";
 /** The horizontal gutter, shared with the header so the two line up. */
 export const PAGE_GUTTER_CLASS = "pr-(--page-pad-right) pl-(--page-pad-left)";
 
-/** More room under the last panel than above the first, so a page never ends flush against the tab bar. */
-export const PAGE_VERTICAL_PADDING_CLASS = "pt-6 pb-12";
+/**
+ * More room under the last panel than above the first, so a page never ends flush against the tab bar. The end
+ * room is `--spacing-page-end`: 3rem on a phone, more from `md`, so the offline strip covers nothing at the end.
+ */
+export const PAGE_VERTICAL_PADDING_CLASS = "pt-6 pb-page-end";
 
 /** The end room of a page whose last rows a toast can cover: the tallest toast and its gap. */
 export const PAGE_TOAST_END_CLASS = "pb-toast-clearance";

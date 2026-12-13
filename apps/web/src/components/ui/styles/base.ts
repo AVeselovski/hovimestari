@@ -16,6 +16,9 @@ export const touchTarget = "max-md:min-h-11 max-md:min-w-11";
 export const touchHitArea =
   "relative after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-['']";
 
+/** The guest pages' column: 26rem wide from `md`, centred, with the phone's gutter. */
+export const authColumn = "mx-auto max-w-auth px-4";
+
 /**
  * The z-index ladder. Page content sits at the default. A page's own header
  * that stays in view while its content scrolls under it sits at 20. The
