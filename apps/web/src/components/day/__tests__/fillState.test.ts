@@ -67,6 +67,7 @@ function sheetProposal(items: Record<string, GapItem[]>): FillSheetProposal {
       return { date, before, targets, gap: null, items: its, after: before, afterGap: null, closes: false };
     }),
     repeats: [],
+    leftOut: { kinds: [], sources: [] },
   };
   return proposalOf(answer);
 }

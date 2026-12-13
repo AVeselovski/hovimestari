@@ -1,6 +1,6 @@
-import { sortedSources, sourcesOf } from "@/components/log/mealFilter";
+import { sourcesOf } from "@/components/log/mealFilter";
 import { sameTag, tagsInUse } from "@/components/recipes/tags";
-import { MAX_RECIPE_TAGS, type RecipeSummary, type SavedMeal } from "@hovimestari/types";
+import { MAX_RECIPE_TAGS, sortedSources, type RecipeSummary, type SavedMeal } from "@hovimestari/types";
 import { boundCount, filterCount, type ListFilter } from "./listFilterDraft";
 
 // ---------------------------------------------------------------------------

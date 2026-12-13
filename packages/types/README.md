@@ -34,12 +34,13 @@ entries.ts     Entry kinds and statuses, the limits, the add, patch, status, cop
 errors.ts      ERROR_CODES, ErrorCode, ApiError with the line a recipe refusal names and a refusal's details, ErrorDetails, and isErrorCode
 figures.ts     Figures, positions, and the one figure computation: entryFigures, with a scale per 100 g, meal, serving or whole, totalOf, averageOf, positionOf, gramsForPortion, and the integer helpers scaled and divRound
 foods.ts       Food sources, Fineli portion units, food-name languages, the food, portion, list and last amount shapes, favourites, the search query and its answer of two lists, or three with the person's own foods apart (`FoodSearchResultSchema`), the query of the products looked up by barcode, the own food and portion bodies (a new own food's barcode must be well formed), BarcodeSchema, macroSumWithinLimit and hasSearchableWord
-gap.ts         The suggestion list: its query and limits, the item and suggestion shapes, recipeGapItem, mealGapItem and foodGapItem, and rankCandidates, the rule that orders it
+gap.ts         The suggestion list: its query and limits, the item and suggestion shapes, recipeGapItem, mealGapItem and foodGapItem, rankCandidates, the rule that orders it, and itemSource and withoutLeftOut, which take out what the person leaves out
 gapFill.ts     Filling days: the fill's limits, the propose and alternatives bodies, the plan body built from an add, a proposal's day and repeats, proposeFill, the rule run day by day, fillOutcome, repeatsOf and gapItemAt
 groceries.ts   The grocery list's aisles, choices, stores, limits and key patterns, its line, recipe and list shapes, the write bodies, groceryNameKey, fineliAisle with its two class tables, the search words and storeSearchUrl
 groceryList.ts buildGroceryList, the one rule that works out the list from the plan and the person's rows, batchHolds and moreToBuy, which decides whether a tick or a removal still holds
 gtin.ts        A barcode's digits: checkDigitOf, hasValidCheckDigit, expandUpcE for a UPC-E, isWellFormedBarcode, whether digits can be a barcode at all, and sameBarcode, whether two barcodes are one code
 listFilter.ts  What the Library's lists share: fold, which lowers the case and takes off accents, byNameThenId, the name order, MAX_FILTER_QUERY_LENGTH, FigureBoundsSchema and withinBounds, bounds on protein and energy as shown, filterMeals and sortMeals, and the food filter
+listLeftOut.ts What the gap's list leaves out: GAP_KINDS, the stored shape, the PUT body, normalLeftOut, sameLeftOut and NOTHING_LEFT_OUT
 log.ts         A recent item, a food, a saved meal or a recipe with its last amount, and the recents query
 query.ts       queryFlag, a query string's `true` or `false` read as a boolean
 recipeFigures.ts  recipeBasis, one serving of a recipe from its counted lines, and scaleRecipe, its lines at another number of servings

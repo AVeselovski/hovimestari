@@ -201,7 +201,7 @@ await describeWithDb("gap suggestions", (suite) => {
     });
 
     it("answers no gap, no suggestions and no count on a past day and on a day without targets", async () => {
-      const empty = { gap: null, suggestions: [], overCount: 0 };
+      const empty = { gap: null, suggestions: [], overCount: 0, leftOut: { kinds: [], sources: [] }, leftOutCount: 0 };
       expect(await suggestions(user, addDays(TODAY, -1), { includeOver: "true" })).toEqual({
         date: addDays(TODAY, -1),
         ...empty,

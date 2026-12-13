@@ -6,6 +6,7 @@ import type { EntryActions } from "@/hooks/useEntryActions";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
+import { useListLeftOut } from "@/hooks/useListLeftOut";
 import { useSentIds } from "@/hooks/useSentIds";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
@@ -34,6 +35,7 @@ import {
   type FillSheetProposal,
 } from "./fillState";
 import { suggestionName } from "./gapLine";
+import { LeftOutLine } from "./LeftOutLine";
 import { SwapSheet } from "./SwapSheet";
 
 // ---------------------------------------------------------------------------
@@ -65,6 +67,10 @@ import { SwapSheet } from "./SwapSheet";
 // - A read that fails says so in the footer line, and the view stays: a
 //   server without the fill routes answers 404, which reads "The proposal
 //   did not load." and nothing else changes.
+// - The days view says what the list leaves out (`LeftOutLine`), the line
+//   the Day tab shows under From your library. It has no control of its
+//   own: Filter there changes it. A proposal built under another choice,
+//   after a change on another device, makes that choice the one in force.
 // - The toast shows once the sheet has slid out. Focus is back on Fill
 //   days, brought into view when the new entries pushed it off screen.
 // ---------------------------------------------------------------------------
@@ -94,6 +100,7 @@ export function FillSheet({ open, returnFocusTo, onClose, onSaved, fromDate, act
   const failureLine = useFailureLine("form");
   const offline = useKnownOffline();
   const { today } = useToday();
+  const listed = useListLeftOut();
   const id = useId();
   const boxId = (date: string): string => `${id}-day-${date}`;
 
@@ -192,6 +199,7 @@ export function FillSheet({ open, returnFocusTo, onClose, onSaved, fromDate, act
     try {
       const answer = await proposeFill({ dates, shownBefore });
       const next = proposalOf(answer);
+      listed.adopt(next.leftOut);
       shownRef.current = addShown(shownBefore, shownOf(next));
       setProposal(next);
       setView("proposal");
@@ -350,14 +358,17 @@ export function FillSheet({ open, returnFocusTo, onClose, onSaved, fromDate, act
               onRemove={remove}
             />
           ) : (
-            <FillDays
-              read={read}
-              today={today}
-              ticked={ticked ?? new Set()}
-              onTick={tick}
-              noneChosen={noneChosen}
-              boxId={boxId}
-            />
+            <>
+              <LeftOutLine leftOut={listed.leftOut} className="mb-3" />
+              <FillDays
+                read={read}
+                today={today}
+                ticked={ticked ?? new Set()}
+                onTick={tick}
+                noneChosen={noneChosen}
+                boxId={boxId}
+              />
+            </>
           )}
         </div>
       )}

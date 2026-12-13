@@ -34,6 +34,8 @@ export interface CheckboxProps {
   onChange: (checked: boolean) => void;
   id?: string;
   disabled?: boolean;
+  /** Takes focus when it mounts, as the first control of a form sheet from `md` does. */
+  autoFocus?: boolean;
   /** Partial selection: a dash instead of the tick. */
   indeterminate?: boolean;
   "aria-label"?: string;
@@ -52,6 +54,7 @@ export function Checkbox({
   onChange,
   id,
   disabled,
+  autoFocus,
   indeterminate = false,
   className = "",
   rowMain = false,
@@ -73,6 +76,7 @@ export function Checkbox({
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.checked)}
         {...aria}
         className={[

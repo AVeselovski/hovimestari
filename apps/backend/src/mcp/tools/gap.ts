@@ -35,7 +35,8 @@ export const getSuggestionsTool = defineTool({
     "And the person's own recipes, saved meals and favourite foods they have eaten, in the app's fixed order against that gap, " +
     "each with the amount they had last time, its figures, and after: the day's planned reading with it added. " +
     "Items that would take the planned kcal past the upper bound are left out unless includeOver, and overCount counts them. " +
-    "A past day or a day without targets answers gap null and no suggestions.",
+    "A past day or a day without targets answers gap null and no suggestions. " +
+    "Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names them, and leftOutCount counts the items it took out.",
   inputSchema: z.strictObject({
     date: DayDate,
     includeOver: z
@@ -83,6 +84,7 @@ export const proposeFillTool = defineTool({
     `It stops at the floor and the lower bound, when nothing fits and covers anything, or at ${MAX_FILL_ITEMS} items. Entries already on a day stay. ` +
     "Each day answers before (its withPlan reading now), its items with their add fields and figures, after (withPlan with them added), and closes. " +
     "closes false means the rule's proposal does not reach the floor and the lower bound. repeats lists each recipe proposed on two days or more. " +
+    "Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names them. " +
     "Nothing is written.",
   inputSchema: z
     .strictObject({
@@ -121,7 +123,8 @@ export const getFillAlternativesTool = defineTool({
   description:
     `Up to ${MAX_FILL_ALTERNATIVES} items of the person's library that fit a day of a proposal in place of one of its items, in get_suggestions' order, ` +
     "ranked against the day with the rest of its proposal added. Every item of the proposal counts as used on its date, and the day's own items are left out. " +
-    "An item the day keeps that is no longer in the library is refused: ask propose_fill for a new proposal.",
+    "An item the day keeps that is no longer in the library is refused: ask propose_fill for a new proposal. " +
+    "Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names them.",
   inputSchema: z
     .strictObject({
       date: DayDate.describe("The day of the item to replace, today or later."),

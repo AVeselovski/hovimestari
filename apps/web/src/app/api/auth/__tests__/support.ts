@@ -54,6 +54,7 @@ export function grant(): { accessToken: string; refreshToken: string; user: Reco
       foodNameLanguage: "en",
       timeZone: "Europe/Helsinki",
       groceryStore: "s_kaupat",
+      listLeftOut: { kinds: [], sources: [] },
     },
   };
 }

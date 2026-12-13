@@ -213,11 +213,13 @@ export function dayRangeQuery(from: string, to: string) {
  * Fresh for 30 seconds, and read again when the page is shown or the
  * connection returns, as a day is. It is a read and is never patched: every
  * write that changes a day, the library or the targets drops it
- * (`lib/invalidation.ts`).
+ * (`lib/invalidation.ts`). Keyed by the choice of what the list leaves out
+ * (`leftOutKey` in lib/leftOut.ts) too, so a list ranked under one choice
+ * never shows beside another.
  */
-export function suggestionsQuery(date: string, includeOver: boolean) {
+export function suggestionsQuery(date: string, includeOver: boolean, leftOut: string) {
   return queryOptions({
-    queryKey: queryKeys.suggestionList(date, includeOver),
+    queryKey: queryKeys.suggestionList(date, includeOver, leftOut),
     queryFn: ({ signal }) => getSuggestions(date, includeOver, { signal }),
     staleTime: STALE.live,
     refetchOnWindowFocus: true,

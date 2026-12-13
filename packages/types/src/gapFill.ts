@@ -20,6 +20,7 @@ import {
   type SuggestionAdd,
 } from "./gap.js";
 import { byNameThenId } from "./listFilter.js";
+import { ListLeftOutSchema, NOTHING_LEFT_OUT } from "./listLeftOut.js";
 import { TargetRangesSchema, type TargetRanges } from "./targets.js";
 
 // ---------------------------------------------------------------------------
@@ -30,7 +31,7 @@ import { TargetRangesSchema, type TargetRanges } from "./targets.js";
 // at six items. A proposal is never stored. The server answers it, and the
 // fill sheet recomputes a day after a swap or a removal with fillOutcome.
 //
-// This file imports gap.ts, days.ts and dayGap.ts. None imports it back.
+// This file imports gap.ts, days.ts, dayGap.ts and listLeftOut.ts. None imports it back.
 // ---------------------------------------------------------------------------
 
 /** How many dates one fill takes at most. */
@@ -67,6 +68,8 @@ export const FillProposalSchema = z.object({
   days: z.array(FillDaySchema),
   /** Each recipe proposed on two days or more, with those dates in order. */
   repeats: z.array(z.object({ recipeId: z.uuid(), name: z.string(), dates: z.array(IsoDateSchema) })),
+  /** What the person leaves out of the list, which the proposal was made without. Nothing, from a server without it. */
+  leftOut: ListLeftOutSchema.default(NOTHING_LEFT_OUT),
 });
 
 /** Whether no date of `dates` is given twice. */
@@ -138,10 +141,16 @@ export const PlanEntriesBodySchema = z.object({
 });
 
 /** What `POST /fills/alternatives` answers: the fitting items for the day, ranked with the rest of its proposal added. */
-export const FillAlternativesSchema = z.object({ alternatives: z.array(SuggestionSchema) });
+export const FillAlternativesSchema = z.object({
+  alternatives: z.array(SuggestionSchema),
+  /** What the person leaves out of the list, which no alternative is. Nothing, from a server without it. */
+  leftOut: ListLeftOutSchema.default(NOTHING_LEFT_OUT),
+});
 
 export type FillDay = z.infer<typeof FillDaySchema>;
 export type FillProposal = z.infer<typeof FillProposalSchema>;
+/** A proposal as the fill's rule answers it, before the service adds what was left out. */
+export type FillProposalDays = Omit<FillProposal, "leftOut">;
 export type FillProposeBody = z.infer<typeof FillProposeBodySchema>;
 export type FillAlternativesBody = z.infer<typeof FillAlternativesBodySchema>;
 export type FillAlternatives = z.infer<typeof FillAlternativesSchema>;
@@ -277,7 +286,7 @@ function helps(item: GapItem, planned: DayReading, targets: TargetRanges): boole
  * A day stops at the floor and the lower bound, when nothing fits and helps,
  * or at six items. A day without targets gets no items. The fill only adds.
  */
-export function proposeFill({ days, candidates, uses, shownBefore = [] }: FillInput): FillProposal {
+export function proposeFill({ days, candidates, uses, shownBefore = [] }: FillInput): FillProposalDays {
   const used: ItemUse[] = [...uses, ...shownBefore];
   const proposed: FillDay[] = [];
   for (const start of [...days].sort((a, b) => a.date.localeCompare(b.date))) {

@@ -44,6 +44,8 @@ export const meOf = (user: UserRow): Me => ({
   timeZone: user.timeZone,
   // A CHECK keeps the column to the two stores.
   groceryStore: user.groceryStore as GroceryStore,
+  // A CHECK keeps the kinds to the three. setListLeftOut stores both lists normalised.
+  listLeftOut: { kinds: user.listLeftOutKinds, sources: user.listLeftOutSources },
 });
 
 /**

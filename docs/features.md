@@ -28,7 +28,7 @@ Feature docs and page docs are two different axes. A feature doc says what a fea
 
 ## The gap
 
-- **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule, and a proposal by the same rule that fills the days the person chooses, to plan in one write. The Day tab lists them under the entries and fills the days the person ticks, with swaps, removals and a different proposal, and a connected assistant reads them, proposes a fill and plans it.
+- **[The gap](features/the-gap.md)**: what a day's plan still lacks to reach the protein floor and the calorie range, on today and later days with targets, and the person's own recipes, saved meals and favourite foods they have eaten, each at their last amount, ranked against it by one documented rule, and a proposal by the same rule that fills the days the person chooses, to plan in one write. The kinds and saved-meal sources the person leaves out, stored on their account, are left out of both. The Day tab lists them under the entries and fills the days the person ticks, with swaps, removals and a different proposal, and a connected assistant reads them, proposes a fill and plans it.
 
 ## Groceries
 

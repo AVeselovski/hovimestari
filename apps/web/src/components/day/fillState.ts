@@ -1,3 +1,4 @@
+import { leftOutOf } from "@/lib/leftOut";
 import { newId } from "@/lib/newId";
 import {
   fillOutcome,
@@ -10,6 +11,7 @@ import {
   type FillProposal,
   type GapItem,
   type ItemUse,
+  type ListLeftOut,
   type PlanEntry,
   type TargetRanges,
 } from "@hovimestari/types";
@@ -55,6 +57,8 @@ export interface FillSheetDay {
 /** A proposal as the sheet holds it. */
 export interface FillSheetProposal {
   days: FillSheetDay[];
+  /** What the list left out when the server made the proposal. */
+  leftOut: ListLeftOut;
 }
 
 /** A proposal as the server answered it, each item with a slot and an id of its own. */
@@ -67,6 +71,7 @@ export function proposalOf(answer: FillProposal): FillSheetProposal {
       rows: day.items.map((item) => ({ slot: newId(), id: newId(), item })),
       proposedNone: day.items.length === 0,
     })),
+    leftOut: leftOutOf(answer),
   };
 }
 
@@ -82,6 +87,7 @@ export function outcomeOf(day: FillSheetDay): { after: DayReading; afterGap: Day
 /** The proposal without the row in `slot`. */
 export function withoutRow(proposal: FillSheetProposal, slot: string): FillSheetProposal {
   return {
+    ...proposal,
     days: proposal.days.map((day) =>
       day.rows.some((row) => row.slot === slot) ? { ...day, rows: day.rows.filter((row) => row.slot !== slot) } : day,
     ),
@@ -91,6 +97,7 @@ export function withoutRow(proposal: FillSheetProposal, slot: string): FillSheet
 /** The proposal with `item` in the row in `slot`, under a new id. The row keeps its place. */
 export function withSwap(proposal: FillSheetProposal, slot: string, item: GapItem): FillSheetProposal {
   return {
+    ...proposal,
     days: proposal.days.map((day) =>
       day.rows.some((row) => row.slot === slot)
         ? { ...day, rows: day.rows.map((row) => (row.slot === slot ? { slot, id: newId(), item } : row)) }

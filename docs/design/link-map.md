@@ -92,6 +92,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the week sheet, the Week button                                  | `app/day.md#the-week`                                                   | `### The week`                                   |
 | entry rows, mark eaten, Mark all eaten                           | `app/day.md#the-entries`                                                | `### The entries`                                |
 | From your library, the gap on the Day tab, its +                 | `app/day.md#from-your-library`                                          | `### From your library`                          |
+| the list's filter sheet, What to list, Filter on the Day tab     | `app/day.md#the-lists-filter-sheet`                                     | `### The list's filter sheet`                    |
 | entry sheet                                                      | `app/day.md#the-entry-sheet`                                            | `### The entry sheet`                            |
 | the copy sheet, Copy in the Entries row                          | `app/day.md#the-copy-sheet`                                             | `### The copy sheet`                             |
 | the fill sheet, Fill days, the swap sheet                        | `app/day.md#the-fill-sheet`                                             | `### The fill sheet`                             |
@@ -219,21 +220,23 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 
 ## The gap
 
-| Concept                                           | Home                                                    | Heading                                 |
-| ------------------------------------------------- | ------------------------------------------------------- | --------------------------------------- |
-| the gap, closed, a day's distances                | `features/the-gap.md#what-the-gap-is`                   | `### What the gap is`                   |
-| the ranked list, suggestions, candidates          | `features/the-gap.md#the-list`                          | `### The list`                          |
-| the rule, bands, quarters, recency                | `features/the-gap.md#how-the-list-is-ordered`           | `### How the list is ordered`           |
-| `gapOf`, the gap in code                          | `features/the-gap.md#the-gap-in-code`                   | `### The gap in code`                   |
-| `candidatesOf`, `usesOf`, last amounts            | `features/the-gap.md#the-candidates-and-their-uses`     | `### The candidates and their uses`     |
-| `rankCandidates`, the rule in code                | `features/the-gap.md#the-rule-in-code`                  | `### The rule in code`                  |
-| `suggestionsQuery`, the list in the web app       | `features/the-gap.md#the-list-in-the-web-app`           | `### The list in the web app`           |
-| `FillSheet`, `fillState`, the fill in the web app | `features/the-gap.md#the-fill-in-the-web-app`           | `### The fill in the web app`           |
-| filling days, a proposal, repeats                 | `features/the-gap.md#filling-days`                      | `### Filling days`                      |
-| swap, alternatives, a different proposal          | `features/the-gap.md#a-different-proposal-and-swapping` | `### A different proposal and swapping` |
-| a day the fill leaves open                        | `features/the-gap.md#when-the-fill-leaves-a-day-open`   | `### When the fill leaves a day open`   |
-| `proposeFill`, `fillOutcome`, the fill in code    | `features/the-gap.md#the-fill-in-code`                  | `### The fill in code`                  |
-| `planEntries`, its locks and ids                  | `features/the-gap.md#planning-in-code`                  | `### Planning in code`                  |
+| Concept                                             | Home                                                    | Heading                                 |
+| --------------------------------------------------- | ------------------------------------------------------- | --------------------------------------- |
+| the gap, closed, a day's distances                  | `features/the-gap.md#what-the-gap-is`                   | `### What the gap is`                   |
+| the ranked list, suggestions, candidates            | `features/the-gap.md#the-list`                          | `### The list`                          |
+| the rule, bands, quarters, recency                  | `features/the-gap.md#how-the-list-is-ordered`           | `### How the list is ordered`           |
+| `gapOf`, the gap in code                            | `features/the-gap.md#the-gap-in-code`                   | `### The gap in code`                   |
+| `candidatesOf`, `usesOf`, last amounts              | `features/the-gap.md#the-candidates-and-their-uses`     | `### The candidates and their uses`     |
+| `rankCandidates`, the rule in code                  | `features/the-gap.md#the-rule-in-code`                  | `### The rule in code`                  |
+| leaving out kinds and sources, `listLeftOut`        | `features/the-gap.md#leaving-things-out-of-the-list`    | `### Leaving things out of the list`    |
+| `withoutLeftOut`, `storedLeftOut`, `setListLeftOut` | `features/the-gap.md#leaving-things-out-in-code`        | `### Leaving things out in code`        |
+| `suggestionsQuery`, the list in the web app         | `features/the-gap.md#the-list-in-the-web-app`           | `### The list in the web app`           |
+| `FillSheet`, `fillState`, the fill in the web app   | `features/the-gap.md#the-fill-in-the-web-app`           | `### The fill in the web app`           |
+| filling days, a proposal, repeats                   | `features/the-gap.md#filling-days`                      | `### Filling days`                      |
+| swap, alternatives, a different proposal            | `features/the-gap.md#a-different-proposal-and-swapping` | `### A different proposal and swapping` |
+| a day the fill leaves open                          | `features/the-gap.md#when-the-fill-leaves-a-day-open`   | `### When the fill leaves a day open`   |
+| `proposeFill`, `fillOutcome`, the fill in code      | `features/the-gap.md#the-fill-in-code`                  | `### The fill in code`                  |
+| `planEntries`, its locks and ids                    | `features/the-gap.md#planning-in-code`                  | `### Planning in code`                  |
 
 ## Groceries
 

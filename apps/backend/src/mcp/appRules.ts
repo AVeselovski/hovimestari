@@ -56,7 +56,7 @@ A cook is one batch made from a recipe, with its own lines and the servings it g
 
 ## 10. The gap and the list
 *(Sources: the-gap.md)*
-gap is what a day with targets, today or later, still lacks with everything on it eaten: proteinToFloorG and energyToLowerKcal. energyToUpperKcal is the room left below the upper bound, and energyPastUpperKcal how far past it the plan is. All four are withPlan figures, so say they are the planned reading. closed means protein is at the floor and energy at the lower bound, or past them. A past day and a day without targets have gap null. get_suggestions lists the person's own recipes, saved meals and the favourite foods they have eaten, for a day, in the app's fixed order. First comes how much of the protein to the floor each one covers, in quarters, or of the calories to the lower bound once the floor is reached. Then the one used furthest from that day, before or after it, then calories, then the name. Each comes with the amount the person had last time, its figures, and after: the day's planned reading with it added. Items past the upper calorie bound are left out unless includeOver, and overCount counts them. The order is the person's library ranked by a rule. Quote it as "the app lists", never as the app's view of what to eat. propose_fill fills chosen days, today or later, from that order: it takes the first item that covers some of what is open, counts it as used, and ranks again, up to six items a day. Each day comes with its items, after, afterGap and closes. A day left open is as near as the app's rule gets. Say which days stay open, with afterGap. repeats lists the recipes on more than one day. shownBefore counts items already shown as used, so a new proposal starts elsewhere. get_fill_alternatives lists up to five other items for one item of a proposal, in the same order. Neither writes anything.
+gap is what a day with targets, today or later, still lacks with everything on it eaten: proteinToFloorG and energyToLowerKcal. energyToUpperKcal is the room left below the upper bound, and energyPastUpperKcal how far past it the plan is. All four are withPlan figures, so say they are the planned reading. closed means protein is at the floor and energy at the lower bound, or past them. A past day and a day without targets have gap null. get_suggestions lists the person's own recipes, saved meals and the favourite foods they have eaten, for a day, in the app's fixed order. First comes how much of the protein to the floor each one covers, in quarters, or of the calories to the lower bound once the floor is reached. Then the one used furthest from that day, before or after it, then calories, then the name. Each comes with the amount the person had last time, its figures, and after: the day's planned reading with it added. Items past the upper calorie bound are left out unless includeOver, and overCount counts them. The order is the person's library ranked by a rule. Quote it as "the app lists", never as the app's view of what to eat. propose_fill fills chosen days, today or later, from that order: it takes the first item that covers some of what is open, counts it as used, and ranks again, up to six items a day. Each day comes with its items, after, afterGap and closes. A day left open is as near as the app's rule gets. Say which days stay open, with afterGap. repeats lists the recipes on more than one day. shownBefore counts items already shown as used, so a new proposal starts elsewhere. get_fill_alternatives lists up to five other items for one item of a proposal, in the same order. Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names those kinds and sources.
 
 ## 11. The grocery list
 *(Sources: groceries.md)*
@@ -104,15 +104,15 @@ export function appRulesFor(canWrite: boolean): string {
  */
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
-  "authentication.md": "208540af8fded03827938ae6685bfe8948b5719a9db49466b3f3dfa562148424",
-  "connected-ai.md": "0ee4f29975825476b54c687408d9d9c79aa71d0828bc2569c8a63d8b21101cbc",
+  "authentication.md": "1ba2589567d956be34cac1acf14668a709ce6f90bcaab4717b6d7290968ce5bc",
+  "connected-ai.md": "d69f01787cc25aba48ac36428656eb317357cc73ad7ee6c97d733354042ae8cf",
   "days.md": "24bd38fdcd71becb355cf3c1097a209160f66ab1adfcbc6a98838bc120884a71",
   "foods.md": "26ef41a5a305152eb65004b4cb572463d9b0047edb0b9179e4ca33921b0ca545",
   "groceries.md": "0c1565c13a7135b5f26eb6333734a511ef53ca0e91b78250efa8b55186220316",
   "installable-app.md": "ee5d41128ecdb1b179b4f1e1dcc64fffa1db671fe74b0eca374753b0664eda12",
   "quick-logging.md": "e36567b0fc973e650cbed4c8fdd459c6df15cb788851f0e4070d4e9ad10eae1b",
   "recipes.md": "fcf2b2c6445400f47b38bce89ca7b91986d85e1fd37c12bae1a140cba90e71fa",
-  "saved-meals.md": "ed36832c78358cb54d798bfbafe687a54fb54e2d384550532e1fe1a2fbff00c1",
+  "saved-meals.md": "06127b99aad57dfc8b501f3f76e89f7d635c7e65e6d7d9c8ca5dda790988e979",
   "targets.md": "c3a8e3e1dd39115af77c0dee4dafae547d98b9a1a424ec47e4039cda799e553f",
-  "the-gap.md": "b6a7889a35a292afecaf45be33f8470ca1ce99099ae1ecf0bcfa1889bf4fba7a",
+  "the-gap.md": "7cc943e43178c55bed8be31dd5556068b75febf267a12b981207ac6245334177",
 };

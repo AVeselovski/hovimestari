@@ -14,7 +14,7 @@ import type { ReactElement } from "react";
 import { fakeAuth } from "../../../__tests__/helpers/auth";
 import { clockFrom } from "../../../__tests__/helpers/clock";
 import { refusal } from "./groceriesTabHarness";
-import { fakeActions, idOf, keyOf, lineOf, LIST_ID, NOW, week } from "./groceryFixtures";
+import { build, fakeActions, grams, idOf, keyOf, lineOf, LIST_ID, NOW, recipe, week } from "./groceryFixtures";
 
 // The line sheet on its own, with the list's writes faked: the frame every
 // form sheet keeps, the fields a plan line and an item open with, Leave off
@@ -158,6 +158,21 @@ describe("LineSheet", () => {
     expect(within(sheet).getByRole("checkbox", { name: "Leave off my lists" })).not.toBeChecked();
     expect(within(sheet).getByText("For Chili con carne.")).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "Remove from list" })).toBeInTheDocument();
+  });
+
+  it("names three recipes in the copy's English, with no comma before the last and", () => {
+    const list = build({
+      recipes: [
+        recipe("Chili con carne", 4, { 7: 2 }, [grams("onion", 150)]),
+        recipe("Shakshuka", 2, { 9: 2 }, [grams("onion", 100)]),
+        recipe("Lohikeitto", 4, { 10: 4 }, [grams("onion", 80)]),
+      ],
+    });
+    render(sheetFor(onion(list), list));
+    const sheet = openSheet("Sipuli")!;
+    expect(sheet.querySelector("[data-line-sources]")).toHaveTextContent(
+      /^For Chili con carne, Lohikeitto and Shakshuka\.$/,
+    );
   });
 
   it("opens an item with its own amount, no Leave off and Remove item", () => {

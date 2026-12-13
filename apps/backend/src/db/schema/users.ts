@@ -1,4 +1,4 @@
-import { DEFAULT_TIME_ZONE } from "@hovimestari/types";
+import { DEFAULT_TIME_ZONE, GAP_KINDS, MAX_LEFT_OUT_SOURCES, type GapKind } from "@hovimestari/types";
 import { sql } from "drizzle-orm";
 import { check, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
@@ -19,6 +19,18 @@ export const users = pgTable(
     firstRunDoneAt: timestamp("first_run_done_at", { withTimezone: true }),
     // The store the grocery list links to: "s_kaupat", or "none" for no store links.
     groceryStore: text("grocery_store").notNull().default("s_kaupat"),
+    // What the gap's list and every fill leave out: kinds of item, and saved
+    // meals by source. A deny list, so a source added later is listed. Empty
+    // arrays leave nothing out. Stored normalised by setListLeftOut.
+    listLeftOutKinds: text("list_left_out_kinds")
+      .array()
+      .$type<GapKind[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    listLeftOutSources: text("list_left_out_sources")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -29,5 +41,13 @@ export const users = pgTable(
     check("users_email_lower", sql`${t.email} = lower(${t.email})`),
     check("users_food_name_language", sql`${t.foodNameLanguage} IN ('fi', 'en')`),
     check("users_grocery_store", sql`${t.groceryStore} IN ('s_kaupat', 'none')`),
+    check(
+      "users_list_left_out_kinds",
+      sql`${t.listLeftOutKinds} <@ ARRAY[${sql.raw(GAP_KINDS.map((k) => `'${k}'`).join(", "))}]::text[]`,
+    ),
+    check(
+      "users_list_left_out_sources",
+      sql`cardinality(${t.listLeftOutSources}) <= ${sql.raw(String(MAX_LEFT_OUT_SOURCES))}`,
+    ),
   ],
 );

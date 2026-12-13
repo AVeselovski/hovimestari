@@ -82,9 +82,14 @@ beforeEach(() => {
   for (const fn of MOCKS) jest.mocked(fn).mockReset();
   jest.mocked(getFavouriteFoods).mockResolvedValue({ foods: [] });
   jest.mocked(searchFoods).mockResolvedValue({ foods: [], near: [] });
-  jest
-    .mocked(getSuggestions)
-    .mockImplementation(async (date) => ({ date, gap: (await getDay(date)).gap, suggestions: [], overCount: 0 }));
+  jest.mocked(getSuggestions).mockImplementation(async (date) => ({
+    date,
+    gap: (await getDay(date)).gap,
+    suggestions: [],
+    overCount: 0,
+    leftOut: { kinds: [], sources: [] },
+    leftOutCount: 0,
+  }));
 });
 afterEach(() => clock.mockRestore());
 

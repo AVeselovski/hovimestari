@@ -140,3 +140,16 @@ export function fakeEntryActions(overrides: Partial<EntryActions> = {}): EntryAc
     ...overrides,
   };
 }
+
+/** A 404 as axios rejects it. */
+export function notFound(): Error {
+  return refused(404, "entry_not_found");
+}
+
+/** A refusal as axios rejects it. */
+export function refused(status: number, code: string): Error {
+  return Object.assign(new Error(`Request failed with status code ${status}`), {
+    isAxiosError: true,
+    response: { status, data: { code } },
+  });
+}

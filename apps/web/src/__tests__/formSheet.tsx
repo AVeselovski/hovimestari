@@ -37,6 +37,12 @@ export interface FormSheetContract {
   /** The field `type` wrote into, for the "value unchanged" checks. */
   typedField: () => HTMLElement;
   /**
+   * Puts the form back as it opened, for the "dismissible again" check.
+   * Defaults to writing `typedField`'s first value back into it, which suits
+   * a text field. A sheet of boxes presses the box again.
+   */
+  untype?: () => void;
+  /**
    * A field that raises the software keyboard, for the keyboard check.
    * Defaults to `typedField`. Null for a sheet with no such field, such as
    * one of dates and boxes only: the check then asserts that it holds none,
@@ -90,6 +96,12 @@ function formEndsInLineSelector(): string {
  * and slides out showing what was on screen, focus back to `returnFocusTo`, no
  * field focused on open on a phone and the first field at `md`+.
  */
+/** What a field holds, for the "value unchanged" checks: a box's tick, else its text. */
+function valueOf(field: HTMLElement): string {
+  const input = field as HTMLInputElement;
+  return input.type === "checkbox" ? String(input.checked) : input.value;
+}
+
 export function describeFormSheetContract(c: FormSheetContract): void {
   const panelClass = c.panelClass ?? "md:max-w-sm";
   const saveName = c.saveName ?? /^save$/i;
@@ -196,7 +208,7 @@ export function describeFormSheetContract(c: FormSheetContract): void {
     it("once something is typed, Escape, a tap outside and a swipe are refused and the entry stays; Cancel still closes", () => {
       renderOpen();
       c.type();
-      const typed = (c.typedField() as HTMLInputElement).value;
+      const typed = valueOf(c.typedField());
 
       fireEvent.keyDown(document, { key: "Escape" });
       pressOutsideSheet();
@@ -204,7 +216,7 @@ export function describeFormSheetContract(c: FormSheetContract): void {
 
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByRole("dialog")).toBeInTheDocument();
-      expect(c.typedField()).toHaveValue(typed);
+      expect(valueOf(c.typedField())).toBe(typed);
 
       fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -215,7 +227,8 @@ export function describeFormSheetContract(c: FormSheetContract): void {
       const field = c.typedField() as HTMLInputElement;
       const original = field.value;
       c.type();
-      fireEvent.change(field, { target: { value: original } });
+      if (c.untype) c.untype();
+      else fireEvent.change(field, { target: { value: original } });
       fireEvent.keyDown(document, { key: "Escape" });
       expect(onClose).toHaveBeenCalledTimes(1);
     });
@@ -298,7 +311,7 @@ export function describeFormSheetContract(c: FormSheetContract): void {
         render(<Caller />);
         fireEvent.click(screen.getByRole("button", { name: "Open it" }));
         c.fillValid();
-        const typed = (c.typedField() as HTMLInputElement).value;
+        const typed = valueOf(c.typedField());
         fireEvent.click(screen.getByRole("button", { name: saveName }));
         await screen.findByRole("button", { name: busyName });
 
@@ -310,7 +323,7 @@ export function describeFormSheetContract(c: FormSheetContract): void {
           "aria-disabled",
           "true",
         );
-        expect(c.typedField()).toHaveValue(typed);
+        expect(valueOf(c.typedField())).toBe(typed);
       });
     });
 

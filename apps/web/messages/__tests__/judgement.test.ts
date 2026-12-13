@@ -59,9 +59,16 @@ const WORDS = [
   "goal",
 ];
 
+/**
+ * Phrases that hold a word above in a sense that is no judgement. "Left out"
+ * names what the person chose to leave out of the library list, never room
+ * left to spend.
+ */
+const NOT_JUDGEMENT = [/(?<![\p{L}\p{N}])left out(?![\p{L}\p{N}])/gu];
+
 /** The judgement words `text` holds as whole words, case-folded, and any "!". */
 export function judgementIn(text: string): string[] {
-  const folded = text.toLowerCase();
+  const folded = NOT_JUDGEMENT.reduce((t, re) => t.replace(re, " "), text.toLowerCase());
   const found = WORDS.filter((w) => new RegExp(`(?<![\\p{L}\\p{N}])${w}(?![\\p{L}\\p{N}])`, "u").test(folded));
   return folded.includes("!") ? [...found, "!"] : found;
 }
@@ -93,5 +100,8 @@ describe("the day's copy", () => {
     expect(judgementIn("Undo")).toEqual([]);
     expect(judgementIn("Moved to tomorrow, a leftover")).toEqual([]);
     expect(judgementIn("Saved!")).toEqual(["!"]);
+    expect(judgementIn("Left out: Calori.")).toEqual([]);
+    expect(judgementIn("120 kcal left to eat")).toEqual(["left"]);
+    expect(judgementIn("120 kcal left outside the plan")).toEqual(["left"]);
   });
 });

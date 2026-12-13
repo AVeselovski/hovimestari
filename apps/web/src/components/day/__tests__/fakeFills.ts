@@ -11,6 +11,7 @@ import {
   proposeFill as proposeFillRule,
   rankCandidates,
   refOf,
+  withoutLeftOut,
   type Entry,
   type FillAlternatives,
   type FillAlternativesBody,
@@ -20,15 +21,19 @@ import {
   type PlanEntriesBody,
 } from "@hovimestari/types";
 import type { FakeDays } from "./fakeDays";
-import { refused } from "./fakeDays";
-import { candidatesOf, usesOf, useWindow } from "./fakeLibrary";
+import { candidatesOf, listedOf, usesOf, useWindow } from "./fakeLibrary";
+import { refused } from "./support";
 
 // ---------------------------------------------------------------------------
 // The fill's routes against a `FakeDays`, as the server answers them
 // (apps/backend/src/services/reads/gap.ts, writes/entryPlans.ts), through the
 // functions the server answers with: `proposeFill`, `rankCandidates` and
 // `fillOutcome`. A body the route refuses answers 400. Uses are counted in
-// the server's window around the dates asked about (fakeLibrary.ts).
+// the server's window around the dates asked about (fakeLibrary.ts). The
+// propose and the alternatives rank only what the account's choice
+// (`server.leftOut`) keeps, and answer that choice. The alternatives rebuild
+// the items a day keeps from the whole library, as the server does, so an
+// item left out after it was proposed still counts on its day.
 // ---------------------------------------------------------------------------
 
 const same = (a: GapItemRef, b: GapItemRef): boolean => a.kind === b.kind && a.id.toLowerCase() === b.id.toLowerCase();
@@ -42,12 +47,13 @@ export function fakePropose(server: FakeDays, body: FillProposeBody): FillPropos
     const day = server.day(date);
     return { date, before: day.withPlan, targets: day.targets };
   });
-  return proposeFillRule({
+  const proposal = proposeFillRule({
     days,
-    candidates: candidatesOf(server),
+    candidates: listedOf(server).kept,
     uses: usesOf(server, useWindow(parsed.data.dates)),
     shownBefore: parsed.data.shownBefore,
   });
+  return { ...proposal, leftOut: server.leftOut };
 }
 
 /** `POST /fills/alternatives`. */
@@ -56,7 +62,7 @@ export function fakeAlternatives(server: FakeDays, body: FillAlternativesBody): 
   const { date, proposal, replace } = body;
   if (date < server.today) throw refused(400, "fill_date_past");
   const day = server.day(date);
-  if (day.targets === null) return { alternatives: [] };
+  if (day.targets === null) return { alternatives: [], leftOut: server.leftOut };
   const candidates = candidatesOf(server);
   const onDay = proposal.filter((p) => p.date === date);
   const kept = onDay.flatMap(({ add }) => {
@@ -70,13 +76,13 @@ export function fakeAlternatives(server: FakeDays, body: FillAlternativesBody): 
     date,
     planned: fillOutcome(day.withPlan, day.targets, kept).after,
     targets: day.targets,
-    candidates,
+    candidates: withoutLeftOut(candidates, server.leftOut).kept,
     uses: [...usesOf(server, useWindow([date])), ...proposal.map((p) => ({ ...addRef(p.add), date: p.date }))],
     exclude: onDay.map((p) => addRef(p.add)),
     includeOver: false,
     limit: MAX_FILL_ALTERNATIVES,
   });
-  return { alternatives: suggestions };
+  return { alternatives: suggestions, leftOut: server.leftOut };
 }
 
 /**
