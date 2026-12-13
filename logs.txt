@@ -1455,3 +1455,5 @@
 [ui-validator DONE] (2026-12-13T11:51:56Z) PASS WITH FINDINGS at c992dd0: text, zone, centring, contrast 4.98/5.55, 0 px movement across states; the line is a scroll away on most phones (placement is the owner's ask, alternative filed)
 [frontend-engineer STARTED] (2026-12-13T11:51:56Z) review round: shared zone helper, direct time test, comment, docs
 [frontend-engineer DONE] (2026-12-13T11:59:30Z) review round done: one zone helper, direct time and DST tests, MCP test tells add from read, docs and TODO (a6a98e5, ab5ad74, 40d3adc, d653e6d); web 297/3386
+[documentation-specialist STARTED] (2026-12-13T12:36:46Z) five approved requirement wordings and the decided open items
+[documentation-specialist DONE] (2026-12-13T12:41:08Z) five approved wordings written, decided items settled in TODO.md, docs:check 0 findings (155k tokens)
