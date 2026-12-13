@@ -244,6 +244,7 @@
           "targetsSet": "Set targets from {date}",
           "targetsRemoved": "Removed the targets from {date}",
           "deletionRequested": "Asked to delete {name}",
+          "listLeftOutSet": "Changed what From your library leaves out",
           "groceryStarted": "Started a grocery list for {days}",
           "groceryDaysSet": "Set the grocery list to {days}",
           "groceryCleared": "Cleared the grocery list",

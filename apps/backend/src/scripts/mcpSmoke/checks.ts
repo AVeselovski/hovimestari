@@ -60,6 +60,7 @@ export const WRITE_TOOL_NAMES = [
   "save_cook_as_recipe",
   "set_targets",
   "remove_targets",
+  "set_list_left_out",
   "set_grocery_days",
   "set_grocery_batches",
   "tick_grocery_lines",

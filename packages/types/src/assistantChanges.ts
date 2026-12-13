@@ -4,6 +4,7 @@ import { ENTRY_KINDS, ENTRY_STATUSES } from "./entries.js";
 import { FiguresSchema } from "./figures.js";
 import { FINELI_PORTION_UNITS } from "./foods.js";
 import { GroceryAisleSchema } from "./groceries.js";
+import { ListLeftOutSchema } from "./listLeftOut.js";
 import { INGREDIENT_UNITS } from "./recipes.js";
 import { TargetRangesSchema } from "./targets.js";
 
@@ -48,6 +49,7 @@ export const ASSISTANT_CHANGE_ACTIONS = [
   "grocery_list.line_changed",
   "grocery_list.lines_removed",
   "entries.planned",
+  "list_left_out.set",
 ] as const;
 
 export const AssistantChangeActionSchema = z.enum(ASSISTANT_CHANGE_ACTIONS);
@@ -295,6 +297,8 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
     name: z.string(),
   }),
   GroceryChangeSummarySchema,
+  // list_left_out.set: what the gap's list left out before the change and after it.
+  z.object({ entity: z.literal("list_left_out"), before: ListLeftOutSchema, after: ListLeftOutSchema }),
 ]);
 
 /** One change in the record, as a person reads it. The ids it touched stay out: only a replay reads them. */

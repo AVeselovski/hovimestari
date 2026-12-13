@@ -63,7 +63,7 @@ The choice names what is left out, so anything it does not name is listed. A sav
 
 While saved meals are left out as a kind, a left-out source takes nothing more out. What the app says is left out names only what takes effect, so it names no source then and counts none. The choice keeps the sources, and they take effect again once saved meals are listed.
 
-The choice is stored on the person's account, and the person sets it on the Day tab with [the list's filter sheet](../app/day.md#the-lists-filter-sheet). The list on every device, every fill, its alternatives and a connected assistant's reads all use it. Each answer says what was left out, and the list says how many items that took out. A day with nothing listed because everything is left out is told apart from a library with nothing in it.
+The choice is stored on the person's account, and the person sets it on the Day tab with [the list's filter sheet](../app/day.md#the-lists-filter-sheet). Their connected assistant can set it too, with a key that can make changes, and the change is recorded under the connection's name. The list on every device, every fill, its alternatives and a connected assistant's reads all use it. Each answer says what was left out, and the list says how many items that took out. A day with nothing listed because everything is left out is told apart from a library with nothing in it.
 
 For example, a person whose saved meals all come from Calori, a service they cannot order from this week, leaves Calori out. The list and the fill then draw on their recipes, their favourite foods and their other meals only. Leaving Calori in again lists its meals at once.
 
@@ -148,7 +148,7 @@ A past day or a day without targets answers `gap` null, no suggestions, `overCou
 
 `POST /fills/propose` and `POST /fills/alternatives` write nothing and are safe to repeat. A day of a proposal is `{ date, before, targets, gap, items, after, afterGap, closes }`. An item is a suggestion without `after`, `fits` and `nearestUse`. `repeatedItems` holds `{ kind, id, name, dates }` for each item of any kind on two days or more, by its first date and then its name. `repeats` holds `{ recipeId, name, dates }` for the recipes among them, in the same order. The shapes are in `packages/types/src/gapFill.ts`. An accepted proposal goes on the plan through `POST /entries/plan`, in [the entries API](quick-logging.md#api).
 
-A connected assistant reads the same answers with `get_suggestions`, `propose_fill` and `get_fill_alternatives`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes. It plans an accepted proposal with `plan_entries`, which calls `planEntries` and is recorded as one change.
+A connected assistant reads the same answers with `get_suggestions`, `propose_fill` and `get_fill_alternatives`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes. It plans an accepted proposal with `plan_entries`, which calls `planEntries` and is recorded as one change. It sets what the list leaves out with `set_list_left_out`, which calls `setListLeftOut`, as [what an assistant can change](connected-ai.md#what-an-assistant-can-change) describes.
 
 ### The list in the web app
 

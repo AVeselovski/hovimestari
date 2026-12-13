@@ -312,6 +312,7 @@ describe("/mcp through the MCP client", () => {
       "log_cook",
       "set_targets",
       "remove_targets",
+      "set_list_left_out",
       "set_grocery_days",
       "tick_grocery_lines",
       "change_grocery_line",

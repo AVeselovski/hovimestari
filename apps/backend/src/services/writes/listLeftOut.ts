@@ -2,6 +2,7 @@ import { normalLeftOut, sameLeftOut, type ListLeftOutBody } from "@hovimestari/t
 import { eq } from "drizzle-orm";
 import { users } from "../../db/schema/index.js";
 import { appError } from "../../lib/errors.js";
+import { leftOutOf } from "../reads/listLeftOut.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
 
 type UserRow = typeof users.$inferSelect;
@@ -18,8 +19,7 @@ export async function setListLeftOut(ctx: WriteContext, body: ListLeftOutBody): 
   return ctx.db.transaction(async (tx) => {
     const [current] = await tx.select().from(users).where(eq(users.id, ctx.userId)).for("no key update");
     if (!current) throw appError("user_not_found", 404);
-    if (sameLeftOut({ kinds: current.listLeftOutKinds, sources: current.listLeftOutSources }, next))
-      return { value: current, outcome: "unchanged" };
+    if (sameLeftOut(leftOutOf(current), next)) return { value: current, outcome: "unchanged" };
     const [user] = await tx
       .update(users)
       .set({ listLeftOutKinds: next.kinds, listLeftOutSources: next.sources, updatedAt: ctx.now })
