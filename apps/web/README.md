@@ -273,7 +273,7 @@ src/
 │   ├── AuthContext.tsx         The session: status, user, signIn, signUp, signOut, renewal and its retries, all under one lock
 │   ├── ThemeContext.tsx        The theme choice, data-theme and the browser chrome colour
 │   └── ProvidersContext.tsx    Whether the guest pages show Google and the reset link
-├── hooks/                      useErrorCopy, useOnlineStatus, useRovingChoice, useMediaQuery, useIsMobile, useDebouncedValue, useFoodNameLanguage, and:
+├── hooks/                      useErrorCopy, useOnlineStatus, useRovingChoice, useMediaQuery, useIsMobile, useDebouncedValue, useFoodNameLanguage, useAccountTimeZone, and:
 │   ├── useToday.ts             The app's today and the state of the check that keeps it current
 │   ├── useDayWord.ts           dayWordOf, a date as Today, Yesterday, Tomorrow or its short date in each caller's words, and useDayWord, the day's name the date bar and the fill sheet show
 │   ├── useSentIds.ts           The ids the copy sheet or the fill sheet has sent while open, and the earlier ones a new send leaves out

@@ -806,7 +806,8 @@
       "openRecipeWaits": "Save or cancel first.",
       "logBatch": "Log a batch",
       "fromBatch": "From the batch made on {day}.",
-      "batchDiffers": "It differs from the recipe."
+      "batchDiffers": "It differs from the recipe.",
+      "added": "Added {day} at {time}"
     },
     "copy": {
       "title": "Copy entries",

@@ -18,6 +18,10 @@ import { FOOD_GONE, MEAL_GONE, numbersIn, READ_TOOL_NAMES, withKey, type ToolRes
 
 quietConsole();
 const NOW = "2026-11-19T23:30:00.000Z";
+// When the entries are added: earlier on the same Helsinki day, so an entry's
+// createdAt can be told from the time of the read that answers it, and within
+// the access token's 15 minutes.
+const ADDED = "2026-11-19T23:21:00.000Z";
 const TODAY = "2026-11-20"; // a Friday in Helsinki
 const YESTERDAY = "2026-11-19";
 const BEFORE_TARGETS = "2026-11-15"; // the Sunday before the first change
@@ -39,7 +43,7 @@ await describeWithDb("mcp read tools", (suite) => {
     const ids = {} as { fineli: string; own: string; meal: string; archivedMeal: string };
 
     beforeAll(async () => {
-      freezeDate(NOW);
+      freezeDate(ADDED);
       server = await listen(suite.app);
       const made = await withKey(suite);
       user = made.user;
@@ -61,6 +65,8 @@ await describeWithDb("mcp read tools", (suite) => {
         d.mealBody(ids.meal, 2, { date: "2026-11-22", status: "planned" }),
       ];
       for (const body of entries) await d.added(user, body);
+      // Every read runs later than the adds.
+      jest.setSystemTime(new Date(NOW));
       client = await connect(server.url, made.key);
     });
 
@@ -121,6 +127,10 @@ await describeWithDb("mcp read tools", (suite) => {
         }
         const today = (await data("get_day", { date: "today" })) as Record<string, { figures: { energyKcal: number } }>;
         expect(today).toEqual(await route(`/days/${TODAY}`));
+        // Each entry says when it was added, the clock its add ran on, and not when it was read.
+        const entries = (today as unknown as Day).entries;
+        expect(entries.length).toBeGreaterThan(0);
+        expect(entries.map((e) => e.createdAt)).toEqual(entries.map(() => ADDED));
         // The planned estimate is in the reading with the plan only.
         expect(today.withPlan.figures.energyKcal).toBeGreaterThan(today.eaten.figures.energyKcal);
       });

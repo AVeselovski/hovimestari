@@ -40,6 +40,7 @@ export function foodEntry(name: string, grams: number, overrides: Partial<Entry>
     basis,
     figures: entryFigures(basis, { per: "100g", grams }),
     isEstimate: false,
+    createdAt: `${TODAY}T08:00:00.000Z`,
     ...overrides,
   };
 }

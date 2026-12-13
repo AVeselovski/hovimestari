@@ -85,7 +85,14 @@ await describeWithDb("mcp entry writes", (suite) => {
         const requestKey = newRequestKey();
         const { data } = await logFood(requestKey);
         expect(data).toMatchObject({ outcome: "created", note: RECORDED });
-        expect(data.entry).toMatchObject({ kind: "food", date: TODAY, status: "eaten", grams: 150, isEstimate: false });
+        expect(data.entry).toMatchObject({
+          kind: "food",
+          date: TODAY,
+          status: "eaten",
+          grams: 150,
+          isEstimate: false,
+          createdAt: NOW,
+        });
         expect(data.days).toEqual([await restDay(TODAY)]);
 
         const rows = await records();
@@ -218,7 +225,7 @@ await describeWithDb("mcp entry writes", (suite) => {
         const args = { requestKey, entryId: entry.id, date: TOMORROW, name: "Moved lunch, later" };
         const { data } = await call(client, "update_entry", args);
         expect(data).toMatchObject({ outcome: "changed", note: RECORDED });
-        expect(data.entry).toMatchObject({ id: entry.id, date: TOMORROW, name: "Moved lunch, later" });
+        expect(data.entry).toMatchObject({ id: entry.id, date: TOMORROW, name: "Moved lunch, later", createdAt: NOW });
         expect(data.days).toEqual([await restDay(TODAY), await restDay(TOMORROW)]);
         expect((await records()).at(-1)).toMatchObject({
           action: "entry.changed",

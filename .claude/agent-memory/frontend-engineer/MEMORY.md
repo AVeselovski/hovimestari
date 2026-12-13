@@ -38,3 +38,4 @@
 - [Library Foods tab](library_foods_tab.md): reset vs keepPreviousData under a view sheet, a barcode-opened view's opener as a selector, ListsGuard arming in jsdom, autoFocus inside a sheet, the offline star line, the S2 browser kit and check digits.
 - [Saved meal favourites, web](saved_meal_favourites_web.md): hold reads in rollback tests, remount refetches mid-mark, the view star reads the cache, no held key on Library Meals, unused-vars on destructuring.
 - [Log sheet Back scroll](log_sheet_back_scroll.md): StrictMode re-running a mount layout effect after the restore, gc after 10 minutes in a view, simulating gc in Playwright and Jest, keep-alive observers re-rendering the host, the moved-row rule.
+- [Entry added line](entry_added_line.md): en-GB numeric hours and timeStyle short, a trailing note flips endsInLine, the account zone synced to the device, Playwright from the global root, OLD vs NEW by stripping createdAt, the open placement question.

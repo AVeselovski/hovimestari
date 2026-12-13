@@ -106,7 +106,15 @@ describe("EntrySchema", () => {
     basis: figures,
     figures,
     isEstimate: true,
+    createdAt: "2026-11-16T07:42:05.123Z",
   };
+
+  it("carries when the entry was added, as an ISO-8601 UTC instant", () => {
+    expect(EntrySchema.parse(entry).createdAt).toBe("2026-11-16T07:42:05.123Z");
+    for (const createdAt of [undefined, null, "2026-11-16", "yesterday"]) {
+      expect(EntrySchema.safeParse({ ...entry, createdAt }).success).toBe(false);
+    }
+  });
 
   it("takes an entry with its basis and refuses one without it", () => {
     expect(EntrySchema.parse(entry).basis).toEqual(figures);

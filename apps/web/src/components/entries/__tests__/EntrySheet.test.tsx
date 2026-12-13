@@ -52,7 +52,9 @@ function renderSheet(entry: Entry = quark, onClose = jest.fn()) {
 
 describe("EntrySheet", () => {
   describeFormSheetContract({
-    endsInLine: true,
+    // The form ends in the line that says when the entry was added, a note,
+    // so the body keeps its own padding above the footer.
+    endsInLine: false,
     name: /^quark$/i,
     panelClass: "md:max-w-md",
     renderSheet: (p) => <EntrySheet {...p} entry={quark} actions={actions} focusAfterRemove={() => null} />,

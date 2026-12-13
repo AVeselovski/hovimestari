@@ -33,7 +33,7 @@ export const getTargetsTool = defineTool({
 export const getDayTool = defineTool({
   name: "get_day",
   description:
-    "One day as the Day tab shows it: its targets, its two readings (eaten, and withPlan with the planned entries too), each with a position for energy and protein, its counts, its gap, and every entry with its figures. A past day's reading with no entries has no position. gap is what withPlan still lacks to reach the protein floor and the calorie range, null on a past day and a day without targets.",
+    "One day as the Day tab shows it: its targets, its two readings (eaten, and withPlan with the planned entries too), each with a position for energy and protein, its counts, its gap, and every entry with its figures. A past day's reading with no entries has no position. An entry's createdAt is when it was added, a UTC instant: give it in the answer's timeZone. gap is what withPlan still lacks to reach the protein floor and the calorie range, null on a past day and a day without targets.",
   inputSchema: z.strictObject({ date: DayDate }),
   run: ({ date }, ctx) => getDay(ctx.service, dateOf(date, ctx)),
 });
