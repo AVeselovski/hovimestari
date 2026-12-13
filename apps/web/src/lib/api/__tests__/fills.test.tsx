@@ -73,6 +73,6 @@ describe("a proposal from a server without repeatedItems", () => {
       />,
     );
     const notes = [...container.querySelectorAll("[data-fill-repeat]")].map((n) => n.textContent);
-    expect(notes).toEqual(["Also proposed for Tue 17 Nov.", "Also proposed for Mon 16 Nov."]);
+    expect(notes).toEqual(["Also proposed for tomorrow.", "Also proposed for today."]);
   });
 });

@@ -175,5 +175,5 @@ Requirements: FR-GAP-01 to FR-GAP-11, FR-AI-06 (requirements 3.8 and 3.10)
 
 ## Where it appears
 
-- [Day](../app/day.md#from-your-library): "From your library" lists the items under the entries on today and later days, each added in one press or opened in the log sheet. Its **Fill days** opens [the fill sheet](../app/day.md#the-fill-sheet), which proposes a fill for the days the person ticks, swaps and removes items, asks for a different proposal and adds it to the plan.
+- [Day](../app/day.md#from-your-library): "From your library" lists the items under the entries on today and later days, each added in one press or opened in the log sheet. Its **Fill** opens [the fill sheet](../app/day.md#the-fill-sheet), which proposes a fill for the days the person ticks, swaps and removes items, asks for a different proposal and adds it to the plan.
 - [Settings](../app/settings.md#connected-ai): a connection made there lets the person's assistant read the gap and the list, propose a fill and plan it.

@@ -3,12 +3,12 @@
 import { FilterButton } from "@/components/library/FilterButton";
 import { useLogAgain, type LogAgainFailure, type LogAgainItem } from "@/components/log/useLogAgain";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { RowActionButton } from "@/components/ui/RowActionButton";
 import {
   btnSecondary,
   btnText,
   dayEntriesHeading,
   dayGapActions,
-  dayGapFillButton,
   dayGapHead,
   fieldHintClass,
   rowList,
@@ -51,14 +51,16 @@ import { useRowFocusKeeper } from "./useRowFocusKeeper";
 // favourite foods they have eaten, ranked against the day's gap by the app's
 // one rule (docs/features/the-gap.md), each at its last amount.
 //
-// Top to bottom: the heading row with Filter and Fill days, the line that
+// Top to bottom: the heading row with Filter and Fill, the line that
 // says what the list leaves out, the Planned line, the rule line, up to five
 // rows and "Show more" with the count of the rest, then the box that adds
 // the items past the upper bound under their own heading. The Planned line is there only while it
 // holds a figure: the calories to the upper bound while Planned is below the
 // range. A closed day says so in one line, read from the day itself, so it
 // shows at once. The heading row is the same in every state, so Filter and
-// Fill days sit in the same place on a loading, closed, empty or listed day.
+// Fill sit in the same place on a loading, closed, empty or listed day. Fill
+// shows the word "Fill" and is named "Fill days", the title of the sheet it
+// opens.
 //
 // What the list leaves out is the account's choice (`useListLeftOut`).
 // Filter shows how many kinds and sources it leaves out, and the line names
@@ -433,19 +435,19 @@ export function GapSection({ day, actions, onOpenItem, onFillDays, onLeftOut }: 
           {t("title")}
         </h2>
         <div className={dayGapActions}>
-          <FilterButton inForce={leftOutSize(leftOutInEffect(shownLeftOut))} onOpen={onLeftOut} inRow />
-          <button
-            type="button"
+          <FilterButton inForce={leftOutSize(leftOutInEffect(shownLeftOut))} onOpen={onLeftOut} withWord />
+          <RowActionButton
+            icon="squaresPlus"
             data-fill-days=""
             aria-haspopup="dialog"
+            aria-label={t("fillDays")}
             aria-disabled={actions.holding || undefined}
             onClick={(e) => {
               if (!actions.holding) onFillDays(e.currentTarget);
             }}
-            className={`${btnText} ${dayGapFillButton}`}
           >
-            {t("fillDays")}
-          </button>
+            {t("fill")}
+          </RowActionButton>
         </div>
       </div>
       <LeftOutLine leftOut={shownLeftOut} className="mb-2" />

@@ -17,9 +17,8 @@ import {
   sheetGroupEnd,
   sheetGroupHeading,
 } from "@/components/ui/styles";
-import { useDayWord } from "@/hooks/useDayWord";
+import { dayWordOf, useDayWord } from "@/hooks/useDayWord";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
-import { formatDayList } from "@/lib/localDate";
 import { formatTarget } from "@/lib/targetFormat";
 import { leftOutSize } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
@@ -48,7 +47,7 @@ import { SuggestionLines } from "./SuggestionRowBody";
 // - One group per day, in date order: the day as a heading; the item rows
 //   (the name, the amount line, the item's calories over its protein with
 //   the macro dots, then a line with "Also proposed for Fri 4 Dec." when the
-//   recipe is on other days too, **Swap**, and a remove button); the day's
+//   item is on other days too, **Swap**, and a remove button); the day's
 //   result, what the planned reading becomes with the items and its
 //   distances in the summary's own words; and last, when there is one, a
 //   note: the proposal leaves the day under the floor or the range, or
@@ -64,8 +63,12 @@ import { SuggestionLines } from "./SuggestionRowBody";
 // - The count line and the result line keep the room of their longest forms,
 //   and the note comes last in its day, so a removal or a swap that opens or
 //   closes a day moves nothing above that day's rows.
-// - A row's repeat line keeps the room of every text it has shown, so a
-//   change on another day that adds or takes a repeat moves no row.
+// - A row's repeat line names one other day, the first, and counts the rest:
+//   "Also proposed for tomorrow and 2 more." The day reads as its heading
+//   does, in lower case, so no list of dates can wrap the line past the
+//   room the row's actions give it, and a date's own commas never read as a
+//   list's. The line keeps the room of every text it has shown, so a change
+//   on another day that adds or takes a repeat moves no row.
 // - A swap keeps the row and its place (`slot`), so it changes in place and
 //   its Swap keeps focus. A removal moves only what is under the row.
 // ---------------------------------------------------------------------------
@@ -101,7 +104,7 @@ export function FillProposal({
   const dayWord = useDayWord(today);
   const count = countOf(proposal);
   const repeats = useMemo(() => repeatDates(proposal), [proposal]);
-  const others = (dates: string[]): string => formatDayList(dates, undefined, today ?? undefined);
+  const repeatNote = useRepeatNote(today);
 
   return (
     <div data-fill-proposal="" className="flex flex-col">
@@ -144,16 +147,40 @@ export function FillProposal({
           // something is left out, even when nothing in the library was taken out by it.
           listedOnly={leftOutSize(proposal.leftOut) > 0}
           inert={inert}
-          repeatsOf={(row) => {
-            const dates = otherDates(repeats, row, day.date);
-            return dates.length > 0 ? t("repeat", { dates: others(dates) }) : "";
-          }}
+          repeatsOf={(row) => repeatNote(otherDates(repeats, row, day.date))}
           onSwap={onSwap}
           onRemove={onRemove}
         />
       ))}
     </div>
   );
+}
+
+/**
+ * The repeat line of a row on other days too: the first of `others` as its
+ * day's heading reads it, lower case ("tomorrow", "Wed 16 Dec"), then how
+ * many more. Empty with no other day.
+ *
+ * A date without its year is kept whole with no-break spaces, so "Wed, Dec 16"
+ * never breaks inside itself. A date with its year ("Sun 3 Jan 2027", only in
+ * the last days of a year) may break: kept whole it takes a third line at
+ * 320px, and the row grows.
+ */
+function useRepeatNote(today: string | null): (others: readonly string[]) => string {
+  const t = useTranslations("day.fill");
+  return (others) => {
+    if (others.length === 0) return "";
+    const first = others[0];
+    // The year shows by `formatDayShort`'s own rule: another year than today's.
+    const withYear = today !== null && today.slice(0, 4) !== first.slice(0, 4);
+    const date = dayWordOf(
+      first,
+      today,
+      { today: t("today"), yesterday: t("yesterday"), tomorrow: t("tomorrow") },
+      (shortDate) => (withYear ? shortDate : shortDate.replaceAll(" ", "\u00a0")),
+    );
+    return others.length === 1 ? t("repeat", { date }) : t("repeatMore", { date, more: others.length - 1 });
+  };
 }
 
 interface FillDayGroupProps {

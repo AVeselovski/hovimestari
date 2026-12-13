@@ -8,6 +8,8 @@ import {
   dayEntriesHeading,
   dayHeadLine,
   formStack,
+  iconButtonOff,
+  iconButtonOn,
   lineRoom,
   listRow,
   pairRow,
@@ -60,6 +62,23 @@ describe("text buttons", () => {
   it("rest on underlines that can be seen", () => {
     expect(tokens(btnText)).toContain("decoration-field-rule");
     expect(tokens(btnTextDanger)).toContain("decoration-accent/70");
+  });
+});
+
+describe("an outlined button's colours", () => {
+  // A dimmed button (`aria-disabled`), such as Fill while the app asks for today, answers no pointer.
+  it.each([
+    ["iconButtonOff", iconButtonOff],
+    ["iconButtonOn", iconButtonOn],
+  ])("%s darkens on a hover or a press only while it is available", (_name, recipe) => {
+    const answers = tokens(recipe).filter((t) => /(?:^|:)(?:hover|active):/.test(t));
+    for (const t of answers) expect(t.startsWith("not-aria-disabled:")).toBe(true);
+  });
+
+  it("darkens the plain colours on a hover and a press", () => {
+    expect(tokens(iconButtonOff)).toEqual(
+      expect.arrayContaining(["not-aria-disabled:hover:bg-surface", "not-aria-disabled:active:bg-surface"]),
+    );
   });
 });
 

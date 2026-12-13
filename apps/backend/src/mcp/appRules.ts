@@ -114,5 +114,5 @@ export const APP_RULES_SOURCES: Record<string, string> = {
   "recipes.md": "fc0abf9f9978ffd4ae277d2f0df8493dbc105b53611def5350f11ecc4cd81d55",
   "saved-meals.md": "1dcce7e3e50d43c17dcce95825cfa8ef1572196b535e2693b90187b5587bdbc2",
   "targets.md": "bc34ad4f3d261cdbbecaa1ec41a8e1dda12a169ef5f908ffe50b9d12556b6b64",
-  "the-gap.md": "cb77e0058aa1a00f81ad0c58817c92441028e734f4e6825986bde5654c4ef703",
+  "the-gap.md": "dbc9f3872e59d7cee83ed7f43b591a2bd424b0cd34f45994392b78bcbd952004",
 };
