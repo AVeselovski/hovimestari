@@ -48,6 +48,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-FOOD-06**: The system shall hold named portions for a food where they are known, such as one egg or one tub, each with its weight in grams, and shall let a user add portions to any food.
 - **FR-FOOD-07**: The system shall show where a food's figures come from: Fineli, Open Food Facts or the user.
 - **FR-FOOD-08**: The system shall let a user mark a food as a favourite.
+- **FR-FOOD-09**: The system shall let a user narrow the foods they browse or search in the library to their favourites.
 
 ### 3.3 Days and entries
 
@@ -77,12 +78,13 @@ There is no shared space between users and no administrator role in the app.
 
 ### 3.5 Barcode scanning
 
-- **FR-SCAN-01**: The system shall let a user scan a product barcode with the phone camera from the logging flow.
+- **FR-SCAN-01**: The system shall let a user scan a product barcode with the phone camera wherever they search for a food: in the logging flow, when adding a recipe ingredient, and in the library.
 - **FR-SCAN-02**: The system shall look the barcode up among the user's own foods first, then in Open Food Facts.
 - **FR-SCAN-03**: The system shall show the product found with its figures per 100 g and let the user adjust the amount before logging it.
 - **FR-SCAN-04**: The system shall keep a product found in Open Food Facts as a food, so that the next scan and the next search find it without a new lookup.
 - **FR-SCAN-05**: The system shall, when no product is found, or its figures are incomplete or cannot all be right, let the user keep that barcode on a food of their own: a new one with the values from the label, a new one named or copied after searching by name, or one they already have. A shop's own number, which can change from pack to pack, such as on a weighed pack, is not kept with the food.
 - **FR-SCAN-06**: The system shall let a user type a barcode by hand where a camera is unavailable or refused.
+- **FR-SCAN-07**: The system shall list, outside the logging flow, the Open Food Facts products a user or their connected assistant looked up by barcode most recently, scanned or typed, so they can be found again without a search.
 
 ### 3.6 Saved meals
 
@@ -90,6 +92,8 @@ There is no shared space between users and no administrator role in the app.
 - **FR-MEAL-02**: The system shall let a user log a saved meal to any day and reuse it without retyping.
 - **FR-MEAL-03**: The system shall let a user edit, archive and delete a saved meal.
 - **FR-MEAL-04**: The system shall let a user tag a saved meal with where it comes from, such as a delivery service, and filter by that tag.
+- **FR-MEAL-05**: The system shall let a user mark a saved meal as a favourite, and shall list favourite meals first where saved meals are offered for logging.
+- **FR-MEAL-06**: The system shall let a user narrow their saved meals to favourites, to one source, and to figures per meal within bounds, and sort them by name, by protein per meal or by calories per meal.
 
 ### 3.7 Recipes
 
