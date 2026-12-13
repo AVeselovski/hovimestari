@@ -11,15 +11,17 @@ import type { ReactElement, Ref } from "react";
 // ---------------------------------------------------------------------------
 // ListHead: the top of a list. The days it shops for, as a row that opens the
 // days sheet; the recipes on it as chips; Add item and Copy as text, one row
-// of two buttons; and the line that counts the ticks this device has not
-// saved yet.
+// of two buttons. The count of ticks this device has not saved yet sits at
+// the end of the Days label's line.
 //
-// The waiting line keeps its one line of room while nothing waits, so its
-// words appearing or going move nothing under it. Each of its forms fits
-// one line at 320px, and a longer one is cut rather than wrapped.
+// The count is the label's size, so its line is never taller than the
+// label's own, and its words appearing or going move nothing. Its longest
+// form, "999 ticks not saved. Keep the app open.", is 217px, with 235px
+// left beside the label at 320px. A longer one is cut rather than wrapped.
 //
-// ListHeadFrame is the head before the first read lands: the days label, and
-// the room of the days row and the chips row, drawn from the same recipes.
+// ListHeadFrame is the head before the first read lands: the days label on
+// its line, and the room of the days row and the chips row, drawn from the
+// same recipes.
 // At a phone's width it is the head's own height. Where the days or the chips
 // wrap, the head lands taller, and only what is under it moves.
 // ---------------------------------------------------------------------------
@@ -28,6 +30,10 @@ import type { ReactElement, Ref } from "react";
 const headStack = "flex flex-col gap-3";
 /** The days row's height, in the head and in its frame. */
 const daysRowRoom = "min-h-14";
+/** The Days label's line: the label at its start, the count of waiting ticks at its end, on one baseline. */
+const daysLine = "flex items-baseline justify-between gap-3";
+/** The count of waiting ticks: the label's size, muted, one line. */
+const waitingLine = "min-w-0 truncate text-xs text-ink-muted";
 
 export interface ListHeadProps {
   list: GroceryList;
@@ -67,7 +73,12 @@ export function ListHead({
   return (
     <div data-list-head="" className={headStack}>
       <div>
-        <p className="section-label">{t("head.daysLabel")}</p>
+        <div data-days-line="" className={daysLine}>
+          <p className="section-label shrink-0">{t("head.daysLabel")}</p>
+          <p role="status" data-waiting-line="" className={waitingLine}>
+            {waitingText(waiting, persistent)}
+          </p>
+        </div>
         <div className={rowList}>
           <button
             ref={daysButtonRef}
@@ -100,9 +111,6 @@ export function ListHead({
           {t("head.copy")}
         </button>
       </div>
-      <p role="status" data-waiting-line="" className="h-5 truncate text-sm leading-5 text-ink-muted">
-        {waitingText(waiting, persistent)}
-      </p>
     </div>
   );
 }
@@ -113,7 +121,9 @@ export function ListHeadFrame(): ReactElement {
   return (
     <div data-grocery-loading="" aria-busy="true" className={headStack}>
       <div>
-        <p className="section-label">{t("head.daysLabel")}</p>
+        <div className={daysLine}>
+          <p className="section-label shrink-0">{t("head.daysLabel")}</p>
+        </div>
         <div className={daysRowRoom} />
       </div>
       <div aria-hidden="true" className={pageChipRow}>

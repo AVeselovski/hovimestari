@@ -2,11 +2,15 @@
 
 import type { GroceryWords } from "@/components/groceries/groceryFormat";
 import { GroceryLineRow } from "@/components/groceries/GroceryLineRow";
-import { rowList } from "@/components/ui/styles";
+import { rowList, rowsUnderStickyHeading, stickyListHeading } from "@/components/ui/styles";
 import type { GroceryAisle, GroceryLine, GroceryStore } from "@hovimestari/types";
 import { useId, type ReactElement } from "react";
 
-/** One aisle of the list: its name, then its lines as one list of rows that reaches the page's edges. */
+/**
+ * One aisle of the list: its name, then its lines as one list of rows that
+ * reaches the page's edges. The name stays at the top of the page while the
+ * aisle's lines scroll under it, and the aisle's end carries it away.
+ */
 export function AisleSection({
   aisle,
   lines,
@@ -27,10 +31,10 @@ export function AisleSection({
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} data-aisle={aisle}>
-      <h2 id={headingId} className="section-label">
+      <h2 id={headingId} data-aisle-heading="" className={stickyListHeading}>
         {words.t(`aisles.${aisle}`)}
       </h2>
-      <ul className={`${rowList} mt-2 border-t border-rule`}>
+      <ul className={`${rowList} ${rowsUnderStickyHeading}`}>
         {lines.map((line) => (
           <GroceryLineRow
             key={line.key}

@@ -121,11 +121,11 @@ src/
 │   ├── groceries/              The Groceries tab and the tick outbox:
 │   │   ├── GroceriesTab.tsx    The list, or no list, the loading frame, the failed and offline notices, the days sheet's one mount and Clear's dialog
 │   │   ├── GroceryListView.tsx  A list on the page, one per list by its id: its head, aisles, Left off and Clear list, its sheets, and where focus goes after each change
-│   │   ├── ListHead.tsx        The days row, the recipe chips, Add item, Copy as text and the waiting line, and the frame that holds their place before the first read
+│   │   ├── ListHead.tsx        The days row, the recipe chips, Add item and Copy as text, the count of ticks not saved yet on the Days label's line, and the frame that holds their place before the first read
 │   │   ├── RecipeChips.tsx     The recipes on the list as chips, each with its batches
 │   │   ├── RecipesSheet.tsx    The recipes on the list: planned servings, and a stepper for the batches from 0 to 100
 │   │   ├── useBatchSteps.ts    The steppers' sends, held by the list view: each count shown at once, one send at a time for the whole list, a failure per recipe
-│   │   ├── AisleSection.tsx    One aisle's heading, named from the catalog, and its rows
+│   │   ├── AisleSection.tsx    One aisle's heading, named from the catalog, which stays at the top while its rows scroll under it, and its rows
 │   │   ├── GroceryLineRow.tsx  One line: the body that ticks it, with its name and amount line, the store link and ⋯
 │   │   ├── LineSheet.tsx       A line's sheet: name, amount, aisle, Leave off my lists, its recipes, and Remove
 │   │   ├── AddItemSheet.tsx    Add an item of the person's own: name, amount and aisle

@@ -1,6 +1,7 @@
 import { setTestLocale } from "@/__tests__/helpers/locale";
 import { expectRowList } from "@/__tests__/helpers/rowForm";
 import { openSheet } from "@/__tests__/sheet";
+import { zPageHeader } from "@/components/ui/styles";
 import type { AuthContextValue } from "@/contexts/AuthContext";
 import { changeGroceryLine, getGroceryList, setGroceryDays, setGroceryTicks } from "@/lib/api/groceries";
 import type { GroceryList } from "@hovimestari/types";
@@ -49,6 +50,42 @@ afterEach(() => {
 });
 
 describe("the list by aisle", () => {
+  // jsdom has no layout: that the name stays while its lines pass, opaque and with no jump, is measured in
+  // Chromium. This pins what makes it so, whole class tokens compared, and that each name is still the
+  // heading its aisle's region is named by.
+  it("keeps each aisle's name at the top of the page over a solid background, as the region's heading", async () => {
+    renderTab();
+    await screen.findByRole("heading", { name: "Fruit and vegetables" });
+    for (const name of ["Fruit and vegetables", "Dairy and eggs", "Pantry"]) {
+      const region = screen.getByRole("region", { name });
+      const heading = within(region).getByRole("heading", { level: 2, name });
+      const tokens = heading.className.split(/\s+/);
+      expect(tokens).toEqual(
+        expect.arrayContaining(["sticky", "top-0", zPageHeader, "bg-bg", "border-b", "border-rule"]),
+      );
+      expect(tokens.some((t) => t.startsWith("shadow"))).toBe(false);
+      // The heading's own rule is the list's top rule: the list draws none, so the two never double.
+      const list = region.querySelector("ul")!;
+      expect(list.className.split(/\s+/)).not.toContain("border-t");
+      // A row focused by the keyboard stops below the heading, not behind it.
+      expect(list.className.split(/\s+/)).toContain("[&_*]:scroll-mt-10");
+    }
+  });
+
+  // At a large text size a long name would wrap and grow the stuck heading past the rows' scroll margin,
+  // measured in Chromium. One line with an ellipsis keeps it the same height, and the heading's accessible
+  // name stays the aisle's whole name.
+  it("keeps each aisle's name on one line, its accessible name the whole name", async () => {
+    renderTab();
+    await screen.findByRole("heading", { name: "Fruit and vegetables" });
+    for (const name of ["Fruit and vegetables", "Dairy and eggs", "Pantry"]) {
+      const heading = screen.getByRole("heading", { level: 2, name });
+      expect(heading.className.split(/\s+/)).toContain("truncate");
+      expect(heading).toHaveTextContent(new RegExp(`^${name}$`));
+      expect(heading).not.toHaveAttribute("aria-label");
+    }
+  });
+
   it("shows the days, the recipes and each aisle's lines as rows, with a store link on each", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Fruit and vegetables" });
@@ -198,12 +235,20 @@ describe("what holds between states", () => {
     ]);
   });
 
-  it("keeps the waiting line's room while nothing waits, and words it when ticks wait offline", async () => {
+  it("counts the ticks that wait at the end of the Days label's line, the same status line throughout", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Pantry" });
     const line = waitingLine();
     expect(line).toHaveTextContent(/^$/);
-    expect(line).toHaveClass("h-5", "truncate");
+    expect(line).toHaveAttribute("role", "status");
+    // On the Days label's line, after the label, and no line of its own under the head's buttons.
+    const daysLine = document.querySelector<HTMLElement>("[data-days-line]")!;
+    expect([...daysLine.children].map((el) => el.textContent)).toEqual(["Days", ""]);
+    expect(daysLine.lastElementChild).toBe(line);
+    // jsdom has no layout: that the count never grows the line is measured in Chromium. This pins the size that keeps it so.
+    expect(line.className.split(/\s+/)).toEqual(expect.arrayContaining(["truncate", "text-xs"]));
+    const head = document.querySelector<HTMLElement>("[data-list-head]")!;
+    expect(head.lastElementChild!.contains(screen.getByRole("button", { name: "Copy as text" }))).toBe(true);
     act(() => onlineManager.setOnline(false));
     fireEvent.click(row("Sipuli"));
     fireEvent.click(row("Peruna"));
@@ -313,6 +358,22 @@ describe("the states before a list", () => {
     const frame = document.querySelector("[data-grocery-loading]");
     expect(frame).toHaveAttribute("aria-busy", "true");
     expect(within(frame as HTMLElement).getByText("Days")).toBeInTheDocument();
+  });
+
+  // jsdom has no layout: that the frame is the head's height is measured in Chromium. This pins that the
+  // Days label sits on a line drawn from the same recipe in both, so the two lines are one height.
+  it("draws the Days label's line in the frame from the head's own recipe", async () => {
+    const answer = deferred<GroceryList>();
+    getList.mockReturnValue(answer.promise);
+    renderTab();
+    const frameLine = within(document.querySelector<HTMLElement>("[data-grocery-loading]")!).getByText(
+      "Days",
+    ).parentElement!;
+    const frame = { line: frameLine.className, label: within(frameLine).getByText("Days").className };
+    await act(async () => answer.resolve(week()));
+    await screen.findByRole("heading", { name: "Pantry" });
+    const headLine = document.querySelector<HTMLElement>("[data-days-line]")!;
+    expect(frame).toEqual({ line: headLine.className, label: within(headLine).getByText("Days").className });
   });
 
   it("says the list did not load, and Try again reads it again", async () => {

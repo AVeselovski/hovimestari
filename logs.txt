@@ -1479,3 +1479,13 @@
 [frontend-engineer DONE] (2026-12-13T13:20:18Z) confirm follow-ups done: COPY_LOCALE, three-name line sheet test, doc wording; web 303 suites/3441 tests (134k tokens)
 [documentation-specialist STARTED] (2026-12-13T13:20:18Z) list left-out docs against the standard, and the open items
 [documentation-specialist DONE] (2026-12-13T13:24:33Z) docs checked against the code and the standard, open items filed; docs:check 0 findings
+[frontend-engineer STARTED] (2026-12-13T12:36:46Z) groceries: offline strip over the page, count on the DAYS line, aisle names that stay
+[frontend-engineer DONE] (2026-12-13T13:03:02Z) count on the Days line and sticky aisle names built; the offline strip over the top stopped with measurements (it would cover the date bar and tabs) and goes back to Artur; web 297 suites/3387 tests
+[validator STARTED] (2026-12-13T13:03:25Z) groceries tweaks at pinned commit
+[ui-validator STARTED] (2026-12-13T13:03:25Z) groceries tweaks, real browser
+[validator DONE] (2026-12-13T13:12:17Z) PASS WITH FINDINGS at c116747: web 297 suites/3387 tests, 10 of 10 mutations killed, stopping on the offline strip judged right; 1 minor doc wording, notes for the browser check
+[reviewer STARTED] (2026-12-13T13:12:17Z) groceries tweaks diff at c116747
+[reviewer DONE] (2026-12-13T13:13:59Z) PASS WITH CHANGES: 3 minors (a recipe name easy to swap, the loading frame off the head's recipe, the strip item's wording), nits
+[ui-validator DONE] (2026-12-13T13:31:18Z) PASS WITH FINDINGS at c116747 on a production build: 0 px movement across the count's states, sticky names right at every step; two large-text minors
+[frontend-engineer STARTED] (2026-12-13T13:31:18Z) groceries fix round: review, validator and browser check findings
+[frontend-engineer DONE] (2026-12-13T13:48:08Z) fix round: every finding done, aisle names one line at large text, frame's Days line from the head's recipe; web 297 suites/3389 tests, docs:check 0 findings
