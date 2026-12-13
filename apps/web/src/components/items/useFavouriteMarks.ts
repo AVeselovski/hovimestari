@@ -41,8 +41,9 @@ import { useCallback } from "react";
 //   comes back down.
 // - Nothing is sent while writes wait (the app asking the server for today),
 //   or while the app knows it is offline, which the press's line says.
-// - Every failure line is built for a form's place (`useFailureLine("form")`),
-//   as a toast or a view's line shows it.
+// - Every failure line is built for a form's place (`useFailureLine("form", "save")`),
+//   as a toast or the Library's food view shows it. Each failure also carries
+//   its cause, so the log sheet's views word it for their status line.
 //
 // The record of marks out is kept per query client and per kind, so a test's
 // fresh client starts clean.
@@ -103,9 +104,13 @@ export type FavouriteAnswer =
       gone: boolean;
     };
 
-/** A press: nothing sent (writes wait, or known offline, with its line), or the mark sent and its answer. */
+/**
+ * A press: nothing sent (writes wait, or known offline, with its line and its cause), or the mark sent and its
+ * answer. `error` is null when nothing went wrong: writes wait.
+ */
 export type FavouritePress =
-  { sent: false; failure: string | null } | { sent: true; favourite: boolean; answer: Promise<FavouriteAnswer> };
+  | { sent: false; failure: string | null; error: unknown }
+  | { sent: true; favourite: boolean; answer: Promise<FavouriteAnswer> };
 
 interface Mark<T> {
   item: T;
@@ -159,7 +164,7 @@ export function useFavouriteMarks<T extends Markable, K = undefined>(
   kind: FavouriteKind<T, K>,
 ): (item: T) => FavouritePress {
   const client = useQueryClient();
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
   const offline = useKnownOffline();
   const { holding } = useToday();
   const { key } = kind;
@@ -223,8 +228,11 @@ export function useFavouriteMarks<T extends Markable, K = undefined>(
 
   return useCallback(
     (item: T): FavouritePress => {
-      if (holding) return { sent: false, failure: null };
-      if (offline) return { sent: false, failure: failureLine(new OfflineError()) };
+      if (holding) return { sent: false, failure: null, error: null };
+      if (offline) {
+        const error = new OfflineError();
+        return { sent: false, failure: failureLine(error), error };
+      }
       const { runs } = ledgerOf<K>(client, key);
       const prior = runs.get(item.id);
       const now = prior?.wanted ?? kind.favouriteOf(item);

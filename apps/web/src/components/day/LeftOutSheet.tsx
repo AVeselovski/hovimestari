@@ -98,7 +98,7 @@ export function LeftOutSheet({
   onSave,
 }: LeftOutSheetProps): ReactElement {
   const t = useTranslations("day.leftOut");
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
   const id = useId();
   const meals = useQuery(savedMealsQuery(false)).data?.meals;
   const [draft, setDraft] = useState<Draft>(() => draftOf(leftOut));

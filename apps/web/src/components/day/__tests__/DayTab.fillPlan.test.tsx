@@ -24,7 +24,7 @@ import {
   TOMORROW,
 } from "./fillHarness";
 import { timeout } from "./gapHarness";
-import { liveToast, renderDay, type FakeDays } from "./harness";
+import { liveToast, refused, renderDay, type FakeDays } from "./harness";
 import { TODAY } from "./support";
 
 // ---------------------------------------------------------------------------
@@ -186,6 +186,19 @@ describe("Fill days, Add to plan", () => {
 
     fireEvent.click(within(liveToast()).getByRole("button", { name: "Undo" }));
     await waitFor(() => expect(server.entries.length).toBe(before));
+  });
+});
+
+describe("Fill days, Add to plan on a server fault", () => {
+  it("says it could not save: planning a proposal is a save", async () => {
+    fillWorld();
+    renderDay();
+    await screen.findByText("Quark");
+    const sheet = await openFill();
+    await propose(sheet, [TOMORROW]);
+    jest.mocked(planEntries).mockRejectedValueOnce(refused(500, "internal_error"));
+    fireEvent.click(button(sheet, "Add to plan"));
+    await waitFor(() => expect(footerLine(sheet)).toHaveTextContent("Could not save. Try again."));
   });
 });
 

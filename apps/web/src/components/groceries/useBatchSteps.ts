@@ -78,7 +78,7 @@ export function useBatchSteps(list: GroceryList, actions: GroceryActions): Batch
       return next;
     });
   }
-  const failureLine = useFailureLine("status");
+  const failureLine = useFailureLine("status", "save");
   /** Whether a send is on its way: a pressed count shows while one is. */
   const [sending, setSending] = useState(false);
   /** The latest list, for a send that starts after another answered. */

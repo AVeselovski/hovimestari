@@ -53,6 +53,8 @@ jest.mock("@/lib/api/foods", () => ({
 beforeEach(installServer);
 afterEach(() => onlineManager.setOnline(true));
 
+const statusLine = (): HTMLElement => document.querySelector<HTMLElement>("[data-status-line]")!;
+
 describe("FoodSheet, favourite marks", () => {
   const starOf = () => screen.getByRole("button", { name: "Favourite" });
 
@@ -153,7 +155,9 @@ describe("FoodSheet, favourite marks", () => {
     fireEvent.click(starOf());
     await waitFor(() => expect(setFavourite).toHaveBeenCalledWith(quarks[0].id, true));
     await waitFor(() => expect(starOf()).toHaveAttribute("aria-pressed", "false"));
-    await waitFor(() => expect(within(body()).getByRole("alert")).not.toBeEmptyDOMElement());
+    // On the status line, as the meal and recipe views say it, so nothing in the body moves.
+    await waitFor(() => expect(statusLine().textContent).toBe(messages.log.status.unconfirmed));
+    expect(within(body()).getByRole("alert")).toBeEmptyDOMElement();
   });
 
   it("sends nothing while the app knows the device is offline: the star stays and the line says so", async () => {
@@ -165,7 +169,8 @@ describe("FoodSheet, favourite marks", () => {
     try {
       act(() => void window.dispatchEvent(new Event("offline")));
       fireEvent.click(starOf());
-      await waitFor(() => expect(within(body()).getByRole("alert")).toHaveTextContent(messages.common.offline));
+      await waitFor(() => expect(statusLine().textContent).toBe(messages.log.status.offline));
+      expect(within(body()).getByRole("alert")).toBeEmptyDOMElement();
       expect(starOf()).toHaveAttribute("aria-pressed", "false");
       expect(setFavourite).not.toHaveBeenCalled();
     } finally {

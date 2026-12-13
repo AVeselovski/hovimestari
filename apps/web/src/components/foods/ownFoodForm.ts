@@ -119,7 +119,8 @@ export function isCopyable(food: FoodDetail): food is CopyableFood {
 
 /**
  * The start Copy as my food opens the form with: the food's name, its
- * figures, its barcode and its portions, marked by where they came from, so
+ * figures, its barcode unless one of the user's own foods already has it
+ * (`barcodeInOwnFood`), and its portions, marked by where they came from, so
  * the form asks to check each value against the label. Each portion is named
  * by `label`: a Fineli measure by the catalog's name for it, such as
  * Tablespoon, an own portion by its own name. Only the portions the server
@@ -136,7 +137,8 @@ export function copyStartOf(food: CopyableFood, label: (portion: Portion) => str
   }
   return {
     name: food.name,
-    barcode: food.barcode ?? undefined,
+    // A barcode belongs to one own food. One that already has it keeps it, so a scan keeps finding that food.
+    barcode: food.barcodeInOwnFood === true ? undefined : (food.barcode ?? undefined),
     per100g: food.per100g,
     from: food.source,
     copied: true,

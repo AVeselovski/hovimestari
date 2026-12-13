@@ -258,6 +258,15 @@ describe("TargetsSheet", () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
+  it("says a server fault on Save could not save, and stays open", async () => {
+    jest.mocked(putTargets).mockRejectedValueOnce(refusal(500, "internal_error"));
+    const { onClose } = renderSheet();
+    fillAll();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(dialog()).getByRole("alert")).toHaveTextContent("Could not save. Try again."));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("refuses an empty date in its own line and sends nothing", async () => {
     renderSheet();
     fireEvent.change(dateField(), { target: { value: "" } });

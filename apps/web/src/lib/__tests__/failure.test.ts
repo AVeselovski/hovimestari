@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosResponse } from "axios";
 import { AnsweredRefusal, getErrorCode } from "../errors";
-import { connectionFailure, failureLine, OfflineError, unconfirmed } from "../failure";
+import { connectionFailure, failureLine, OfflineError, serverFault, unconfirmed } from "../failure";
 
 // What a failed write says: offline, not confirmed, or the refusal's own line.
 
@@ -18,9 +18,29 @@ describe("failureLine", () => {
     expect(failureLine(new OfflineError(), lines, forError)).toBe("offline line");
   });
 
-  it("says not confirmed for a write with no answer or a server fault", () => {
+  it("says not confirmed for a write with no answer, or a server fault where the place has no fault line", () => {
     expect(failureLine(new AxiosError("Network Error", "ERR_NETWORK"), lines, forError)).toBe("unconfirmed line");
     expect(failureLine(answered(500, "internal_error"), lines, forError)).toBe("unconfirmed line");
+  });
+
+  it("gives a save's fault line for an answer of 500 and up, and keeps the no-answer line for no answer", () => {
+    const save = { ...lines, fault: "fault line" };
+    expect(failureLine(answered(500, "internal_error"), save, forError)).toBe("fault line");
+    expect(failureLine(answered(503, "internal_error"), save, forError)).toBe("fault line");
+    expect(failureLine(new AxiosError("Network Error", "ERR_NETWORK"), save, forError)).toBe("unconfirmed line");
+    expect(failureLine(new AxiosError("timeout", "ECONNABORTED"), save, forError)).toBe("unconfirmed line");
+    expect(failureLine(new OfflineError(), save, forError)).toBe("offline line");
+    expect(failureLine(answered(409, "barcode_taken"), save, forError)).toBe("copy of barcode_taken");
+  });
+
+  it("counts a server fault as unconfirmed, since the change may have landed", () => {
+    expect(serverFault(answered(500, "internal_error"))).toBe(true);
+    expect(unconfirmed(answered(500, "internal_error"))).toBe(true);
+    expect(serverFault(answered(499, "invalid_request"))).toBe(false);
+    expect(serverFault(new AxiosError("Network Error", "ERR_NETWORK"))).toBe(false);
+    expect(serverFault(new AnsweredRefusal("grocery_list_changed"))).toBe(false);
+    // The web's own relay answers 503 server_unreachable when the server did not answer it.
+    expect(serverFault(answered(503, "server_unreachable"))).toBe(false);
   });
 
   it("gives an answered refusal's own line", () => {

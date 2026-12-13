@@ -7,6 +7,7 @@
     "deleting": "Deleting…",
     "offline": "You are offline. Changes need a connection.",
     "unconfirmed": "Could not confirm. Check your connection and try again.",
+    "notSaved": "Could not save. Try again.",
     "opensInNewTab": "(opens in a new tab)"
   },
   "components": {

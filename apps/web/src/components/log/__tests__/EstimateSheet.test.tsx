@@ -131,6 +131,20 @@ describe("EstimateSheet", () => {
     expect((add.mock.calls[0][0] as AddRequest).body).toMatchObject({ date: DATE, status: "planned" });
   });
 
+  it("says a server fault could not save, and keeps what was typed: an estimate is a save", async () => {
+    add.mockRejectedValueOnce(
+      Object.assign(new Error("Request failed with status code 500"), {
+        isAxiosError: true,
+        response: { status: 500, data: { code: "internal_error" } },
+      }),
+    );
+    renderSheet();
+    fill();
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Save estimate" }));
+    await within(dialog()).findByText("Could not save. Try again.");
+    expect(input("Name").value).toBe("Restaurant dinner");
+  });
+
   it("refuses each field under it and focuses the first, sending nothing", async () => {
     renderSheet();
     type("Calories", "1,500");

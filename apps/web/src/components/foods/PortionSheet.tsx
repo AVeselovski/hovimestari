@@ -6,6 +6,7 @@ import { DecimalField } from "@/components/ui/DecimalField";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { useConfirmedDelete } from "@/hooks/useConfirmedDelete";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useFailureLine } from "@/hooks/useFailureLine";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { addPortion, deletePortion, updatePortion } from "@/lib/api/foods";
 import { getErrorCode } from "@/lib/errors";
@@ -56,6 +57,7 @@ export function PortionSheet({
   const t = useTranslations("foods.portion");
   const tCommon = useTranslations("common");
   const errors = useErrorCopy();
+  const failureLine = useFailureLine("form", "save");
   const client = useQueryClient();
   const id = useId();
   const fieldId = (field: PortionField) => `${id}-${field}`;
@@ -114,7 +116,7 @@ export function PortionSheet({
         setFieldErrors({ grams: code });
         focusField(fieldId("grams"));
       } else {
-        setFormError({ line: errors.forError(err), cause: err });
+        setFormError({ line: failureLine(err), cause: err });
       }
       // Deleted on another device: it leaves the detail.
       if (code === "portion_not_found" && portion) void afterPortionDeleted(client, foodId, portion.id);

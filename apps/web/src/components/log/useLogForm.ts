@@ -138,7 +138,7 @@ export function useLogForm({
   onGone,
   defaultStatus = "eaten",
 }: UseLogFormOptions): LogForm {
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
   const tRow = useTranslations("day.row");
   const errorCopy = useErrorCopy();
   const chipLabel = usePortionChipLabel();

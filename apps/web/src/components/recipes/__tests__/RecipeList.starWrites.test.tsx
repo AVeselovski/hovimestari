@@ -227,7 +227,7 @@ describe("stars pressed while other writes are out", () => {
     fireEvent.click(star("Feta bake"));
     await waitFor(() => expect(writes).toHaveLength(2));
     await act(async () => writes[0].reject(refusedAt(500, "internal_error")));
-    expect(await screen.findByText("Could not confirm. Check your connection and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not save. Try again.")).toBeInTheDocument();
     await settle();
     expect(star("Tomato soup")).toHaveAttribute("aria-pressed", "false");
     expect(star("Feta bake")).toHaveAttribute("aria-pressed", "false");
@@ -253,7 +253,7 @@ describe("stars pressed while other writes are out", () => {
     await waitFor(() => expect(writes).toHaveLength(2));
     await settle();
     // Overtaken by the later presses: no line, nothing put back.
-    expect(screen.queryByText("Could not confirm. Check your connection and try again.")).toBeNull();
+    expect(screen.queryByText("Could not save. Try again.")).toBeNull();
     expect(star("Eggs")).toHaveAttribute("aria-pressed", "false");
     await act(async () => writes[1].resolve());
     await waitFor(() => expect(writes).toHaveLength(3));
@@ -277,7 +277,7 @@ describe("stars pressed while other writes are out", () => {
     await waitFor(() => expect(writes).toHaveLength(2));
     const release = holdReads();
     await act(async () => writes[1].reject(refusedAt(500, "internal_error")));
-    expect(await screen.findByText("Could not confirm. Check your connection and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not save. Try again.")).toBeInTheDocument();
     await settle();
     // Before the lists answer, the star is back where the server left it.
     expect(star("Eggs")).toHaveAttribute("aria-pressed", "true");
@@ -303,7 +303,7 @@ describe("stars pressed while other writes are out", () => {
     await waitFor(() => expect(writes).toHaveLength(3));
     const release = holdReads();
     await act(async () => writes[2].reject(refusedAt(500, "internal_error")));
-    expect(await screen.findByText("Could not confirm. Check your connection and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not save. Try again.")).toBeInTheDocument();
     await settle();
     expect(star("Eggs")).toHaveAttribute("aria-pressed", "false");
     await act(async () => release());

@@ -69,6 +69,27 @@ describe("EntrySheet", () => {
     firstField: () => amount(),
   });
 
+  describe("a server fault", () => {
+    it("on Save says it could not save, a save's line", async () => {
+      jest.mocked(actions.save).mockRejectedValue(refusal(500, "internal_error"));
+      renderSheet();
+      fireEvent.change(amount(), { target: { value: "300" } });
+      fireEvent.click(within(dialog()).getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(within(dialog()).getByRole("alert")).toHaveTextContent("Could not save. Try again."));
+    });
+
+    it("on Remove entry says it could not confirm, as no answer does: a removal saves nothing", async () => {
+      jest.mocked(actions.remove).mockRejectedValue(refusal(500, "internal_error"));
+      renderSheet();
+      await act(async () => fireEvent.click(within(dialog()).getByRole("button", { name: "Remove entry" })));
+      await waitFor(() =>
+        expect(within(dialog()).getByRole("alert")).toHaveTextContent(
+          "Could not confirm. Check your connection and try again.",
+        ),
+      );
+    });
+  });
+
   it("keeps Remove entry unavailable while Save runs", async () => {
     const held = deferred<"done">();
     jest.mocked(actions.save).mockReturnValue(held.promise);

@@ -52,7 +52,7 @@ export function sayIfFailed(outcome: ArchiveOutcome, say: (text: string) => void
 }
 
 export function useMealActions({ held, onGone }: UseMealActionsOptions): MealActions {
-  const failureLine = useFailureLine("status");
+  const failureLine = useFailureLine("status", "save");
   const client = useQueryClient();
   const offline = useKnownOffline();
   const [busyId, setBusyId] = useState<string | null>(null);

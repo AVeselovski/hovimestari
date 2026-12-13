@@ -14,6 +14,7 @@ import {
   sectionTitle,
 } from "@/components/ui/styles";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useFailureLine } from "@/hooks/useFailureLine";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { createFood, updateFood } from "@/lib/api/foods";
 import { barcodeOf, sameBarcode } from "@/lib/barcode";
@@ -134,6 +135,7 @@ export function OwnFoodSheet({
   const t = useTranslations("foods.ownFood");
   const tCommon = useTranslations("common");
   const errors = useErrorCopy();
+  const failureLine = useFailureLine("form", "save");
   const client = useQueryClient();
   const id = useId();
   const fieldId = (field: OwnFoodField) => `${id}-${field}`;
@@ -200,7 +202,7 @@ export function OwnFoodSheet({
       if (field && code) {
         refuse({ [field]: code });
       } else {
-        setFormError({ line: errors.forError(err), cause: err });
+        setFormError({ line: failureLine(err), cause: err });
       }
       setSubmitting(false);
       return;

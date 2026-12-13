@@ -955,6 +955,16 @@ describe("CookSheet", () => {
     const footer = () => sheet().querySelector("[data-sheet-footer]")!;
     const FIRST_SENT = "This batch was already logged as it was first sent. Press Cancel to see it on the day.";
 
+    it("says the server fault could not save, in the footer: a batch is a save", async () => {
+      const entry = serving(TODAY);
+      serveDays([entry]);
+      await renderSheet({ entry });
+      loseFirstAnswer();
+      await log();
+      expect(footer()).toHaveTextContent("Could not save. Try again.");
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it("does not say a changed batch was logged: the sheet stays and says the first one was", async () => {
       const entry = serving(TODAY);
       serveDays([entry]);

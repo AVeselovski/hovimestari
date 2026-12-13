@@ -52,7 +52,7 @@ export function EstimateSheet({
   onLogged,
 }: EstimateSheetProps): ReactElement {
   const t = useTranslations("log.estimateSheet");
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
   const { today } = useToday();
   const id = useId();
 

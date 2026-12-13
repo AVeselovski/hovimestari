@@ -113,7 +113,8 @@ export function EntrySheet({
   const tKind = useTranslations("items.kind");
   const kind = entryKind(entry);
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
+  const removeFailureLine = useFailureLine("form", "other");
   const { today } = useToday();
   const timeZone = useAccountTimeZone();
   const id = useId();
@@ -255,7 +256,7 @@ export function EntrySheet({
       // The sheet closes as the answer arrives, before the row leaves the page.
       outcome = await actions.remove(entry, onClose);
     } catch (err) {
-      setFormError({ line: failureLine(err), cause: err });
+      setFormError({ line: removeFailureLine(err), cause: err });
       setRemoving(false);
       return;
     }

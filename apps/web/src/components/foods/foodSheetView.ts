@@ -10,10 +10,10 @@ import type { FoodDetail, FoodSummary, LastAmount, RecipeSummary, SavedMeal } fr
 //
 // - Food: Back, the name and the star in the header. The log block on top,
 //   then the food's detail, scrolling. Log in the pinned footer.
-// - Meal: Back and the meal's name. The log block with the number of meals,
+// - Meal: Back, the meal's name and its star. The log block with the number of meals,
 //   then the meal's figures and Edit, Archive or Restore, Delete. Log in the
 //   pinned footer.
-// - Recipe: Back and the recipe's name. The log block with the servings, then
+// - Recipe: Back, the recipe's name and its star. The log block with the servings, then
 //   one serving's figures and Open recipe, which leaves the sheet for the
 //   recipe's page and keeps the day's place for the way back. Log in the
 //   pinned footer.

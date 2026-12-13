@@ -5,7 +5,7 @@ import {
   type IncompleteReason,
   type ProductValues,
 } from "@hovimestari/types";
-import { and, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { foodLookups, foods } from "../../db/schema/index.js";
 import { env } from "../../lib/env.js";
 import { appError } from "../../lib/errors.js";
@@ -18,10 +18,11 @@ import {
   OffUnavailableError,
   type OffAnswer,
 } from "../../lib/openFoodFacts/client.js";
-import { readingsOf, storedFormOf, upcEOf } from "../../lib/openFoodFacts/gtin.js";
+import { readingsOf, storedFormOf } from "../../lib/openFoodFacts/gtin.js";
 import { keyedBuckets, tokenBucket, type KeyedBuckets, type TokenBucket } from "../../lib/openFoodFacts/limiter.js";
 import { foodOf, type KeptFood } from "../../lib/openFoodFacts/product.js";
 import { visibleTo } from "../foodScope.js";
+import { barcodeIsAnyFormOf, padded } from "../ownBarcode.js";
 import { getFood } from "../reads/foods.js";
 import { lockUserForWrite } from "../sourceValues.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
@@ -95,24 +96,8 @@ export function setSharedLookupDepsForTests(deps: LookupDeps | undefined): void 
   shared = deps;
 }
 
-const padded = (column: SQL | typeof foods.barcode) => sql`lpad(${column}, 14, '0')`;
-
 /** The user's own food whose barcode is any form of the code, the most recently updated first. */
 async function findOwnFood(ctx: WriteContext, code: string, gtins: string[]): Promise<string | null> {
-  const forms = [...new Set([code.padStart(14, "0"), ...gtins])];
-  const upcE = gtins.map(upcEOf).filter((c): c is string => c !== null);
-  const matches = or(
-    sql`${padded(foods.barcode)} IN (${sql.join(
-      forms.map((f) => sql`${f}`),
-      sql`, `,
-    )})`,
-    upcE.length > 0
-      ? sql`${foods.barcode} IN (${sql.join(
-          upcE.map((c) => sql`${c}`),
-          sql`, `,
-        )})`
-      : undefined,
-  );
   const [own] = await ctx.db
     .select({ id: foods.id })
     .from(foods)
@@ -121,7 +106,7 @@ async function findOwnFood(ctx: WriteContext, code: string, gtins: string[]): Pr
         eq(foods.source, "user"),
         eq(foods.userId, ctx.userId),
         isNotNull(foods.barcode),
-        matches,
+        barcodeIsAnyFormOf(code, gtins),
         visibleTo(ctx.userId),
       ),
     )

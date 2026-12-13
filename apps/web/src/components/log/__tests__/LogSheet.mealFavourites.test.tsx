@@ -220,9 +220,7 @@ describe("The meal view's star", () => {
     // The lists' reads after it stay out, so what shows is the rollback alone.
     jest.mocked(getSavedMeals).mockReturnValue(new Promise(() => {}));
     await act(async () => write.reject(refusedAt(500, "internal_error")));
-    await waitFor(() =>
-      expect(statusLine()).toHaveTextContent("Could not confirm. Check your connection and try again."),
-    );
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
     expect(viewStar()).toHaveAttribute("aria-pressed", "true");
     await back();
     expect(meals()[0]).toBe("Apple pie *");
@@ -242,9 +240,7 @@ describe("The meal view's star", () => {
     // Shown again, the list starts from the cache, the press in it.
     expect(meals()).toEqual(["Apple pie *", "Chicken bowl *", "Salmon soup *", "Shake", "Zucchini bake"]);
     await act(async () => write.reject(refusedAt(500, "internal_error")));
-    await waitFor(() =>
-      expect(statusLine()).toHaveTextContent("Could not confirm. Check your connection and try again."),
-    );
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
     // The person's own write rolled back: the list lets the row go back where the server has it.
     await waitFor(() =>
       expect(meals()).toEqual(["Apple pie *", "Salmon soup *", "Chicken bowl", "Shake", "Zucchini bake"]),
@@ -296,12 +292,27 @@ describe("The meal view's star", () => {
     try {
       act(() => void window.dispatchEvent(new Event("offline")));
       fireEvent.click(viewStar());
-      await waitFor(() => expect(statusLine()).toHaveTextContent(messages.common.offline));
+      // The status line's own short line, whole: the form's longer one is cut on a phone.
+      await waitFor(() => expect(statusLine().textContent).toBe(messages.log.status.offline));
       expect(viewStar()).toHaveAttribute("aria-pressed", "false");
       expect(setSavedMealFavourite).not.toHaveBeenCalled();
     } finally {
       onLine.mockRestore();
       act(() => void window.dispatchEvent(new Event("online")));
     }
+  });
+  it("says a mark that got no answer in the status line's own short line", async () => {
+    renderDay();
+    await openLogSheet();
+    await openMeal("Chicken bowl");
+    const write = deferred<void>();
+    jest.mocked(setSavedMealFavourite).mockImplementationOnce(() => write.promise);
+    fireEvent.click(viewStar());
+    jest.mocked(getSavedMeals).mockReturnValue(new Promise(() => {}));
+    await act(async () =>
+      write.reject(Object.assign(new Error("timeout"), { isAxiosError: true, code: "ECONNABORTED" })),
+    );
+    await waitFor(() => expect(statusLine().textContent).toBe(messages.log.status.unconfirmed));
+    expect(viewStar()).toHaveAttribute("aria-pressed", "false");
   });
 });

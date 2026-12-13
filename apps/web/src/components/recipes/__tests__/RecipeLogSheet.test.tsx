@@ -15,7 +15,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { RecipeLogSheet } from "../RecipeLogSheet";
 import { RecipePage } from "../RecipePage";
 import { shakshuka } from "./recipeFixtures";
-import { FakeRecipes, serveRecipes } from "./recipeServer";
+import { FakeRecipes, refusedAt, serveRecipes } from "./recipeServer";
 import { pinClock } from "./recipesHarness";
 
 // A recipe put on a day from its page: Planned only on a future date, one
@@ -100,6 +100,14 @@ describe("RecipeLogSheet", () => {
     // 1.5 is where it started, so nothing counts as typed yet: Escape closes it.
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a server fault on Log could not save, and keeps the sheet: a log is a save", async () => {
+    const onClose = jest.fn();
+    renderAlone(jest.fn().mockRejectedValue(refusedAt(500, "internal_error")), onClose);
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Log" }));
+    expect(await within(sheet()).findByText("Could not save. Try again.")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("offers Planned only on a future date, and sends a planned recipe entry", async () => {

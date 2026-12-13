@@ -175,6 +175,14 @@ describe("FirstRunTargets", () => {
     expect(screen.getByRole("button", { name: "Save targets" })).toBeEnabled();
   });
 
+  it("says a server fault on Save targets could not save", async () => {
+    jest.mocked(putTargets).mockRejectedValueOnce(refusal(500, "internal_error"));
+    render(<FirstRunTargets today={TODAY} />);
+    fillAll();
+    fireEvent.click(screen.getByRole("button", { name: "Save targets" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Could not save. Try again."));
+  });
+
   it("puts focus back in the first field after a refusal from the server, as sign-in does", async () => {
     jest.mocked(putTargets).mockRejectedValueOnce(refusal(503, "server_unreachable"));
     render(<FirstRunTargets today={TODAY} />);

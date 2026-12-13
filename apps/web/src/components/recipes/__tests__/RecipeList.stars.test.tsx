@@ -299,7 +299,7 @@ describe("the star on a recipe row", () => {
     expect(during.els).toEqual(before.els);
     expect(during.stars).toEqual(["true", "true", "true", "true"]);
     await act(async () => write.reject(refusedAt(500, "internal_error")));
-    expect(await screen.findByText("Could not confirm. Check your connection and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not save. Try again.")).toBeInTheDocument();
     await settle();
     // The star is what the server holds, off, and the row has not left from under the finger.
     const after = snapshot();

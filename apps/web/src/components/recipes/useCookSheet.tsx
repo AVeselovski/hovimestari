@@ -83,7 +83,7 @@ export function useCookSheet(
   { onReadFailed, onLogged, mayOpen }: CookSheetOptions,
 ): CookSheetHandle {
   const client = useQueryClient();
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "other");
   const offline = useKnownOffline();
   const target = useSheetTarget<CookOpening & { recipe: Recipe }>();
   const [reading, setReading] = useState(false);

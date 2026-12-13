@@ -14,6 +14,7 @@ import { useLogAgain } from "@/components/log/useLogAgain";
 import { useLogForm, type LogTarget } from "@/components/log/useLogForm";
 import { sayIfFailed, useMealActions } from "@/components/log/useMealActions";
 import { useMealViewStar } from "@/components/log/useMealViewStar";
+import { useRecipeViewStar } from "@/components/log/useRecipeViewStar";
 import { useSavedMealDelete } from "@/components/log/useSavedMealDelete";
 import { batchStartOf, useCookSheet } from "@/components/recipes/useCookSheet";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -60,7 +61,8 @@ import { useOwnFoodDelete } from "./useOwnFoodDelete";
 //   button in the empty field opens the scanner (`useScanner`), whose read
 //   types the code and looks it up at once.
 // - A food, a saved meal, a recipe and the archived meals: a view each,
-//   with Back in the header (`foodSheetView.ts`).
+//   with Back in the header (`foodSheetView.ts`). A food's, a meal's and a
+//   recipe's header ends in its favourite star.
 //
 // The header's first line, in every view, names the day the sheet logs to,
 // or a "+" that failed (`StatusLine`). The sheet's height is fixed
@@ -114,6 +116,7 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
   // Whether the Recipes list shows all of its recipes, for this open: through a view and a search and back.
   const [allRecipes, setAllRecipes] = useState(false);
   const status = useStatusMessage();
+  const sayFailure = useCallback((text: string) => status.say(text, "failure"), [status]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
@@ -127,7 +130,7 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
   const { nav, view, showFood, showMeal, showRecipe, showMealAs } = stack;
 
   const detailId = view.kind === "food" ? view.food.id : null;
-  const viewState = useFoodViewState(detailId, { active: true, onGone: (id) => foodGone(id) });
+  const viewState = useFoodViewState(detailId, { active: true, onGone: (id) => foodGone(id), onFailure: sayFailure });
   const { detail } = viewState;
 
   const portionSheet = useSheetTarget<PortionTarget>();
@@ -229,11 +232,14 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
   const onGone = (kind: LogTarget["kind"] | "saved_meal", id: string): void =>
     kind === "food" ? foodGone(id) : kind === "recipe" ? recipeGone(id) : mealGone(id);
 
-  const sayFailure = useCallback((text: string) => status.say(text, "failure"), [status]);
   const meals = useMealActions({ held: actions.holding, onGone: mealGone });
   const mealStar = useMealViewStar(view.kind === "meal" ? view.meal.id : null, {
     onFailure: sayFailure,
     onGone: mealGone,
+  });
+  const recipeStar = useRecipeViewStar(view.kind === "recipe" ? view.recipe.id : null, {
+    onFailure: sayFailure,
+    onGone: recipeGone,
   });
   /** Archives or restores a meal, a failure on the status line, then `then` with the meal as it now is. */
   const archiveMeal = (meal: SavedMeal, archived: boolean, then?: (now: SavedMeal) => void): void =>
@@ -315,9 +321,20 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
         onToggleFavourite={() => mealStar.toggle(meal)}
       />
     );
-  } else if (view.kind !== "search" && view.kind !== "food") {
-    const name = view.kind === "recipe" ? view.recipe.name : tLog("archived.title");
-    viewHeader = <FoodDetailHeader name={name} backRef={backRef} onBack={nav.back} />;
+  } else if (view.kind === "recipe") {
+    const { recipe } = view;
+    viewHeader = (
+      <FoodDetailHeader
+        name={recipe.name}
+        favourite={recipeStar.on(recipe)}
+        favouriteHeld={recipeStar.held}
+        backRef={backRef}
+        onBack={nav.back}
+        onToggleFavourite={() => recipeStar.toggle(recipe)}
+      />
+    );
+  } else if (view.kind === "archived") {
+    viewHeader = <FoodDetailHeader name={tLog("archived.title")} backRef={backRef} onBack={nav.back} />;
   }
 
   return (
@@ -417,7 +434,6 @@ export function FoodSheet({ open, onClose, returnFocusTo, date, actions, start }
                     summary={view.food}
                     detail={detail.data}
                     unavailable={detailUnavailable(detail)}
-                    favouriteError={viewState.favouriteError}
                     onLeave={onClose}
                     onAddPortion={(opener) => portionSheet.open(opener, { foodId: food.id })}
                     onEditPortion={(portion, opener) => portionSheet.open(opener, { foodId: food.id, portion })}

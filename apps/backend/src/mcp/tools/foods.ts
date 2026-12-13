@@ -47,7 +47,7 @@ export const searchFoodsTool = defineTool({
 export const getFoodTool = defineTool({
   name: "get_food",
   description:
-    "One food: its figures per 100 g, its source, its barcode, its portions, whether it is a favourite, and the amount the person last ate of it.",
+    "One food: its figures per 100 g, its source, its barcode, whether one of the person's own foods already has that barcode, its portions, whether it is a favourite, and the amount the person last ate of it.",
   inputSchema: z.strictObject({ foodId: z.uuid().describe("The food's id, from search_foods or another list.") }),
   run: ({ foodId }, { service }) => getFood(service, foodId),
 });

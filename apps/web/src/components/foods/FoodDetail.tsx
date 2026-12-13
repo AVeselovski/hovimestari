@@ -43,9 +43,9 @@ import type { CopyToOwn } from "./useFoodFinder";
 // ---------------------------------------------------------------------------
 
 export interface FoodDetailHeaderProps {
-  /** The food's or the meal's name, on one line between Back and the star. */
+  /** The food's, the meal's or the recipe's name, on one line between Back and the star. */
   name: string;
-  /** The food's or the meal's star. A view with no star (a recipe) leaves both out. */
+  /** The item's star. A view with no star (the archived meals) leaves both out, and the star's room stays. */
   favourite?: boolean;
   onToggleFavourite?: () => void;
   /** Writes wait: the star dims and a press does nothing. */
@@ -121,8 +121,8 @@ export interface FoodDetailBodyProps {
   detail: FoodDetailData | undefined;
   /** The detail could not be read, for a reason other than the food being gone. */
   unavailable: boolean;
-  /** Why the last favourite mark failed, or null. */
-  favouriteError: string | null;
+  /** Why the last favourite mark failed. Left out where the view says it on its status line. */
+  favouriteError?: string | null;
   onLeave: () => void;
   onAddPortion: (opener: HTMLElement) => void;
   onEditPortion: (portion: Portion, opener: HTMLElement) => void;
@@ -137,7 +137,7 @@ export function FoodDetailBody({
   summary,
   detail,
   unavailable,
-  favouriteError,
+  favouriteError = null,
   onLeave,
   onAddPortion,
   onEditPortion,

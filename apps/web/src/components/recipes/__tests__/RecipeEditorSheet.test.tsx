@@ -334,6 +334,14 @@ describe("RecipeEditorSheet", () => {
     expect(updateRecipe).not.toHaveBeenCalled();
   });
 
+  it("says a server fault on Save recipe could not save, in the footer", async () => {
+    server.add(shakshuka());
+    renderEditor({ recipe: shakshuka() });
+    jest.mocked(updateRecipe).mockRejectedValueOnce(refusedAt(500, "internal_error"));
+    fireEvent.click(within(editor()).getByRole("button", { name: "Save recipe" }));
+    expect(await within(editor()).findByText("Could not save. Try again.")).toBeInTheDocument();
+  });
+
   it("closes once the answer is in the cache, without waiting for the lists to be read again", async () => {
     const shak = shakshuka();
     server.add(shak);

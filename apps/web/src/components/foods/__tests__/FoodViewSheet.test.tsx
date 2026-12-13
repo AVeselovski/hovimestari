@@ -28,7 +28,7 @@ import type { FoodDetail } from "@hovimestari/types";
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import messages from "../../../../messages/en.json";
-import { detailOf, fineliFood, listsInPlace, offFood } from "./support";
+import { detailOf, fineliFood, listsInPlace, offFood, refusal } from "./support";
 
 // The Library's food view (FoodViewSheet), on the real page: it opens on the
 // row's food at once, copies a catalogue food as the person's own, closes
@@ -340,6 +340,48 @@ describe("Copy as my food, from the view", () => {
     expect(block()).toHaveTextContent("Rahka, my own");
     expect(lookupBarcode).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(block().querySelector("[data-food-row]")).toHaveFocus());
+  });
+
+  it("saves a second copy of the same scanned product at once: its form leaves out the barcode the first copy has", async () => {
+    // As the server: a product's detail says whether an own food has its barcode, and a barcode belongs to one own food.
+    const owned = (code: string | null) =>
+      code !== null && [...foodStore.values()].some((f) => f.barcode?.padStart(14, "0") === code.padStart(14, "0"));
+    const read = jest.mocked(getFood).getMockImplementation()!;
+    jest.mocked(getFood).mockImplementation(async (id, req) => {
+      const food = await read(id, req);
+      return food.source === "user"
+        ? { ...food, barcodeInOwnFood: false }
+        : { ...food, barcodeInOwnFood: owned(food.barcode) };
+    });
+    const create = jest.mocked(createFood).getMockImplementation()!;
+    jest.mocked(createFood).mockImplementation(async (body) => {
+      if (owned(body.barcode ?? null)) throw refusal(409, "barcode_taken");
+      return create(body);
+    });
+    renderRecipes();
+    await open(SCANNED, product);
+    fireEvent.click(await inView(product).findByRole("button", { name: /^Copy as my food/ }));
+    await screen.findByRole("dialog", { name: "New food" });
+    expect(formField("Barcode (optional)").value).toBe(CODE);
+    fireEvent.change(formField("Name"), { target: { value: "Rahka, first" } });
+    fireEvent.click(within(ownForm()).getByRole("button", { name: "Save food" }));
+    await waitFor(() => expect(view("Rahka, first")).not.toBeNull());
+    back({ ...product, name: "Rahka, first" });
+    await waitFor(() => expect(openDialogs()).toEqual([]));
+
+    await open(SCANNED, product);
+    const copy = await inView(product).findByRole("button", { name: /^Copy as my food/ });
+    await waitFor(() => expect(copy).not.toHaveAttribute("aria-disabled"));
+    fireEvent.click(copy);
+    await screen.findByRole("dialog", { name: "New food" });
+    // The first copy keeps the barcode, so a scan keeps finding it. This copy opens without it.
+    expect(formField("Barcode (optional)").value).toBe("");
+    expect(formField("Name").value).toBe("Valio rahka");
+    fireEvent.change(formField("Name"), { target: { value: "Rahka, second" } });
+    fireEvent.click(within(ownForm()).getByRole("button", { name: "Save food" }));
+    await waitFor(() => expect(view("Rahka, second")).not.toBeNull());
+    expect(jest.mocked(createFood).mock.calls.map(([body]) => body.barcode ?? null)).toEqual([CODE, null]);
+    expect(screen.queryByText(messages.errors.barcode_taken)).toBeNull();
   });
 
   it("keeps the search's rows, and the row that opened the view, mounted under it while the search reads again", async () => {
