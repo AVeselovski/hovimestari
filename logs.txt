@@ -1457,3 +1457,25 @@
 [frontend-engineer DONE] (2026-12-13T11:59:30Z) review round done: one zone helper, direct time and DST tests, MCP test tells add from read, docs and TODO (a6a98e5, ab5ad74, 40d3adc, d653e6d); web 297/3386
 [documentation-specialist STARTED] (2026-12-13T12:36:46Z) five approved requirement wordings and the decided open items
 [documentation-specialist DONE] (2026-12-13T12:41:08Z) five approved wordings written, decided items settled in TODO.md, docs:check 0 findings (155k tokens)
+[architect STARTED] (2026-12-13T11:00:36Z) design: leave out sources and kinds from the fill's library list
+[architect DONE] (2026-12-13T11:08:02Z) design at docs/design/library-list-left-out.md (618b4cc): choice stored on the account, applied in the gap service for screen and assistant, new set_list_left_out tool
+[reviewer STARTED] (2026-12-13T11:08:02Z) design review, one round, blocking problems only
+[reviewer DONE] (2026-12-13T11:10:56Z) design review: PASS WITH CHANGES, four majors (old-server reads, stale line, recorded write path, FR-AI-09); amended in the doc, assistant write tool dropped pending the owner
+[backend-engineer STARTED] (2026-12-13T11:10:56Z) slice A: types, migration 0018, gap services, PUT /me/list-left-out, read tools carry leftOut, rules and docs
+[backend-engineer DONE] (2026-12-13T11:30:46Z) slice A: listLeftOut on the account, applied in the three gap services, PUT /users/me/list-left-out, read tools carry leftOut; APP_RULES 11,933; smoke 121/0 (584d4ce..2d06c6c)
+[frontend-engineer STARTED] (2026-12-13T11:30:46Z) slice B: Filter button, What to list sheet, Left out line, fill sheet
+[frontend-engineer DONE] (2026-12-13T12:15:32Z) Slice B: Filter in the gap heading, left-out line, What to list sheet, fill sheet line; web 299 suites/3411 tests; 320 px row fixed (236k tokens)
+[validator STARTED] (2026-12-13T12:15:32Z) list left-out, whole branch at pinned commit
+[ui-validator STARTED] (2026-12-13T12:15:32Z) list left-out, real browser at 320/375/390/1280
+[reviewer STARTED] (2026-12-13T12:15:32Z) list left-out, whole branch diff
+[reviewer DONE] (2026-12-13T12:22:42Z) PASS WITH CHANGES: 1 code major (a save can be undone by a cached list), 2 doc majors, 5 minors, nits (191k tokens)
+[validator DONE] (2026-12-13T12:32:25Z) PASS WITH FINDINGS at 9a56f19: backend 151 suites/1973 tests, web 299/3411, types 32/569, 16 of 17 mutations killed; 2 minors (duplicates over the limit refused, row lock untested), notes
+[ui-validator DONE] (2026-12-13T12:35:29Z) PASS WITH FINDINGS at 9a56f19 on a production build: 0 px movement across states at 320/375/390/1280 both themes; 1 minor defect (Fill days spills at 200% text), 2 page doc errors, copy and design points
+[frontend-engineer STARTED] (2026-12-13T12:45:00Z) fix round: review, validator and browser check findings
+[frontend-engineer DONE] (2026-12-13T13:06:56Z) fix round done: a save drops cached lists, the line reads the list on screen, only what takes effect is named, British list format; backend 152 suites/1979, web 303/3440, types 32/573, mcp:smoke 121 checks
+[reviewer STARTED] (2026-12-13T13:07:15Z) confirm round on the fix diff
+[reviewer DONE] (2026-12-13T13:14:17Z) confirm round PASS WITH CHANGES: every earlier finding fixed, 4 mutations killed, no blockers; small follow-ups and the TODO.md items remain
+[frontend-engineer STARTED] (2026-12-13T13:14:17Z) confirm round follow-ups: copy locale named once, a three-name line sheet test, doc sentence order
+[frontend-engineer DONE] (2026-12-13T13:20:18Z) confirm follow-ups done: COPY_LOCALE, three-name line sheet test, doc wording; web 303 suites/3441 tests (134k tokens)
+[documentation-specialist STARTED] (2026-12-13T13:20:18Z) list left-out docs against the standard, and the open items
+[documentation-specialist DONE] (2026-12-13T13:24:33Z) docs checked against the code and the standard, open items filed; docs:check 0 findings
