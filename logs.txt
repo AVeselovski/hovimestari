@@ -1443,3 +1443,15 @@
 [validator DONE] (2026-12-10T09:51:18Z) confirm PASS on 83356f3: behaviour unchanged, 6 mutations killed, typecheck and lint pass, 106 suites / 1136 tests
 [documentation-specialist STARTED] (2026-12-10T09:51:18Z) Back-scroll fix docs
 [documentation-specialist DONE] (2026-12-10T09:52:15Z) 03d50bc: log-sheet.md links once, README lines for useKeptQueries and heldList, TODO item for the picker's food-gone test; docs:check 0 findings in 46 files
+[backend-engineer STARTED] (2026-12-13T11:00:36Z) entry logged time: expose an entry's created time on the API and to the assistant
+[backend-engineer DONE] (2026-12-13T11:12:56Z) createdAt on every entry answer and in get_day; backend 150 suites/1964, web 295/3367, smoke 121/0 (3ebe21d, a6c793d, d92d7ef)
+[frontend-engineer STARTED] (2026-12-13T11:12:56Z) show when an entry was added, under the date field of the entry sheet
+[frontend-engineer DONE] (2026-12-13T11:37:53Z) Added line under the date in the entry sheet, account time zone; web 296 suites/3383 (464ee95..c992dd0)
+[validator STARTED] (2026-12-13T11:37:53Z) entry added time at c992dd0
+[ui-validator STARTED] (2026-12-13T11:37:53Z) entry added time at c992dd0
+[reviewer STARTED] (2026-12-13T11:37:53Z) entry added time at c992dd0
+[reviewer DONE] (2026-12-13T11:40:20Z) PASS WITH CHANGES: five minors (shared zone helper, comment, direct formatMomentTime test, page doc restates rules, README hook line), three nits
+[validator DONE] (2026-12-13T11:46:59Z) PASS at c992dd0: semantics hold on every path, both deploy orders safe, 8 mutations killed; backend 150/1964, web 296/3383; two minors
+[ui-validator DONE] (2026-12-13T11:51:56Z) PASS WITH FINDINGS at c992dd0: text, zone, centring, contrast 4.98/5.55, 0 px movement across states; the line is a scroll away on most phones (placement is the owner's ask, alternative filed)
+[frontend-engineer STARTED] (2026-12-13T11:51:56Z) review round: shared zone helper, direct time test, comment, docs
+[frontend-engineer DONE] (2026-12-13T11:59:30Z) review round done: one zone helper, direct time and DST tests, MCP test tells add from read, docs and TODO (a6a98e5, ab5ad74, 40d3adc, d653e6d); web 297/3386
