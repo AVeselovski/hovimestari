@@ -31,26 +31,26 @@ The rest of the doc assumes each recommendation. Rows marked **settled** were de
 
 ## 1. Requirements validation
 
-Verdict: **aligned, with gaps.** Nothing conflicts. Five additions need wording Artur approves (below). Each is built on the stated assumption so work starts now.
+Verdict: **aligned, with gaps.** Nothing conflicts. Five additions needed wording, which Artur approved on 2026-12-13 (below). Each is built on the stated assumption so work starts now.
 
-| Requirement           | How this design meets it                                                                                                                                    | Note                                                                    |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| FR-FOOD-03            | The Library's Foods tab searches the catalogue with the one search rule (`searchFoods`).                                                                    | Not tied to logging. Aligned.                                           |
-| FR-FOOD-04            | **Copy as my food** in the Library's food view, from any Fineli or Open Food Facts food, with its portions.                                                 | Aligned.                                                                |
-| FR-FOOD-06            | The Library's food view lists portions and adds, edits and deletes the user's own.                                                                          | New reach for the Library. Aligned.                                     |
-| FR-FOOD-07            | A mark per source on every food row where foods are searched or browsed, a word per source for a screen reader, the source line in the view.                | Strengthened.                                                           |
-| FR-FOOD-08, FR-REC-09 | A star on every active row of the Library.                                                                                                                  | Aligned.                                                                |
-| FR-MEAL-04            | The Meals tab gets source chips, as the log sheet has.                                                                                                      | Closes a gap: the Library had no source filter.                         |
-| FR-REC-08             | The recipes' filter becomes one shared component. No behaviour change on Recipes.                                                                           | Aligned.                                                                |
-| FR-SCAN-01            | The camera opens from the Library's search too.                                                                                                             | **Drift**: the requirement says "from the logging flow". Wording below. |
-| FR-SCAN-04            | Recently scanned reads `food_lookups`, the record FR-SCAN-04 already keeps.                                                                                 | No new table.                                                           |
-| FR-LOG-03             | Unchanged but for My meals: a favourite meal sorts first (S5).                                                                                              | Needs FR-MEAL-05.                                                       |
-| FR-GAP-02             | Unchanged: every active meal is already a candidate, favourite or not.                                                                                      |                                                                         |
-| NFR-AI-02, NFR-AI-03  | Every new reach has its tool: `list_scanned_foods`, `own` and `favourites` on `search_foods`, the filter on `list_saved_meals`, `set_saved_meal_favourite`. | Tools pass through. Services filter.                                    |
-| NFR-UX-03, NFR-UX-06  | The log sheet's path is unchanged. A star press moves no row. Lists never reorder under the finger.                                                         | Between-state checks in f.9.                                            |
-| NFR-UX-05             | Every overlay is the existing Base UI wrapper (`BottomSheet`, `FormSheet`, `ConfirmDialog`).                                                                |                                                                         |
-| NFR-ADV-01            | Filters and orders are figures as shown. No word judges a food. "Most protein" and "Fewest calories" are orders already on Recipes.                         |                                                                         |
-| NFR-COPY-01           | Every new string is English, in the catalog.                                                                                                                |                                                                         |
+| Requirement           | How this design meets it                                                                                                                                    | Note                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| FR-FOOD-03            | The Library's Foods tab searches the catalogue with the one search rule (`searchFoods`).                                                                    | Not tied to logging. Aligned.                       |
+| FR-FOOD-04            | **Copy as my food** in the Library's food view, from any Fineli or Open Food Facts food, with its portions.                                                 | Aligned.                                            |
+| FR-FOOD-06            | The Library's food view lists portions and adds, edits and deletes the user's own.                                                                          | New reach for the Library. Aligned.                 |
+| FR-FOOD-07            | A mark per source on every food row where foods are searched or browsed, a word per source for a screen reader, the source line in the view.                | Strengthened.                                       |
+| FR-FOOD-08, FR-REC-09 | A star on every active row of the Library.                                                                                                                  | Aligned.                                            |
+| FR-MEAL-04            | The Meals tab gets source chips, as the log sheet has.                                                                                                      | Closes a gap: the Library had no source filter.     |
+| FR-REC-08             | The recipes' filter becomes one shared component. No behaviour change on Recipes.                                                                           | Aligned.                                            |
+| FR-SCAN-01            | The camera opens from the Library's search too.                                                                                                             | Covered by the new FR-SCAN-01, approved 2026-12-13. |
+| FR-SCAN-04            | Recently scanned reads `food_lookups`, the record FR-SCAN-04 already keeps.                                                                                 | No new table.                                       |
+| FR-LOG-03             | Unchanged but for My meals: a favourite meal sorts first (S5).                                                                                              | FR-MEAL-05, approved 2026-12-13.                    |
+| FR-GAP-02             | Unchanged: every active meal is already a candidate, favourite or not.                                                                                      |                                                     |
+| NFR-AI-02, NFR-AI-03  | Every new reach has its tool: `list_scanned_foods`, `own` and `favourites` on `search_foods`, the filter on `list_saved_meals`, `set_saved_meal_favourite`. | Tools pass through. Services filter.                |
+| NFR-UX-03, NFR-UX-06  | The log sheet's path is unchanged. A star press moves no row. Lists never reorder under the finger.                                                         | Between-state checks in f.9.                        |
+| NFR-UX-05             | Every overlay is the existing Base UI wrapper (`BottomSheet`, `FormSheet`, `ConfirmDialog`).                                                                |                                                     |
+| NFR-ADV-01            | Filters and orders are figures as shown. No word judges a food. "Most protein" and "Fewest calories" are orders already on Recipes.                         |                                                     |
+| NFR-COPY-01           | Every new string is English, in the catalog.                                                                                                                |                                                     |
 
 **The problem, stripped of the proposed mechanism**, point by point:
 
@@ -71,7 +71,7 @@ Verdict: **aligned, with gaps.** Nothing conflicts. Five additions need wording 
 
 ### Requirement gaps, with proposed wording
 
-For Artur to approve. None is edited by this design. Five wordings.
+Artur approved all five on 2026-12-13, FR-FOOD-09 in its first form (favourites only), and they are in `docs/requirements.md`. The text below is kept as the record of what was proposed.
 
 1. **Recently scanned** (new, after FR-SCAN-06). Proposed FR-SCAN-07: "The system shall list, outside the logging flow, the Open Food Facts products a user or their connected assistant looked up by barcode most recently, scanned or typed, so they can be found again without a search."
 2. **Scanning outside logging** (FR-SCAN-01 drift. The recipe ingredient picker already scans). Proposed FR-SCAN-01: "The system shall let a user scan a product barcode with the phone camera wherever they search for a food: in the logging flow, when adding a recipe ingredient, and in the library."
@@ -141,7 +141,7 @@ What exists today, with paths, is in b.1. What changes is in b.2.
 `food_lookups` already is the per-user record of a lookup, with its time, refreshed on every repeat (`onConflictDoUpdate ... set lookedUpAt`). What it holds settles each question:
 
 - **Per user, with a time**: yes, `(user_id, food_id)` primary key, `looked_up_at` set to the lookup's `ctx.now` on every found answer.
-- **Typed barcodes count**: yes. A typed and a scanned code reach the same `lookupBarcode`. So does the person's assistant's `look_up_barcode`, which the list therefore includes. The record cannot tell them apart, and the proposed FR-SCAN-07 says so.
+- **Typed barcodes count**: yes. A typed and a scanned code reach the same `lookupBarcode`. So does the person's assistant's `look_up_barcode`, which the list therefore includes. The record cannot tell them apart, and FR-SCAN-07 says so.
 - **A scan that found one of his own foods**: does not count. Step 1 of the lookup returns the own food before any row is written. That food is in My foods, right above.
 - **Only Open Food Facts products**: a Fineli food is never looked up by barcode.
 

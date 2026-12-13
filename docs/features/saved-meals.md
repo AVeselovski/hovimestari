@@ -111,7 +111,7 @@ All under `/api/v1`, all Bearer. A refused request answers `{ message, code }`.
 
 - A first Save and log that reaches the server only after a second press's `PUT` answered 404, and before that press's own request, is replayed by it: the meal and its entry keep the old figures once.
 
-Requirements: FR-MEAL-01 to FR-MEAL-04 (requirements 3.6)
+Requirements: FR-MEAL-01 to FR-MEAL-06 (requirements 3.6)
 
 ## Where it appears
 

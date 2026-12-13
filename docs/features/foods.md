@@ -286,7 +286,7 @@ Every table with `user_id` cascades from `users`, so deleting an account removes
 - Recently scanned cannot tell a lookup by the user's assistant from one of their own.
 - The import is tested on Fineli release 18 only. A newer release may name its files or columns differently, and the import then stops and names what it did not find.
 
-Requirements: FR-FOOD-01 to FR-FOOD-08, FR-SCAN-01 to FR-SCAN-06, FR-DAY-07, FR-LOG-04, FR-SET-01, NFR-SEC-01, NFR-PRIV-01, NFR-PERF-01, NFR-DATA-01 (requirements 3.2, 3.3, 3.4, 3.12, 4 and 5)
+Requirements: FR-FOOD-01 to FR-FOOD-09, FR-SCAN-01 to FR-SCAN-07, FR-DAY-07, FR-LOG-04, FR-SET-01, NFR-SEC-01, NFR-PRIV-01, NFR-PERF-01, NFR-DATA-01 (requirements 3.2, 3.3, 3.4, 3.12, 4 and 5)
 
 ## Where it appears
 
