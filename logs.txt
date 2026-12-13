@@ -1501,3 +1501,14 @@
 [frontend-engineer DONE] (2026-12-13T14:46:16Z) fix round: every finding done; view stars say failures on the status line, one-press add says could not confirm, a caller-by-caller fault suite (22 flips red), the barcode rule shared with the scan; web 307 suites/3488, backend 153/1984, types 32/573, mcp:smoke 121 checks
 [reviewer STARTED] (2026-12-13T14:46:31Z) confirm review of the log and library fix round
 [reviewer DONE] (2026-12-13T14:55:25Z) confirm review PASS WITH CHANGES: every finding fixed, 8 mutations red; three doc and comment fixes asked and made (foods.md star line, the one-press add item in TODO.md, a misplaced docblock). Gates on the rebased tip: web 307 suites/3491, backend 153/1984, mcp:smoke 121 checks
+[frontend-engineer STARTED] (2026-12-13T13:44:04Z) At the upper bound wording, and a repeat note for saved meals and foods in a fill
+[frontend-engineer DONE] (2026-12-13T14:15:04Z) built: At the upper bound for a zero distance (summary, fill sheet rows and result line), repeat notes for saved meals and foods (repeatedItems, additive); web 305 suites/3449, backend 152/1980, types 32/577, mcp:smoke 121 checks
+[validator STARTED] (2026-12-13T14:15:14Z) fill wording and repeat notes at the rebased tip
+[ui-validator STARTED] (2026-12-13T14:15:14Z) fill wording and repeat notes on a production build
+[reviewer STARTED] (2026-12-13T14:15:14Z) fill wording and repeat notes diff
+[reviewer DONE] (2026-12-13T14:19:29Z) PASS WITH CHANGES at 104baca: one major (WRITE_RULES rule 10 still names only recipes), duplicated key and name helpers, a hand-made forms list, a pinned test that guards nothing, nits
+[validator DONE] (2026-12-13T14:27:59Z) PASS WITH FINDINGS at 104baca: fill rule unchanged, repeats identical to master on 20,000 inputs, both deploy orders hold, gates green (web 305/3452, backend 152/1980, types 32/577, mcp:smoke 121); rule 10 of the write rules, a zero printed by the Planned line with equal bounds
+[ui-validator DONE] (2026-12-13T14:38:34Z) PASS WITH FINDINGS at 104baca on a production build: 0 px movement across every state on the Day tab and in the sheet; a note gaining a third date grows its row at 320 (a known gap, more exposed now), large-text overflow that predates
+[frontend-engineer STARTED] (2026-12-13T14:38:34Z) fill wording fix round: review, validator and browser check findings
+[frontend-engineer DONE] (2026-12-13T15:02:13Z) fix round: rule 10 names items, shared key and name helpers, one forms helper, the Planned line to a tenth; holding the longest note's room measured and not shipped (16 to 36 px per row), filed with numbers; web 305 suites/3454, backend 152/1980, types 32/576, mcp:smoke 121 checks
+[orchestrator DONE] (2026-12-13T15:18:08Z) gates on the rebased tip: build 3/3, typecheck 4/4, lint 4/4, docs:check 0 findings, backend 153 suites/1985, web 309 suites/3501, mcp:smoke 121 checks; one racing grocery test from master fixed (0 of 15 runs fail)

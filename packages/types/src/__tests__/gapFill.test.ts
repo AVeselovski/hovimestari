@@ -8,6 +8,7 @@ import {
   foodGapItem,
   gapItemAt,
   gapOf,
+  itemName,
   MAX_ENTRY_BATCH,
   MAX_FILL_ITEMS,
   mealGapItem,
@@ -17,7 +18,9 @@ import {
   proposeFill,
   rankCandidates,
   recipeGapItem,
+  refKey,
   refOf,
+  repeatedItemsOf,
   repeatsOf,
   scaled,
   SuggestionAddSchema,
@@ -55,7 +58,7 @@ const start = (date: string, before = FIXED, targets: TargetRanges | null = LIBR
   targets,
 });
 
-const keyOf = (item: GapItem) => `${refOf(item).kind}:${refOf(item).id}`;
+const keyOf = (item: GapItem) => refKey(refOf(item));
 const helpsOn = (item: GapItem, planned: DayReading, targets: TargetRanges) =>
   (scaled(targets.proteinG.lower, 1) > scaled(planned.figures.proteinG, 1) && scaled(item.figures.proteinG, 1) > 0) ||
   (scaled(targets.energyKcal.lower, 1) > scaled(planned.figures.energyKcal, 1) &&
@@ -272,6 +275,25 @@ describe("proposeFill: invariants for any library", () => {
     expect(filled.some(({ proposal }) => proposal.repeats.length > 0)).toBe(true);
   });
 
+  it("lists in repeatedItems every item of every kind proposed on two days or more, and repeats its recipes in its order", () => {
+    for (const { proposal } of filled) {
+      const dates = new Map<string, string[]>();
+      for (const day of proposal.days) {
+        for (const i of day.items) dates.set(keyOf(i), [...(dates.get(keyOf(i)) ?? []), day.date]);
+      }
+      const expected = [...dates].filter(([, d]) => d.length > 1);
+      expect(proposal.repeatedItems.map((r) => [`${r.kind}:${r.id}`, r.dates]).sort()).toEqual(expected.sort());
+      expect(proposal.repeats).toEqual(
+        proposal.repeatedItems
+          .filter((r) => r.kind === "recipe")
+          .map((r) => ({ recipeId: r.id, name: r.name, dates: r.dates })),
+      );
+    }
+    for (const kind of ["saved_meal", "food"] as const) {
+      expect(filled.some(({ proposal }) => proposal.repeatedItems.some((r) => r.kind === kind))).toBe(true);
+    }
+  });
+
   it("answers each day's after and its gap as fillOutcome gives them from the day's before and targets", () => {
     for (const day of allDays) {
       expect(fillOutcome(day.before, day.targets, day.items)).toEqual({
@@ -376,11 +398,9 @@ describe("proposeFill on the replica library (fixture assertions)", () => {
   const first = proposeFill({ days: WEEKDAYS.map((d) => start(d)), candidates: LIBRARY, uses: [] });
   const shownBefore = first.days.flatMap((d) => d.items.map((i) => ({ ...refOf(i), date: d.date })));
   const second = proposeFill({ days: WEEKDAYS.map((d) => start(d)), candidates: LIBRARY, uses: [], shownBefore });
+  // Each day's items by name, whether it closes, and its figures after.
   const named = (days: FillDay[]) =>
-    days.map((d) => [
-      d.items.map((i) => (i.kind === "food" ? i.food.name : i.kind === "recipe" ? i.recipe.name : i.meal.name)),
-      d.closes,
-    ]);
+    days.map((d) => [d.items.map(itemName), d.closes, d.after.figures.energyKcal, d.after.figures.proteinG]);
 
   it("proposes a different pair on each weekday, and closes four of the five", () => {
     expect(named(first.days)).toEqual([
@@ -390,25 +410,30 @@ describe("proposeFill on the replica library (fixture assertions)", () => {
       // follows, and nothing fits in the 115 kcal left. The library can close
       // the day (Chicken curry, Chicken fillet and Rahka come to about 1963 kcal
       // and 180.8 g), but the rule does not find that set.
-      [["Burrito plate", "Chicken fillet"], false],
-      [["Salmon pasta", "Protein salad"], true],
-      [["Beef stew", "Turkey chili"], true],
-      [["Chicken bowl", "Salmon soup"], true],
-      [["Chicken curry", "Tofu stir fry"], true],
+      [["Burrito plate", "Chicken fillet"], false, 2085, 147.5],
+      [["Salmon pasta", "Protein salad"], true, 2150, 162],
+      [["Beef stew", "Turkey chili"], true, 2050, 155],
+      [["Chicken bowl", "Salmon soup"], true, 2190, 152],
+      [["Chicken curry", "Tofu stir fry"], true, 2120, 150],
     ]);
   });
 
   it("proposes something different on every day of a second proposal, which closes three of the five and leaves open Wednesday, which the first closed", () => {
     // The second proposal also puts the saved meal Burrito plate with the food
-    // Chicken fillet on Wednesday and Friday. repeats names recipes only, so it
-    // lists neither.
+    // Chicken fillet on Wednesday and Friday. repeatedItems names both, and
+    // repeats, which names recipes only, neither.
+    const [wednesday, friday] = [WEEKDAYS[2], WEEKDAYS[4]];
+    expect(second.repeatedItems).toEqual([
+      { kind: "saved_meal", id: expect.any(String), name: "Burrito plate", dates: [wednesday, friday] },
+      { kind: "food", id: expect.any(String), name: "Chicken fillet", dates: [wednesday, friday] },
+    ]);
     expect(second.repeats).toEqual([]);
     expect(named(second.days)).toEqual([
-      [["Chicken curry", "Tofu stir fry"], true],
-      [["Chicken bowl", "Salmon soup"], true],
-      [["Burrito plate", "Chicken fillet"], false],
-      [["Salmon pasta", "Protein salad"], true],
-      [["Burrito plate", "Chicken fillet"], false],
+      [["Chicken curry", "Tofu stir fry"], true, 2120, 150],
+      [["Chicken bowl", "Salmon soup"], true, 2190, 152],
+      [["Burrito plate", "Chicken fillet"], false, 2085, 147.5],
+      [["Salmon pasta", "Protein salad"], true, 2150, 162],
+      [["Burrito plate", "Chicken fillet"], false, 2085, 147.5],
     ]);
     const pairs = (days: FillDay[]) => days.map((d) => d.items.map(keyOf).sort().join(" + "));
     pairs(second.days).forEach((pair, i) => expect(pair).not.toBe(pairs(first.days)[i]));
@@ -452,6 +477,32 @@ describe("fillOutcome and repeatsOf", () => {
       { recipeId: idOf(2), name: "Chili", dates: [MONDAY, addDays(MONDAY, 1)] },
       { recipeId: idOf(1), name: "Curry", dates: [MONDAY, addDays(MONDAY, 2)] },
     ]);
+  });
+
+  it("lists items of every kind on two days or more in repeatedItemsOf, by first date, then name, then kind and id", () => {
+    const curry = item(1, "Curry", 600, 40);
+    const bowl = LIBRARY.find((i) => i.kind === "saved_meal")!;
+    const egg = LIBRARY.find((i) => i.kind === "food")!;
+    const days: Pick<FillDay, "date" | "items">[] = [
+      { date: addDays(MONDAY, 2), items: [curry, bowl, egg] },
+      { date: MONDAY, items: [egg, curry] },
+      { date: addDays(MONDAY, 1), items: [bowl, bowl] },
+    ];
+    const byName = [
+      { kind: "recipe", id: idOf(1), name: "Curry", dates: [MONDAY, addDays(MONDAY, 2)] },
+      { ...refOf(egg), name: itemName(egg), dates: [MONDAY, addDays(MONDAY, 2)] },
+    ].sort((a, b) => a.name.localeCompare(b.name, "fi"));
+    expect(repeatedItemsOf(days)).toEqual([
+      ...byName,
+      { ...refOf(bowl), name: itemName(bowl), dates: [addDays(MONDAY, 1), addDays(MONDAY, 2)] },
+    ]);
+  });
+
+  it("reads a proposal from a server without repeatedItems as none", () => {
+    const old = { days: [], repeats: [{ recipeId: idOf(1), name: "Curry", dates: [MONDAY, addDays(MONDAY, 1)] }] };
+    const parsed = FillProposalSchema.parse(old);
+    expect(parsed.repeatedItems).toEqual([]);
+    expect(parsed.repeats).toEqual(old.repeats);
   });
 });
 

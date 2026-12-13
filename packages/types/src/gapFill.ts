@@ -7,9 +7,11 @@ import { positionOf, scaled, totalOf } from "./figures.js";
 import {
   foodGapItem,
   GapItemSchema,
+  itemName,
   mealGapItem,
   rankCandidates,
   recipeGapItem,
+  refKey,
   refOf,
   SuggestionAddSchema,
   SuggestionSchema,
@@ -19,7 +21,6 @@ import {
   type Suggestion,
   type SuggestionAdd,
 } from "./gap.js";
-import { byNameThenId } from "./listFilter.js";
 import { ListLeftOutSchema, NOTHING_LEFT_OUT } from "./listLeftOut.js";
 import { TargetRangesSchema, type TargetRanges } from "./targets.js";
 
@@ -63,11 +64,16 @@ export const FillDaySchema = z.object({
   closes: z.boolean(),
 });
 
+/** An item of a proposal on two days or more: its kind, id and name, and those dates in order. */
+export const FillRepeatSchema = GapItemRefSchema.extend({ name: z.string(), dates: z.array(IsoDateSchema) });
+
 /** `POST /fills/propose`. */
 export const FillProposalSchema = z.object({
   days: z.array(FillDaySchema),
-  /** Each recipe proposed on two days or more, with those dates in order. */
+  /** Each recipe proposed on two days or more, with those dates in order. The recipes of `repeatedItems`. */
   repeats: z.array(z.object({ recipeId: z.uuid(), name: z.string(), dates: z.array(IsoDateSchema) })),
+  /** Each recipe, saved meal or food proposed on two days or more. Nothing, from a server without it. */
+  repeatedItems: z.array(FillRepeatSchema).default([]),
   /** What the person leaves out of the list, which the proposal was made without. Nothing, from a server without it. */
   leftOut: ListLeftOutSchema.default(NOTHING_LEFT_OUT),
 });
@@ -149,6 +155,7 @@ export const FillAlternativesSchema = z.object({
 
 export type FillDay = z.infer<typeof FillDaySchema>;
 export type FillProposal = z.infer<typeof FillProposalSchema>;
+export type FillRepeat = z.infer<typeof FillRepeatSchema>;
 /** A proposal as the fill's rule answers it, before the service adds what was left out. */
 export type FillProposalDays = Omit<FillProposal, "leftOut">;
 export type FillProposeBody = z.infer<typeof FillProposeBodySchema>;
@@ -233,22 +240,38 @@ export function fillOutcome(
   return { after, afterGap, closes: afterGap?.closed ?? false };
 }
 
-/** Each recipe on two days or more, with those dates in order, by its first date and then its name. */
-export function repeatsOf(days: readonly Pick<FillDay, "date" | "items">[]): FillProposal["repeats"] {
-  const byRecipe = new Map<string, { recipeId: string; name: string; id: string; dates: string[] }>();
+/**
+ * Each item on two days or more, of every kind, with those dates in order,
+ * by its first date, then its name, then its kind and id.
+ */
+export function repeatedItemsOf(days: readonly Pick<FillDay, "date" | "items">[]): FillRepeat[] {
+  const byItem = new Map<string, FillRepeat>();
   for (const day of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
     for (const item of day.items) {
-      if (item.kind !== "recipe") continue;
-      const key = item.recipe.id.toLowerCase();
-      const known = byRecipe.get(key) ?? { recipeId: item.recipe.id, name: item.recipe.name, id: key, dates: [] };
+      const ref = refOf(item);
+      const known = byItem.get(refKey(ref)) ?? { ...ref, name: itemName(item), dates: [] };
       if (!known.dates.includes(day.date)) known.dates.push(day.date);
-      byRecipe.set(key, known);
+      byItem.set(refKey(ref), known);
     }
   }
-  return [...byRecipe.values()]
+  const byKey = (a: FillRepeat, b: FillRepeat): number => {
+    const [ka, kb] = [refKey(a), refKey(b)];
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  };
+  return [...byItem.values()]
     .filter((r) => r.dates.length > 1)
-    .sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || byNameThenId(a, b))
-    .map(({ recipeId, name, dates }) => ({ recipeId, name, dates }));
+    .sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || a.name.localeCompare(b.name, "fi") || byKey(a, b))
+    .map(({ kind, id, name, dates }) => ({ kind, id, name, dates }));
+}
+
+/** Each recipe on two days or more, with those dates in order: the recipes of `repeatedItemsOf`, in its order. */
+export function repeatsOf(days: readonly Pick<FillDay, "date" | "items">[]): FillProposal["repeats"] {
+  return recipesOf(repeatedItemsOf(days));
+}
+
+/** The recipes of `repeatedItemsOf`'s answer, in its order, as `repeats` names them. */
+function recipesOf(repeated: readonly FillRepeat[]): FillProposal["repeats"] {
+  return repeated.filter((r) => r.kind === "recipe").map(({ id, name, dates }) => ({ recipeId: id, name, dates }));
 }
 
 /** One day a fill starts from: its date, its planned reading and the targets in force on it. */
@@ -323,5 +346,6 @@ export function proposeFill({ days, candidates, uses, shownBefore = [] }: FillIn
       closes: afterGap?.closed ?? false,
     });
   }
-  return { days: proposed, repeats: repeatsOf(proposed) };
+  const repeatedItems = repeatedItemsOf(proposed);
+  return { days: proposed, repeats: recipesOf(repeatedItems), repeatedItems };
 }

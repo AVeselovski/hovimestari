@@ -264,7 +264,7 @@ The write tool `plan_entries` goes in `tools/writes/entries.ts` with `defineWrit
 
 `WRITE_RULES` gains a numbered rule, and `the-gap.md` joins its sources:
 
-> 10. To apply a proposal, show it as a list of days with each item's name and amount, and say which recipes repeat. On a yes, plan it in one call with plan_entries, passing each item's date and its add fields as they are.
+> 10. To apply a proposal, show it as a list of days with each item's name and amount, and say which items repeat. On a yes, plan it in one call with plan_entries, passing each item's date and its add fields as they are.
 
 `APP_RULES_SOURCES` gains `"the-gap.md"`. `days.md`, `quick-logging.md` and `connected-ai.md` are re-stamped in the slices that change them.
 

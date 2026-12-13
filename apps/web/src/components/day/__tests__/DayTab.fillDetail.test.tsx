@@ -119,6 +119,22 @@ describe("Fill days, the lines", () => {
     );
   });
 
+  it("names the macro of a distance of zero in the days, as the line has no label over each", async () => {
+    const server = fillWorld();
+    planOn(server, WEDNESDAY, 2200, 100);
+    renderDay();
+    await screen.findByText("Quark");
+    const sheet = await openFill();
+    const wednesday = sheet.querySelector<HTMLElement>(`[data-fill-day="${WEDNESDAY}"]`)!;
+    expect([...wednesday.querySelectorAll(".whitespace-nowrap")].map((s) => s.textContent)).toEqual([
+      "Calories at the upper bound ·",
+      "40\u00a0g below the floor",
+    ]);
+    expect(within(wednesday).getByRole("checkbox")).toHaveAccessibleDescription(
+      "Planned: Calories at the upper bound. 40\u00a0g below the floor",
+    );
+  });
+
   it("keeps each distance whole in a day's result line", async () => {
     fillWorld();
     renderDay();
@@ -142,11 +158,12 @@ describe("Fill days, the lines", () => {
       );
       // The room the line keeps is laid out the same way, so it holds whatever the line wraps to.
       const forms = [...result.closest("[data-reserved]")!.querySelectorAll(":scope > .invisible")];
-      expect(forms).toHaveLength(9);
+      // Each macro's three forms at the longest distance and its form at zero: 4 by 4.
+      expect(forms).toHaveLength(16);
       for (const form of forms) {
         expect([...form.querySelectorAll(".whitespace-nowrap")].map((s) => s.textContent)).toEqual([
-          expect.stringMatching(/^8888\u00a0kcal .+ ·$/),
-          expect.stringMatching(/^888\.8\u00a0g .+\.$/),
+          expect.stringMatching(/^(?:8888\u00a0kcal .+|Calories at the upper bound) ·$/),
+          expect.stringMatching(/^(?:888\.8\u00a0g .+|Protein at the upper bound)\.$/),
         ]);
       }
     }

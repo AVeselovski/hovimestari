@@ -71,12 +71,13 @@ describe("DaySummary", () => {
     // Six lines keep their room: four distances, the estimate note and the unmarked note.
     expect(forms).toHaveLength(6);
     expect(forms.every((f) => f.length > 0)).toBe(true);
-    // Each distance keeps the room of its macro's three shown forms at the longest distance, and of the
-    // words a past reading with nothing recorded shows, in both columns.
+    // Each distance keeps the room of its macro's three shown forms at the longest distance, of the form
+    // exactly on the upper bound, and of the words a past reading with nothing recorded shows, in both columns.
     const energy = [
       "8888.8\u00a0kcal below the range",
       "8888.8\u00a0kcal to the upper bound",
       "8888.8\u00a0kcal above the range",
+      "At the upper bound",
       "No entries",
       "Nothing marked eaten",
     ];
@@ -84,6 +85,7 @@ describe("DaySummary", () => {
       "8888.8\u00a0g below the floor",
       "8888.8\u00a0g to the upper bound",
       "8888.8\u00a0g above the range",
+      "At the upper bound",
       "No entries",
       "Nothing marked eaten",
     ];
@@ -164,6 +166,28 @@ describe("DaySummary", () => {
       "20.4\u00a0g above the range",
       "20.4\u00a0g above the range",
     ]);
+  });
+
+  it("says At the upper bound for a figure exactly on its upper bound, a tenth under it a distance, in the same room", () => {
+    const at = (kcal: number, protein: number) =>
+      foodEntry("Mixed", 100, { basis: { energyKcal: kcal, proteinG: protein, carbsG: 0, fatG: 0 } });
+    const distances = () => [...document.querySelectorAll("[data-distance]")].map((d) => d.textContent);
+    const { rerender } = render(<DaySummary date={TODAY} day={dayOf([at(2199, 179.9)])} past={false} />);
+    expect(distances()).toEqual([
+      "1\u00a0kcal to the upper bound",
+      "1\u00a0kcal to the upper bound",
+      "0.1\u00a0g to the upper bound",
+      "0.1\u00a0g to the upper bound",
+    ]);
+    const forms = reservedForms();
+
+    rerender(<DaySummary date={TODAY} day={dayOf([at(2200, 180)])} past={false} />);
+    expect(distances()).toEqual(Array.from({ length: 4 }, () => "At the upper bound"));
+    // Each column's label names the macro, so the line needs no name of its own, and says the same aloud.
+    expect(spokenCells("energy")).toEqual(["Eaten2200 kcalAt the upper bound", "Planned2200 kcalAt the upper bound"]);
+    expect(spokenCells("protein")).toEqual(["Eaten180 gAt the upper bound", "Planned180 gAt the upper bound"]);
+    // The lines keep the room they kept a tenth under the bound.
+    expect(reservedForms()).toEqual(forms);
   });
 
   it("reads each macro's label, range, then each reading's figure and distance, and hides the gauge", () => {

@@ -125,7 +125,8 @@ describe("Add item sent again", () => {
     await screen.findByRole("heading", { name: "Pantry" });
     jest.mocked(addGroceryItem).mockRejectedValueOnce(refusal(500, "internal_error"));
     const sheet = await addNamed("Foil");
-    expect(await within(sheet).findByRole("alert")).toHaveTextContent("Could not save. Try again.");
+    // The form's alert line is there from the start, empty, so wait for its words, not for the line.
+    expect(await within(sheet).findByText("Could not save. Try again.")).toHaveAttribute("role", "alert");
   });
 
   it("takes a new id when Add is pressed with a changed name after the first landed, so the next press adds it", async () => {

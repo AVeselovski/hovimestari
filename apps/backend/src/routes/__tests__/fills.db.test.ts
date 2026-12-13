@@ -100,6 +100,34 @@ await describeWithDb("fills", (suite) => {
       expect(await d.entryCount(user.id)).toBe(before);
     });
 
+    it("answers repeatedItems with every saved meal, food or recipe on two days or more, and repeats with its recipes", async () => {
+      const dates = [SATURDAY, addDays(TODAY, 3), addDays(TODAY, 4)];
+      const res = await propose(user, { dates });
+      expect(res.status).toBe(200);
+      // The body as sent, not through the schema, whose default would fill a missing field.
+      const body = res.body as FillProposal;
+      const seen = new Map<string, { kind: string; id: string; dates: string[] }>();
+      for (const day of body.days) {
+        for (const item of day.items) {
+          const key = `${item.kind}:${idOf(item)}`;
+          const known = seen.get(key) ?? { kind: item.kind, id: idOf(item), dates: [] };
+          seen.set(key, { ...known, dates: [...known.dates, day.date] });
+        }
+      }
+      const expected = [...seen.values()].filter((r) => r.dates.length > 1);
+      expect(expected.some((r) => r.kind === "saved_meal")).toBe(true);
+      expect(body.repeatedItems.map(({ kind, id, dates }) => ({ kind, id, dates }))).toEqual(
+        expect.arrayContaining(expected),
+      );
+      expect(body.repeatedItems).toHaveLength(expected.length);
+      expect(body.repeatedItems.find((r) => r.id === ids.bowl)?.name).toBe("Kanakulho");
+      expect(body.repeats).toEqual(
+        body.repeatedItems
+          .filter((r) => r.kind === "recipe")
+          .map((r) => ({ recipeId: r.id, name: r.name, dates: r.dates })),
+      );
+    });
+
     it("counts the person's own uses: the curry eaten yesterday comes after the meals never eaten within its band", async () => {
       const { days } = await proposal(user, { dates: [FRIDAY] });
       // Each meal and a curry serving (330 kcal, 69 g) cover protein in different bands, so the first pick is by band.

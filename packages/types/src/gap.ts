@@ -225,10 +225,12 @@ export function withoutLeftOut(
   return { kept, leftOutCount: items.length - kept.length };
 }
 
-const nameOf = (item: GapItem): string =>
+/** The name of a library item, whatever its kind. */
+export const itemName = (item: GapItem): string =>
   item.kind === "recipe" ? item.recipe.name : item.kind === "saved_meal" ? item.meal.name : item.food.name;
 
-const keyOf = (ref: GapItemRef): string => `${ref.kind}:${ref.id.toLowerCase()}`;
+/** An item by kind and id, one key whatever the id's case: `recipe:…`, `saved_meal:…` or `food:…`. */
+export const refKey = (ref: GapItemRef): string => `${ref.kind}:${ref.id.toLowerCase()}`;
 
 // --- The rule -------------------------------------------------------------
 
@@ -281,7 +283,7 @@ function nearestUses(date: string, uses: readonly ItemUse[]): Map<string, { away
   for (const use of uses) {
     const away = Math.abs(daysBetween(date, use.date));
     if (away > USE_WINDOW_DAYS) continue;
-    const key = keyOf(use);
+    const key = refKey(use);
     const known = nearest.get(key);
     if (!known || away < known.away || (away === known.away && use.date < known.date)) {
       nearest.set(key, { away, date: use.date });
@@ -309,7 +311,7 @@ export function rankCandidates(input: RankInput): { suggestions: Suggestion[]; o
   const upper = scaled(targets.energyKcal.upper, 1);
   const proteinNeed = Math.max(0, scaled(targets.proteinG.lower, 1) - protein);
   const energyNeed = Math.max(0, scaled(targets.energyKcal.lower, 1) - energy);
-  const excluded = new Set((input.exclude ?? []).map(keyOf));
+  const excluded = new Set((input.exclude ?? []).map(refKey));
   const nearest = nearestUses(input.date, input.uses);
 
   const fitting: Ranked[] = [];
@@ -318,9 +320,9 @@ export function rankCandidates(input: RankInput): { suggestions: Suggestion[]; o
     const ref = refOf(item);
     const itemEnergy = scaled(item.figures.energyKcal, 1);
     const itemProtein = scaled(item.figures.proteinG, 1);
-    if (excluded.has(keyOf(ref)) || (itemEnergy === 0 && itemProtein === 0)) continue;
+    if (excluded.has(refKey(ref)) || (itemEnergy === 0 && itemProtein === 0)) continue;
     const total = totalOf([planned.figures, item.figures]);
-    const use = nearest.get(keyOf(ref)) ?? null;
+    const use = nearest.get(refKey(ref)) ?? null;
     const fits = energy + itemEnergy <= upper;
     const entry: Ranked = {
       suggestion: {
@@ -338,7 +340,7 @@ export function rankCandidates(input: RankInput): { suggestions: Suggestion[]; o
       away: use?.away ?? Infinity,
       calorieBand: quarters(itemEnergy, energyNeed),
       past: Math.max(0, energy + itemEnergy - upper),
-      name: nameOf(item),
+      name: itemName(item),
       id: ref.id,
     };
     (fits ? fitting : over).push(entry);

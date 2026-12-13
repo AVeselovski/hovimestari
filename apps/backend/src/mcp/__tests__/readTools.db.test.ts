@@ -218,10 +218,13 @@ await describeWithDb("mcp read tools", (suite) => {
         const dates = [TODAY, "2026-11-21", "2026-11-22"];
         const proposed = (await data("propose_fill", { dates: ["2026-11-22", "today", "2026-11-21"] })) as {
           days: { date: string; items: { add: object }[] }[];
+          repeatedItems: { kind: string }[];
         };
         expect(proposed).toEqual(await post("/fills/propose", { dates }));
         expect(proposed.days.map((day) => day.date)).toEqual(dates);
         expect(proposed.days.flatMap((day) => day.items).length).toBeGreaterThan(0);
+        // The meal and the food on more than one day, as the fill sheet notes them.
+        expect(proposed.repeatedItems.map((r) => r.kind).sort()).toEqual(["food", "saved_meal"]);
 
         const shownBefore = proposed.days.flatMap((day) =>
           day.items.map((item) => {
