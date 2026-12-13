@@ -46,7 +46,7 @@ src/
 │   │   ├── DateBar.tsx         Previous day, the day's label over the native date input, Next day
 │   │   ├── DayLauncher.tsx     "Log food" or "Add to plan", the log sheet's one mount, and useLogSheet, its open state, which can start on an item
 │   │   ├── DaySummary.tsx      Both readings, the distances or the words for a past reading with nothing recorded, carbohydrates and fat, and the two notes, each line in its reserved room
-│   │   ├── distanceCopy.ts     A distance in the summary's words, both distances of a reading as shown and as spoken, and their longest forms
+│   │   ├── distanceCopy.ts     A distance in the summary's words, "At the upper bound" at zero, both distances of a reading as shown and as spoken, and their longest forms
 │   │   ├── Distances.tsx       Both distances of a reading, each kept on one line, alone or with the spoken form for a screen reader
 │   │   ├── noTargets.ts        Whether a day, loaded or still loading, shows without targets, and the week's line on when targets start
 │   │   ├── Gauge.tsx           Draws one gauge from gaugeGeometry (track, band, fills, end-cap, ticks), and AverageGauge, the week's average as a ring under the ticks and a dot over them, with the band and ticks shared
@@ -69,7 +69,7 @@ src/
 │   │   ├── FillSheet.tsx       "Fill days": a tall FormSheet with the days and the proposal, its requests, its ids for the open and the swap sheet stacked on it
 │   │   ├── FillDays.tsx        The fill sheet's days: the shown day and the six after it, each with its box and its planned distances or why it cannot be filled
 │   │   ├── FillProposal.tsx    The fill sheet's proposal: Days and Different proposal, the count, and each day's item rows with Swap and remove, result line and note
-│   │   ├── fillState.ts        The proposal as the sheet holds it, each item with its slot and id, and the plain changes a removal or a swap makes
+│   │   ├── fillState.ts        The proposal as the sheet holds it, each item with its slot and id, its repeat dates, and the plain changes a removal or a swap makes
 │   │   ├── SwapSheet.tsx       "Instead of Chicken curry": up to five alternatives to one item, stacked on the fill sheet
 │   │   └── useRowFocusKeeper.ts  Keeps focus in a list whose rows a new answer takes away
 │   ├── entries/                The entry sheet, the copy sheet and their fields:
