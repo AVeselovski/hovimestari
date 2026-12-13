@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FormSheet, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { fieldHintClass, lineRoom, sectionStart } from "@/components/ui/styles";
 import { useFormDirty } from "@/hooks/useFormDirty";
+import { joinNames } from "@/lib/copyList";
 import type { GroceryLine, GroceryLineChangeBody, GroceryList } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactElement } from "react";
@@ -48,9 +49,6 @@ export interface LineSheetProps extends FormSheetCallerProps {
    */
   focusAfter: (leaving: boolean) => () => void;
 }
-
-/** "Chili con carne and Shakshuka": English copy, so English joins. */
-const namesJoin = new Intl.ListFormat("en", { type: "conjunction" });
 
 export function LineSheet({
   open,
@@ -200,7 +198,7 @@ export function LineSheet({
           )}
           {names.length > 0 && (
             <p data-line-sources="" className={`${sectionStart} text-sm text-ink-muted`}>
-              {t("sources", { names: namesJoin.format(names) })}
+              {t("sources", { names: joinNames(names) })}
             </p>
           )}
         </>

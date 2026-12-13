@@ -79,12 +79,20 @@ export const standaloneLinkClass = `${linkClass} inline-flex min-h-11 items-cent
  */
 export const busyRing = "animate-spin rounded-pill border-2 border-transparent border-t-ink motion-reduce:animate-none";
 
+/** The square icon button without its size: the two below add one. */
+const iconButtonBase = `relative inline-flex shrink-0 items-center justify-center rounded-control border transition-colors duration-150 ${focusRing}`;
 /**
  * An icon button beside a field: a 48px square, as tall as the field, with
  * the field's edge and fill. `iconButtonOn` puts it in the accent while what
  * it opens is in force, as a chosen chip is.
  */
-export const iconButtonBesideField = `relative inline-flex size-12 shrink-0 items-center justify-center rounded-control border transition-colors duration-150 ${focusRing}`;
+export const iconButtonBesideField = `${iconButtonBase} size-12`;
+/**
+ * An icon button in a row of text actions, such as a section heading's: the
+ * same button at 44px, the height of the text actions' targets, so the row
+ * is no taller with it than without it.
+ */
+export const iconButtonInRow = `${iconButtonBase} size-11`;
 export const iconButtonOff = "border-field-rule bg-surface-raised text-ink hover:bg-surface active:bg-surface";
 export const iconButtonOn = "border-accent bg-accent text-on-accent";
 

@@ -68,8 +68,12 @@ export const queryKeys = {
   // The gap ----------------------------------------------------------------
   /** Every list of suggestions. Any write that changes a day, the library or the targets drops them all. */
   suggestions: () => ["suggestions"] as const,
-  /** The suggestions for one day, with or without the items past the upper bound. */
-  suggestionList: (date: string, includeOver: boolean) => ["suggestions", date, includeOver] as const,
+  /**
+   * The suggestions for one day, with or without the items past the upper
+   * bound, under one choice of what the list leaves out (`leftOutKey`).
+   */
+  suggestionList: (date: string, includeOver: boolean, leftOut: string) =>
+    ["suggestions", date, includeOver, leftOut] as const,
   /**
    * What else fits in place of one item of a fill's proposal, for one open of
    * the swap sheet. Its own family, never refreshed by a write: each open

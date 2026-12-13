@@ -49,7 +49,7 @@ const MEAL: SavedMeal = {
 async function shownList(client: QueryClient) {
   const fn = jest.fn().mockResolvedValue({ date: "2026-11-16", gap: null, suggestions: [], overCount: 0 });
   const observer = new QueryObserver(client, {
-    queryKey: queryKeys.suggestionList("2026-11-16", false),
+    queryKey: queryKeys.suggestionList("2026-11-16", false, "|"),
     queryFn: fn,
     retry: false,
     staleTime: Infinity,

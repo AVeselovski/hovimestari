@@ -113,11 +113,14 @@ export function sessionApi(suite: DbSuite) {
     return rows[0].n as number;
   }
 
-  /** Polls pg_locks until `count` requests wait on a lock, or the wait is over. Answers how many waited. */
+  /**
+   * Polls pg_locks until `count` requests wait on a lock, or the wait is over. Answers how many waited. The wait
+   * is counted in polls, not read from the clock, so it ends in a suite that freezes Date too.
+   */
   async function queuedOnLock(count: number): Promise<number> {
-    const deadline = Date.now() + QUEUE_WAIT_MS;
+    let polls = QUEUE_WAIT_MS / 10;
     let waiting = await waitingOnLocks();
-    while (waiting < count && Date.now() < deadline) {
+    while (waiting < count && polls-- > 0) {
       await new Promise((resolve) => setTimeout(resolve, 10));
       waiting = await waitingOnLocks();
     }

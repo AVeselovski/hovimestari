@@ -684,7 +684,9 @@
       "rule": "Your recipes, saved meals and favourite foods, in order of how much of the distance to the floor and the range each one covers.",
       "closed": "Planned is at or past the protein floor and the lower calorie bound.",
       "emptyLibrary": "Your recipes, saved meals and the favourite foods you have eaten show here.",
+      "emptyLeftOut": "Nothing to list. Everything in your library is left out.",
       "noneFits": "Everything in your library would take the plan past {upper} kcal.",
+      "noneListedFits": "Everything listed would take the plan past {upper} kcal.",
       "includeOver": "Include what goes past {upper} kcal",
       "overHeading": "Past {upper} kcal",
       "more": "Show {count, number} more",
@@ -717,6 +719,7 @@
       "noneProposed": "Nothing proposed for these days.",
       "notReached": "This proposal does not bring the day's plan to the floor and the range.",
       "nothingFits": "Nothing in your library fits within {upper} kcal for this day.",
+      "nothingListedFits": "Nothing listed fits within {upper} kcal for this day.",
       "nothingLeft": "Nothing proposed for this day.",
       "after": "Planned becomes {kcal} kcal · {protein} g. {positions}.",
       "afterFigures": "Planned becomes {kcal} kcal · {protein} g.",
@@ -726,6 +729,7 @@
       "remove": "Remove {name} from the proposal",
       "swapTitle": "Instead of {name}",
       "swapNone": "Nothing else in your library fits here.",
+      "swapNoneListed": "Nothing else listed fits here.",
       "swapFailed": "The other choices did not load.",
       "swapOffline": "The other choices need a connection.",
       "different": "Different proposal",
@@ -783,6 +787,22 @@
         "spokenNone": "no days counted",
         "spokenPause": ", {part}"
       }
+    },
+    "leftOut": {
+      "line": "Left out: {names}.",
+      "kinds": {
+        "recipe": "Recipes",
+        "saved_meal": "Saved meals",
+        "food": "Favourite foods"
+      },
+      "title": "What to list",
+      "description": "Only what is ticked shows in From your library. Fill days and a connected assistant use the same list.",
+      "kindsLegend": "Kinds",
+      "sourcesLegend": "Saved meals from",
+      "sourcesOff": "Tick Saved meals to choose sources.",
+      "listAll": "List all",
+      "save": "Save",
+      "saving": "Saving…"
     }
   },
   "entries": {

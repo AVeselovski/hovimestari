@@ -7,6 +7,7 @@ import { PageContainer } from "@/components/ui/PageContainer";
 import { btnSecondary } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntryActions } from "@/hooks/useEntryActions";
+import { useListLeftOut } from "@/hooks/useListLeftOut";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
@@ -30,6 +31,7 @@ import { EntryList, type DayWhen } from "./EntryList";
 import { FillSheet } from "./FillSheet";
 import { hasGap } from "./gapLine";
 import { GapSection } from "./GapSection";
+import { LeftOutSheet } from "./LeftOutSheet";
 import { loadedNoTargets, predictedNoTargets } from "./noTargets";
 import { WeekSheet } from "./WeekSheet";
 
@@ -80,8 +82,9 @@ import { WeekSheet } from "./WeekSheet";
 //
 // "From your library" (`GapSection`) follows the entries on today and later
 // days with targets, in the entries' column from `lg`. A row's body opens the
-// log sheet on its item, and its Fill days opens the fill sheet on the day
-// and the six after it. The log sheet's open state lives here
+// log sheet on its item, its Fill days opens the fill sheet on the day and
+// the six after it, and its Filter opens the sheet that chooses what the
+// list leaves out (`LeftOutSheet`). The log sheet's open state lives here
 // (`useLogSheet`), so the launcher and the section open the one sheet the
 // launcher mounts. The lists for the days either side are read ahead once
 // the day is on screen, as the days are.
@@ -187,6 +190,8 @@ export function DayTab(): ReactElement {
 
   // The suggestions for the days either side, read once the day is on screen, for a day whose gap is open.
   // A past day, a day without targets and a closed day show no list, so none is read for them.
+  const listed = useListLeftOut();
+  const leftOutKey = listed.key;
   useEffect(() => {
     if (!dayLoaded || date === null || today === null) return;
     for (const near of [addDays(date, -1), addDays(date, 1)]) {
@@ -194,11 +199,11 @@ export function DayTab(): ReactElement {
       void client
         .ensureQueryData(dayQuery(near))
         .then((d) =>
-          d.gap !== null && !d.gap.closed ? client.prefetchQuery(suggestionsQuery(near, false)) : undefined,
+          d.gap !== null && !d.gap.closed ? client.prefetchQuery(suggestionsQuery(near, false, leftOutKey)) : undefined,
         )
         .catch(() => undefined);
     }
-  }, [client, dayLoaded, date, today]);
+  }, [client, dayLoaded, date, today, leftOutKey]);
 
   // The shown day's week, read once the day is on screen, so the week sheet usually opens with figures.
   useEffect(() => {
@@ -226,6 +231,7 @@ export function DayTab(): ReactElement {
   const week = useSheetTarget<{ date: string }>();
   const copy = useSheetTarget<{ date: string }>();
   const fill = useSheetTarget<{ date: string }>();
+  const leftOutSheet = useSheetTarget();
   const logSheet = useLogSheet();
   const launcherRef = useRef<HTMLDivElement>(null);
   const tw = useTranslations("day.launcher");
@@ -325,6 +331,7 @@ export function DayTab(): ReactElement {
                 if (!actions.holding) logSheet.open(opener, { date: day.date, start: { item, status: "planned" } });
               }}
               onFillDays={(opener) => fill.open(opener, { date: day.date })}
+              onLeftOut={(opener) => leftOutSheet.open(opener)}
             />
           )}
         </div>
@@ -360,6 +367,16 @@ export function DayTab(): ReactElement {
           returnFocusTo={fill.shown.opener}
           fromDate={fill.shown.value.date}
           actions={actions}
+        />
+      )}
+      {leftOutSheet.shown && (
+        <LeftOutSheet
+          key={leftOutSheet.shown.key}
+          open={leftOutSheet.isOpen}
+          onClose={leftOutSheet.close}
+          returnFocusTo={leftOutSheet.shown.opener}
+          leftOut={listed.leftOut}
+          onSave={listed.save}
         />
       )}
       {sheet.shown && (

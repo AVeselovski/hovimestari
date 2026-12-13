@@ -9,6 +9,7 @@ export const TEST_USER: Me = {
   foodNameLanguage: "en",
   timeZone: "Europe/Helsinki",
   groceryStore: "s_kaupat",
+  listLeftOut: { kinds: [], sources: [] },
 };
 
 /** An auth context value for a component test that mocks `useAuth`. */

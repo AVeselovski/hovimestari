@@ -1,4 +1,9 @@
-import { ChangePasswordBodySchema, DeleteAccountBodySchema, SettingsBodySchema } from "@hovimestari/types";
+import {
+  ChangePasswordBodySchema,
+  DeleteAccountBodySchema,
+  ListLeftOutBodySchema,
+  SettingsBodySchema,
+} from "@hovimestari/types";
 import { eq } from "drizzle-orm";
 import { Router, type Router as IRouter } from "express";
 import { db } from "../db/index.js";
@@ -11,6 +16,7 @@ import { meOf } from "../lib/sessions.js";
 import { findUser } from "../lib/users.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { changePasswordRateLimit, deleteAccountRateLimit } from "../middleware/authRateLimits.js";
+import { setListLeftOut } from "../services/writes/listLeftOut.js";
 import { replacePassword } from "../services/writes/password.js";
 import { finishFirstRun, updateSettings } from "../services/writes/settings.js";
 
@@ -27,6 +33,13 @@ usersRouter.get("/me", authenticate, async (req, res) => {
 usersRouter.patch("/me/settings", authenticate, async (req, res) => {
   const body = parseBody(SettingsBodySchema, req.body);
   const { value } = await updateSettings(await contextFor(req), body);
+  res.status(200).json(meOf(value));
+});
+
+// PUT /me/list-left-out. The whole choice of what the gap's list and every fill leave out, replacing the stored one.
+usersRouter.put("/me/list-left-out", authenticate, async (req, res) => {
+  const body = parseBody(ListLeftOutBodySchema, req.body);
+  const { value } = await setListLeftOut(await contextFor(req), body);
   res.status(200).json(meOf(value));
 });
 

@@ -337,7 +337,7 @@ describe("the star on a recipe row", () => {
     const stop = page.subscribe(() => {});
     await waitFor(() => expect(page.getCurrentResult().isSuccess).toBe(true));
     client.setQueryData(queryKeys.recents(), { items: [] });
-    client.setQueryData(queryKeys.suggestionList(TODAY, false), { items: [] });
+    client.setQueryData(queryKeys.suggestionList(TODAY, false, "|"), { items: [] });
     jest.mocked(getRecipe).mockClear();
     recipeServer.recipes.delete(gone);
     fireEvent.click(star("Tomato soup"));
@@ -347,7 +347,7 @@ describe("the star on a recipe row", () => {
     expect(getRecipe).not.toHaveBeenCalled();
     expect(client.getQueryState(queryKeys.recipeDetail(gone))!.isInvalidated).toBe(true);
     expect(client.getQueryState(queryKeys.recents())!.isInvalidated).toBe(true);
-    expect(client.getQueryState(queryKeys.suggestionList(TODAY, false))!.isInvalidated).toBe(true);
+    expect(client.getQueryState(queryKeys.suggestionList(TODAY, false, "|"))!.isInvalidated).toBe(true);
     stop();
   });
 

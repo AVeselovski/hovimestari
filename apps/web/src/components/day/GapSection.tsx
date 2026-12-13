@@ -1,13 +1,15 @@
 "use client";
 
+import { FilterButton } from "@/components/library/FilterButton";
 import { useLogAgain, type LogAgainFailure, type LogAgainItem } from "@/components/log/useLogAgain";
 import { Checkbox } from "@/components/ui/Checkbox";
 import {
   btnSecondary,
   btnText,
-  dayEntriesCopyButton,
-  dayEntriesHead,
   dayEntriesHeading,
+  dayGapActions,
+  dayGapFillButton,
+  dayGapHead,
   fieldHintClass,
   rowList,
   sectionTitle,
@@ -16,13 +18,16 @@ import { useToast } from "@/components/ui/Toast";
 import { useArmedAfterChange } from "@/hooks/useArmedAfterChange";
 import type { AddDone, EntryActions } from "@/hooks/useEntryActions";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useListLeftOut } from "@/hooks/useListLeftOut";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { formatKcal } from "@/lib/foodFormat";
 import { afterFoodGone, afterRecipeGone, afterSavedMealGone } from "@/lib/invalidation";
-import type { Suggestion } from "@hovimestari/types";
+import { answeredLeftOut, leftOutCountOf, leftOutInEffect, leftOutKey } from "@/lib/leftOut";
+import { suggestionsQuery } from "@/lib/queryOptions";
+import { leftOutSize, type Suggestion } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import {
   plannedToUpper,
   readingKey,
@@ -34,6 +39,7 @@ import {
   useSuggestionAmountLabels,
   type GapDay,
 } from "./gapLine";
+import { LeftOutLine } from "./LeftOutLine";
 import { GAP_ROW_ATTRIBUTE, SuggestionRow } from "./SuggestionRow";
 import { useGapList } from "./useGapList";
 import { useRowFocusKeeper } from "./useRowFocusKeeper";
@@ -44,13 +50,22 @@ import { useRowFocusKeeper } from "./useRowFocusKeeper";
 // favourite foods they have eaten, ranked against the day's gap by the app's
 // one rule (docs/features/the-gap.md), each at its last amount.
 //
-// Top to bottom: the heading row, the Planned line, the rule line, up to five
+// Top to bottom: the heading row with Filter and Fill days, the line that
+// says what the list leaves out, the Planned line, the rule line, up to five
 // rows and "Show more" with the count of the rest, then the box that adds
 // the items past the upper bound under their own heading. The Planned line is there only while it
 // holds a figure: the calories to the upper bound while Planned is below the
 // range. A closed day says so in one line, read from the day itself, so it
-// shows at once. The heading row is the same in every state, and is built
-// so an action can sit at its end.
+// shows at once. The heading row is the same in every state, so Filter and
+// Fill days sit in the same place on a loading, closed, empty or listed day.
+//
+// What the list leaves out is the account's choice (`useListLeftOut`).
+// Filter shows how many kinds and sources it leaves out, and the line names
+// them, both from the first frame. The list is read under that choice. An
+// answer built under another, after a change on another device, becomes the
+// choice in force, and the list it came with is kept under the new choice,
+// so the line, the count and the rows agree. A list with everything left
+// out, or with nothing listed that fits, says so in words of its own.
 //
 // A row's body opens the log sheet on the item, with its amount and Planned
 // chosen (`onOpenItem`). Its "+" adds the item to the plan, on today too,
@@ -97,9 +112,11 @@ export interface GapSectionProps {
   onOpenItem: (item: Suggestion, opener: HTMLElement) => void;
   /** Fill days was pressed: open the fill sheet on this day and the six after it. */
   onFillDays: (opener: HTMLElement) => void;
+  /** Filter was pressed: open the sheet that chooses what the list leaves out. */
+  onLeftOut: (opener: HTMLElement) => void;
 }
 
-export function GapSection({ day, actions, onOpenItem, onFillDays }: GapSectionProps): ReactElement {
+export function GapSection({ day, actions, onOpenItem, onFillDays, onLeftOut }: GapSectionProps): ReactElement {
   const t = useTranslations("day.gap");
   const tSummary = useTranslations("day.summary");
   const tToast = useTranslations("toast");
@@ -117,7 +134,32 @@ export function GapSection({ day, actions, onOpenItem, onFillDays }: GapSectionP
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
 
   const plan = readingKey(day.withPlan);
-  const { shown, over, list, current, listReading, waiting } = useGapList(date, gap, plan, ticked);
+  const listed = useListLeftOut();
+  const { shown, over, list, includeOver, current, listReading, waiting } = useGapList(
+    date,
+    gap,
+    plan,
+    ticked,
+    listed.key,
+  );
+
+  // What the line and Filter show: the choice the list on screen was built under, read during render, so its
+  // rows never paint beside another choice's line. Before a list has come, and for a server that does not say,
+  // the choice in force.
+  const shownLeftOut = (list === undefined ? null : answeredLeftOut(list)) ?? listed.leftOut;
+
+  // An answer built under another choice than the one in force: that choice was made elsewhere, and becomes
+  // the one in force. The list stays on screen under it. This only brings the cache in step: the line and
+  // Filter already show the answer's choice.
+  const { adopt } = listed;
+  useEffect(() => {
+    if (list === undefined) return;
+    const answered = answeredLeftOut(list);
+    if (answered === null || leftOutKey(answered) === listed.key) return;
+    // Adopting drops every cached list, this one too, so it is seeded under its own choice after.
+    adopt(answered);
+    client.setQueryData(suggestionsQuery(date, includeOver, leftOutKey(answered)).queryKey, list);
+  }, [adopt, client, date, includeOver, list, listed.key]);
 
   const fittingAll = useMemo(
     () => list?.suggestions.filter((s) => s.fits && !gone.has(suggestionKey(s))),
@@ -343,11 +385,17 @@ export function GapSection({ day, actions, onOpenItem, onFillDays }: GapSectionP
       );
     }
   } else if (fitting === undefined || (fitting.length === 0 && overCount === 0 && !ticked)) {
-    body = <p className="py-3 text-base text-ink-muted">{t("emptyLibrary")}</p>;
+    body = (
+      <p className="py-3 text-base text-ink-muted">
+        {leftOutCountOf(list) > 0 ? t("emptyLeftOut") : t("emptyLibrary")}
+      </p>
+    );
   } else if (fitting.length === 0) {
     body = (
       <div>
-        <p className="py-3 text-base text-ink-muted">{t("noneFits", { upper })}</p>
+        <p className="py-3 text-base text-ink-muted">
+          {leftOutCountOf(list) > 0 ? t("noneListedFits", { upper }) : t("noneFits", { upper })}
+        </p>
         {box}
         {overPart}
       </div>
@@ -379,23 +427,27 @@ export function GapSection({ day, actions, onOpenItem, onFillDays }: GapSectionP
 
   return (
     <section ref={sectionRef} aria-labelledby="day-gap" data-gap-section="">
-      <div className={dayEntriesHead} data-gap-head="">
+      <div className={dayGapHead} data-gap-head="">
         <h2 id="day-gap" tabIndex={-1} className={dayEntriesHeading}>
           {t("title")}
         </h2>
-        <button
-          type="button"
-          data-fill-days=""
-          aria-haspopup="dialog"
-          aria-disabled={actions.holding || undefined}
-          onClick={(e) => {
-            if (!actions.holding) onFillDays(e.currentTarget);
-          }}
-          className={`${btnText} ${dayEntriesCopyButton}`}
-        >
-          {t("fillDays")}
-        </button>
+        <div className={dayGapActions}>
+          <FilterButton inForce={leftOutSize(leftOutInEffect(shownLeftOut))} onOpen={onLeftOut} inRow />
+          <button
+            type="button"
+            data-fill-days=""
+            aria-haspopup="dialog"
+            aria-disabled={actions.holding || undefined}
+            onClick={(e) => {
+              if (!actions.holding) onFillDays(e.currentTarget);
+            }}
+            className={`${btnText} ${dayGapFillButton}`}
+          >
+            {t("fillDays")}
+          </button>
+        </div>
       </div>
+      <LeftOutLine leftOut={shownLeftOut} className="mb-2" />
       {toUpper !== null && (
         <p data-gap-planned="" className="mb-2 text-sm text-ink">
           {t("plannedToUpper", { upper: `${approx}${formatKcal(toUpper)}` })}

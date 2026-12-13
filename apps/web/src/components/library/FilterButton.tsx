@@ -1,7 +1,13 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import { cornerBadge, iconButtonBesideField, iconButtonOff, iconButtonOn } from "@/components/ui/styles";
+import {
+  cornerBadge,
+  iconButtonBesideField,
+  iconButtonInRow,
+  iconButtonOff,
+  iconButtonOn,
+} from "@/components/ui/styles";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
 
@@ -12,7 +18,8 @@ import type { ReactElement } from "react";
 // bound. While a bound or another order is in force it is in the accent,
 // with the count of them on its corner. The count hangs outside the button's
 // flow, so the button is one box with and without it. Its name is "Filter",
-// or "Filter, 2 on".
+// or "Filter, 2 on". In a row of text actions, such as the Day tab's
+// library list heading, it is the same button at 44px (`inRow`).
 // ---------------------------------------------------------------------------
 
 export interface FilterButtonProps {
@@ -20,9 +27,11 @@ export interface FilterButtonProps {
   inForce: number;
   /** Opens the filter sheet, with this button as its opener. */
   onOpen: (opener: HTMLElement) => void;
+  /** In a row of text actions rather than beside a field: 44px, not 48px. */
+  inRow?: boolean;
 }
 
-export function FilterButton({ inForce, onOpen }: FilterButtonProps): ReactElement {
+export function FilterButton({ inForce, onOpen, inRow = false }: FilterButtonProps): ReactElement {
   const t = useTranslations("recipes.list");
   return (
     <button
@@ -32,7 +41,7 @@ export function FilterButton({ inForce, onOpen }: FilterButtonProps): ReactEleme
       title={t("filter")}
       data-list-filter=""
       onClick={(e) => onOpen(e.currentTarget)}
-      className={`${iconButtonBesideField} ${inForce > 0 ? iconButtonOn : iconButtonOff}`}
+      className={`${inRow ? iconButtonInRow : iconButtonBesideField} ${inForce > 0 ? iconButtonOn : iconButtonOff}`}
     >
       <Icon name="filter" className="size-6" />
       {inForce > 0 && (

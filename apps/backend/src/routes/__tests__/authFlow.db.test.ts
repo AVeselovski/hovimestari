@@ -73,12 +73,22 @@ await describeWithDb("authFlow", (suite) => {
       foodNameLanguage: "fi",
       timeZone: "Europe/Helsinki",
       groceryStore: "s_kaupat",
+      listLeftOut: { kinds: [], sources: [] },
     });
     expect(res.body.accessToken).toEqual(expect.any(String));
     expect(res.body.refreshToken).toEqual(expect.any(String));
     const { rows } = await suite.client.query("SELECT email FROM users WHERE id = $1", [res.body.user.id]);
     expect(rows[0].email).toBe(email);
     expect(await count("refresh_tokens", res.body.user.id)).toBe(1);
+  });
+
+  it("answers what the list leaves out in a sign-in's grant and in a renewal's", async () => {
+    const { email, password, accessToken, refreshToken } = await signedUp();
+    const listLeftOut = { kinds: ["saved_meal"], sources: ["Calori"] };
+    const put = await api().put("/api/v1/users/me/list-left-out").set(bearer(accessToken)).send(listLeftOut);
+    expect([put.status, put.body.listLeftOut]).toEqual([200, listLeftOut]);
+    expect((await login(email, password)).body.user.listLeftOut).toEqual(listLeftOut);
+    expect((await refresh(refreshToken)).body.user.listLeftOut).toEqual(listLeftOut);
   });
 
   it("refuses a second account for the same address in another letter case", async () => {
@@ -264,6 +274,7 @@ await describeWithDb("authFlow", (suite) => {
       foodNameLanguage: "fi",
       timeZone: "Europe/Helsinki",
       groceryStore: "s_kaupat",
+      listLeftOut: { kinds: [], sources: [] },
     });
     const again = await api().post("/api/v1/auth/link/password").set(auth).send({ password: testPassword() });
     expect(again.status).toBe(409);

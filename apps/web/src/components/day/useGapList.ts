@@ -13,7 +13,9 @@ import { gapKey } from "./gapLine";
 // second once it has answered, and the first until then. So the fitting rows
 // stay on screen while the longer list loads, and stay when its read fails.
 // One key with the earlier answer as a placeholder would lose them on a
-// failure. A closed day reads neither, since it shows no list.
+// failure. A closed day reads neither, since it shows no list. Both are
+// keyed by the choice of what the list leaves out: a new choice reads both
+// again, and the list read under the old one leaves the screen at once.
 // ---------------------------------------------------------------------------
 
 export interface GapList {
@@ -23,6 +25,8 @@ export interface GapList {
   over: UseQueryResult<SuggestionList>;
   /** The answer on screen. Undefined until one has come. */
   list: SuggestionList | undefined;
+  /** The answer on screen holds the items past the bound: it is the ticked read's. */
+  includeOver: boolean;
   /** The answer was ranked for the plan on screen, as far as its gap tells (`gapKey`). */
   current: boolean;
   /** The answer's own gap, as a key: what the rows' order is held for. */
@@ -31,11 +35,15 @@ export interface GapList {
   waiting: boolean;
 }
 
-/** The list for `date`, whose gap is `gap`, with the items past the bound when `ticked`. */
-export function useGapList(date: string, gap: DayGap, plan: string, ticked: boolean): GapList {
-  const base = useQuery({ ...suggestionsQuery(date, false), enabled: !ticked && !gap.closed });
-  const over = useQuery({ ...suggestionsQuery(date, true), enabled: ticked && !gap.closed });
-  const shown = ticked && over.data !== undefined ? over : base;
+/**
+ * The list for `date`, whose gap is `gap`, with the items past the bound when `ticked`, under the choice of
+ * what the list leaves out whose key is `leftOut`.
+ */
+export function useGapList(date: string, gap: DayGap, plan: string, ticked: boolean, leftOut: string): GapList {
+  const base = useQuery({ ...suggestionsQuery(date, false, leftOut), enabled: !ticked && !gap.closed });
+  const over = useQuery({ ...suggestionsQuery(date, true, leftOut), enabled: ticked && !gap.closed });
+  const includeOver = ticked && over.data !== undefined;
+  const shown = includeOver ? over : base;
   const list = shown.data;
   const current = list !== undefined && gapKey(list.gap) === gapKey(gap);
   const listReading = list === undefined ? "none" : gapKey(list.gap);
@@ -50,5 +58,5 @@ export function useGapList(date: string, gap: DayGap, plan: string, ticked: bool
     void refetch();
   }, [current, fetching, list, plan, refetch]);
 
-  return { shown, over, list, current, listReading, waiting: !current && fetching };
+  return { shown, over, list, includeOver, current, listReading, waiting: !current && fetching };
 }

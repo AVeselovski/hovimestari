@@ -154,7 +154,11 @@ describe("MeSchema", () => {
       foodNameLanguage: "fi",
       timeZone: "Europe/Helsinki",
     };
-    expect(MeSchema.parse({ ...me, displayName: "x", groceryStore: "none" })).toEqual({ ...me, groceryStore: "none" });
+    expect(MeSchema.parse({ ...me, displayName: "x", groceryStore: "none" })).toEqual({
+      ...me,
+      groceryStore: "none",
+      listLeftOut: { kinds: [], sources: [] },
+    });
   });
 
   it("reads S-kaupat as the store when an older server's grant has no groceryStore", () => {
@@ -170,6 +174,22 @@ describe("MeSchema", () => {
     expect(grant.user.groceryStore).toBe("s_kaupat");
     expect(BrowserSessionSchema.parse({ accessToken: randomUUID(), user }).user.groceryStore).toBe("s_kaupat");
     expect(MeSchema.safeParse({ ...user, groceryStore: "lidl" }).success).toBe(false);
+  });
+
+  it("reads nothing left out when an older server's grant has no listLeftOut, and keeps one it sends", () => {
+    const user = {
+      id: randomUUID(),
+      email: "user@example.com",
+      hasPassword: true,
+      hasGoogle: false,
+      foodNameLanguage: "fi",
+      timeZone: "Europe/Helsinki",
+    };
+    const grant = SessionGrantSchema.parse({ accessToken: randomUUID(), refreshToken: randomUUID(), user });
+    expect(grant.user.listLeftOut).toEqual({ kinds: [], sources: [] });
+    const listLeftOut = { kinds: ["saved_meal"], sources: ["Calori"] };
+    expect(MeSchema.parse({ ...user, listLeftOut }).listLeftOut).toEqual(listLeftOut);
+    expect(MeSchema.safeParse({ ...user, listLeftOut: { kinds: ["estimate"], sources: [] } }).success).toBe(false);
   });
 });
 

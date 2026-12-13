@@ -5,8 +5,9 @@ import { btnSecondary, listLine, listRow, rowEdges, rowList, rowMain } from "@/c
 import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { getFillAlternatives } from "@/lib/api/fills";
 import { getErrorCode } from "@/lib/errors";
+import { leftOutOf } from "@/lib/leftOut";
 import { queryKeys } from "@/lib/queryKeys";
-import { itemOf, type FillAlternativesBody, type GapItem, type Suggestion } from "@hovimestari/types";
+import { itemOf, leftOutSize, type FillAlternativesBody, type GapItem, type Suggestion } from "@hovimestari/types";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import type { ReactElement } from "react";
@@ -28,7 +29,8 @@ import { SuggestionRowBody, useSuggestionSpoken } from "./SuggestionRowBody";
 // While it loads, five empty rows keep the room of the most it lists. A read that fails
 // says so in place of the rows, with Try again. An item of the proposal that
 // is no longer in the library is said with the app's line for it, which asks
-// for a different proposal. The footer holds Cancel.
+// for a different proposal. With nothing to offer while the list leaves
+// something out, it says nothing else listed fits. The footer holds Cancel.
 // ---------------------------------------------------------------------------
 
 /** How many empty rows show while the alternatives load: the most it lists, so the dialog never grows as they arrive. */
@@ -60,12 +62,14 @@ export function SwapSheet({ open, onClose, returnFocusTo, openKey, name, body, o
     gcTime: 0,
   });
   const alternatives = query.data?.alternatives;
+  // The list left something out when the server answered.
+  const listedOnly = query.data !== undefined && leftOutSize(leftOutOf(query.data)) > 0;
 
   let content: ReactElement;
   if (alternatives !== undefined) {
     content =
       alternatives.length === 0 ? (
-        <p className={listLine}>{t("swapNone")}</p>
+        <p className={listLine}>{listedOnly ? t("swapNoneListed") : t("swapNone")}</p>
       ) : (
         <ul data-swap-rows="" className={`${rowList} border-t border-rule`}>
           {alternatives.map((s) => (

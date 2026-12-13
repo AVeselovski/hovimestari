@@ -2,6 +2,7 @@ import { z } from "zod";
 import { TimeZoneSchema } from "./dates.js";
 import { FOOD_NAME_LANGUAGES } from "./foods.js";
 import { GroceryStoreSchema } from "./groceries.js";
+import { ListLeftOutSchema, NOTHING_LEFT_OUT } from "./listLeftOut.js";
 
 /** The longest password bcrypt reads, in UTF-8 bytes. It ignores every byte past it. */
 export const MAX_PASSWORD_BYTES = 72;
@@ -52,6 +53,11 @@ export const MeSchema = z.object({
    * send it yet still parses, as the store every account starts with.
    */
   groceryStore: GroceryStoreSchema.default("s_kaupat"),
+  /**
+   * What the gap's list and every fill leave out. A grant from a server that
+   * does not send it yet still parses, as nothing left out.
+   */
+  listLeftOut: ListLeftOutSchema.default(NOTHING_LEFT_OUT),
 });
 
 /** The account settings a user changes: any of the fields, at least one. */

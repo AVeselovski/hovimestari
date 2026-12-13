@@ -24,6 +24,8 @@ An edit changes the meal everywhere it is listed. Its planned entries from today
 
 The source is how a user who orders from several services finds a meal. A meal matches a search when every typed word is part of its name or its source, whatever the case and the accents. When the meals name two sources or more, a chip per source keeps that source's meals alone, in the list and in the search results. A chosen source holds only while its chips show: once the meals name fewer than two sources, or none names the chosen one any more, every meal shows again.
 
+A source can also be left out of the Day tab's list of library items and out of every fill, as [leaving things out of the list](the-gap.md#leaving-things-out-of-the-list) describes.
+
 ### Filtering and sorting the meals
 
 The Library's Meals segment and a [connected assistant](connected-ai.md) can narrow and sort the list of saved meals. Each choice is optional:

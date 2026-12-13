@@ -1,38 +1,13 @@
 import { change, overview } from "@/components/targets/__tests__/support";
-import { getDay, getDaySummaries } from "@/lib/api/days";
-import {
-  addEntry,
-  copyEntries,
-  patchEntry,
-  removeEntries,
-  removeEntry,
-  restoreEntry,
-  setEntriesStatus,
-} from "@/lib/api/entries";
-import { getFavouriteFoods, getOwnFoods } from "@/lib/api/foods";
-import { getSuggestions } from "@/lib/api/gap";
-import { getRecents } from "@/lib/api/log";
-import { getRecipes } from "@/lib/api/recipes";
-import {
-  createSavedMeal,
-  deleteSavedMeal,
-  getSavedMeals,
-  saveAndLog,
-  setSavedMealArchived,
-  setSavedMealFavourite,
-  updateSavedMeal,
-} from "@/lib/api/savedMeals";
-import { getTargets } from "@/lib/api/targets";
 import { daySummaryOf } from "@/lib/daySummary";
 import { addDays } from "@/lib/localDate";
 import {
   CopyEntriesBodySchema,
-  DEFAULT_SUGGESTIONS_LIMIT,
   EntryRemoveManyBodySchema,
+  NOTHING_LEFT_OUT,
   averageOfDays,
   entryFigures,
   gramsForPortion,
-  rankCandidates,
   type AddEntryBody,
   type CopyEntriesBody,
   type Day,
@@ -44,6 +19,7 @@ import {
   type FavouriteFood,
   type Figures,
   type FoodSummary,
+  type ListLeftOut,
   type RecentItem,
   type RecipeSummary,
   type SaveAndLogBody,
@@ -53,8 +29,8 @@ import {
   type SuggestionList,
   type TargetChange,
 } from "@hovimestari/types";
-import { candidatesOf, useWindow, usesOf } from "./fakeLibrary";
-import { RANGES, TODAY, dayOf } from "./support";
+import { fakeSuggestions } from "./fakeLibrary";
+import { RANGES, TODAY, dayOf, notFound, refused } from "./support";
 
 // ---------------------------------------------------------------------------
 // A small fake of the entry routes, behind the mocked API modules, that
@@ -84,10 +60,8 @@ import { RANGES, TODAY, dayOf } from "./support";
 // 404 `saved_meal_not_found`. Lists are by name in Finnish order. The test
 // file mocks the API modules.
 //
-// `GET /days/:date/suggestions` runs `rankCandidates`, the rule the server
-// answers through, over the active recipes in `recipeSummaries`, the active
-// meals and the eaten favourites in `favourites`, with every entry as a use.
-// A past day or a day without targets answers no list, as the server does.
+// `GET /days/:date/suggestions` and the fill's routes are in fakeLibrary.ts
+// and fakeFills.ts. `leftOut` is the account's choice of what they leave out.
 // ---------------------------------------------------------------------------
 
 /** The one change a test user has unless the test says otherwise: from long before any day a test shows. */
@@ -118,6 +92,8 @@ export class FakeDays {
   foreignMealIds = new Set<string>();
   /** The favourite foods, with their last amounts, that the suggestions rank. A test that adds one fills `foods` too. */
   favourites: FavouriteFood[] = [];
+  /** What the list and every fill leave out, as the user's account stores it. */
+  leftOut: ListLeftOut = NOTHING_LEFT_OUT;
 
   constructor(entries: Entry[] = []) {
     this.entries = entries.map((e) => ({ ...e }));
@@ -297,26 +273,9 @@ export class FakeDays {
     return { entry: { ...entry }, days: [this.day(entry.date)], outcome: "created" as const };
   }
 
-  /**
-   * `GET /days/:date/suggestions`, as `getSuggestions` on the server: the
-   * day's gap, and its candidates ranked by `rankCandidates`. A portion is
-   * weighed at its grams in `portionGrams`.
-   */
+  /** `GET /days/:date/suggestions`, as `getSuggestions` on the server (`fakeSuggestions`). */
   suggestions(date: string, includeOver: boolean): SuggestionList {
-    const day = this.day(date);
-    if (day.gap === null || day.targets === null) return { date, gap: null, suggestions: [], overCount: 0 };
-    const candidates = candidatesOf(this);
-    const uses = usesOf(this, useWindow([date]));
-    const ranked = rankCandidates({
-      date,
-      planned: day.withPlan,
-      targets: day.targets,
-      candidates,
-      uses,
-      includeOver,
-      limit: DEFAULT_SUGGESTIONS_LIMIT,
-    });
-    return { date, gap: day.gap, ...ranked };
+    return fakeSuggestions(this, date, includeOver);
   }
 
   /** `GET /log/recents`: the recent items, a saved meal as it is now, an archived or deleted one left out. */
@@ -470,64 +429,9 @@ export class FakeDays {
   }
 }
 
-/** A 404 as axios rejects it. */
-export function notFound(): Error {
-  return refused(404, "entry_not_found");
-}
+// The refusals live in support.ts, which imports no fake, so fakeLibrary.ts and fakeFills.ts take them from
+// there without a cycle through this file.
+export { notFound, refused } from "./support";
 
-/** A refusal as axios rejects it. */
-export function refused(status: number, code: string): Error {
-  return Object.assign(new Error(`Request failed with status code ${status}`), {
-    isAxiosError: true,
-    response: { status, data: { code } },
-  });
-}
-
-/**
- * Puts the fake behind the mocked API functions. Each call's arguments stay on the mocks. A suite whose
- * recipes come from a recipe server of its own (recipeServer.ts) passes `recipes: false`, so `GET /recipes`
- * stays that server's.
- */
-export function serve(server: FakeDays, { recipes = true }: { recipes?: boolean } = {}): void {
-  jest.mocked(getDay).mockImplementation(async (date) => server.day(date));
-  jest.mocked(getDaySummaries).mockImplementation(async (from, to) => server.range(from, to));
-  jest.mocked(setEntriesStatus).mockImplementation(async (ids, status) => server.status(ids, status));
-  jest.mocked(patchEntry).mockImplementation(async (id, patch) => server.patch(id, patch));
-  jest.mocked(removeEntry).mockImplementation(async (id) => server.remove(id));
-  jest.mocked(restoreEntry).mockImplementation(async (id) => server.restore(id));
-  // The copy's routes, where the suite mocks them.
-  if (jest.isMockFunction(copyEntries)) jest.mocked(copyEntries).mockImplementation(async (body) => server.copy(body));
-  if (jest.isMockFunction(removeEntries)) {
-    jest.mocked(removeEntries).mockImplementation(async (ids) => server.removeMany(ids));
-  }
-  // The log sheet's routes, where the suite mocks them.
-  if (jest.isMockFunction(addEntry)) jest.mocked(addEntry).mockImplementation(async (body) => server.add(body));
-  if (jest.isMockFunction(getRecents)) jest.mocked(getRecents).mockImplementation(async () => server.recentList());
-  if (recipes && jest.isMockFunction(getRecipes)) {
-    jest.mocked(getRecipes).mockImplementation(async (archived) => server.recipeList(archived));
-  }
-  if (jest.isMockFunction(getSavedMeals)) {
-    jest.mocked(getSavedMeals).mockImplementation(async (archived) => server.mealList(archived));
-    jest.mocked(createSavedMeal).mockImplementation(async (body) => server.createMeal(body).meal);
-    jest.mocked(saveAndLog).mockImplementation(async (body) => server.saveAndLog(body));
-    jest.mocked(updateSavedMeal).mockImplementation(async (id, body) => server.updateMeal(id, body));
-    jest.mocked(setSavedMealArchived).mockImplementation(async (id, archived) => server.setMealArchived(id, archived));
-    jest.mocked(deleteSavedMeal).mockImplementation(async (id) => server.deleteMeal(id));
-  }
-  // Mocked by the suites that press a meal's star.
-  if (jest.isMockFunction(setSavedMealFavourite)) {
-    jest
-      .mocked(setSavedMealFavourite)
-      .mockImplementation(async (id, favourite) => server.setMealFavourite(id, favourite));
-  }
-  if (jest.isMockFunction(getFavouriteFoods) && !jest.mocked(getFavouriteFoods).getMockImplementation()) {
-    jest.mocked(getFavouriteFoods).mockResolvedValue({ foods: [] });
-  }
-  if (jest.isMockFunction(getSuggestions)) {
-    jest.mocked(getSuggestions).mockImplementation(async (date, includeOver) => server.suggestions(date, includeOver));
-  }
-  if (jest.isMockFunction(getOwnFoods) && !jest.mocked(getOwnFoods).getMockImplementation()) {
-    jest.mocked(getOwnFoods).mockResolvedValue({ foods: [] });
-  }
-  jest.mocked(getTargets).mockImplementation(async () => overview(server.changes, server.today, server.today));
-}
+// Puts the fake behind the mocked API functions (fakeServe.ts).
+export { serve } from "./fakeServe";

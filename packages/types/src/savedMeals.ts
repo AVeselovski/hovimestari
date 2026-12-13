@@ -44,8 +44,17 @@ export const SavedMealListSchema = z.object({ meals: z.array(SavedMealSchema) })
 
 export const MEAL_SORTS = ["name", "protein", "energy"] as const;
 
-/** The meals from one source: trimmed as a stored source is, and never blank. */
-const FilterSourceSchema = z.string().trim().min(1).max(MAX_MEAL_SOURCE_LENGTH);
+/** One saved-meal source as a filter or a choice names it: trimmed as a stored source is, and never blank. */
+export const FilterSourceSchema = z.string().trim().min(1).max(MAX_MEAL_SOURCE_LENGTH);
+
+/**
+ * Sources once each, in the order every list of them takes: Finnish order, and two sources that compare as
+ * equal in it, such as "Café" typed with one character or with two, by code point. So the order never
+ * depends on the order they came in.
+ */
+export function sortedSources(sources: readonly string[]): string[] {
+  return [...new Set(sources)].sort((a, b) => a.localeCompare(b, "fi") || (a < b ? -1 : a > b ? 1 : 0));
+}
 
 /** A saved meal filter as JSON: what `filterMeals`, `listSavedMeals` and the `list_saved_meals` tool take. */
 export const MealFilterSchema = FigureBoundsSchema.extend({

@@ -21,11 +21,13 @@ import {
   repeatsOf,
   scaled,
   SuggestionAddSchema,
+  withoutLeftOut,
   type DayReading,
   type FillDay,
   type FillStart,
   type GapItem,
   type ItemUse,
+  type ListLeftOut,
   type TargetRanges,
 } from "../index.js";
 import { fig, food, idOf, LIBRARY, LIBRARY_TARGETS, meal, recipe } from "./fixtures/gapLibrary.js";
@@ -119,10 +121,32 @@ const CASES: { name: string; input: Parameters<typeof proposeFill>[0] }[] = [
   }),
 ];
 
+/** A choice of what to leave out, from the seed: a kind or none, and some of the generated meals' sources. */
+function choiceOf(seed: number): ListLeftOut {
+  const next = generator(seed * 7919);
+  const kinds = (["recipe", "saved_meal", "food"] as const).filter(() => next(4) === 0);
+  return { kinds, sources: ["m0", "m1", "m2", "m3", "m4"].filter(() => next(3) === 0) };
+}
+
+/** The generated libraries again, each with its meals sourced by name and a choice applied as the service applies it. */
+const LEFT_OUT_CASES = Array.from({ length: 100 }, (_, seed) => {
+  const { candidates, days, uses } = generated(seed + 1);
+  const sourced = candidates.map((c) =>
+    c.kind === "saved_meal" ? { ...c, meal: { ...c.meal, source: c.meal.name } } : c,
+  );
+  const leftOut = choiceOf(seed + 1);
+  const { kept } = withoutLeftOut(sourced, leftOut);
+  return { name: `generated library ${seed + 1}, some left out`, leftOut, input: { days, candidates: kept, uses } };
+});
+
 // --- The invariants -------------------------------------------------------
 
 describe("proposeFill: invariants for any library", () => {
-  const filled = CASES.map(({ name, input }) => ({ name, input, proposal: proposeFill(input) }));
+  const filled = [...CASES, ...LEFT_OUT_CASES].map(({ name, input }) => ({
+    name,
+    input,
+    proposal: proposeFill(input),
+  }));
   const allDays = filled.flatMap(({ proposal }) => proposal.days);
 
   it("runs on days that get items and on days that get none, so the checks below bite", () => {
@@ -134,6 +158,24 @@ describe("proposeFill: invariants for any library", () => {
     // The meal and the recipe that share an id, proposed on one day as two items.
     const shared = allDays.filter((d) => d.items.filter((i) => refOf(i).id === idOf(3)).length === 2);
     expect(shared.length).toBeGreaterThan(0);
+  });
+
+  it("never proposes an item the person left out, by kind or by a meal's source", () => {
+    let proposedWithChoice = 0;
+    for (const { leftOut, input } of LEFT_OUT_CASES) {
+      const items = proposeFill(input).days.flatMap((d) => d.items);
+      proposedWithChoice += items.length;
+      // Written out here rather than through withoutLeftOut, so the check does not lean on what it checks.
+      const out = items.filter(
+        (i) =>
+          (leftOut.kinds as string[]).includes(i.kind) ||
+          (i.kind === "saved_meal" && i.meal.source !== null && leftOut.sources.includes(i.meal.source)),
+      );
+      expect(out).toEqual([]);
+    }
+    expect(proposedWithChoice).toBeGreaterThan(100);
+    expect(LEFT_OUT_CASES.filter((c) => c.leftOut.kinds.length > 0).length).toBeGreaterThan(20);
+    expect(LEFT_OUT_CASES.filter((c) => c.leftOut.sources.length > 0).length).toBeGreaterThan(20);
   });
 
   it("never takes a day's planned kcal past the upper bound", () => {

@@ -6,6 +6,7 @@ import { EntryCountSchema, FoodAmountSchema, MAX_ENTRY_GRAMS, MAX_FIGURE_G, MAX_
 import { entryFigures, FiguresSchema, gramsForPortion, positionOf, scaled, totalOf } from "./figures.js";
 import { FavouriteFoodSchema, FINELI_PORTION_UNITS, type FavouriteFood, type Portion } from "./foods.js";
 import { byNameThenId } from "./listFilter.js";
+import { ListLeftOutSchema, NOTHING_LEFT_OUT, type ListLeftOut } from "./listLeftOut.js";
 import { RecipeSummarySchema, type RecipeSummary } from "./recipes.js";
 import { SavedMealSchema, type SavedMeal } from "./savedMeals.js";
 import type { TargetRanges } from "./targets.js";
@@ -16,7 +17,7 @@ import type { TargetRanges } from "./targets.js";
 // ranked by one fixed rule. The server answers through `rankCandidates`, so
 // the order is computed in one place.
 //
-// This file imports days.ts and dayGap.ts. Neither imports it back.
+// This file imports days.ts, dayGap.ts and listLeftOut.ts. None imports it back.
 // ---------------------------------------------------------------------------
 
 /** How many fitting suggestions a list answers by default, and at most. The items past the bound get as many again. */
@@ -93,6 +94,10 @@ export const SuggestionListSchema = z.object({
   suggestions: z.array(SuggestionSchema),
   /** How many candidates go past the upper bound, whether includeOver is set or not. */
   overCount: z.number().int(),
+  /** What the person leaves out of the list. An answer from a server without it reads as nothing left out. */
+  leftOut: ListLeftOutSchema.default(NOTHING_LEFT_OUT),
+  /** How many items of the library the choice took out before ranking. */
+  leftOutCount: z.number().int().default(0),
 });
 
 /** The query of `GET /days/:date/suggestions`. */
@@ -193,6 +198,31 @@ export function refOf(item: GapItem): GapItemRef {
     case "food":
       return { kind: "food", id: item.food.id };
   }
+}
+
+// --- What the person leaves out ---------------------------------------------
+
+/**
+ * The source an item is left out by: a saved meal's own source, or null. A
+ * food's `source` is the catalogue it comes from (fineli, off, own), never this.
+ */
+export const itemSource = (item: GapItem): string | null => (item.kind === "saved_meal" ? item.meal.source : null);
+
+/**
+ * The items `leftOut` keeps, in their order, and how many it took out. An
+ * item is left out when its kind is, or when its source is, compared exactly.
+ */
+export function withoutLeftOut(
+  items: readonly GapItem[],
+  leftOut: ListLeftOut,
+): { kept: GapItem[]; leftOutCount: number } {
+  const kinds = new Set<string>(leftOut.kinds);
+  const sources = new Set(leftOut.sources);
+  const kept = items.filter((item) => {
+    const source = itemSource(item);
+    return !kinds.has(item.kind) && (source === null || !sources.has(source));
+  });
+  return { kept, leftOutCount: items.length - kept.length };
 }
 
 const nameOf = (item: GapItem): string =>

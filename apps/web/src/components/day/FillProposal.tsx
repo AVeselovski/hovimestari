@@ -21,6 +21,7 @@ import { useDayWord } from "@/hooks/useDayWord";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
 import { formatDayList } from "@/lib/localDate";
 import { formatTarget } from "@/lib/targetFormat";
+import { leftOutSize } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { Fragment, useId, useMemo, useState, type ReactElement } from "react";
 import { longestDistances, readingDistances, type ReadingDistances } from "./distanceCopy";
@@ -51,7 +52,8 @@ import { SuggestionLines } from "./SuggestionRowBody";
 //   result, what the planned reading becomes with the items and its
 //   distances in the summary's own words; and last, when there is one, a
 //   note: the proposal leaves the day under the floor or the range, or
-//   nothing in the library fits within the upper bound.
+//   nothing in the library fits within the upper bound. While the list
+//   leaves something out, that note says "Nothing listed fits" instead.
 //
 // Every figure of a day comes from `outcomeOf`: the server's `before` for the
 // day with the items on screen added, through the function the server
@@ -137,6 +139,10 @@ export function FillProposal({
           key={day.date}
           day={day}
           label={dayWord(day.date)}
+          // From the choice, not a count of items: a proposal says what it was made without, never how many
+          // items that took out, as the list's leftOutCount does. So "Nothing listed fits" shows whenever
+          // something is left out, even when nothing in the library was taken out by it.
+          listedOnly={leftOutSize(proposal.leftOut) > 0}
           inert={inert}
           repeatsOf={(row) => {
             const dates = otherDates(repeats, row, day.date);
@@ -153,6 +159,8 @@ export function FillProposal({
 interface FillDayGroupProps {
   day: FillSheetDay;
   label: string;
+  /** The list left something out when the proposal was made. */
+  listedOnly: boolean;
   inert: boolean;
   repeatsOf: (row: FillRow) => string;
   onSwap: (slot: string, opener: HTMLElement) => void;
@@ -163,7 +171,10 @@ interface FillDayGroupProps {
  * A day's result and its note. As shown: the figures sentence, then the
  * distances, each kept whole. As heard: one sentence with the spoken forms.
  */
-function useDayOutcome(day: FillSheetDay): {
+function useDayOutcome(
+  day: FillSheetDay,
+  listedOnly: boolean,
+): {
   figures: string;
   distances: ReadingDistances | null;
   spoken: string;
@@ -184,7 +195,7 @@ function useDayOutcome(day: FillSheetDay): {
       : day.rows.length > 0
         ? t("notReached")
         : day.proposedNone
-          ? t("nothingFits", { upper: formatTarget(day.targets.energyKcal.upper) })
+          ? t(listedOnly ? "nothingListedFits" : "nothingFits", { upper: formatTarget(day.targets.energyKcal.upper) })
           : "";
   const figures = t("afterFigures", values);
   return {
@@ -195,12 +206,12 @@ function useDayOutcome(day: FillSheetDay): {
   };
 }
 
-function FillDayGroup({ day, label, inert, repeatsOf, onSwap, onRemove }: FillDayGroupProps): ReactElement {
+function FillDayGroup({ day, label, listedOnly, inert, repeatsOf, onSwap, onRemove }: FillDayGroupProps): ReactElement {
   const t = useTranslations("day.fill");
   const tSummary = useTranslations("day.summary");
   const tRow = useTranslations("day.row");
   const headingId = `${useId()}-heading`;
-  const outcome = useDayOutcome(day);
+  const outcome = useDayOutcome(day, listedOnly);
 
   // The longest result: four-digit calories and their distance, protein to a
   // tenth. Laid out as the shown line is, each distance kept whole, so the
