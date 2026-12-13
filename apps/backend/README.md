@@ -154,7 +154,7 @@ src/
 │   ├── recipeChanges.ts        createdChanges, editedChanges and cookChanges, what the record keeps of a recipe an assistant created or changed and of a batch it logged
 │   ├── recipeValues.ts         readLineFoods, which holds a save's own foods FOR SHARE, checkLine, one line's check for a preview and a save, servingBasis, figuresPastCap and fitsEntry (the cap) and cappedServingBasis, readRecipeServings and servingOf, readRecipeForEntry, a new recipe entry's basis, and readCookForEntry, servings from a batch
 │   ├── foodScope.ts            visibleTo and portionVisibleTo, the only place the food visibility rules are written
-│   ├── ownBarcode.ts           barcodeIsAnyFormOf, the one rule that says a food's barcode is a form of a code, for a scan and for barcodeInOwnFood
+│   ├── ownBarcode.ts           barcodeIsAnyFormOf, the one rule that says a food's barcode is a form of a code, and ownFoodScanOrder, which own food it names first, for a scan and for barcodeInOwnFood and ownFoodWithBarcode
 │   ├── recipeScope.ts          ownRecipe, the only place a recipe's visibility rule is written
 │   ├── foodFilter.ts           foodFilterWhere, the food filter as one SQL test that every search query runs before its limit
 │   ├── foodRows.ts             The selection every food read answers with, names in the user's language
