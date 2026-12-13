@@ -59,11 +59,13 @@ src/
 │   │   ├── EntryRow.tsx        One entry: its state mark and the button that opens the entry sheet
 │   │   ├── entryMeta.tsx       An entry's amount line, shared by its row and the copy sheet
 │   │   ├── StateMark.tsx       The 44px state mark: the circle that marks eaten, the check that marks planned, the dashed circle
-│   │   ├── GapSection.tsx      "From your library": the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
+│   │   ├── GapSection.tsx      "From your library": Filter and Fill days in its heading, the left-out line, the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
 │   │   ├── SuggestionRow.tsx   One item of the list: the body that opens the log sheet on it, its figures, what Planned becomes, and "+"
 │   │   ├── SuggestionRowBody.tsx  What a library item's row shows wherever it is listed: its lines, its figures, what Planned becomes and its spoken name
 │   │   ├── gapLine.ts          The Planned line's figure, a row's key, name, amount and add, useHeldRows, which holds the rows' order for one plan, and useRowOrderKey, the key the rows' presses wait on
 │   │   ├── useGapList.ts       The section's two reads of the list, without and with the items past the bound, and whether the one on screen is for the plan on screen
+│   │   ├── LeftOutLine.tsx     "Left out: Saved meals and Calori.", the choice in force, in the section and the fill sheet
+│   │   ├── LeftOutSheet.tsx    "What to list": a FormSheet of boxes for the kinds and the saved meals' sources, with List all
 │   │   ├── FillSheet.tsx       "Fill days": a tall FormSheet with the days and the proposal, its requests, its ids for the open and the swap sheet stacked on it
 │   │   ├── FillDays.tsx        The fill sheet's days: the shown day and the six after it, each with its box and its planned distances or why it cannot be filled
 │   │   ├── FillProposal.tsx    The fill sheet's proposal: Days and Different proposal, the count, and each day's item rows with Swap and remove, result line and note
@@ -192,7 +194,7 @@ src/
 │   ├── library/                What every Library segment shares:
 │   │   ├── ListChips.tsx       The chip row under the search: Favourites, then the segment's chips
 │   │   ├── librarySegments.ts  Each segment's chips: the recipes' tags, the meals' sources one at a time, and what a press chooses
-│   │   ├── FilterButton.tsx    Filter, the icon button after the search field on Recipes and Meals, with the count in force on its corner
+│   │   ├── FilterButton.tsx    Filter, the icon button after the search field on Recipes and Meals, and in the Day tab's library list heading, with the count in force on its corner
 │   │   ├── FilterSheet.tsx     The filter sheet: Sort by and four bounds per serving or per meal, held as a draft that only its Show button applies
 │   │   └── listFilterDraft.ts  A list's order and bounds, the count on Filter, and the sheet's draft read into them
 │   ├── QueryProvider.tsx       The query client for one signed-in user
@@ -291,6 +293,7 @@ src/
 │   ├── useFocusOnceClosed.ts   Moves focus, once a sheet has closed, to a control that stands in for an opener the sheet's change took off the page
 │   ├── useRetainedValue.ts     The last non-null value, so an overlay slides out with its content
 │   ├── useFormDirty.ts         Whether a form holds unsaved input
+│   ├── useListLeftOut.ts       What the list and every fill leave out: the choice in force, its save, and taking on the choice an answer was built under
 │   ├── useSettingChoice.ts     An account setting chosen from a few options: saved at once, put back with a line when the save fails
 │   ├── useConfirmedDelete.tsx  A confirmation in front of a write that takes a row off the page, and the write
 │   ├── useArmedAtRest.ts       A sheet's action, or a container of its controls, takes a press only once the sheet is at rest on a phone
@@ -325,6 +328,8 @@ src/
 │   ├── targetFormat.ts         formatTarget(): a target's figure, with no digit grouping
 │   ├── foodFormat.ts           formatKcal(), formatMacroGrams() and formatGrams() for display, and formatDecimalForField() for a saved value as typed
 │   ├── entryFormat.ts          formatCount(): a portion or meal count for display
+│   ├── leftOut.ts              Reads what an answer or the account leaves out, as nothing from a server that does not say, and leftOutKey(), the choice as a query key
+│   ├── copyList.ts             joinNames(): names joined in a line of copy as British English joins them, "A, B and C"
 │   ├── itemKind.ts             What kind an entry, a food or a library item is: recipe, saved meal, own food, Fineli food, Open Food Facts product, unmarked food or estimate
 │   ├── deviceTimeZone.ts       Stores the device's time zone on the account once per app start, failures dropped quietly
 │   ├── providers.ts            Reads GET /auth/providers on the server
@@ -365,6 +370,7 @@ src/
 │   ├── sheet.ts                Drives sheets through Base UI's own code: swipes, presses outside, exits, focus
 │   └── formSheet.tsx           describeFormSheetContract, the checks every form sheet runs, and stubPhone
 ├── i18n/request.ts             Pins the catalog's locale to English
+├── i18n/copyLocale.ts          The copy's language variety, British English, for joining names
 └── global.d.ts                 Types the catalog's keys
 ```
 
@@ -526,7 +532,7 @@ Tests live in `__tests__/` next to the source. Jest 29 through `next/jest`, with
 - A rule that lives in a hook is shown on plain data through `renderHook`. A test through a whole tab keeps to what only the tab can show, such as which entries it hands the hook, on as few rows as show it.
 - Route handler suites start with `/** @jest-environment node */` and build requests with `browserRequest()` from `src/app/api/auth/__tests__/support.ts`.
 - `src/app/__tests__/safeAreas.test.ts` fails when a file other than `globals.css` reads the safe-area insets.
-- `components/day/__tests__/harness.tsx` renders the Day tab with its providers and reads its rows and toasts. It runs against `fakeDays.ts`, a fake of the entry and saved meal routes that keeps the server's rules that show on screen. It holds the recipes a test puts in its `recipes`, so a recipe entry can be added, and answers `GET /recipes` from its `recipeSummaries`. `fakeLibrary.ts` lists its library as the server's candidates and counts uses in the server's window. `fakeFills.ts` answers the fill's routes against it through the functions the server answers with, all or none as the server does, and `fillHarness.ts` builds the fill suites' world and reads the fill sheet. `components/log/__tests__/logHarness.tsx` builds the log sheet's worlds: `logWorld()`, and `recipeLogWorld()` with two recipes, one of them a recent item.
+- `components/day/__tests__/harness.tsx` renders the Day tab with its providers and reads its rows and toasts. It runs against `fakeDays.ts`, a fake of the entry and saved meal routes that keeps the server's rules that show on screen. It holds the recipes a test puts in its `recipes`, so a recipe entry can be added, and answers `GET /recipes` from its `recipeSummaries`. `fakeLibrary.ts` lists its library as the server's candidates and counts uses in the server's window. `fakeServe.ts` routes the mocked API calls to the fake, the list's left-out choice among them. `fakeFills.ts` answers the fill's routes against it through the functions the server answers with, all or none as the server does, and `fillHarness.ts` builds the fill suites' world and reads the fill sheet. `components/log/__tests__/logHarness.tsx` builds the log sheet's worlds: `logWorld()`, and `recipeLogWorld()` with two recipes, one of them a recent item.
 - `components/recipes/__tests__/recipeServer.ts` is a fake of the recipe routes that keeps the rules a screen can see: a create applied once, an edit that keeps the id of an identical line, and a refused line named by its index. `recipeFixtures.ts` builds recipes whose figures come from `recipeBasis` and `entryFigures`, never typed by hand. `cookServer.ts` is a fake of `POST /cooks` over the fake days and recipe servers, which answers a second request under one id as a replay. It computes a batch's figures and what it changed with the shared functions too, so a suite's "the figures equal the server's" compares the sheet's reading of its lines with the request it sends. A browser walk against the real backend is what shows the two agree.
 - A tap on a guarded surface is `tap(el)` from `src/__tests__/helpers/tap.ts`: a pointerdown, a pointerup and a click with `detail` 1. A bare `fireEvent.click` has `detail` 0, which the press guards read as Enter or a screen reader, so it walks the keyboard's path and not a tap's.
 - `src/__tests__/sheet.ts` drives sheets through Base UI's own code: `swipeSheetDown`, `pressOutsideSheet`, `holdSheetExits`, `controlSheetAnimations`, `confirmArmed`, `guardArmed`, `trackFocus`. `formSheet.tsx` has `describeFormSheetContract` and `stubPhone`.
