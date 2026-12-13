@@ -210,9 +210,17 @@ describe("SavedMealSheet", () => {
   });
 
   it.each([
-    ["a timeout", Object.assign(new Error("timeout"), { isAxiosError: true, code: "ECONNABORTED" })],
-    ["a server fault", Object.assign(new Error("500"), { isAxiosError: true, response: { status: 502, data: {} } })],
-  ])("Save and log after %s sends the same meal id and entry id again", async (_name, failure) => {
+    [
+      "a timeout",
+      Object.assign(new Error("timeout"), { isAxiosError: true, code: "ECONNABORTED" }),
+      "Could not confirm. Check your connection and try again.",
+    ],
+    [
+      "a server fault",
+      Object.assign(new Error("500"), { isAxiosError: true, response: { status: 502, data: {} } }),
+      "Could not save. Try again.",
+    ],
+  ])("Save and log after %s sends the same meal id and entry id again", async (_name, failure, line) => {
     const saveAndLog = jest
       .fn()
       .mockRejectedValueOnce(failure)
@@ -220,7 +228,7 @@ describe("SavedMealSheet", () => {
     renderSheet({ actions: actions(saveAndLog) });
     fill();
     fireEvent.click(within(dialog()).getByRole("button", { name: "Save and log" }));
-    await within(dialog()).findByText("Could not confirm. Check your connection and try again.");
+    await within(dialog()).findByText(line);
     fireEvent.click(within(dialog()).getByRole("button", { name: "Save and log" }));
     await waitFor(() => expect(saveAndLog).toHaveBeenCalledTimes(2));
     const [first, second] = saveAndLog.mock.calls.map(([r]) => r.body as SaveAndLogBody);

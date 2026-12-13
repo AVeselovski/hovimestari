@@ -219,7 +219,7 @@ describe("the star on a Library meal row", () => {
     // The lists' reads after it stay out, so what shows is the rollback alone.
     jest.mocked(getSavedMeals).mockReturnValue(new Promise(() => {}));
     await act(async () => write.reject(refusedAt(500, "internal_error")));
-    expect(await screen.findByText("Could not confirm. Check your connection and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Could not save. Try again.")).toBeInTheDocument();
     await settle();
     const after = snapshot();
     expect(after.els).toEqual(before.els);

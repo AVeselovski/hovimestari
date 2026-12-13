@@ -12,7 +12,15 @@ import {
 } from "@hovimestari/types";
 import { matchQuery, onlineManager, type Query, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import { daySummaryOf } from "./daySummary";
-import { dropFood, dropPortion, putNewFoodInSearches, putNewOwnFood, putPortion, putSavedFood } from "./foodCache";
+import {
+  dropFood,
+  dropPortion,
+  putBarcodeOwned,
+  putNewFoodInSearches,
+  putNewOwnFood,
+  putPortion,
+  putSavedFood,
+} from "./foodCache";
 import { dropMeal, putMeal, putNewMeal, takeMealOutOf } from "./mealCache";
 import { forgetSeen } from "./pendingIds";
 import { isFavouritesSearchKey, isSplitSearchKey, queryKeys } from "./queryKeys";
@@ -169,6 +177,10 @@ export async function afterOwnFoodSaved(client: QueryClient, food: FoodDetail, c
   await editFoods(
     client,
     () => {
+      // The barcode it held before, as its cached detail says, is no longer one of the user's own.
+      const before = client.getQueryData<FoodDetail>(queryKeys.foodDetail(food.id))?.barcode ?? null;
+      if (before !== null && before !== food.barcode) putBarcodeOwned(client, before, false);
+      if (food.barcode !== null) putBarcodeOwned(client, food.barcode, true);
       putSavedFood(client, food);
       if (change === "added") putNewOwnFood(client, food);
       if (change === "edited") return;
@@ -208,6 +220,8 @@ export async function afterFoodGone(client: QueryClient, id: string): Promise<vo
   await editFoods(
     client,
     () => {
+      const gone = client.getQueryData<FoodDetail>(queryKeys.foodDetail(id));
+      if (gone?.source === "user" && gone.barcode !== null) putBarcodeOwned(client, gone.barcode, false);
       dropFood(client, id);
       releaseHeldLists(client);
     },

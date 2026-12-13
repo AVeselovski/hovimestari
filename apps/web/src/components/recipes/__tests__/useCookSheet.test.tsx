@@ -88,6 +88,15 @@ describe("useCookSheet", () => {
     expect(onReadFailed).toHaveBeenCalledTimes(1);
   });
 
+  it("says a server fault on the read as it says no answer: a read saves nothing", async () => {
+    const { press, onReadFailed } = mount();
+    jest.mocked(getRecipe).mockRejectedValueOnce(refusedAt(500, "internal_error"));
+    press();
+    await tick();
+    expect(onReadFailed).toHaveBeenCalledTimes(1);
+    expect(onReadFailed.mock.calls[0][0]).toBe("Could not confirm. Check your connection and try again.");
+  });
+
   it("asks nothing of a host that is gone when the answer arrives, and tells it of no failure", async () => {
     const held = deferred<Recipe>();
     jest.mocked(getRecipe).mockReturnValue(held.promise);

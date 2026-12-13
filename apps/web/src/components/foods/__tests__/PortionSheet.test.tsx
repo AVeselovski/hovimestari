@@ -107,6 +107,32 @@ describe("PortionSheet", () => {
     await act(async () => resolve());
   });
 
+  it("says a server fault could not save, and keeps the form", async () => {
+    jest.mocked(addPortion).mockRejectedValueOnce(refusal(500, "internal_error"));
+    const { onClose } = renderSheet();
+    type("Name", "Purkki");
+    type("Weight", "200");
+    save();
+    await waitFor(() => expect(within(dialog()).getByRole("alert")).toHaveTextContent("Could not save. Try again."));
+    expect(input("Name")).toHaveValue("Purkki");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("says a save that got no answer could not be confirmed, as the other forms do", async () => {
+    jest
+      .mocked(addPortion)
+      .mockRejectedValueOnce(Object.assign(new Error("timeout"), { isAxiosError: true, code: "ECONNABORTED" }));
+    renderSheet();
+    type("Name", "Purkki");
+    type("Weight", "200");
+    save();
+    await waitFor(() =>
+      expect(within(dialog()).getByRole("alert")).toHaveTextContent(
+        "Could not confirm. Check your connection and try again.",
+      ),
+    );
+  });
+
   it("shows a portion that is gone as a line under the form", async () => {
     jest.mocked(updatePortion).mockRejectedValue(refusal(404, "portion_not_found"));
     renderSheet({ portion: tub });

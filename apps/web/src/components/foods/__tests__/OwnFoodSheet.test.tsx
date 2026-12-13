@@ -152,6 +152,31 @@ describe("OwnFoodSheet", () => {
     expect(input("Barcode (optional)")).toHaveFocus();
   });
 
+  it("says a server fault could not save, and keeps the form for another press", async () => {
+    jest.mocked(createFood).mockRejectedValueOnce(refusal(500, "internal_error"));
+    const h = renderSheet();
+    fillValid();
+    save();
+    await waitFor(() => expect(within(dialog()).getByRole("alert")).toHaveTextContent("Could not save. Try again."));
+    expect(input("Name")).toHaveValue("Mummon pulla");
+    expect(h.onSaved).not.toHaveBeenCalled();
+  });
+
+  it("says a save that got no answer could not be confirmed, as the other forms do", async () => {
+    jest
+      .mocked(createFood)
+      .mockRejectedValueOnce(Object.assign(new Error("timeout"), { isAxiosError: true, code: "ECONNABORTED" }));
+    renderSheet();
+    fillValid();
+    save();
+    await waitFor(() =>
+      expect(within(dialog()).getByRole("alert")).toHaveTextContent(
+        "Could not confirm. Check your connection and try again.",
+      ),
+    );
+    expect(input("Name")).toHaveValue("Mummon pulla");
+  });
+
   it("says the device is offline when a save fails offline, as every form sheet does", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
     try {

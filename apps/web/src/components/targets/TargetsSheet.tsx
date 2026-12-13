@@ -7,6 +7,7 @@ import { NativeDateInput } from "@/components/ui/NativeDateInput";
 import { labelClass, sectionStart, sectionStartWhenFilled } from "@/components/ui/styles";
 import { useConfirmedDelete } from "@/hooks/useConfirmedDelete";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useSaveRefusalLine } from "@/hooks/useFailureLine";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { useRetainedValue } from "@/hooks/useRetainedValue";
 import { deleteTargets, putTargets } from "@/lib/api/targets";
@@ -126,6 +127,7 @@ export function TargetsSheet({
 }: TargetsSheetProps): ReactElement {
   const t = useTranslations("targets.sheet");
   const errors = useErrorCopy();
+  const saveRefusal = useSaveRefusalLine();
   const client = useQueryClient();
   const id = useId();
   const dateId = `${id}-date`;
@@ -207,7 +209,7 @@ export function TargetsSheet({
         setDateError(errors.forError(err));
         focusField(dateId);
       } else {
-        setFormError({ line: errors.forError(err), cause: err });
+        setFormError({ line: saveRefusal(err), cause: err });
       }
       setSubmitting(false);
       return;

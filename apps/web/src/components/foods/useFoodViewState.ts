@@ -1,6 +1,6 @@
 "use client";
 
-import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useFailureLine } from "@/hooks/useFailureLine";
 import { useToday } from "@/hooks/useToday";
 import { getErrorCode } from "@/lib/errors";
 import { foodDetailQuery } from "@/lib/queryOptions";
@@ -19,8 +19,14 @@ import { useFoodFavourite } from "./useFoodFavourite";
 //   every favourite's rules (`useFoodFavourite`). While writes wait the star
 //   dims (`favouriteHeld`) and a press sends nothing.
 // - `favouriteError`: the line for the last press of this food that failed,
-//   or that could not be sent, cleared by the next press. A press of another
-//   food starts clean.
+//   or that could not be sent, cleared by the next press. It is the line a
+//   row's star shows in its toast (`useFavouriteMarks`), so one failure reads
+//   one way in both places. A press of another food starts clean.
+// - With `onFailure`, a failed press says its line there instead, in the
+//   status line's own short words (`useFailureLine("status", "save")`), and
+//   `favouriteError` stays null. The log sheet's food view passes it, so its
+//   line shows where the meal and recipe views show theirs, and nothing in
+//   its body moves.
 // - A food found gone, by its detail or a mark, calls `onGone` once, while
 //   the view is `active`.
 // ---------------------------------------------------------------------------
@@ -51,10 +57,11 @@ interface Press {
 export function useFoodViewState(
   /** The food on show, or null while none is. */
   id: string | null,
-  { active, onGone }: { active: boolean; onGone: (id: string) => void },
+  { active, onGone, onFailure }: { active: boolean; onGone: (id: string) => void; onFailure?: (line: string) => void },
 ): FoodViewState {
-  const errors = useErrorCopy();
   const { holding } = useToday();
+  const statusLine = useFailureLine("status", "save");
+  const said = useRef(onFailure);
   const detail = useQuery({ ...foodDetailQuery(id ?? ""), enabled: id !== null });
   const press = useFoodFavourite();
   const [last, setLast] = useState<Press | null>(null);
@@ -66,19 +73,24 @@ export function useFoodViewState(
     const now = ++seq.current;
     const sent = press({ ...food, isFavourite: favouriteOf(food) });
     if (!sent.sent) {
-      setLast({ id: food.id, seq: now, pending: null, error: sent.failure, gone: false });
+      if (said.current && sent.failure !== null) said.current(statusLine(sent.error));
+      const error = said.current ? null : sent.failure;
+      setLast({ id: food.id, seq: now, pending: null, error, gone: false });
       return;
     }
     setLast({ id: food.id, seq: now, pending: sent.favourite, error: null, gone: false });
-    void sent.answer.then((answer) =>
+    void sent.answer.then((answer) => {
+      const failure = answer.ok || answer.gone ? null : answer.failure;
+      // Said only while this press is the view's last: a later press decides the line.
+      if (said.current && failure !== null && !answer.ok && seq.current === now) said.current(statusLine(answer.error));
       setLast((p) => {
         if (p === null || p.id !== food.id) return p;
         const gone = !answer.ok && answer.gone;
         // A later press decides the star and the line. A gone food is gone whichever press found it.
         if (p.seq !== now) return gone ? { ...p, gone } : p;
-        return { ...p, pending: null, error: answer.ok || gone ? null : errors.forError(answer.error), gone };
-      }),
-    );
+        return { ...p, pending: null, error: said.current ? null : failure, gone };
+      });
+    });
   }
 
   function favouriteOf(food: FoodSummary): boolean {
@@ -89,6 +101,7 @@ export function useFoodViewState(
   const goneRef = useRef(onGone);
   useLayoutEffect(() => {
     goneRef.current = onGone;
+    said.current = onFailure;
   });
   useEffect(() => {
     if (active && gone && id !== null) goneRef.current(id);

@@ -13,7 +13,8 @@ import type { LogForm } from "./useLogForm";
 
 // ---------------------------------------------------------------------------
 // RecipeView: a recipe in the log sheet, opened from its row. The header (in
-// the sheet) holds Back and the recipe's name. The body: the log block with
+// the sheet) holds Back, the recipe's name and its favourite star
+// (`useRecipeViewStar`). The body: the log block with
 // Servings, the figures for that many and Eaten or planned, then the
 // recipe's name, one serving's own figures, "Serves 2 · 25 min" and Open
 // recipe, which leaves the sheet for the recipe's page. Log is in the

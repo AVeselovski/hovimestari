@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useSaveRefusalLine } from "@/hooks/useFailureLine";
 import { updateSettings } from "@/lib/api/settings";
 import { meQuery } from "@/lib/queryOptions";
 import type { Me, SettingsBody } from "@hovimestari/types";
@@ -30,7 +30,7 @@ export function useSettingChoice<K extends ChoiceKey>(
   key: K,
   after: (client: QueryClient, me: Me) => Promise<void>,
 ): SettingChoice<Me[K]> {
-  const errors = useErrorCopy();
+  const saveRefusal = useSaveRefusalLine();
   const client = useQueryClient();
   const { user, status } = useAuth();
   const { data: me } = useQuery({ ...meQuery(), enabled: status === "authenticated" });
@@ -48,7 +48,7 @@ export function useSettingChoice<K extends ChoiceKey>(
       const answered = await updateSettings({ [key]: next } as SettingsBody);
       await after(client, answered);
     } catch (err) {
-      setError(errors.forError(err));
+      setError(saveRefusal(err));
     }
     setPending((current) => (current === next ? null : current));
   }

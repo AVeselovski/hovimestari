@@ -120,6 +120,14 @@ describe("Add item sent again", () => {
     expect(rowStates().filter((r) => r.name === "Foil")).toHaveLength(1);
   });
 
+  it("says a server fault on Add could not save: an add is a save", async () => {
+    renderTab();
+    await screen.findByRole("heading", { name: "Pantry" });
+    jest.mocked(addGroceryItem).mockRejectedValueOnce(refusal(500, "internal_error"));
+    const sheet = await addNamed("Foil");
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent("Could not save. Try again.");
+  });
+
   it("takes a new id when Add is pressed with a changed name after the first landed, so the next press adds it", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Pantry" });
@@ -216,7 +224,7 @@ describe("Clear list", () => {
 });
 
 describe("a removal that fails with a tick held back", () => {
-  it("leaves the line ticked as it showed, and sends the tick again", async () => {
+  it("says it could not confirm, leaves the line ticked as it showed, and sends the tick again", async () => {
     renderTab();
     await screen.findByRole("heading", { name: "Pantry" });
     await holdTickOnSipuli();
@@ -226,6 +234,10 @@ describe("a removal that fails with a tick held back", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: "Remove from list" }));
     await waitFor(() => expect(setGroceryRemovals).toHaveBeenCalledTimes(1));
     await settle();
+    // A removal saves nothing: its server fault reads as no answer.
+    expect(within(sheet).getByRole("alert")).toHaveTextContent(
+      "Could not confirm. Check your connection and try again.",
+    );
     expect(sipuliTicked()).toBe("true");
     await waitFor(() => expect(server.marks.find((m) => m.key === keyOf("onion"))?.state).toBe("ticked"));
   });

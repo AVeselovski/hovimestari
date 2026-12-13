@@ -49,7 +49,7 @@ export interface RecipeActions {
 
 export function useRecipeActions(): RecipeActions {
   const client = useQueryClient();
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
   const offline = useKnownOffline();
   const { holding } = useToday();
   const [busyId, setBusyId] = useState<string | null>(null);

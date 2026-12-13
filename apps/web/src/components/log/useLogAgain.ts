@@ -92,7 +92,7 @@ export function useLogAgain({
   staysBusy = true,
   onHeld,
 }: UseLogAgainOptions): LogAgain {
-  const failureLine = useFailureLine("status");
+  const failureLine = useFailureLine("status", "other");
   const client = useQueryClient();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const busyRef = useRef(false);

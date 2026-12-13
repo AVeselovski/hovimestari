@@ -1,11 +1,12 @@
-import type {
-  FavouriteFoodList,
-  FoodDetail,
-  FoodList,
-  FoodSearchResult,
-  FoodSummary,
-  Portion,
-  RecentList,
+import {
+  expandUpcE,
+  type FavouriteFoodList,
+  type FoodDetail,
+  type FoodList,
+  type FoodSearchResult,
+  type FoodSummary,
+  type Portion,
+  type RecentList,
 } from "@hovimestari/types";
 import type { QueryClient } from "@tanstack/react-query";
 import { isFavouritesSearchKey, queryKeys } from "./queryKeys";
@@ -189,6 +190,28 @@ export function dropPortion(client: QueryClient, foodId: string, portionId: stri
       ? { ...d, portions: d.portions.filter((p) => p.id !== portionId) }
       : d,
   );
+}
+
+/** A barcode's 14-digit form, and a UPC-E's as the GTIN-12 it stands for when the 8 digits are one. */
+function formsOf(barcode: string): string[] {
+  const upcA = barcode.length === 8 ? expandUpcE(barcode) : null;
+  return upcA === null ? [barcode.padStart(14, "0")] : [barcode.padStart(14, "0"), upcA.padStart(14, "0")];
+}
+
+/**
+ * Whether one of the user's own foods holds `barcode` (`owned`), written into
+ * every cached detail of a product that holds it in any form
+ * (`barcodeInOwnFood`), so Copy as my food reads the change before the
+ * detail's read lands. That read settles it, also in the rare case it reads
+ * a UPC-E the server does not.
+ */
+export function putBarcodeOwned(client: QueryClient, barcode: string, owned: boolean): void {
+  const forms = new Set(formsOf(barcode));
+  for (const [key, detail] of client.getQueriesData<FoodDetail>({ queryKey: queryKeys.foodDetails() })) {
+    if (detail === undefined || detail.source === "user" || detail.barcode === null) continue;
+    if (!formsOf(detail.barcode).some((f) => forms.has(f))) continue;
+    if (detail.barcodeInOwnFood !== owned) client.setQueryData<FoodDetail>(key, { ...detail, barcodeInOwnFood: owned });
+  }
 }
 
 /** A food that is gone: its detail is dropped, and its row leaves every list. */

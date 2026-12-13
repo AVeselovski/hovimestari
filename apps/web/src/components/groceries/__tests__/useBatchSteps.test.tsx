@@ -1,6 +1,7 @@
 import { deferred } from "@/__tests__/helpers/queryClient";
 import { useBatchSteps } from "@/components/groceries/useBatchSteps";
 import type { GroceryOutcome } from "@/components/groceries/useGroceryActions";
+import { refusal } from "@/components/targets/__tests__/support";
 import { AnsweredRefusal } from "@/lib/errors";
 import type { GroceryList } from "@hovimestari/types";
 import { act, renderHook } from "@testing-library/react";
@@ -44,6 +45,17 @@ describe("useBatchSteps", () => {
       ["Lohikeitto", 2],
       ["Chili con carne", chili.batches + 1],
     ]);
+  });
+
+  it("says a server fault on a count could not save, in the status line's words: a count is a save", async () => {
+    const list = week();
+    const soup = list.recipes.find((r) => r.recipe.name === "Lohikeitto")!;
+    const actions = fakeActions();
+    const fault = refusal(500, "internal_error");
+    jest.mocked(actions.setBatches).mockResolvedValueOnce({ ok: false, failure: "the list's own line", cause: fault });
+    const { result } = renderHook(() => useBatchSteps(list, actions));
+    await act(async () => result.current.step(soup, soup.batches + 1));
+    expect(result.current.failureOf(soup)).toBe("Could not save. Try again.");
   });
 
   it("sends a count pressed on a new list though the same count landed on the list before", async () => {

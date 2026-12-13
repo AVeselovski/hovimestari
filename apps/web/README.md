@@ -113,7 +113,7 @@ src/
 │   │   ├── FavouriteButton.tsx The star: a 44px toggle with aria-pressed
 │   │   ├── FoodSourceLine.tsx  Where a food's figures come from, one row, with the link to the credit, the words Open Food Facts linked to the product's page, and an own food's barcode
 │   │   ├── useFoodFavourite.ts A food's favourite star: what a food's marks turn, put back and read again
-│   │   ├── useFoodViewState.ts What a food's view holds around its body: the detail, the star, its line, and a food found gone
+│   │   ├── useFoodViewState.ts What a food's view holds around its body: the detail, the star, its line or the status line's, and a food found gone
 │   │   ├── OwnFoodSheet.tsx    Add an own food, empty or filled from a start with its portions, or edit one with its delete, offering a carried barcode
 │   │   ├── useOwnFoodDelete.ts The one delete of an own food: asks first, takes a food already gone as deleted, drops it from the lists
 │   │   ├── PortionSheet.tsx    Add or edit an own portion, with its delete
@@ -163,11 +163,12 @@ src/
 │   │   ├── foodChips.ts        A food's unit chips: grams, the last amount's portion, the food's other portions
 │   │   ├── LogFooter.tsx       The pinned footer: the refusal line and Log or Add to plan
 │   │   ├── MealView.tsx        A saved meal: the log block, its figures per meal, Edit, Archive or Restore, Delete. Its star is in the sheet's header
-│   │   ├── RecipeView.tsx      A recipe in the log sheet: the log block with servings, its figures per serving, Open recipe
+│   │   ├── RecipeView.tsx      A recipe in the log sheet: the log block with servings, its figures per serving, Open recipe. Its star is in the sheet's header
 │   │   ├── ArchivedMealsView.tsx  The archived meals, read when the view opens, each with Restore
 │   │   ├── useMealActions.ts   Archiving and restoring a meal, one at a time, with the failure on the status line or where the press names
 │   │   ├── useMealFavourite.ts A meal's favourite star: what a meal's marks turn, put back and read again
-│   │   ├── useMealViewStar.ts  The meal view's star: a press still out, else the meal as the cached lists hold it
+│   │   ├── useMealViewStar.ts  The meal view's star, on the view star with the saved meals' lists
+│   │   ├── useRecipeViewStar.ts  The recipe view's star, on the view star with the recipe lists
 │   │   ├── SavedMealSheet.tsx  A new meal or an edit with Delete: Save and log with the log sheet's logging, save only without, Archive meal where passed
 │   │   ├── useSavedMealDelete.ts  The one delete of a saved meal, behind the meal view and the meal sheet
 │   │   ├── EstimateSheet.tsx   Add an estimate, stacked on the log sheet
@@ -190,6 +191,7 @@ src/
 │   │   ├── RowStar.tsx         A row's favourite star as a control of its own, laid over the slot the row keeps for its star
 │   │   ├── useFavouriteMarks.ts The one favourite star for every kind of item: marks one after another per item, lists read once the last of the kind has its answer
 │   │   ├── useHeldMembership.ts Keeps a row whose star was pressed in its place until the list's search or filter changes
+│   │   ├── useViewStar.ts      A view's star in the log sheet: a press still out, else the item as the cached lists hold it, and its failure in the status line's words
 │   │   └── useRowStars.ts      A page's star presses with their toast, and a list's rows held around a star press
 │   ├── library/                What every Library segment shares:
 │   │   ├── ListChips.tsx       The chip row under the search: Favourites, then the segment's chips
@@ -287,7 +289,7 @@ src/
 │   ├── useFillActions.ts       Planning a fill, composed into useEntryActions: the one request, the removal of superseded ids, its toast and undo
 │   ├── useKnownOffline.ts      Whether the app knows it is offline: no network, or the server out of reach
 │   ├── useCameraApi.ts         Whether the browser can ask for a camera, so the camera button and Scan again show
-│   ├── useFailureLine.ts       The line for a failed write, in a form or on the log sheet's status line
+│   ├── useFailureLine.ts       The line for a failed write, a save or another kind, in a form or on the log sheet's status line, and a save's refusal line for forms that word refusals by code
 │   ├── useSubmitGuard.ts       A form's in-flight guard: a submit is refused while the last one's promise is pending
 │   ├── useSheetTarget.ts       A kept-mounted sheet's open state: a key no other open in the app holds, the control that opened it and what it opens on
 │   ├── useFocusOnceClosed.ts   Moves focus, once a sheet has closed, to a control that stands in for an opener the sheet's change took off the page
@@ -319,7 +321,7 @@ src/
 │   ├── shownDay.ts             The day the Day tab last showed by its address, where the Day link leads back to
 │   ├── groceryTicks.ts         Where waiting grocery ticks are stored on the device, and their removal at sign-out
 │   ├── pendingIds.ts           A one-press add's id, kept under its item and status until its answer, a day that holds it, or a minute, and held while its failure shows
-│   ├── failure.ts              What a failed write says: OfflineError, unconfirmed(), failureLine()
+│   ├── failure.ts              What a failed write says: OfflineError, serverFault(), unconfirmed(), failureLine()
 │   ├── errors.ts               getErrorCode, getErrorStatus, AuthRequestError, AnsweredRefusal
 │   ├── errorCopy.ts            Which error codes have catalog copy
 │   ├── decimalInput.ts         parseDecimalInput(): a typed number with a comma or a point, no sign, no grouping
@@ -447,7 +449,7 @@ To add a form sheet, such as the estimate sheet:
 4. Pass `held` while the sheet's writes must wait, such as while `useToday()` reports `holding`. Save and the secondary action then ignore a press, and Cancel and every dismissal stay free.
 5. Run `describeFormSheetContract` from `src/__tests__/formSheet.tsx` in its test. A sheet with no field that raises the keyboard, such as one of a date and boxes, passes `keyboardField: null`, and the contract then checks that it holds none.
 
-A refusal that belongs to no field goes in `formError`, as `{ line, cause }`: the line from `useFailureLine`, and the error the write threw, or null for a line the sheet decided itself. `FormSheet` shows it in the pinned footer above the buttons. On a phone the footer keeps no room for it: it grows upward when a refusal shows, with the buttons where they were, and the field that holds focus comes back into view if the taller footer covers it. From `md` the footer keeps two lines of room for it, because the dialog grows downward and would move the buttons. A failure that arrives while the app knows it is offline, and that the connection explains, shows "You are offline. Changes need a connection." whatever the line says, so a sheet never words that case itself. A refusal the server answered keeps its own line. After a refused submit `FormSheet` scrolls the first refused field, its line included, into view: describe each field by its line (`aria-describedby`), as `Field` and `DecimalField` do, and it finds the block. A secondary action nobody needs while typing, such as Remove entry, passes `yieldsToKeyboard`, so its row gives its room to the keyboard. A second submit never does.
+A refusal that belongs to no field goes in `formError`, as `{ line, cause }`: the line from `useFailureLine`, and the error the write threw, or null for a line the sheet decided itself. `FormSheet` shows it in the pinned footer above the buttons. On a phone the footer keeps no room for it: it grows upward when a refusal shows, with the buttons where they were, and the field that holds focus comes back into view if the taller footer covers it. From `md` the footer keeps two lines of room for it, because the dialog grows downward and would move the buttons. A failure that arrives while the app knows it is offline, and that the connection explains, shows "You are offline. Changes need a connection." whatever the line says, so a sheet never words that case itself. A refusal the server answered keeps its own line. A save the server answered with a fault of its own, a status of 500 and up, says "Could not save. Try again.": pass `"save"` to `useFailureLine`, or `"other"` for a write that saves nothing, such as a delete or a copy, which keeps saying it could not confirm. After a refused submit `FormSheet` scrolls the first refused field, its line included, into view: describe each field by its line (`aria-describedby`), as `Field` and `DecimalField` do, and it finds the block. A secondary action nobody needs while typing, such as Remove entry, passes `yieldsToKeyboard`, so its row gives its room to the keyboard. A second submit never does.
 
 Lay a form's fields out with the recipes in `src/components/ui/styles/fields.ts`: the form is a `formStack`, 8 pixels between fields, and a section's heading or a closing note takes `sectionStart`, 16 pixels from what is above it. Every field that can be refused keeps one line of room under it (`lineRoom`). A control that cannot be refused, such as a segmented control, keeps none and takes `linelessBlock`, 16 pixels to the block under it. A page's form uses the same recipes, with `FormError` between the last field and the submit button: no room on a phone, two lines from `md`, as in a sheet's footer (`refusalLine`). A form sheet's last field's line is the room above the footer: the body adds only 4 pixels under it (`form-ends-in-line` in `globals.css`). Write each line under a field to fit one line at 320 pixels wide, about 40 characters. A form sheet is as tall as its form and holds that height once open, so do not pass `size="tall"` for a form. The recipe editor is the one form passed `size="tall"`: its ingredients grow while it is open and the ingredient picker stacks on it, so its top edge holds at every length.
 

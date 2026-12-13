@@ -4,7 +4,7 @@ import { tap } from "@/__tests__/helpers/tap";
 import { controlSheetAnimations, swipeSheetDown, viewHoldPassed } from "@/__tests__/sheet";
 import { renderDay, rowNames } from "@/components/day/__tests__/harness";
 import { QUARK } from "@/components/day/__tests__/support";
-import { detailOf } from "@/components/foods/__tests__/support";
+import { detailOf, refusal } from "@/components/foods/__tests__/support";
 import { useAuth } from "@/contexts/AuthContext";
 import { ARM_DELAY_MS } from "@/hooks/usePressGuard";
 import { getDay } from "@/lib/api/days";
@@ -195,6 +195,16 @@ describe("The log sheet's food view", () => {
     fireEvent.click(logButton());
     await screen.findByText("Logged Quark, 250 g.");
     expect(sent()[1].id).toBe(sent()[0].id);
+  });
+
+  it("says a server fault on Log could not save, above Log, and keeps the amount: a log is a save", async () => {
+    jest.mocked(addEntry).mockRejectedValueOnce(refusal(500, "internal_error"));
+    renderDay();
+    await openLogSheet();
+    await openRow("Recent", "Quark");
+    fireEvent.click(logButton());
+    await within(dialog()).findByText("Could not save. Try again.");
+    expect(amount().value).toBe("250");
   });
 
   it("sends a new id with the next Log after entry_id_taken, which the same id can never get past", async () => {

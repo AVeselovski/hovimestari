@@ -57,12 +57,13 @@ describe("useMealActions", () => {
     expect(result.current.busyId).toBeNull();
   });
 
-  it("answers a failure's line for the caller to show", async () => {
+  it("answers a failure's line for the caller to show: a server fault could not save", async () => {
     jest.mocked(setSavedMealArchived).mockRejectedValue(refusal(500, "internal"));
     const { result, onGone } = renderActions(false);
     const outcome = await press(result, true);
     expect(outcome.ok).toBe(false);
-    expect(outcome.ok ? null : outcome.failure).toEqual(expect.any(String));
+    // An archive is a save: its server fault says so, in the status line's words.
+    expect(outcome.ok ? null : outcome.failure).toBe("Could not save. Try again.");
     expect(onGone).not.toHaveBeenCalled();
   });
 

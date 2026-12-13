@@ -1489,3 +1489,15 @@
 [ui-validator DONE] (2026-12-13T13:31:18Z) PASS WITH FINDINGS at c116747 on a production build: 0 px movement across the count's states, sticky names right at every step; two large-text minors
 [frontend-engineer STARTED] (2026-12-13T13:31:18Z) groceries fix round: review, validator and browser check findings
 [frontend-engineer DONE] (2026-12-13T13:48:08Z) fix round: every finding done, aisle names one line at large text, frame's Days line from the head's recipe; web 297 suites/3389 tests, docs:check 0 findings
+[frontend-engineer STARTED] (2026-12-13T12:36:46Z) server fault wording, second copy of a scanned product, star in the log sheet's recipe view
+[frontend-engineer DONE] (2026-12-13T13:25:54Z) built: a server fault on a save says Could not save, a second copy of a scanned product drops an owned barcode (additive barcodeInOwnFood on the food read), the star in the log sheet's recipe view; web 299 suites/3405, backend 151/1968
+[validator STARTED] (2026-12-13T13:26:10Z) log and library asks at pinned commit
+[ui-validator STARTED] (2026-12-13T13:26:10Z) log and library asks at pinned commit
+[reviewer STARTED] (2026-12-13T13:26:10Z) log and library asks at pinned commit
+[reviewer DONE] (2026-12-13T13:35:20Z) PASS WITH CHANGES: 2 majors (a boolean kind that defaults to save in the grocery writes, call sites no test pins), a barcode comparison that differs from the lookup's, nits
+[ui-validator DONE] (2026-12-13T13:54:57Z) PASS WITH FINDINGS at a57dbf8 on a production build: star 0 px across states and views, every save says Could not save on a fault; view star lines cut on the status line, the + wording, a stale second copy, two doc drifts
+[validator DONE] (2026-12-13T13:57:03Z) FAIL on one docs finding at a57dbf8 (connected-ai.md lacks barcodeInOwnFood), all else passes: gates green, mcp:smoke 121 checks, load-bearing mutations red; most callers' save/other sorting unpinned
+[frontend-engineer STARTED] (2026-12-13T13:57:03Z) log and library fix round: review, validator and browser check findings
+[frontend-engineer DONE] (2026-12-13T14:46:16Z) fix round: every finding done; view stars say failures on the status line, one-press add says could not confirm, a caller-by-caller fault suite (22 flips red), the barcode rule shared with the scan; web 307 suites/3488, backend 153/1984, types 32/573, mcp:smoke 121 checks
+[reviewer STARTED] (2026-12-13T14:46:31Z) confirm review of the log and library fix round
+[reviewer DONE] (2026-12-13T14:55:25Z) confirm review PASS WITH CHANGES: every finding fixed, 8 mutations red; three doc and comment fixes asked and made (foods.md star line, the one-press add item in TODO.md, a misplaced docblock). Gates on the rebased tip: web 307 suites/3491, backend 153/1984, mcp:smoke 121 checks

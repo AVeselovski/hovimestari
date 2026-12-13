@@ -14,6 +14,7 @@ import {
 import type { FoodDetail, FoodSearchResult, FoodSummary } from "@hovimestari/types";
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError } from "axios";
 import { FoodSheet, SEARCH_DEBOUNCE_MS } from "../FoodSheet";
 import {
   detailOf,
@@ -258,6 +259,8 @@ describe("FoodSheet, where the body is scrolled", () => {
   });
 });
 
+const statusLine = (): HTMLElement => document.querySelector<HTMLElement>("[data-status-line]")!;
+
 describe("FoodSheet, a food's detail", () => {
   it("Back restores the query, the results and the scroll position, and focuses the row that was opened", async () => {
     renderSheet();
@@ -316,16 +319,25 @@ describe("FoodSheet, a food's detail", () => {
     expect(screen.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("shows the failure of a favourite mark in the detail", async () => {
+  it("says a favourite mark's server fault on the status line, as the meal and recipe views do, and nothing in the body", async () => {
     jest.mocked(setFavourite).mockRejectedValueOnce(refusal(500, "invalid_request"));
     renderSheet();
     type("rahka");
     await openDetail("Rahka, maustettu");
     fireEvent.click(screen.getByRole("button", { name: "Favourite" }));
-    // The star's line in the body, not the log block's refusal line in the footer.
-    await waitFor(() =>
-      expect(within(body()).getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
-    );
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
+    expect(within(body()).getByRole("alert")).toBeEmptyDOMElement();
+    expect(screen.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("says a favourite mark that got no answer in the status line's short words: it could not confirm", async () => {
+    jest.mocked(setFavourite).mockRejectedValueOnce(new AxiosError("timeout", "ECONNABORTED"));
+    renderSheet();
+    type("rahka");
+    await openDetail("Rahka, maustettu");
+    fireEvent.click(screen.getByRole("button", { name: "Favourite" }));
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not confirm. Try again."));
+    expect(within(body()).getByRole("alert")).toBeEmptyDOMElement();
     expect(screen.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "false");
   });
 

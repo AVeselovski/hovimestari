@@ -180,6 +180,17 @@ describe("LeftOutSheet", () => {
     expect(box("Calori")).not.toBeChecked();
   });
 
+  it("a save the server faults on with a 500 says it could not save and keeps the draft", async () => {
+    onSave.mockRejectedValue(refused(500, "internal_error"));
+    renderSheet();
+    await waitFor(() => expect(box("Calori")).toBeVisible());
+    fireEvent.click(box("Calori"));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(within(sheet()).getByRole("alert")).toHaveTextContent(messages.common.notSaved));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(box("Calori")).not.toBeChecked();
+  });
+
   it("a save an older server refuses with a 404 and no code says the catalog's general line and keeps the draft", async () => {
     const oldServer = Object.assign(new Error("Request failed with status code 404"), {
       isAxiosError: true,

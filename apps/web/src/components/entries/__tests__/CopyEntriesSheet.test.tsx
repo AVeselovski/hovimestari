@@ -14,6 +14,7 @@ import {
   mealEntry,
   recipeEntry,
 } from "@/components/day/__tests__/support";
+import { refusal } from "@/components/targets/__tests__/support";
 import type { CopyDone } from "@/hooks/useEntryActions";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
 import { getDay } from "@/lib/api/days";
@@ -265,6 +266,19 @@ describe("CopyEntriesSheet", () => {
       view.unmount();
       await act(async () => held.reject(timeout()));
       expect(actions.readDaysAgain).toHaveBeenCalledWith(["2026-11-17"]);
+    });
+
+    it("says a server fault could not confirm, as no answer does: a copy that may have landed is sent again with the same ids", async () => {
+      jest.mocked(actions.copy).mockRejectedValueOnce(refusal(500, "internal_error"));
+      render(
+        withDay(<CopyEntriesSheet open returnFocusTo={null} onClose={jest.fn()} fromDate={TODAY} actions={actions} />),
+      );
+      fireEvent.click(within(sheet()).getByRole("button", { name: "Copy" }));
+      await waitFor(() =>
+        expect(sheet().querySelector("[data-form-error]")).toHaveTextContent(
+          "Could not confirm. Check your connection and try again.",
+        ),
+      );
     });
 
     it("reads again the day of an earlier copy that could not confirm", async () => {

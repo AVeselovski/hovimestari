@@ -130,6 +130,12 @@ export const LastAmountSchema = z.object({
 export const FoodDetailSchema = FoodSummarySchema.extend({
   /** Set on an own food that has one and on every Open Food Facts food. */
   barcode: z.string().nullable(),
+  /**
+   * Whether one of the user's own foods already has this food's barcode, in any of its forms. Always false for an
+   * own food and for a food with no barcode. Optional, since a server from before it leaves it out: a reader takes
+   * it as unknown.
+   */
+  barcodeInOwnFood: z.boolean().optional(),
   fineli: z.object({ id: z.number().int(), type: z.string(), process: z.string() }).nullable(),
   /** Fineli's first in a fixed unit order, then the user's by name. */
   portions: z.array(PortionSchema),

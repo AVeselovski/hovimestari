@@ -257,6 +257,24 @@ describe("The log sheet's '+'", () => {
     expect(sent()[1].id).toBe(sent()[0].id);
   });
 
+  it("after a server fault says it could not confirm, as a one-press add, and the next press resends the same id", async () => {
+    jest.mocked(addEntry).mockRejectedValueOnce(
+      Object.assign(new Error("Request failed with status code 500"), {
+        isAxiosError: true,
+        response: { status: 500, data: { code: "internal_error" } },
+      }),
+    );
+    renderDay(appClient());
+    await openLogSheet();
+    fireEvent.click(plus(QUARK_AGAIN));
+    // The gap's "+" says the same: the add may have landed, and pressing again cannot add it twice.
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not confirm. Try again."));
+    fireEvent.pointerDown(plus(QUARK_AGAIN));
+    fireEvent.click(plus(QUARK_AGAIN));
+    await screen.findByText("Logged Quark, 250 g.");
+    expect(sent()[1].id).toBe(sent()[0].id);
+  });
+
   it("sends nothing while offline and says so on the status line until the next keystroke", async () => {
     renderDay(appClient());
     await openLogSheet();

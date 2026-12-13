@@ -5,7 +5,7 @@ import { focusField } from "@/components/form/focus";
 import { FormError } from "@/components/form/FormError";
 import { StableLabel } from "@/components/ui/StableLabel";
 import { btnPrimary, btnText, formStack, sectionStart } from "@/components/ui/styles";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useSaveRefusalLine } from "@/hooks/useFailureLine";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
 import { putTargets } from "@/lib/api/targets";
@@ -59,7 +59,7 @@ function returnDay(today: string): string {
  */
 export function FirstRunTargets({ today, onLeave }: { today: string; onLeave?: () => void }): ReactElement {
   const t = useTranslations("targets.firstRun");
-  const errors = useErrorCopy();
+  const saveRefusal = useSaveRefusalLine();
   const client = useQueryClient();
   const isMobile = useIsMobile();
   const idPrefix = useId();
@@ -76,7 +76,7 @@ export function FirstRunTargets({ today, onLeave }: { today: string; onLeave?: (
 
   /** A refusal's line: the shared offline line when the connection explains it, as in every form. */
   function refusalLine(err: unknown): string {
-    return offline && connectionFailure(err) ? tCommon("offline") : errors.forError(err);
+    return offline && connectionFailure(err) ? tCommon("offline") : saveRefusal(err);
   }
 
   function change(field: TargetField, raw: string): void {

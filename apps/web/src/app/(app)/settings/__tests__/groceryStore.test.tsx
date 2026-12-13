@@ -103,10 +103,10 @@ describe("Settings, Groceries", () => {
     const cells = [...line.children] as HTMLElement[];
     expect(line.className.split(" ")).toContain("grid");
     expect(cells.map((c) => c.className.split(" ").includes("[grid-area:1/1]"))).toEqual([true, true]);
-    expect(cells[0]).toHaveTextContent("Something went wrong. Try again.");
+    expect(cells[0]).toHaveTextContent("Could not save. Try again.");
     expect(cells[1]).toHaveTextContent("Each line on the list opens the store's own search for it.");
     expect(cells[1]).toHaveAttribute("aria-hidden", "true");
     expect(cells[1].className.split(" ")).toContain("invisible");
-    expect(select()).toHaveAccessibleDescription("Something went wrong. Try again.");
+    expect(select()).toHaveAccessibleDescription("Could not save. Try again.");
   });
 });

@@ -58,6 +58,21 @@ describe("copyStartOf", () => {
     expect(start.from).toBe("open_food_facts");
   });
 
+  it("leaves the barcode out when one of the user's own foods already has it, so a second copy saves", () => {
+    const owned = copyStartOf(copyable({ ...offFood("Filos ladolia", CODE), barcodeInOwnFood: true }), label);
+    expect(owned.barcode).toBeUndefined();
+    expect(owned.name).toBe("Filos ladolia");
+    expect(copyStartOf(copyable({ ...offFood("Filos ladolia", CODE), barcodeInOwnFood: false }), label).barcode).toBe(
+      CODE,
+    );
+  });
+
+  it("keeps the barcode when the detail does not say, as from a server that does not send it", () => {
+    const food: Partial<FoodDetail> = { ...offFood("Filos ladolia", CODE) };
+    delete food.barcodeInOwnFood;
+    expect(copyStartOf(copyable(food as FoodDetail), label).barcode).toBe(CODE);
+  });
+
   it("keeps at most the portions a new food may come with, the first in the detail's order, and leaves out one the server would refuse", () => {
     const many = Array.from({ length: MAX_NEW_FOOD_PORTIONS + 5 }, (_, i) => ownPortion(`P${i}`, i + 1));
     const food = detailOf(fineliFood("Iso"), { portions: [fineliPortion("DL", 0), ...many] });

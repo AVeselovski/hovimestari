@@ -5,7 +5,7 @@ import { tickScope, useTickOutbox } from "@/components/groceries/TickOutboxProvi
 import type { ShownTick } from "@/components/groceries/useTick";
 import { useToast, type ToastPress } from "@/components/ui/Toast";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
-import { useFailureLine } from "@/hooks/useFailureLine";
+import { useFailureLine, type FailureKind } from "@/hooks/useFailureLine";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
 import {
   addGroceryItem,
@@ -124,7 +124,8 @@ function headOf(list: GroceryList): { id: string; from: string; to: string } {
 
 export function useGroceryActions(options: GroceryActionOptions = {}): GroceryActions {
   const client = useQueryClient();
-  const failureLine = useFailureLine("form");
+  const saveLine = useFailureLine("form", "save");
+  const otherLine = useFailureLine("form", "other");
   const offline = useKnownOffline();
   const toast = useToast();
   const { forError, forCode } = useErrorCopy();
@@ -145,9 +146,13 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
     [client],
   );
 
-  /** Runs one write that answers the list, and puts the answer in the cache. */
+  /**
+   * Runs one write that answers the list, and puts the answer in the cache. `kind` says what it is
+   * (`useFailureLine`): a save says a server fault as one, and a removal or a clear says it as no answer.
+   */
   const write = useCallback(
-    async (send: () => Promise<GroceryList | void>): Promise<GroceryOutcome> => {
+    async (send: () => Promise<GroceryList | void>, kind: FailureKind): Promise<GroceryOutcome> => {
+      const failureLine = kind === "save" ? saveLine : otherLine;
       if (live.current.offline) {
         const cause = new OfflineError();
         return { ok: false, failure: failureLine(cause), cause };
@@ -163,7 +168,7 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
         return { ok: false, failure: failureLine(cause), cause };
       }
     },
-    [client, failureLine, store],
+    [client, otherLine, saveLine, store],
   );
 
   /** Sends `send` in the line's scope, behind a press of it already on its way. */
@@ -211,15 +216,20 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
   /**
    * Takes the line off the list with `send`, in its scope after its press
    * withdrawn. A failure leaves the line, so a press of it still waiting goes
-   * again, as it was.
+   * again, as it was. `kind` says whether taking it off is a save (left off) or a removal.
    */
   const offList = useCallback(
-    async (listId: string, key: string, send: () => Promise<GroceryList>): Promise<GroceryOutcome> => {
+    async (
+      listId: string,
+      key: string,
+      send: () => Promise<GroceryList>,
+      kind: FailureKind,
+    ): Promise<GroceryOutcome> => {
       const held = outbox?.get(listId, key);
       const done = await write(() => {
         withdraw(listId, [key]);
         return inLineScope(listId, key, send);
-      });
+      }, kind);
       const gone = !outbox?.get(listId, key);
       if (!done.ok && held?.state === "waiting" && gone) {
         press(listId, key, { ticked: held.ticked, seen: held.seen, name: held.name });
@@ -242,37 +252,40 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
 
   const setDays = useCallback(
     (shown: GroceryList, from: string, to: string) =>
-      write(() => setGroceryDays({ id: newId(), ifList: shown.list?.id ?? null, from, to })),
+      write(() => setGroceryDays({ id: newId(), ifList: shown.list?.id ?? null, from, to }), "save"),
     [write],
   );
 
   const putBack = useCallback(
-    (listId: string, line: GroceryLine) => write(() => changeGroceryLine(listId, { key: line.key, leftOff: false })),
+    (listId: string, line: GroceryLine) =>
+      write(() => changeGroceryLine(listId, { key: line.key, leftOff: false }), "save"),
     [write],
   );
 
   const setBatches = useCallback(
     (list: GroceryList, recipe: GroceryRecipe, batches: number) => {
       const head = headOf(list);
-      return write(() =>
-        setGroceryBatches(head.id, {
-          recipeId: recipe.recipe.id,
-          batches,
-          seen: { planned: recipe.planned, from: head.from, to: head.to },
-        }),
+      return write(
+        () =>
+          setGroceryBatches(head.id, {
+            recipeId: recipe.recipe.id,
+            batches,
+            seen: { planned: recipe.planned, from: head.from, to: head.to },
+          }),
+        "save",
       );
     },
     [write],
   );
 
   const changeLine = useCallback(
-    (listId: string, change: GroceryLineChangeBody) => write(() => changeGroceryLine(listId, change)),
+    (listId: string, change: GroceryLineChangeBody) => write(() => changeGroceryLine(listId, change), "save"),
     [write],
   );
 
   const addItem = useCallback(
     async (listId: string, item: GroceryItemFields) => {
-      const done = await write(() => addGroceryItem(listId, item));
+      const done = await write(() => addGroceryItem(listId, item), "save");
       // The item may land far down the list: the toast says which aisle it went to.
       if (done.ok) toast.show({ message: t("added", { name: item.name, aisle: tAisles(item.aisle) }) });
       // The id holds another item: an earlier Add of it landed with an answer that was lost. The list is
@@ -289,8 +302,11 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
     async (list: GroceryList, line: GroceryLine, shown: ShownTick) => {
       const head = headOf(list);
       const seen = seenOf(line, head);
-      const done = await offList(head.id, line.key, () =>
-        setGroceryRemovals(head.id, { removed: true, lines: [{ key: line.key, seen }] }),
+      const done = await offList(
+        head.id,
+        line.key,
+        () => setGroceryRemovals(head.id, { removed: true, lines: [{ key: line.key, seen }] }),
+        "other",
       );
       if (!done.ok) return done;
       const putBackSend = async (): Promise<void> => {
@@ -331,8 +347,11 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
       own: Pick<GroceryLineChangeBody, "name" | "amount"> = {},
     ) => {
       const head = headOf(list);
-      const done = await offList(head.id, line.key, () =>
-        changeGroceryLine(head.id, { key: line.key, ...own, leftOff: true }),
+      const done = await offList(
+        head.id,
+        line.key,
+        () => changeGroceryLine(head.id, { key: line.key, ...own, leftOff: true }),
+        "save",
       );
       if (!done.ok) return done;
       // The same save's name and amount go back too, to what the line had.
@@ -361,7 +380,7 @@ export function useGroceryActions(options: GroceryActionOptions = {}): GroceryAc
   const clear = useCallback(
     async (list: GroceryList) => {
       const head = headOf(list);
-      const done = await write(() => clearGroceryList(head.id));
+      const done = await write(() => clearGroceryList(head.id), "other");
       if (!done.ok) return done;
       // Only once it landed: a clear that failed leaves the list, and the presses on it still go.
       withdraw(head.id);

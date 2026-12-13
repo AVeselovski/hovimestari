@@ -129,7 +129,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   const tEditor = useTranslations("recipes.editor");
   const tRow = useTranslations("day.row");
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form");
+  const failureLine = useFailureLine("form", "save");
   const { today } = useToday();
   const id = useId();
 

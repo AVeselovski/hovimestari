@@ -46,7 +46,7 @@ const NewFoodPortions = z
 export const createOwnFoodTool = defineWriteTool({
   name: "create_own_food",
   description:
-    "Add one of the person's own foods, with the values per 100 g from its label, and optionally its barcode and portions. To make a food from Fineli or Open Food Facts the person's own with their changes, read it with get_food and pass its name, values and portions, changed as the person asks. The food copied stays as it is. A food with a barcode is what the person's next lookup of that barcode finds. It is then found by search_foods and can be logged with log_food. Answers the food with its id.",
+    "Add one of the person's own foods, with the values per 100 g from its label, and optionally its barcode and portions. To make a food from Fineli or Open Food Facts the person's own with their changes, read it with get_food and pass its name, values, portions and barcode, changed as the person asks. Leave the barcode out when get_food says barcodeInOwnFood is true, as the app's copy does. The food copied stays as it is. A food with a barcode is what the person's next lookup of that barcode finds. It is then found by search_foods and can be logged with log_food. Answers the food with its id.",
   inputSchema: writeInput({ name: Name, per100g: Per100g, barcode: Barcode, portions: NewFoodPortions }),
   destructive: false,
   async run(args, { service, via }) {
