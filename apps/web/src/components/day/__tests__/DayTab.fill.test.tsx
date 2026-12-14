@@ -8,7 +8,7 @@ import { getDay, getDaySummaries } from "@/lib/api/days";
 import { planEntries, removeEntries } from "@/lib/api/entries";
 import { getFillAlternatives, proposeFill } from "@/lib/api/fills";
 import { getTargets } from "@/lib/api/targets";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import {
   becomes,
   box,
@@ -146,6 +146,24 @@ describe("Fill days, the days", () => {
     expect(fillButton()).toHaveFocus();
   });
 
+  it("is unavailable while the app asks for today, and a press then opens nothing", async () => {
+    fillWorld();
+    renderDay();
+    await screen.findByText("Quark");
+    await waitFor(() => expect(fillButton()).not.toHaveAttribute("aria-disabled"));
+    // The device's date runs a day ahead, and the ask it starts gets no answer: writes hold.
+    clockFrom(`${TOMORROW}T12:00:00Z`);
+    jest.mocked(getTargets).mockReturnValue(new Promise(() => {}));
+    act(() => void window.dispatchEvent(new Event("pageshow")));
+    await waitFor(() => expect(fillButton()).toHaveAttribute("aria-disabled", "true"));
+    // Still a button in the heading row, still reachable, still named for its sheet.
+    expect(fillButton()).toBeEnabled();
+    fireEvent.click(fillButton());
+    await act(async () => {});
+    expect(openSheet()).toBeNull();
+    expect(proposeFill).not.toHaveBeenCalled();
+  });
+
   it("asks for a day when none is ticked, and sends nothing", async () => {
     fillWorld();
     renderDay();
@@ -264,8 +282,8 @@ describe("Fill days, the proposal", () => {
     await propose(sheet, [TOMORROW]);
 
     const curry = (date: string) => rowsOf(sheet, date).find((r) => nameOf(r) === "Chicken curry")!;
-    expect(repeatOf(curry(TODAY))).toBe("Also proposed for Tue 17 Nov.");
-    expect(repeatOf(curry(TOMORROW))).toBe("Also proposed for Mon 16 Nov.");
+    expect(repeatOf(curry(TODAY))).toBe("Also proposed for tomorrow.");
+    expect(repeatOf(curry(TOMORROW))).toBe("Also proposed for today.");
 
     for (const row of rowsOf(sheet, TOMORROW).filter((r) => nameOf(r) === "Chicken curry")) {
       fireEvent.click(within(row).getByRole("button", { name: "Remove Chicken curry from the proposal" }));
@@ -290,15 +308,15 @@ describe("Fill days, the proposal", () => {
 
     const row = (date: string, name: string) => rowsOf(sheet, date).find((r) => nameOf(r) === name)!;
     for (const name of ["Egg salad", "Rahka"]) {
-      expect(repeatOf(row(TODAY, name))).toBe("Also proposed for Tue 17 Nov.");
-      expect(repeatOf(row(TOMORROW, name))).toBe("Also proposed for Mon 16 Nov.");
+      expect(repeatOf(row(TODAY, name))).toBe("Also proposed for tomorrow.");
+      expect(repeatOf(row(TOMORROW, name))).toBe("Also proposed for today.");
     }
 
     fireEvent.click(
       within(row(TOMORROW, "Egg salad")).getByRole("button", { name: "Remove Egg salad from the proposal" }),
     );
     await waitFor(() => expect(repeatOf(row(TODAY, "Egg salad"))).toBe(""));
-    expect(repeatOf(row(TODAY, "Rahka"))).toBe("Also proposed for Tue 17 Nov.");
+    expect(repeatOf(row(TODAY, "Rahka"))).toBe("Also proposed for tomorrow.");
   });
 
   it("sends every item shown so far as shownBefore for a different proposal", async () => {

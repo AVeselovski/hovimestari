@@ -2,6 +2,7 @@ import { fakeAuth, TEST_USER } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { deferred } from "@/__tests__/helpers/queryClient";
 import { openSheet } from "@/__tests__/sheet";
+import { cornerBadge, iconButtonOff, iconButtonOn, rowActionButton, rowActionIcon } from "@/components/ui/styles";
 import { useAuth } from "@/contexts/AuthContext";
 import { getDay } from "@/lib/api/days";
 import { addEntry } from "@/lib/api/entries";
@@ -10,6 +11,8 @@ import { setListLeftOut } from "@/lib/api/settings";
 import { queryKeys } from "@/lib/queryKeys";
 import type { ListLeftOut, Me, SuggestionList } from "@hovimestari/types";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import fs from "node:fs";
+import path from "node:path";
 import { rowNames, section, world } from "./gapHarness";
 import { DayHarness, FakeDays, refused, renderDay, serve } from "./harness";
 import { foodEntry, TODAY } from "./support";
@@ -404,5 +407,88 @@ describe("An answer built under a choice made elsewhere", () => {
     await waitFor(() => expect(rowNames()).toContain("Salmon bowl"));
     expect(line()).toBeNull();
     expect(filter()).toHaveAccessibleName("Filter");
+  });
+});
+
+describe("Filter and Fill in the heading", () => {
+  const tokens = (el: Element | string): string[] =>
+    (typeof el === "string" ? el : el.getAttribute("class")!).split(/\s+/).filter(Boolean).sort();
+  const colours = new Set([...tokens(iconButtonOn), ...tokens(iconButtonOff)]);
+  /** What sets a button's size and place: its classes without the colour of either state. */
+  const shape = (el: Element): string[] => tokens(el).filter((c) => !colours.has(c));
+  const fill = (): HTMLElement => head().querySelector<HTMLElement>("[data-fill-days]")!;
+
+  it("are one pair of the same recipe: an icon and a word, Filter and Fill, Fill named for its sheet", async () => {
+    world();
+    renderDay();
+    await waitFor(() => expect(rowNames()).toHaveLength(3));
+    expect(filter()).toHaveTextContent(/^Filter$/);
+    expect(fill()).toHaveTextContent(/^Fill$/);
+    expect(fill()).toHaveAccessibleName("Fill days");
+    expect(fill()).toHaveAttribute("aria-haspopup", "dialog");
+    expect(shape(filter())).toEqual(tokens(rowActionButton));
+    expect(shape(fill())).toEqual(tokens(rowActionButton));
+    expect(tokens(fill())).toEqual(expect.arrayContaining(tokens(iconButtonOff)));
+    for (const button of [filter(), fill()]) {
+      const icons = button.querySelectorAll("svg");
+      expect(icons).toHaveLength(1);
+      expect(tokens(icons[0])).toEqual(tokens(rowActionIcon));
+    }
+  });
+
+  it("puts focus back on Filter when its sheet closes, by Cancel and by Save", async () => {
+    world();
+    renderDay();
+    await waitFor(() => expect(rowNames()).toHaveLength(3));
+    const button = filter();
+
+    let sheet = await openFilterSheet();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(openSheet("What to list")).toBeNull());
+    expect(button).toHaveFocus();
+
+    sheet = await openFilterSheet();
+    fireEvent.click(within(sheet).getByRole("checkbox", { name: "Recipes" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(openSheet("What to list")).toBeNull());
+    await waitFor(() => expect(filter()).toHaveAccessibleName("Filter, 1 on"));
+    expect(filter()).toBe(button);
+    expect(button).toHaveFocus();
+  });
+
+  it("keeps Filter one box as a choice comes, with its count on the corner, out of its flow", async () => {
+    const { server } = world();
+    renderDay();
+    await waitFor(() => expect(rowNames()).toHaveLength(3));
+    // `shape` leaves out the colour recipes' tokens, so each must be a colour and nothing else: after any
+    // variants, a colour utility in one of the theme's colours from globals.css.
+    const css = fs.readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
+    const names = [...new Set([...css.matchAll(/--color-([a-z0-9-]+)\s*:/g)].map((m) => m[1]))];
+    const colour = new RegExp(
+      `^(?:[^:]+:)*(?:bg|text|border|ring|outline|fill|stroke)-(?:${names.join("|")})(?:/\\d+)?$`,
+    );
+    expect(names).toEqual(expect.arrayContaining(["ink", "accent", "surface"]));
+    expect([...colours].filter((c) => !colour.test(c))).toEqual([]);
+    const button = filter();
+    const plain = shape(button);
+    expect(tokens(button)).toEqual(expect.arrayContaining(tokens(iconButtonOff)));
+
+    const sheet = await openFilterSheet();
+    fireEvent.click(within(sheet).getByRole("checkbox", { name: "Recipes" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(filter()).toHaveAccessibleName("Filter, 1 on"));
+    expect(server.leftOut.kinds).toEqual(["recipe"]);
+
+    // The same button, the same shape: only its colours change, and the count hangs over its corner.
+    expect(filter()).toBe(button);
+    expect(shape(button)).toEqual(plain);
+    expect(tokens(button)).toEqual(expect.arrayContaining(tokens(iconButtonOn)));
+    const badge = button.querySelector("[data-list-filter-count]")!;
+    expect(badge).toHaveTextContent("1");
+    expect(badge).toHaveAttribute("aria-hidden", "true");
+    expect(tokens(badge)).toEqual(tokens(cornerBadge));
+    expect(tokens(badge)).toEqual(expect.arrayContaining(["absolute", "pointer-events-none"]));
+    // Its word stays the visible text: the count is said through the name only.
+    expect(button.textContent).toBe("Filter1");
   });
 });

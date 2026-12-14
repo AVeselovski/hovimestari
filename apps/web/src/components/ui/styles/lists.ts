@@ -65,18 +65,22 @@ export const dayEntriesActions = "flex gap-4";
 /**
  * The library list's heading row: `dayEntriesHead`, except that it wraps.
  * While the heading and its actions fit, they share one 44px line. When
- * they do not, at a large text size, the actions drop under the heading and
- * stay at the row's end, so nothing reaches past the row's edge.
+ * they do not, on a 320px phone or at a large text size, the actions drop
+ * under the heading and stay at the row's end, so nothing reaches past the
+ * row's edge.
  */
 export const dayGapHead = "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:items-start";
 
 /**
- * The group at the end of `dayGapHead`: Filter, a 44px icon button, then
- * "Fill days". Closer than `dayEntriesActions`, because the button's own
- * edge already sets it apart, and so the group and the heading share one
- * line on a 320px phone. At the row's end on a line of its own too.
+ * The group at the end of `dayGapHead`: Filter, then Fill, two
+ * `rowActionButton`s. Closer than `dayEntriesActions`, because each button's
+ * own edge already sets it apart. They share the heading's line from 375px.
+ * On a 320px phone, and at a large text size, the group wraps to a line of
+ * its own under the heading, at the row's end. At a text size where the two
+ * no longer fit side by side, Fill wraps under Filter, so nothing reaches
+ * past the row's edge.
  */
-export const dayGapActions = "ml-auto flex items-center gap-2";
+export const dayGapActions = "ml-auto flex flex-wrap items-center justify-end gap-2";
 
 /**
  * "Copy" in `dayEntriesActions`: a 44px target both ways. Its word is
@@ -84,9 +88,6 @@ export const dayGapActions = "ml-auto flex items-center gap-2";
  * stays at the row's end.
  */
 export const dayEntriesCopyButton = `${dayEntriesHeadButton} min-w-11 justify-end`;
-
-/** "Fill days" in `dayGapActions`: `dayEntriesCopyButton` on one line. A row too narrow for it wraps the group whole. */
-export const dayGapFillButton = `${dayEntriesCopyButton} whitespace-nowrap`;
 
 /**
  * A recipe line's name and amount: the amount under the name on a phone, and

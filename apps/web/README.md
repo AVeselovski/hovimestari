@@ -59,7 +59,7 @@ src/
 │   │   ├── EntryRow.tsx        One entry: its state mark and the button that opens the entry sheet
 │   │   ├── entryMeta.tsx       An entry's amount line, shared by its row and the copy sheet
 │   │   ├── StateMark.tsx       The 44px state mark: the circle that marks eaten, the check that marks planned, the dashed circle
-│   │   ├── GapSection.tsx      "From your library": Filter and Fill days in its heading, the left-out line, the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
+│   │   ├── GapSection.tsx      "From your library": Filter and Fill in its heading, the left-out line, the Planned line, the rule line, the rows, Show more, the box for what goes past the bound, and each state
 │   │   ├── SuggestionRow.tsx   One item of the list: the body that opens the log sheet on it, its figures, what Planned becomes, and "+"
 │   │   ├── SuggestionRowBody.tsx  What a library item's row shows wherever it is listed: its lines, its figures, what Planned becomes and its spoken name
 │   │   ├── gapLine.ts          The Planned line's figure, a row's key, name, amount and add, useHeldRows, which holds the rows' order for one plan, and useRowOrderKey, the key the rows' presses wait on
@@ -261,6 +261,7 @@ src/
 │       │   └── shared.ts       Pieces two area files share, which the index does not export
 │       ├── ListEmpty.tsx       Clear search, or Clear search and filters, centred under a Library list that matches nothing
 │       ├── ExternalLink.tsx    A link to another site over https, in a new tab, that tells a screen reader so, with a longer name when its words are short
+│       ├── RowActionButton.tsx An icon and a word in one outline, in a row of text actions, such as Filter and Fill on the Day tab
 │       ├── NativeDateInput.tsx The platform's date field, uncontrolled so iOS's Reset can empty it
 │       ├── SelectField.tsx     The one select: a native select in a field's shape, with the app's chevron
 │       ├── Checkbox.tsx        The one checkbox: a real input drawn in the tokens, the accent when ticked, with a dash for some

@@ -417,15 +417,17 @@ export function EntrySheet({
               // Why Eaten is unavailable, under the date that makes it so.
               hint={future ? t("futureHint") : null}
             />
-            {/* When the entry was added, under the date's reserved line, so a
-                hint or a refusal there moves it nowhere. An older server
-                answers no time, and then nothing shows and nothing is kept. */}
-            {added && (
-              <p data-entry-added="" className="text-center text-sm text-ink-muted">
-                {t("added", added)}
-              </p>
-            )}
           </div>
+          {/* When the entry was added, a block of its own after the date's
+              reserved line, set apart from it as a closing note is, so it
+              reads apart from a hint there and a hint or a refusal moves it
+              nowhere. An older server answers no time, and then nothing
+              shows and nothing is kept. */}
+          {added && (
+            <p data-entry-added="" className={`${sectionStart} text-center text-sm text-ink-muted`}>
+              {t("added", added)}
+            </p>
+          )}
         </>
       )}
     </FormSheet>

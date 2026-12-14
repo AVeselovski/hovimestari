@@ -154,7 +154,8 @@
   --spacing-page-end: calc(var(--spacing-hang) + var(--spacing-offline-strip) + var(--spacing-hang));
   /* The room a guest page keeps at its end, above the home indicator, so the offline strip laid over
      the column's bottom never covers its last control: the guest strip's reach above the bottom
-     edge (styles/toasts.ts, offlineStripGuestLine) and a hang's air. */
+     edge (styles/toasts.ts, offlineStripGuestLine) and a hang's air. It equals the phone's
+     `--spacing-page-end` on purpose: two rooms that happen to add up the same, each free to change. */
   --spacing-guest-end: calc(var(--spacing-hang) + var(--spacing-offline-strip) + var(--spacing-hang));
 
   /* Page title: 1.75rem on a phone, 2.25rem from md. */

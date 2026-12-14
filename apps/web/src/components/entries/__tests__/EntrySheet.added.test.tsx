@@ -11,6 +11,7 @@ import {
   mealEntry,
   recipeEntry,
 } from "@/components/day/__tests__/support";
+import { sectionStart } from "@/components/ui/styles";
 import { useOptionalAuth } from "@/contexts/AuthContext";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
 import { queryKeys } from "@/lib/queryKeys";
@@ -94,11 +95,16 @@ describe("EntrySheet, when an entry was added", () => {
     renderSheet(make(), "Asia/Tokyo");
     const line = addedLine()!;
     expect(line).toHaveTextContent(/^Added Tue 17 Nov at 07:30$/);
-    // Under the date: after the field and the line the field keeps for its hint or refusal.
-    expect(line.previousElementSibling).toBe(dateLine());
+    // Under the date: a block of its own after the date's block, which ends in the field and the line the field
+    // keeps for its hint or refusal.
+    const dateBlock = line.previousElementSibling!;
+    expect(dateBlock.lastElementChild).toBe(dateLine());
     expect(dateLine().previousElementSibling).toBe(dateField());
+    // Set apart from that line as a block that starts a section is, so it never reads as part of a hint there.
+    const classes = line.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(sectionStart.split(/\s+/)));
     // Muted and centred, in the sheet's small type.
-    expect(line.className.split(/\s+/)).toEqual(expect.arrayContaining(["text-center", "text-sm", "text-ink-muted"]));
+    expect(classes).toEqual(expect.arrayContaining(["text-center", "text-sm", "text-ink-muted"]));
   });
 
   it("follows the account's zone, not the device's or UTC", () => {

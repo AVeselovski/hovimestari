@@ -23,8 +23,10 @@ let saved: { main: HTMLElement; overflow: string; scrollTop: number; path: strin
  * shrinks and the page can no longer scroll as far, and that lower value is
  * the one remembered. If the content grows back before the sheet closes, the
  * page comes back higher up than it was when the sheet opened. This is the
- * trade the lock makes. No sheet in the app shrinks and regrows the page
- * behind it today.
+ * trade the lock makes. The Day tab's filter sheet ("What to list") does
+ * shrink and regrow the page behind it: its save reads the library list
+ * again, and the list is shorter while that read runs. With the page
+ * scrolled, the heading it opened from then comes back lower down.
  *
  * Locks are counted. Two overlays that know nothing of each other (the nav
  * drawer, and a sheet that opens on its own) can open and close in either

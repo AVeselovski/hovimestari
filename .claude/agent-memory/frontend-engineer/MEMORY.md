@@ -45,3 +45,4 @@
 - [Save fault line](save_fault_line.md): the relay 503 is not a fault, the save/other kinds, one-tap toasts left for Artur, releaseHeldLists in a held kind's putBack, the generic view star, barcodeInOwnFood, seeding OFF without calling it, prettier before the appRules stamp, non-idempotent food and portion creates.
 - [Fill asks](fill_asks.md): zero distance is only "At the upper bound", joined lines name the macro, repeats from rows on the web, hook re-aligns tables after stamping, seeding the replica library live, no snapshots under a stacked sheet.
 - [Offline strip at the bottom](offline_strip_bottom.md): the toasts line and box, the 34 px height budget against the recipe page end room, sheets hiding it on a phone, summary-stays term, the marked-node sweep.
+- [Day tweaks round](day_tweaks.md): the heading pair widths at 320, the fill repeat note room beside Swap and its two-line limit, no-break count, before layouts rebuilt in the page, tail cutting JSON.

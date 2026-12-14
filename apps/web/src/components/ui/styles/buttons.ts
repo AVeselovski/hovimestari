@@ -79,7 +79,10 @@ export const standaloneLinkClass = `${linkClass} inline-flex min-h-11 items-cent
  */
 export const busyRing = "animate-spin rounded-pill border-2 border-transparent border-t-ink motion-reduce:animate-none";
 
-/** The square icon button without its size: the two below add one. */
+/**
+ * An outlined button without its size or colour: `iconButtonBesideField` and
+ * `rowActionButton` add a size, `iconButtonOff`/`iconButtonOn` a colour.
+ */
 const iconButtonBase = `relative inline-flex shrink-0 items-center justify-center rounded-control border transition-colors duration-150 ${focusRing}`;
 /**
  * An icon button beside a field: a 48px square, as tall as the field, with
@@ -88,12 +91,26 @@ const iconButtonBase = `relative inline-flex shrink-0 items-center justify-cente
  */
 export const iconButtonBesideField = `${iconButtonBase} size-12`;
 /**
- * An icon button in a row of text actions, such as a section heading's: the
- * same button at 44px, the height of the text actions' targets, so the row
- * is no taller with it than without it.
+ * An icon and a word in the same outline, in a row of text actions, such as
+ * Filter and Fill in the Day tab's library heading: 44px tall, the height of
+ * the text actions' targets, so the row is no taller with it than without
+ * it. Small type and a 16px icon (`rowActionIcon`), so a pair fits beside a
+ * section heading from 375px. Its words never wrap. `iconButtonOff` or
+ * `iconButtonOn` colour it, and change nothing of its size, so it is one box
+ * in both. A `cornerBadge` hangs on its corner as on the square button.
+ * `RowActionButton` builds it.
  */
-export const iconButtonInRow = `${iconButtonBase} size-11`;
-export const iconButtonOff = "border-field-rule bg-surface-raised text-ink hover:bg-surface active:bg-surface";
+export const rowActionButton = `${iconButtonBase} h-11 gap-1 px-2 text-sm font-semibold whitespace-nowrap aria-disabled:cursor-not-allowed aria-disabled:opacity-60`;
+/** The icon in a `rowActionButton`. */
+export const rowActionIcon = "size-4 shrink-0";
+/**
+ * The plain colours of an outlined button. A hover or a press darkens it,
+ * except while it is unavailable (`aria-disabled`), where nothing answers
+ * the pointer.
+ */
+export const iconButtonOff =
+  "border-field-rule bg-surface-raised text-ink not-aria-disabled:hover:bg-surface not-aria-disabled:active:bg-surface";
+/** The accent colours of an outlined button, while what it opens is in force. */
 export const iconButtonOn = "border-accent bg-accent text-on-accent";
 
 /**

@@ -1531,3 +1531,14 @@
 [frontend-engineer STARTED] (2026-12-13T22:21:13Z) second fix batch on the offline strip: U1 safe-bottom end rooms, M1-M4, N1-N7, docs
 [frontend-engineer DONE] (2026-12-13T22:53:17Z) second fix batch: <main> keeps the bottom inset from md (nothing covered with insets, 0 px moved without), M1-M4, N1-N7, U3-U6 docs, U2 and M3 to TODO; sweep 0 px at 320/375/390/768/1024x600/1280; web 311 suites/3515 tests
 [validator DONE] (2026-12-13T23:11:59Z) confirmation round on the rebased offline strip tip 9f1e31c: PASS, no new findings; bottom inset from md, 0 px movement online/offline in 120 runs, five mutations red
+[frontend-engineer STARTED] (2026-12-13T20:51:14Z) day sheet spacing, heading Filter and Fill pair, one-line repeat note
+[frontend-engineer DONE] (2026-12-13T21:19:30Z) Added line 16 px under the date's line; repeat note names one day and counts the rest; heading pair handed back with measurements (no fit at 320)
+[frontend-engineer DONE] (2026-12-13T21:37:58Z) Filter and Fill built as one outlined pair (rowActionButton), docs and TODO settled, item C screenshots retaken
+[validator DONE] (2026-12-13T21:53:52Z) PASS WITH FINDINGS on tip 4edbd18: gates green, two minor and nit findings, one copy kept
+[reviewer DONE] (2026-12-13T22:11:39Z) PASS WITH FINDINGS on tip 4edbd18: one major test gap, minor comment, doc and duplication findings
+[ui-validator DONE] (2026-12-13T22:15:23Z) PASS WITH FINDINGS on tip 4edbd18: A, B and C measured as claimed, a dimmed Fill darkens on hover, copy nits
+[frontend-engineer STARTED] (2026-12-13T22:19:50Z) fix batch for the day sheet spacing and heading pair findings (V1, V2, R1-R10, U1-U4)
+[frontend-engineer DONE] (2026-12-13T22:56:09Z) fix batch done: R1 test red on a sized colour recipe, held Fill inert and tested, RowActionButton, focus test, whole dates in the note, docs and TODO; R8 left, U3 not fitting at 320
+[frontend-engineer STARTED] (2026-12-13T23:01:26Z) last batch: colour allowlist test, TODO for button hovers, year check from dates, FilterButton props, RowActionButton test, comment wraps
+[reviewer DONE] (2026-12-13) confirmation round PASS WITH FINDINGS on fb7a92a: two minor findings, four nits
+[frontend-engineer DONE] (2026-12-13T23:08:01Z) last batch done: colour allowlist test with red and green proof, RowActionButton suite, year from dates, FilterButton shared props, comments wrapped, TODO for dimmed button hovers
