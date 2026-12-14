@@ -58,9 +58,14 @@ import { useOwnFoodDelete } from "./useOwnFoodDelete";
 // never takes it unasked: Use barcode {code} under the field fills it in,
 // and shows while the field holds another code or none.
 //
-// It stands tall, so its top and Save hold still. Every field keeps two
-// lines of room under it, the longest line it can show at 320 pixels wide,
-// so an error moves no field below it. The four values sit beside their
+// A copy whose barcode one of the user's own foods already holds opens with
+// the field empty, and says under it which food has the barcode, while the
+// field stays empty. A typed code hides that line and keeps its room, so the
+// field never moves as the line comes and goes.
+//
+// It stands tall, so its top and Save hold still. Every field keeps one line
+// of room under it (`lineRoom`), so an error of one line moves no field below
+// it. The four values sit beside their
 // labels, one row each, which keeps the form short on a small phone. A
 // refusal of the macros' sum shows under Fat and marks Protein,
 // Carbohydrates and Fat, which all read that one line.
@@ -135,7 +140,7 @@ export function OwnFoodSheet({
   const t = useTranslations("foods.ownFood");
   const tCommon = useTranslations("common");
   const errors = useErrorCopy();
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const client = useQueryClient();
   const id = useId();
   const fieldId = (field: OwnFoodField) => `${id}-${field}`;
@@ -148,6 +153,8 @@ export function OwnFoodSheet({
   // A copy says whose values it opens with, in place of asking to copy them from the label.
   const copied = food === undefined && start?.copied === true;
   const portions = food ? [] : (start?.portions ?? []);
+  // A copy left the barcode out, since this own food holds it: the empty field says so until a code is typed.
+  const heldBy = food === undefined && carried === undefined ? start?.barcodeHeldBy : undefined;
   const [values, setValues] = useState(() => baseline.values);
   const [fieldErrors, setFieldErrors] = useState<OwnFoodErrors>({});
   const [formError, setFormError] = useState<FormFailure | null>(null);
@@ -284,6 +291,8 @@ export function OwnFoodSheet({
             value={values.barcode}
             onChange={(e) => change("barcode", e.target.value)}
             error={lineOf(fieldErrors.barcode)}
+            hint={heldBy === undefined ? undefined : t("barcodeHeld", { name: heldBy })}
+            hintShown={values.barcode.trim() === ""}
           />
           {carried !== undefined && !sameBarcode(barcodeOf(values.barcode.trim()), carried) && (
             <div>

@@ -5,6 +5,7 @@ import { useToast, type ToastPress } from "@/components/ui/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { dayWordOf } from "@/hooks/useDayWord";
 import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useFailureLine } from "@/hooks/useFailureLine";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { useToday } from "@/hooks/useToday";
 import { patchEntry, removeEntry, restoreEntry, setEntriesStatus } from "@/lib/api/entries";
@@ -38,10 +39,11 @@ import { useFillActions } from "./useFillActions";
 // - An add (the log sheet's "+", Log, an estimate, and Save and log) throws
 //   on a failure, so the sheet shows it in its own status or refusal line.
 //   It answers `announce` instead of showing its toast (`useAddActions`).
-// - One-tap writes on the page (mark one eaten or planned, mark all) report
-//   a failure in the toast: "Could not confirm…" with Try again, which
-//   resends the same request (a status change sets a state, so a repeat is
-//   harmless).
+// - One-tap writes on the page (mark one eaten or planned, mark all, Log
+//   another) report a failure in the toast with Try again, which resends the
+//   same request (a status change sets a state, and an add keeps its id, so
+//   a repeat applies once). A server fault says "Could not save. Try
+//   again.", and no answer "Could not confirm…" (`useFailureLine`).
 // - A sheet's writes (save, remove) throw, so the sheet shows the failure in
 //   its own refusal line with the typed values kept. An entry that is gone
 //   answers "gone": the sheet closes and the toast says so.
@@ -101,6 +103,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
   const toast = useToast();
   const t = useTranslations("toast");
   const errorCopy = useErrorCopy();
+  const oneTapLine = useFailureLine("full", "save");
   const online = useOnlineStatus();
   const { status: authStatus } = useAuth();
   const { today, holding } = useToday();
@@ -239,13 +242,15 @@ export function useEntryActions(shownDate: string | null): EntryActions {
         const date = live.current.shownDate;
         if (date) void client.invalidateQueries({ queryKey: queryKeys.day(date) });
         toast.show({ message: errorCopy.forCode("entry_not_found") });
-      } else if (unconfirmed(err)) {
-        toast.show({ message: t("unconfirmed"), action: { label: t("retry"), onPress: retry } });
       } else {
-        toast.show({ message: errorCopy.forError(err) });
+        // The line words every failure. Try again is offered where the request may not have landed.
+        toast.show({
+          message: oneTapLine(err),
+          action: unconfirmed(err) ? { label: t("retry"), onPress: retry } : undefined,
+        });
       }
     },
-    [client, errorCopy, t, toast],
+    [client, errorCopy, oneTapLine, t, toast],
   );
 
   /**

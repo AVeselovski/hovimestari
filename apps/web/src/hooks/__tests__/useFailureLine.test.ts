@@ -14,13 +14,13 @@ const answered = (status: number, code?: string): AxiosError =>
   } as AxiosResponse);
 const noAnswer = (): AxiosError => new AxiosError("timeout", "ECONNABORTED");
 
-function lineOf(place: "form" | "status", write: FailureKind): (err: unknown) => string {
+function lineOf(place: "full" | "short", write: FailureKind): (err: unknown) => string {
   return renderHook(() => useFailureLine(place, write)).result.current;
 }
 
 describe("useFailureLine", () => {
-  it("says a save's server fault the same short way in a form and in the status line", () => {
-    for (const place of ["form", "status"] as const) {
+  it("says a save's server fault the same short way in the full and the short place", () => {
+    for (const place of ["full", "short"] as const) {
       const line = lineOf(place, "save");
       expect(line(answered(500))).toBe("Could not save. Try again.");
       expect(line(answered(502))).toBe("Could not save. Try again.");
@@ -29,26 +29,26 @@ describe("useFailureLine", () => {
   });
 
   it("keeps the no-answer and offline lines for a save", () => {
-    expect(lineOf("form", "save")(noAnswer())).toBe("Could not confirm. Check your connection and try again.");
-    expect(lineOf("status", "save")(noAnswer())).toBe("Could not confirm. Try again.");
-    expect(lineOf("form", "save")(new OfflineError())).toBe("You are offline. Changes need a connection.");
-    expect(lineOf("status", "save")(new OfflineError())).toBe("You are offline.");
+    expect(lineOf("full", "save")(noAnswer())).toBe("Could not confirm. Check your connection and try again.");
+    expect(lineOf("short", "save")(noAnswer())).toBe("Could not confirm. Try again.");
+    expect(lineOf("full", "save")(new OfflineError())).toBe("You are offline. Changes need a connection.");
+    expect(lineOf("short", "save")(new OfflineError())).toBe("You are offline.");
     // The web's relay answering for a server it could not reach is no answer.
-    expect(lineOf("form", "save")(answered(503, "server_unreachable"))).toBe(
+    expect(lineOf("full", "save")(answered(503, "server_unreachable"))).toBe(
       "Could not confirm. Check your connection and try again.",
     );
   });
 
   it("never says a write that is not a save could not save: its server fault reads as no answer", () => {
-    expect(lineOf("form", "other")(answered(500))).toBe("Could not confirm. Check your connection and try again.");
-    expect(lineOf("status", "other")(answered(500))).toBe("Could not confirm. Try again.");
+    expect(lineOf("full", "other")(answered(500))).toBe("Could not confirm. Check your connection and try again.");
+    expect(lineOf("short", "other")(answered(500))).toBe("Could not confirm. Try again.");
   });
 
   it("gives a refusal its code's own line, whatever the write", () => {
-    expect(lineOf("form", "save")(answered(404, "recipe_not_found"))).toBe(
-      lineOf("form", "other")(answered(404, "recipe_not_found")),
+    expect(lineOf("full", "save")(answered(404, "recipe_not_found"))).toBe(
+      lineOf("full", "other")(answered(404, "recipe_not_found")),
     );
-    expect(lineOf("form", "save")(answered(404, "recipe_not_found"))).not.toMatch(/Could not/);
+    expect(lineOf("full", "save")(answered(404, "recipe_not_found"))).not.toMatch(/Could not/);
   });
 });
 

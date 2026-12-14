@@ -9,7 +9,7 @@ import { addEntry } from "@/lib/api/entries";
 import { getSuggestions } from "@/lib/api/gap";
 import { queryKeys } from "@/lib/queryKeys";
 import type { FavouriteFood } from "@hovimestari/types";
-import { act, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { armed, listWithNoFigures, meal, plusOf, rowNames, section, timeout, world } from "./gapHarness";
 import { FakeDays, liveToast, renderDay, serve } from "./harness";
 import { TODAY, foodEntry } from "./support";
@@ -93,6 +93,24 @@ describe("From your library, after its own adds", () => {
     tap(plusOf("Egg salad"));
     await waitFor(() => expect(addEntry).toHaveBeenCalledTimes(2));
     expect(jest.mocked(addEntry).mock.calls[1][0]).toMatchObject({ savedMealId: salad.id });
+  });
+
+  it("says an add sent nothing while known offline, with no Try again", async () => {
+    world();
+    renderDay();
+    await waitFor(() => expect(rowNames()).toHaveLength(3));
+    await armed();
+    const onLine = jest.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      act(() => void window.dispatchEvent(new Event("offline")));
+      tap(plusOf("Egg salad"));
+      await waitFor(() => expect(liveToast()).toHaveTextContent("You are offline. Changes need a connection."));
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      expect(addEntry).not.toHaveBeenCalled();
+    } finally {
+      onLine.mockRestore();
+      act(() => void window.dispatchEvent(new Event("online")));
+    }
   });
 
   it("changes nothing when Try again is pressed while another add is out, and that add still ends taking presses", async () => {

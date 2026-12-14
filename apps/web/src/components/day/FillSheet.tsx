@@ -97,7 +97,7 @@ interface SwapOpen {
 export function FillSheet({ open, returnFocusTo, onClose, onSaved, fromDate, actions }: FillSheetProps): ReactElement {
   const t = useTranslations("day.fill");
   const errorCopy = useErrorCopy();
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const offline = useKnownOffline();
   const { today } = useToday();
   const listed = useListLeftOut();

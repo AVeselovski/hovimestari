@@ -105,6 +105,9 @@ export function Browse({ onOpen, onAddOwn, logging, meals, recipes }: BrowseProp
               title={t("favourites")}
               empty={t("favouritesEmpty")}
               foods={favourites.data?.foods}
+              // A food leaves the favourites when its star is cleared, or turns back after a failed press: its
+              // row keeps its place, unstarred, until the next open.
+              left={unstarred}
               onOpen={(food, opener) => logging.onOpenFood(food, opener, food.lastAmount)}
               rowExtras={(food: FavouriteFood) => {
                 if (food.lastAmount === null) return {};
@@ -143,6 +146,9 @@ export function Browse({ onOpen, onAddOwn, logging, meals, recipes }: BrowseProp
   );
 }
 
+/** A food drawn without its star, for a row that left the Favourites while it keeps its place. */
+const unstarred = <F extends FoodSummary>(food: F): F => (food.isFavourite ? { ...food, isFavourite: false } : food);
+
 export function FoodList<F extends FoodSummary>({
   list,
   title,
@@ -151,6 +157,7 @@ export function FoodList<F extends FoodSummary>({
   onOpen,
   rowExtras,
   kind,
+  left,
 }: {
   /** The list's name, so focus can find the row opened from it among the others. */
   list: string;
@@ -163,9 +170,11 @@ export function FoodList<F extends FoodSummary>({
   onOpen: (food: F, opener: HTMLElement) => void;
   /** A row's meta line and trailing control, if any. */
   rowExtras?: (food: F) => { meta?: ReactNode; trailing?: ReactElement };
+  /** How a row the list no longer holds draws while it keeps its place, if not as it last showed. */
+  left?: (food: F) => F;
 }): ReactElement {
   // The order this list showed holds while it can be pressed (heldList.tsx).
-  const rows = useHeldList(foods, (food) => food.id);
+  const rows = useHeldList(foods, (food) => food.id, left);
   return (
     <section aria-label={title} data-list={list}>
       <h3 className={`${sectionTitle} mb-1`}>{kind ? <KindLabel kind={kind}>{title}</KindLabel> : title}</h3>

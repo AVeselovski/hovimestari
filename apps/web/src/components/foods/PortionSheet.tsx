@@ -57,7 +57,7 @@ export function PortionSheet({
   const t = useTranslations("foods.portion");
   const tCommon = useTranslations("common");
   const errors = useErrorCopy();
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const client = useQueryClient();
   const id = useId();
   const fieldId = (field: PortionField) => `${id}-${field}`;

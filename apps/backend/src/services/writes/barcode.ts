@@ -5,7 +5,7 @@ import {
   type IncompleteReason,
   type ProductValues,
 } from "@hovimestari/types";
-import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { foodLookups, foods } from "../../db/schema/index.js";
 import { env } from "../../lib/env.js";
 import { appError } from "../../lib/errors.js";
@@ -22,7 +22,7 @@ import { readingsOf, storedFormOf } from "../../lib/openFoodFacts/gtin.js";
 import { keyedBuckets, tokenBucket, type KeyedBuckets, type TokenBucket } from "../../lib/openFoodFacts/limiter.js";
 import { foodOf, type KeptFood } from "../../lib/openFoodFacts/product.js";
 import { visibleTo } from "../foodScope.js";
-import { barcodeIsAnyFormOf, padded } from "../ownBarcode.js";
+import { barcodeIsAnyFormOf, ownFoodScanOrder, padded } from "../ownBarcode.js";
 import { getFood } from "../reads/foods.js";
 import { lockUserForWrite } from "../sourceValues.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
@@ -110,7 +110,7 @@ async function findOwnFood(ctx: WriteContext, code: string, gtins: string[]): Pr
         visibleTo(ctx.userId),
       ),
     )
-    .orderBy(desc(foods.updatedAt), desc(foods.id))
+    .orderBy(...ownFoodScanOrder)
     .limit(1);
   return own?.id ?? null;
 }

@@ -6,7 +6,6 @@ import { afterMealFavourite, afterSavedMealGone } from "@/lib/invalidation";
 import { putMealFavourite } from "@/lib/mealCache";
 import { queryKeys } from "@/lib/queryKeys";
 import type { SavedMeal } from "@hovimestari/types";
-import { releaseHeldLists } from "./heldList";
 
 // ---------------------------------------------------------------------------
 // useMealFavourite: a saved meal's favourite star, pressed from its row in
@@ -17,8 +16,8 @@ import { releaseHeldLists } from "./heldList";
 //   server that does not know the mark leaves the field out: not a favourite.
 // - The star turns in both lists and the recent items (`putMealFavourite`),
 //   after the saved meal and recent item reads out are cancelled.
-// - A failure that puts a mark back also lets every held list show its data
-//   (`releaseHeldLists`), since the log sheet's lists show meals.
+// - A failure that puts a mark back turns the star back in place, as a mark
+//   that lands does: an open list keeps its order, and the next open sorts it.
 // - Once the last mark of any meal has settled, both lists are read again
 //   (`afterMealFavourite`).
 // - A meal found gone leaves every list (`afterSavedMealGone`).
@@ -41,7 +40,6 @@ const MEAL_MARKS: FavouriteKind<SavedMeal> = {
   },
   putBack: (client, meal, favourite) => {
     putMealFavourite(client, meal.id, favourite);
-    releaseHeldLists(client);
   },
   goneCode: "saved_meal_not_found",
   gone: afterSavedMealGone,

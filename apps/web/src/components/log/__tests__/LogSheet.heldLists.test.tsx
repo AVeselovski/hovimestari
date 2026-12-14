@@ -1,15 +1,17 @@
 import { stubPhone } from "@/__tests__/formSheet";
 import { fakeAuth } from "@/__tests__/helpers/auth";
+import { deferred } from "@/__tests__/helpers/queryClient";
 import { tap, tapClick } from "@/__tests__/helpers/tap";
 import { controlSheetAnimations, viewHoldPassed } from "@/__tests__/sheet";
 import { renderDay, seededClient } from "@/components/day/__tests__/harness";
 import { fineliFood, ownFood } from "@/components/foods/__tests__/support";
 import { recipeOf } from "@/components/recipes/__tests__/recipeFixtures";
+import { refusedAt } from "@/components/recipes/__tests__/recipeServer";
 import { useAuth } from "@/contexts/AuthContext";
 import { ARM_DELAY_MS } from "@/hooks/usePressGuard";
 import { getDay } from "@/lib/api/days";
 import { addEntry, removeEntry } from "@/lib/api/entries";
-import { getFavouriteFoods, getFood, getOwnFoods } from "@/lib/api/foods";
+import { getFavouriteFoods, getFood, getOwnFoods, setFavourite } from "@/lib/api/foods";
 import { getRecents } from "@/lib/api/log";
 import { getRecipes } from "@/lib/api/recipes";
 import { createSavedMeal, getSavedMeals } from "@/lib/api/savedMeals";
@@ -359,6 +361,51 @@ describe("An open list in the log sheet never reorders under the finger", () => 
       animations.restore();
       restorePhone();
     }
+  });
+});
+
+/** The rows of a list that draw a star, as their names read. */
+function starred(list: (typeof LISTS)[number]): string[] {
+  return within(within(sheet()).getByRole("region", { name: list }))
+    .queryAllByRole("listitem")
+    .filter((li) => within(li).queryByText("Favourite") !== null)
+    .map((li) => li.querySelector("button .font-medium")?.textContent ?? "");
+}
+
+describe("A food's star that fails after Back", () => {
+  jest.setTimeout(15_000);
+
+  it("turns back in place: every list keeps its order, and the food's rows show no star", async () => {
+    const client = appClient();
+    renderDay(client);
+    await openLogSheet();
+    await settle(client);
+    const recent = within(sheet()).getByRole("region", { name: "Recent" });
+    fireEvent.click(within(recent).getByRole("button", { name: /^Banana/ }));
+    const view = await screen.findByRole("dialog", { name: "Banana" });
+    await within(view).findByRole("button", { name: "Back" });
+    await viewHoldPassed();
+    const write = deferred<void>();
+    jest.mocked(setFavourite).mockImplementationOnce(() => write.promise);
+    fireEvent.click(within(view).getByRole("button", { name: "Favourite" }));
+    await waitFor(() => expect(setFavourite).toHaveBeenCalledWith(world.banana.id, true));
+    fireEvent.click(within(view).getByRole("button", { name: "Back" }));
+    await screen.findByRole("dialog", { name: "Log food" });
+    await settle(client);
+    // Shown again, the lists start from the cache, the press in it.
+    const pressed = rows();
+    expect(pressed.Favourites).toEqual(["Banana", "Oats"]);
+    expect(starred("Favourites")).toEqual(["Banana", "Oats"]);
+    await act(async () => write.reject(refusedAt(500, "internal_error")));
+    await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
+    await settle(client);
+    // The order of every list is the one shown after the press. Only the star turned back.
+    expect(rows()).toEqual(pressed);
+    expect(starred("Favourites")).toEqual(["Oats"]);
+    expect(starred("Recent")).not.toContain("Banana");
+    // The next open shows the server's lists.
+    await closeAndReopen(client);
+    expect(rows().Favourites).toEqual(["Oats"]);
   });
 });
 

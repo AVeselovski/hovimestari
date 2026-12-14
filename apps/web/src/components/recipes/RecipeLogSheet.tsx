@@ -50,7 +50,7 @@ export function RecipeLogSheet({
   const tSheet = useTranslations("entries.sheet");
   const tBlock = useTranslations("log.block");
   const tRow = useTranslations("day.row");
-  const failureLine = useFailureLine("form", "save");
+  const failureLine = useFailureLine("full", "save");
   const errorCopy = useErrorCopy();
   const { today } = useToday();
   const id = useId();

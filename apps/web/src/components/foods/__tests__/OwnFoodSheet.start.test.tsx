@@ -3,7 +3,7 @@ import { createFood } from "@/lib/api/foods";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OwnFoodSheet, type OwnFoodSheetProps } from "../OwnFoodSheet";
 import { startOf } from "../ownFoodForm";
-import { detailOf, ownFood } from "./support";
+import { detailOf, ownFood, refusal } from "./support";
 
 // The own-food form opened on a start: what a barcode lookup brought back,
 // or a kept Open Food Facts product copied to the person's own foods. A value
@@ -123,6 +123,82 @@ describe("OwnFoodSheet opened on a start", () => {
     save();
     expect(await within(dialog()).findByText("Search needs two letters or digits in a row.")).toBeInTheDocument();
     expect(createFood).not.toHaveBeenCalled();
+  });
+});
+
+describe("OwnFoodSheet opened on a copy whose barcode an own food holds", () => {
+  const HINT = "Your food Rahka, first already has this barcode.";
+  const REFUSED = "One of your foods already has this barcode.";
+  const copy = { name: "Valio rahka", from: "open_food_facts", copied: true, barcodeHeldBy: "Rahka, first" } as const;
+
+  it("says under the empty Barcode field which food has the barcode, tied to the field", () => {
+    renderSheet({ start: copy });
+    expect(input("Barcode (optional)").value).toBe("");
+    const line = within(dialog()).getByText(HINT);
+    expect(input("Barcode (optional)").getAttribute("aria-describedby")).toBe(line.id);
+  });
+
+  it("stops saying the line once a barcode is typed, and says it again when the field is emptied", () => {
+    renderSheet({ start: copy });
+    type("Barcode (optional)", "6408430000258");
+    expect(within(dialog()).getByText(HINT)).toHaveAttribute("aria-hidden", "true");
+    expect(within(dialog()).getByText(HINT)).toHaveClass("invisible");
+    expect(input("Barcode (optional)").hasAttribute("aria-describedby")).toBe(false);
+    type("Barcode (optional)", "");
+    expect(within(dialog()).getByText(HINT)).not.toHaveAttribute("aria-hidden");
+    expect(within(dialog()).getByText(HINT)).not.toHaveClass("invisible");
+    expect(input("Barcode (optional)").getAttribute("aria-describedby")).toBe(`${input("Barcode (optional)").id}-line`);
+  });
+
+  it("keeps the line's room from one keystroke to the next, so the field above it never moves", () => {
+    // A long name takes the line to three rows at 320 pixels wide. The room the line keeps is what it
+    // holds: the same text in every state, drawn or not, so its height is the same in every state.
+    renderSheet({ start: copy });
+    const line = document.getElementById(`${input("Barcode (optional)").id}-line`)!;
+    const held = (): string | null => line.textContent;
+    const empty = held();
+    expect(empty).toBe(HINT);
+    type("Barcode (optional)", "6");
+    expect(document.getElementById(line.id)).toBe(line);
+    expect(held()).toBe(empty);
+    type("Barcode (optional)", "");
+    expect(held()).toBe(empty);
+  });
+
+  it("keeps the line's room under a refusal, so Save moves nothing: empty, typed, refused, emptied", async () => {
+    renderSheet({ start: { ...copy, per100g: { energyKcal: 59, proteinG: 10, carbsG: 3.6, fatG: 0.2 } } });
+    jest.mocked(createFood).mockRejectedValueOnce(refusal(409, "barcode_taken"));
+    const field = input("Barcode (optional)");
+    const line = document.getElementById(`${field.id}-line`)!;
+    const hint = (): HTMLElement => within(line).getByText(HINT);
+    expect(line.textContent).toBe(HINT);
+    type("Barcode (optional)", "6408430000258");
+    expect(hint()).toHaveAttribute("aria-hidden", "true");
+    save();
+    const refused = await within(line).findByText(REFUSED);
+    // The refusal is what the line says, and the hint still holds its room under it, hidden.
+    expect(document.getElementById(line.id)).toBe(line);
+    expect(hint()).toHaveAttribute("aria-hidden", "true");
+    expect(hint()).toHaveClass("invisible");
+    expect(refused).not.toHaveAttribute("aria-hidden");
+    expect(field).toHaveAttribute("aria-describedby", line.id);
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    type("Barcode (optional)", "");
+    expect(document.getElementById(line.id)).toBe(line);
+    expect(hint()).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("says nothing under the field when no food is named, as from a server from before the name", () => {
+    renderSheet({ start: { ...copy, barcodeHeldBy: undefined } });
+    expect(within(dialog()).queryByText(/already has this barcode/)).toBeNull();
+    expect(input("Barcode (optional)").hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("saves at once without a barcode", async () => {
+    renderSheet({ start: { ...copy, per100g: { energyKcal: 59, proteinG: 10, carbsG: 3.6, fatG: 0.2 } } });
+    save();
+    await waitFor(() => expect(createFood).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(createFood).mock.calls[0][0].barcode ?? null).toBeNull();
   });
 });
 

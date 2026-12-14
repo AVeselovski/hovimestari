@@ -134,6 +134,12 @@ async function settle(client: QueryClient): Promise<void> {
   await act(() => new Promise((r) => setTimeout(r, 50)));
 }
 
+/** Waits until no favourite mark is out and its callbacks have run, and a moment more for TanStack's notify timer. */
+async function settleMarks(client: QueryClient): Promise<void> {
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+}
+
 async function closeAndReopen(client: QueryClient): Promise<void> {
   fireEvent.keyDown(logSheet(), { key: "Escape" });
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Log food" })).toBeNull());
@@ -226,8 +232,8 @@ describe("The meal view's star", () => {
     expect(meals()[0]).toBe("Apple pie *");
   });
 
-  it("takes a meal back to its place in My meals when its mark is refused after Back", async () => {
-    renderDay();
+  it("keeps My meals in its order when a mark fails after Back: only the meal's star turns back", async () => {
+    const { client } = renderDay();
     await openLogSheet();
     await openMeal("Chicken bowl");
     const write = deferred<void>();
@@ -241,10 +247,9 @@ describe("The meal view's star", () => {
     expect(meals()).toEqual(["Apple pie *", "Chicken bowl *", "Salmon soup *", "Shake", "Zucchini bake"]);
     await act(async () => write.reject(refusedAt(500, "internal_error")));
     await waitFor(() => expect(statusLine().textContent).toBe("Could not save. Try again."));
-    // The person's own write rolled back: the list lets the row go back where the server has it.
-    await waitFor(() =>
-      expect(meals()).toEqual(["Apple pie *", "Salmon soup *", "Chicken bowl", "Shake", "Zucchini bake"]),
-    );
+    await settleMarks(client);
+    // The star turns back in place, as a mark that lands would: no row moves while the list is on screen.
+    expect(meals()).toEqual(["Apple pie *", "Chicken bowl", "Salmon soup *", "Shake", "Zucchini bake"]);
   });
 
   it("leaves the view of a meal found gone, says so, and its row is gone", async () => {

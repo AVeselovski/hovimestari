@@ -95,7 +95,7 @@ export function RecipePage({ id }: { id: string }): ReactElement {
   const client = useQueryClient();
   const toast = useToast();
   const errors = useErrorCopy();
-  const offlineLine = useFailureLine("form", "other");
+  const offlineLine = useFailureLine("full", "other");
   const offline = useKnownOffline();
   const { today } = useToday();
   const meta = useRecipeMeta();

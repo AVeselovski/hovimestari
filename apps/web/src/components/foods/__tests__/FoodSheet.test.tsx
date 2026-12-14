@@ -289,7 +289,7 @@ describe("FoodSheet, a food's detail", () => {
     await waitFor(() => expect(favouritesList).toHaveTextContent("Tap any food here or in search, then tap its star."));
   });
 
-  it("flips the favourite at once, in the detail and the favourites list, and rolls both back on a 500", async () => {
+  it("flips the favourite at once, in the detail and the favourites list, and turns both back in place on a 500", async () => {
     const mine = ownFood("Oma rahka");
     own = [mine];
     details[mine.id] = detailOf(mine);
@@ -313,9 +313,14 @@ describe("FoodSheet, a food's detail", () => {
     const favouritesList = () => screen.getByRole("region", { name: "Favourites" });
     await waitFor(() => expect(within(favouritesList()).getByText("Oma rahka")).toBeInTheDocument());
 
+    const row = () => within(favouritesList()).getByText("Oma rahka").closest("li")!;
+    expect(within(row()).getByText("Favourite")).toBeInTheDocument();
     await act(async () => answer.reject(refusal(500, "invalid_request")));
-    await waitFor(() => expect(within(favouritesList()).queryByText("Oma rahka")).not.toBeInTheDocument());
-    await openDetail("Oma rahka");
+    // The row keeps its place while the list is on screen, and only its star turns back.
+    await waitFor(() => expect(within(row()).queryByText("Favourite")).toBeNull());
+    fireEvent.click(within(row()).getByRole("button", { name: /^Oma rahka/ }));
+    await screen.findByRole("button", { name: "Back" });
+    await viewHoldPassed();
     expect(screen.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "false");
   });
 

@@ -124,8 +124,8 @@ function headOf(list: GroceryList): { id: string; from: string; to: string } {
 
 export function useGroceryActions(options: GroceryActionOptions = {}): GroceryActions {
   const client = useQueryClient();
-  const saveLine = useFailureLine("form", "save");
-  const otherLine = useFailureLine("form", "other");
+  const saveLine = useFailureLine("full", "save");
+  const otherLine = useFailureLine("full", "other");
   const offline = useKnownOffline();
   const toast = useToast();
   const { forError, forCode } = useErrorCopy();

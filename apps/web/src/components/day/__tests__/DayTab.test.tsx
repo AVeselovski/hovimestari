@@ -195,6 +195,53 @@ describe("DayTab, marking", () => {
     expect(calls[1]).toEqual(calls[0]);
   });
 
+  it("says a refused mark by its code's own line, with no Try again", async () => {
+    serve(new FakeDays([foodEntry("Quark", 250, { status: "planned" })]));
+    renderDay();
+    await screen.findByText("Quark");
+    jest.mocked(setEntriesStatus).mockRejectedValueOnce(
+      Object.assign(new Error("Request failed with status code 409"), {
+        isAxiosError: true,
+        response: { status: 409, data: { code: "entry_eaten_in_future" } },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Mark Quark eaten" }));
+    const toast = await waitFor(() => liveToast());
+    expect(toast).toHaveTextContent("Future days hold planned entries.");
+    expect(within(toast).queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it.each([
+    ["eaten", "planned", "Mark Quark eaten", "Mark Quark planned"],
+    ["planned", "eaten", "Mark Quark planned", "Mark Quark eaten"],
+  ] as const)(
+    "says it could not save a mark %s the server faulted on, and Try again resends the same request once",
+    async (_to, from, press, after) => {
+      const server = new FakeDays([foodEntry("Quark", 250, { status: from })]);
+      serve(server);
+      renderDay();
+      await screen.findByText("Quark");
+      // The mark lands, then the server faults before it answers.
+      jest.mocked(setEntriesStatus).mockImplementationOnce(async (ids, status) => {
+        server.status(ids, status);
+        throw Object.assign(new Error("Request failed with status code 500"), {
+          isAxiosError: true,
+          response: { status: 500, data: { code: "internal_error" } },
+        });
+      });
+      fireEvent.click(screen.getByRole("button", { name: press }));
+      const toast = await waitFor(() => liveToast());
+      expect(toast).toHaveTextContent("Could not save. Try again.");
+      expect(toast).not.toHaveTextContent("Could not confirm");
+      fireEvent.click(within(toast).getByRole("button", { name: "Try again" }));
+      await waitFor(() => expect(within(rowOf("Quark")).getByRole("button", { name: after })).toBeInTheDocument());
+      const calls = jest.mocked(setEntriesStatus).mock.calls;
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toEqual(calls[0]);
+      expect(screen.getAllByText("Quark")).toHaveLength(1);
+    },
+  );
+
   it("sends nothing while known offline, and says so", async () => {
     serve(new FakeDays([foodEntry("Quark", 250, { status: "planned" })]));
     renderDay();

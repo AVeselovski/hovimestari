@@ -1,6 +1,12 @@
-import { sql, type SQL } from "drizzle-orm";
+import { desc, sql, type SQL } from "drizzle-orm";
 import { foods } from "../db/schema/index.js";
 import { readingsOf, upcEOf } from "../lib/openFoodFacts/gtin.js";
+
+/**
+ * Which own food a barcode finds when several hold a form of it: the one changed last, then the higher id.
+ * A lookup and a food's detail name the same food by it.
+ */
+export const ownFoodScanOrder = [desc(foods.updatedAt), desc(foods.id)] as const;
 
 /** A barcode column or value padded to 14 digits, the form every GTIN form of one code shares. */
 export const padded = (column: SQL | typeof foods.barcode): SQL => sql`lpad(${column}, 14, '0')`;

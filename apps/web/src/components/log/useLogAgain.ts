@@ -22,8 +22,9 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 //   the sheet slides out, and the closing sheet swallows a second tap.
 // - A failure keeps the sheet open and says so on the header's status line,
 //   for 6 seconds or until the next press or keystroke: "You are offline."
-//   when nothing was sent, "Could not confirm. Try again." when the add may
-//   have landed, else the refusal's copy. A food, meal or recipe that is gone goes to
+//   when nothing was sent, "Could not save. Try again." for a server fault,
+//   "Could not confirm. Try again." when no answer came, else the refusal's
+//   copy. A food, meal or recipe that is gone goes to
 //   `onGone`.
 // - An add that may have landed keeps its id for six seconds, as long as its
 //   line shows at most (the add path holds it, lib/pendingIds.ts), so
@@ -92,7 +93,7 @@ export function useLogAgain({
   staysBusy = true,
   onHeld,
 }: UseLogAgainOptions): LogAgain {
-  const failureLine = useFailureLine("status", "other");
+  const failureLine = useFailureLine("short", "save");
   const client = useQueryClient();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const busyRef = useRef(false);

@@ -17,7 +17,7 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { useArmedAfterChange } from "@/hooks/useArmedAfterChange";
 import type { AddDone, EntryActions } from "@/hooks/useEntryActions";
-import { useErrorCopy } from "@/hooks/useErrorCopy";
+import { useFailureLine } from "@/hooks/useFailureLine";
 import { useListLeftOut } from "@/hooks/useListLeftOut";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { formatKcal } from "@/lib/foodFormat";
@@ -127,7 +127,7 @@ export function GapSection({ day, actions, onOpenItem, onFillDays, onLeftOut }: 
   const tFoods = useTranslations("foods.sheet");
   const client = useQueryClient();
   const toast = useToast();
-  const errorCopy = useErrorCopy();
+  const toastLine = useFailureLine("full", "save");
   const date = day.date;
   const gap = day.gap;
 
@@ -225,19 +225,21 @@ export function GapSection({ day, actions, onOpenItem, onFillDays, onLeftOut }: 
     (_text: string, failure: LogAgainFailure) => {
       release();
       const { error, retry } = failure;
-      if (error instanceof OfflineError) toast.show({ message: tToast("offline") });
-      else if (unconfirmed(error)) {
-        // Try again is a press of "+" from the toast: the rows wait for its answer as for the first.
-        // While writes wait or another add is out it sends nothing, as "+" does, so it takes no press away.
-        const again = (): void => {
-          if (holdingRef.current || busyRef.current) return;
-          disarm();
-          retry();
-        };
-        toast.show({ message: tToast("unconfirmed"), action: { label: tToast("retry"), onPress: again } });
-      } else toast.show({ message: errorCopy.forError(error) });
+      // Try again is a press of "+" from the toast: the rows wait for its answer as for the first.
+      // While writes wait or another add is out it sends nothing, as "+" does, so it takes no press away.
+      const again = (): void => {
+        if (holdingRef.current || busyRef.current) return;
+        disarm();
+        retry();
+      };
+      // The line words every failure. Try again is offered where the request went out and may not have landed.
+      const mayRetry = !(error instanceof OfflineError) && unconfirmed(error);
+      toast.show({
+        message: toastLine(error),
+        action: mayRetry ? { label: tToast("retry"), onPress: again } : undefined,
+      });
     },
-    [disarm, errorCopy, release, tToast, toast],
+    [disarm, release, tToast, toast, toastLine],
   );
   const statusAt = useCallback(() => "planned" as const, []);
   const again = useLogAgain({

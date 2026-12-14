@@ -15,7 +15,7 @@ import { foodFilterWhere } from "../foodFilter.js";
 import { byName, displayName, portionOf, summaryColumns, summaryOf } from "../foodRows.js";
 import { portionVisibleTo, visibleFood, visibleTo } from "../foodScope.js";
 import { NEAR_BELOW, nearQuery, searchQuery, searchWords, type SearchScope } from "../foodSearch.js";
-import { barcodeIsAnyFormOfStored } from "../ownBarcode.js";
+import { barcodeIsAnyFormOfStored, ownFoodScanOrder } from "../ownBarcode.js";
 import type { ReadContext } from "./context.js";
 import { lastAmountsOf } from "./log.js";
 
@@ -133,12 +133,13 @@ export async function portionsOf(ctx: ReadContext, foodId: string): Promise<Port
 }
 
 /**
- * Whether one of the user's own foods has `barcode` in any of its forms, by the rule a lookup finds an own food by
- * (`barcodeIsAnyFormOf`). A deleted own food has let its barcode go.
+ * The user's own food that has `barcode` in any of its forms, by the rule a lookup finds an own food by
+ * (`barcodeIsAnyFormOf`), or null. When two hold it in two digit forms, the one a scan finds: changed last, then the
+ * greater id. A deleted own food has let its barcode go.
  */
-async function ownFoodHas(ctx: ReadContext, barcode: string): Promise<boolean> {
+async function ownFoodWith(ctx: ReadContext, barcode: string): Promise<{ id: string; name: string } | null> {
   const [own] = await ctx.db
-    .select({ id: foods.id })
+    .select({ id: foods.id, name: displayName(ctx.userId) })
     .from(foods)
     .where(
       and(
@@ -148,13 +149,15 @@ async function ownFoodHas(ctx: ReadContext, barcode: string): Promise<boolean> {
         barcodeIsAnyFormOfStored(barcode),
       ),
     )
+    .orderBy(...ownFoodScanOrder)
     .limit(1);
-  return own !== undefined;
+  return own ?? null;
 }
 
 /**
  * One food with its portions and the amount the user last ate of it, and whether one of the user's own foods
- * already has its barcode (`barcodeInOwnFood`), so a copy of it can leave the barcode out. An unknown id, a
+ * already has its barcode (`barcodeInOwnFood`) and which one (`ownFoodWithBarcode`), so a copy of it can leave the
+ * barcode out and say why. An unknown id, a
  * malformed one and another user's own food all answer 404 `food_not_found`, so a response never tells that a
  * food exists. A retired food is still readable.
  */
@@ -173,15 +176,16 @@ export async function getFood(ctx: ReadContext, id: string): Promise<FoodDetail>
   if (!row) throw appError("food_not_found", 404);
   const summary = summaryOf(row);
   const { barcode } = row;
-  const [barcodeInOwnFood, portions, lastAmounts] = await Promise.all([
-    summary.source !== "user" && barcode !== null ? ownFoodHas(ctx, barcode) : false,
+  const [ownFoodWithBarcode, portions, lastAmounts] = await Promise.all([
+    summary.source !== "user" && barcode !== null ? ownFoodWith(ctx, barcode) : null,
     portionsOf(ctx, id),
     lastAmountsOf(ctx.db, ctx.userId, [id]),
   ]);
   return {
     ...summary,
     barcode,
-    barcodeInOwnFood,
+    barcodeInOwnFood: ownFoodWithBarcode !== null,
+    ownFoodWithBarcode,
     fineli:
       row.fineliId === null ? null : { id: row.fineliId, type: row.fineliType ?? "", process: row.fineliProcess ?? "" },
     portions,
