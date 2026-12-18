@@ -1554,3 +1554,26 @@
 [validator DONE] (2026-12-13T23:00:00Z) logged by frontend-engineer, run time not recorded; confirmation on 2779e43: PASS WITH FINDINGS (refused Barcode gives up the hint's room, two Try again decisions untested, a measurement note in the log sheet doc)
 [frontend-engineer STARTED] (2026-12-13T22:51:46Z) follow-up on 2779e43: refused Barcode keeps the hint's room (N1), Try again decision tests (N2)
 [frontend-engineer DONE] (2026-12-13T23:08:33Z) refused Barcode keeps the hint's room (0 px empty/typed/refused/emptied at 320/375/390/1280), log-sheet doc nit, refused mark and offline gap Try again tests; web 3520 green
+[architect STARTED] (2026-12-18T17:17:37Z) Design: edit a logged batch (cook) from the entry sheet
+[architect DONE] (2026-12-18T17:25:52Z) Design doc docs/design/edit-logged-batch.md: PUT /cooks/:id, update_cook, Edit batch in the entry sheet opening the batch sheet in edit mode
+[backend-engineer STARTED] (2026-12-18T17:29:28Z) Slice 1 of edit-logged-batch: types, migration 0020, updateCook, PUT /cooks/:id, update_cook tool, docs
+[backend-engineer DONE] (2026-12-18T17:51:17Z) Slice 1 built: shapes, migration 0020, updateCook and PUT /cooks/:id, restore takes the batch basis, update_cook with cook.changed, docs and re-stamps. Backend 2037 tests, types 593, smoke 121 checks
+[validator DONE] (2026-12-18T18:00:00Z) backend half of edit-logged-batch at 4fce050: PASS WITH FINDINGS (time approximate, ran between about 17:51Z and 18:00Z, line written by backend-engineer)
+[reviewer DONE] (2026-12-18T18:00:00Z) backend half of edit-logged-batch at 4fce050: PASS WITH FINDINGS (time approximate, ran between about 17:51Z and 18:00Z, line written by backend-engineer)
+[backend-engineer STARTED] (2026-12-18T18:02:17Z) fix batch A to J on edit-logged-batch backend
+[backend-engineer DONE] (2026-12-18T18:23:48Z) fix batch A to J done: unchanged-decision tests, fromLineId as hint (unchanged), lock-mode race test, deleted recipe, checkCookLines, rules text 11,988/3,479, restore rule home, replay shape, TODO; backend 2050 tests green
+[frontend-engineer STARTED] (2026-12-18T17:32:20Z) Slice 2 of edit-logged-batch: Edit batch in the entry sheet, batch sheet edit mode, Activity text
+[frontend-engineer DONE] (2026-12-18T18:08:47Z) Edit batch on the entry sheet and the batch sheet's edit mode, Activity text, docs. Gates green, measured at 320/375/390/1280.
+[frontend-engineer STARTED] (2026-12-18T18:26:38Z) Fix batch for Edit batch: docs, tests, copy, refactors in CookSheet, EntrySheet, cookDraft, useCookActions
+[validator DONE] (2026-12-18T18:24:30Z) frontend half of Edit batch at 947da94: code passes, FAIL on docs (features.md page line, settings.md Activity text), one surviving mutation (written by frontend-engineer from the validator's own log)
+[reviewer DONE] (2026-12-18T18:35:00Z, approximate) frontend half of Edit batch at 947da94: PASS WITH FINDINGS (written by frontend-engineer)
+[frontend-engineer DONE] (2026-12-18T18:43:20Z) Edit batch fix batch items 1-15 done (16 skipped as decided); web 3584 tests green, appRules 49 green; box and footer hold at 320/390; new line above Save wraps to 2 lines at 320
+[frontend-engineer STARTED] (2026-12-18T18:54:47Z) last fix batch for Edit batch: busy button, footer sentence, unchanged toast, docs, TODO
+[ui-validator DONE] (2026-12-18T18:50:00Z, approximate) Edit batch at 2ce71ce: PASS WITH FINDINGS (written by frontend-engineer)
+[frontend-engineer DONE] (2026-12-18T19:13:22Z) last fix batch items 1-6 done; web 3585 tests green; footer note one line at 320 (short wording), box and buttons hold
+[reviewer DONE] (2026-12-18T19:00:00Z, approximate) confirm round of the Edit batch change at 66da26f: PASS WITH FINDINGS, fromLineId hint recorded as a line change and cleared by update_cook (written by backend-engineer)
+[backend-engineer STARTED] (2026-12-18T19:03:34Z) cook edit: fromLineId hint is not a line change; update_cook keeps stored hints for lines sent by id
+[backend-engineer DONE] (2026-12-18T19:10:49Z) fromLineId hint: not a recorded line change, update_cook keeps stored hints by line id; backend 2054 tests green (159 suites), types 594, mcp:smoke 121 checks
+[documentation-specialist STARTED] (2026-12-18T19:15:07Z) review docs for editing a logged batch
+[documentation-specialist DONE] (2026-12-18T19:17:01Z) batch-edit docs reviewed: food kept on a changed batch, days.md pointer, two README lines, options and recommendations on two TODO decisions, restamped; docs:check 0, appRules 49 passed
+[reviewer DONE] (2026-12-18T19:25:14Z, approximate) last review of the two late fix batches (66da26f...0cb900f): PASS WITH FINDINGS, two minors filed in TODO.md
