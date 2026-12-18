@@ -47,3 +47,5 @@
 - [Offline strip at the bottom](offline_strip_bottom.md): the toasts line and box, the 34 px height budget against the recipe page end room, sheets hiding it on a phone, summary-stays term, the marked-node sweep.
 - [Day tweaks round](day_tweaks.md): the heading pair widths at 320, the fill repeat note room beside Swap and its two-line limit, no-break count, before layouts rebuilt in the page, tail cutting JSON.
 - [Fault lines, held star, barcode hint](fault_star_hint.md): marks and adds are saves, roll-back in place via useHeldList left, no keepRow, Library unaffected, OFF food by SQL, sweeps flipping seed state.
+- [Edit batch web](edit_batch_web.md): lines go back in stored order with stored fromLineId, CookSheet line budget, uuid portion ids, jest regex paths, keyboard tap needs the field in view, CORS on PUT stubs.
+- [Edit batch fix round](edit_batch_fix_round.md): literal t() keys for the orphan sweep, an unreachable guard's red-first test, the fake PUT's line comparison, parallel measuring ports, decided copy that wraps.
