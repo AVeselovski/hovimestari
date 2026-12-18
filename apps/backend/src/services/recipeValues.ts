@@ -11,6 +11,7 @@ import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { cooks, foods, recipeIngredients, recipes } from "../db/schema/index.js";
 import type { Db, Tx } from "../db/types.js";
 import { AppError, appError } from "../lib/errors.js";
+import { isUuid } from "../lib/isUuid.js";
 import { displayName } from "./foodRows.js";
 import { visibleTo } from "./foodScope.js";
 import type { ReadContext } from "./reads/context.js";
@@ -329,4 +330,32 @@ export async function readCookForEntry(tx: Tx, ctx: ReadContext, recipeId: strin
     .for("share");
   if (!cook) throw appError("cook_not_found", 404);
   return cookBasisOf(cook);
+}
+
+/**
+ * The user's cook `cookId` held FOR NO KEY UPDATE, after its recipe FOR
+ * SHARE, a hidden recipe too: a batch of a deleted recipe is still the day's
+ * record. Unknown, another user's, or purged meanwhile: 404 `cook_not_found`.
+ */
+export async function lockCookForEdit(tx: Tx, ctx: ReadContext, cookId: string): Promise<typeof cooks.$inferSelect> {
+  if (!isUuid(cookId)) throw appError("cook_not_found", 404);
+  const [found] = await tx
+    .select({ recipeId: cooks.recipeId })
+    .from(cooks)
+    .where(and(eq(cooks.id, cookId), eq(cooks.userId, ctx.userId)));
+  if (!found) throw appError("cook_not_found", 404);
+  // A recipe's hard delete cascades its cooks, so a recipe gone means the batch is gone.
+  const [recipe] = await tx
+    .select({ id: recipes.id })
+    .from(recipes)
+    .where(and(eq(recipes.id, found.recipeId), eq(recipes.userId, ctx.userId)))
+    .for("share");
+  if (!recipe) throw appError("cook_not_found", 404);
+  const [cook] = await tx
+    .select()
+    .from(cooks)
+    .where(and(eq(cooks.id, cookId), eq(cooks.userId, ctx.userId)))
+    .for("no key update");
+  if (!cook) throw appError("cook_not_found", 404);
+  return cook;
 }

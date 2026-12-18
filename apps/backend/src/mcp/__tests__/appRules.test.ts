@@ -113,7 +113,7 @@ describe("APP_RULES", () => {
 
   it("says the person can read every change in Settings, where the record's screen is", () => {
     expect(WRITE_RULES).toContain(
-      "7. Everything you change is recorded in the app under this connection's name, and the person can read it in Settings.",
+      "7. Everything you change is recorded in the app under this connection's name, readable in Settings.",
     );
   });
 
@@ -121,7 +121,7 @@ describe("APP_RULES", () => {
     expect(WRITE_RULES).toContain(
       "add and change the person's own foods and portions, save, change and archive saved meals, create, change, tag, archive and log recipes and log a batch, mark foods, meals and recipes as favourites, change targets, the grocery list and what the gap's list leaves out.",
     );
-    expect(WRITE_RULES).toContain("Values the person reads from a label go in with create_own_food.");
+    expect(WRITE_RULES).toContain("Values read from a label go in with create_own_food.");
     expect(WRITE_RULES).toContain("Set them only with the numbers the person gave, from the date they gave");
     expect(WRITE_RULES).not.toContain("does not change them");
   });
@@ -170,13 +170,17 @@ describe("APP_RULES", () => {
     expect(APP_RULES).not.toContain("cannot be put on a day");
   });
 
-  it("says a cook's entries keep the cook's figures, and asks for a batch through log_cook with fromLineId", () => {
-    expect(APP_RULES).toContain("Editing a food or the recipe does not change a cook or its entries.");
+  it("says a cook's entries keep the cook's figures until its lines or servings change, and asks for a batch through log_cook and update_cook with fromLineId", () => {
+    expect(APP_RULES).toContain(
+      "They are worked out from its foods as they are then, when the cook is logged or its lines or servings change.",
+    );
+    expect(APP_RULES).toContain("That reaches all its entries, past ones too. Editing a food or the recipe does not.");
+    expect(APP_RULES).not.toContain("when the cook is logged or changed");
     expect(APP_RULES).toContain("On screen this is Log a batch.");
     expect(APP_RULES).toContain("A batch is logged whether it differs from the recipe or was made as written");
     expect(APP_RULES).toContain("A copy of an entry from a cook plans its recipe again");
     expect(WRITE_RULES).toContain(
-      "9. Log a batch with log_cook, changed or as written. Plain servings go in with log_recipe.",
+      "9. Log a batch with log_cook, changed or as written, and change one with update_cook. Plain servings go in with log_recipe.",
     );
     expect(WRITE_RULES).toContain("Give each line from the recipe its fromLineId from get_recipe");
     expect(WRITE_RULES).toContain("Change the recipe only when the person asks.");

@@ -1,7 +1,12 @@
 import { uuid } from "@/components/foods/__tests__/support";
 import {
+  cookDiff,
   entryFigures,
   recipeBasis,
+  type Cook,
+  type CookLine,
+  type DiffLine,
+  type Entry,
   type Figures,
   type FineliPortionUnit,
   type IngredientUnit,
@@ -114,4 +119,60 @@ export function shakshuka(overrides: Partial<Recipe> = {}): Recipe {
     ],
     overrides,
   );
+}
+
+/** A recipe or batch line as `cookDiff` reads it. */
+export const diffLine = (line: RecipeLine): DiffLine => ({
+  id: line.id,
+  foodId: line.food?.id ?? null,
+  grams: line.grams,
+  written: line.written,
+  name: line.food === null ? line.name : null,
+});
+
+/**
+ * A logged batch of `recipe` as `GET /cooks/:id` answers it: its own lines,
+ * each a fixture line with the recipe line it started as, its figures from
+ * `recipeBasis` and what it changed from `cookDiff`, as the server works them out.
+ */
+export function cookOf(
+  recipe: Recipe,
+  lines: readonly { line: FixtureLine | RecipeLine; from: string | null; id?: string }[],
+  {
+    servings = recipe.servings,
+    date = "2026-11-21",
+    entries = [],
+    id = uuid(),
+  }: Partial<{
+    servings: number;
+    date: string;
+    entries: Entry[];
+    id: string;
+  }> = {},
+): Cook {
+  const built: CookLine[] = lines.map(({ line, from, id: lineId }, i) => ({
+    ...("position" in line ? { ...line, position: i } : lineOf(line, i, lineId)),
+    fromLineId: from,
+  }));
+  const basis = recipeBasis(
+    built.flatMap((l) => (l.food && l.grams !== null ? [{ per100g: l.food.per100g, grams: l.grams }] : [])),
+    servings,
+  );
+  return {
+    id,
+    recipe: { id: recipe.id, name: recipe.name, servings: recipe.servings, deleted: recipe.deleted },
+    date,
+    servings,
+    lines: built,
+    perServing: entryFigures(basis, { per: "serving", count: 1 }),
+    whole: entryFigures(basis, { per: "serving", count: servings }),
+    basis,
+    diff: cookDiff(
+      recipe.lines.map(diffLine),
+      recipe.servings,
+      built.map((l) => ({ ...diffLine(l), fromLineId: l.fromLineId })),
+      servings,
+    ),
+    entries,
+  };
 }

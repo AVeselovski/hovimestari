@@ -2,12 +2,14 @@ import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { deferred } from "@/__tests__/helpers/queryClient";
 import { TODAY } from "@/components/day/__tests__/support";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, useOptionalAuth } from "@/contexts/AuthContext";
+import { getCook } from "@/lib/api/cooks";
 import { getRecipe } from "@/lib/api/recipes";
-import type { Recipe } from "@hovimestari/types";
+import { readRecipeForForm } from "@/lib/recipeRead";
+import type { Cook, Recipe } from "@hovimestari/types";
 import { act, renderHook } from "@testing-library/react";
 import { useCookSheet, type CookSheetOptions } from "../useCookSheet";
-import { shakshuka } from "./recipeFixtures";
+import { cookOf, shakshuka } from "./recipeFixtures";
 import { refusedAt } from "./recipeServer";
 
 // ---------------------------------------------------------------------------
@@ -20,8 +22,13 @@ import { refusedAt } from "./recipeServer";
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/" }));
 jest.mock("@/contexts/AuthContext");
 jest.mock("@/lib/api/recipes", () => ({ getRecipe: jest.fn() }));
+jest.mock("@/lib/api/cooks", () => ({ getCook: jest.fn() }));
+jest.mock("@/lib/recipeRead", () => {
+  const actual = jest.requireActual("@/lib/recipeRead");
+  return { ...actual, readRecipeForForm: jest.fn(actual.readRecipeForForm) };
+});
 
-const actions = { logCook: jest.fn(), holding: false };
+const actions = { logCook: jest.fn(), saveCook: jest.fn(), holding: false };
 let recipe: Recipe;
 let opener: HTMLButtonElement;
 
@@ -116,5 +123,61 @@ describe("useCookSheet", () => {
     await tick();
     expect(second.onReadFailed).not.toHaveBeenCalled();
     expect(second.mayOpen).not.toHaveBeenCalled();
+  });
+
+  describe("Edit batch", () => {
+    const pressEdit = (hook: ReturnType<typeof mount>, cookId: string) =>
+      act(() => hook.result.current.open(opener, { recipeId: recipe.id, cookId, day: TODAY }));
+
+    it("reads the recipe and the batch side by side, and opens once both have answered", async () => {
+      const cook: Cook = cookOf(
+        recipe,
+        recipe.lines.map((line) => ({ line, from: line.id })),
+      );
+      const heldRecipe = deferred<Recipe>();
+      const heldCook = deferred<Cook>();
+      jest.mocked(getRecipe).mockReturnValue(heldRecipe.promise);
+      jest.mocked(getCook).mockReturnValue(heldCook.promise);
+      const hook = mount();
+      pressEdit(hook, cook.id);
+      // Both are asked at once, not one after the other.
+      expect(getRecipe).toHaveBeenCalledTimes(1);
+      expect(getCook).toHaveBeenCalledWith(cook.id);
+      await act(async () => heldRecipe.resolve(recipe));
+      await tick();
+      expect(hook.result.current.isOpen).toBe(false);
+      expect(hook.result.current.reading).toBe(true);
+      await act(async () => heldCook.resolve(cook));
+      await tick();
+      expect(hook.result.current.isOpen).toBe(true);
+      expect(hook.result.current.sheet?.props).toMatchObject({ cook, recipe });
+    });
+
+    it("opens nothing when the batch cannot be read, and says why to the host", async () => {
+      jest.mocked(getRecipe).mockResolvedValue(recipe);
+      jest.mocked(getCook).mockRejectedValueOnce(refusedAt(404, "cook_not_found"));
+      const hook = mount();
+      pressEdit(hook, "5a0b0c0d-0000-4000-8000-0000000000e1");
+      await tick();
+      expect(hook.result.current.isOpen).toBe(false);
+      expect(hook.onReadFailed).toHaveBeenCalledTimes(1);
+      expect(hook.onReadFailed.mock.calls[0][0]).toBe("This batch is no longer there. Close this and open it again.");
+    });
+
+    it("treats a batch with no answer as a failed read, and never opens the sheet to log a new batch", async () => {
+      // Offline the batch is not read. Today the recipe is not either, so this case needs a read that
+      // answers a recipe offline: the guard must hold whatever the recipe read does.
+      jest.mocked(useAuth).mockReturnValue(fakeAuth("offline"));
+      jest.mocked(useOptionalAuth).mockReturnValue(fakeAuth("offline"));
+      jest.mocked(readRecipeForForm).mockResolvedValueOnce(recipe);
+      const hook = mount();
+      pressEdit(hook, "5a0b0c0d-0000-4000-8000-0000000000e1");
+      await tick();
+      expect(getCook).not.toHaveBeenCalled();
+      expect(hook.result.current.isOpen).toBe(false);
+      expect(hook.result.current.sheet).toBeNull();
+      expect(hook.onReadFailed).toHaveBeenCalledTimes(1);
+      expect(hook.result.current.reading).toBe(false);
+    });
   });
 });

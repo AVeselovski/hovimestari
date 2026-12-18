@@ -14,7 +14,7 @@ import {
 } from "@hovimestari/types";
 import type { useTranslations } from "next-intl";
 import { groceryChangeText } from "./groceryChangeText";
-import { cookChangeLines, recipeChangeLines } from "./recipeChangeText";
+import { cookChangeLines, cookEditLines, recipeChangeLines } from "./recipeChangeText";
 
 // ---------------------------------------------------------------------------
 // One change in a connection's record, as the Activity sheet reads it: a
@@ -394,6 +394,21 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
           batchLine(s, t),
           ...s.entries.map((e) => cookEntryLine(e, words)),
           ...cookChangeLines(s.changes, s.lineNotes, words),
+        ],
+      };
+    }
+    case "cook.changed": {
+      const s = of(summary, "cook_change");
+      if (!s) return unreadable(t);
+      const date = formatDay(s.date);
+      const moved = s.changes.find((c) => c.field === "date");
+      return {
+        headline: t("headline.cookChanged", { name: s.recipeName }),
+        lines: [
+          line([moved ? t("part.batchMadeWas", { date, from: formatDay(moved.from) }) : t("part.batchMade", { date })]),
+          ...cookEditLines(s.changes, words),
+          // Every entry from the batch, with its figures after the change: none was already on its day.
+          ...s.entries.map((e) => cookEntryLine({ ...e, attached: false }, words)),
         ],
       };
     }

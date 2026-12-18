@@ -182,6 +182,13 @@ export const refusalLine = `${errorTextClass} md:min-h-10`;
 export const footerRefusal = `${refusalLine} mb-2 max-md:empty:mb-0`;
 
 /**
+ * What the footer's refusal line holds while no refusal stands there, such as
+ * what Save reaches (`FormError note`). In ink, the refusal's size and room,
+ * so a refusal that takes its place, and the note coming back, move nothing.
+ */
+export const footerNote = "text-sm text-ink md:min-h-10 mb-2";
+
+/**
  * A confirm dialog's refusal, in its footer above the buttons. It keeps no
  * room at any width while empty, so a dialog at rest is as it always is. On
  * a phone the footer grows upward into the held sheet, so the line is in

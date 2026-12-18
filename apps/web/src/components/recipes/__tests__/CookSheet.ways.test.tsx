@@ -10,13 +10,15 @@ import { TodayProvider } from "@/components/targets/TodayProvider";
 import { ToastProvider, ToastRegion } from "@/components/ui/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
-import { createCook } from "@/lib/api/cooks";
+import { createCook, getCook, updateCook } from "@/lib/api/cooks";
+import { getDay } from "@/lib/api/days";
 import { getRecipe } from "@/lib/api/recipes";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
 import { queryKeys } from "@/lib/queryKeys";
 import { recipeSummaryOf } from "@/lib/recipeCache";
-import type { Day, Entry, Recipe } from "@hovimestari/types";
+import type { Cook, CookBody, Day, Entry, Recipe } from "@hovimestari/types";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { draftLineOf, lineBodyOf } from "../recipeDraft";
 import { RecipePage } from "../RecipePage";
 import { FakeCooks, serveCooks } from "./cookServer";
 import { shakshuka } from "./recipeFixtures";
@@ -39,7 +41,7 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 jest.mock("@/contexts/AuthContext");
-jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn() }));
+jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn(), getCook: jest.fn(), updateCook: jest.fn() }));
 jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
 // "From your library" reads the fake's own list (`serve()`).
 jest.mock("@/lib/api/gap", () => ({ getSuggestions: jest.fn() }));
@@ -170,6 +172,9 @@ describe("Log a batch from an entry on the Day tab", () => {
     expect(sheet).toHaveAccessibleName("A batch of Shakshuka");
     expect(dialogs()).toHaveLength(2);
     expect(within(sheet).getByLabelText("Made on")).toHaveValue(TODAY);
+    // Logging a batch keeps its footer as it was: no line above Log until a refusal.
+    expect(sheet.querySelector("[data-sheet-footer] [data-form-error]")).toBeEmptyDOMElement();
+    expect(within(sheet).getByRole("button", { name: "Log" })).not.toHaveAttribute("aria-describedby");
 
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("checkbox", { name: "Tue 17 Nov · 1 serving" }));
@@ -359,7 +364,9 @@ describe("Log a batch from an entry on the Day tab", () => {
     renderDay();
     const entrySheet = await openEntry("Shakshuka");
     const row = entrySheet.querySelector<HTMLElement>("[data-recipe-actions]")!;
-    expect([...row.children].map((c) => c.textContent)).toEqual(["Open recipe", "Log a batch"]);
+    expect(row.children).toHaveLength(2);
+    expect(row.children[0]).toHaveAccessibleName("Open recipe");
+    expect(row.children[1]).toHaveAccessibleName("Log a batch");
     const why = entrySheet.querySelector<HTMLElement>("[data-open-recipe-why]")!;
     // Under the row, not in it: the line showing moves neither action.
     expect(row.contains(why)).toBe(false);
@@ -382,6 +389,158 @@ describe("Log a batch from an entry on the Day tab", () => {
     expect(within(entrySheet).getByRole("link", { name: "Open recipe" })).toBeInTheDocument();
     expect(within(entrySheet).queryByRole("button", { name: "Log a batch" })).toBeNull();
     expect(entrySheet.querySelector("[data-entry-batch]")).toBeNull();
+  });
+});
+
+describe("Edit batch from a serving of a batch on the Day tab", () => {
+  /** Logs a batch of the recipe as written, made today, through the fake, over `entries`: it takes the recipe's. */
+  function loggedOver(entries: Entry[]): Cook {
+    world(entries);
+    const id = "5a0b0c0d-0000-4000-8000-0000000000d1";
+    cooks.create({
+      id,
+      recipeId: recipe.id,
+      date: TODAY,
+      servings: recipe.servings,
+      lines: recipe.lines.map((l) => ({ ...lineBodyOf(draftLineOf(l, true)), fromLineId: l.id })),
+      attach: entries.filter((e) => e.kind === "recipe").map((e) => e.id),
+      add: [],
+      attachStatus: [],
+    } as CookBody);
+    return cooks.get(id);
+  }
+
+  async function pressEditBatch(entrySheet: HTMLElement): Promise<HTMLElement> {
+    fireEvent.click(within(entrySheet).getByRole("button", { name: "Edit batch" }));
+    await waitFor(() => expect(cookSheet()).not.toBeNull());
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    return cookSheet()!;
+  }
+
+  it("puts the batch line on its own line above one row of Open recipe and Edit batch, and dims Edit batch while the sheet has changes", async () => {
+    loggedOver([serving(TODAY)]);
+    renderDay();
+    const entrySheet = await openEntry("Shakshuka");
+    const row = entrySheet.querySelector<HTMLElement>("[data-recipe-actions]")!;
+    expect(row.children).toHaveLength(2);
+    expect(row.children[0]).toHaveAccessibleName("Open recipe");
+    expect(row.children[1]).toHaveAccessibleName("Edit batch");
+    const batch = entrySheet.querySelector<HTMLElement>("[data-entry-batch]")!;
+    expect(batch).toHaveTextContent("From the batch made on Mon 16 Nov.");
+    expect(row.contains(batch)).toBe(false);
+    expect(batch.nextElementSibling).toBe(row);
+    expect(within(entrySheet).queryByRole("button", { name: "Log a batch" })).toBeNull();
+
+    fireEvent.change(within(entrySheet).getByLabelText("Servings", { selector: "input" }), { target: { value: "2" } });
+    const button = within(entrySheet).getByRole("button", { name: "Edit batch" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription("Save or cancel first.");
+    // The batch line stays where it was: nothing in the block above the date comes or goes.
+    expect(entrySheet.querySelector("[data-entry-batch]")).toBe(batch);
+    fireEvent.click(button);
+    await act(async () => {});
+    expect(getCook).not.toHaveBeenCalled();
+    expect(cookSheet()).toBeNull();
+  });
+
+  it("reads the batch, saves it in one request, closes both sheets, and every day with a serving from it shows the new figures from the answer", async () => {
+    const today = serving(TODAY);
+    const tomorrow = serving(TOMORROW);
+    const cook = loggedOver([foodEntry("Quark", 250), today, tomorrow]);
+    const { client } = renderDay();
+    const entrySheet = await openEntry("Shakshuka");
+    const sheet = await pressEditBatch(entrySheet);
+    expect(getCook).toHaveBeenCalledTimes(1);
+    expect(dialogs()).toHaveLength(2);
+    expect(sheet).toHaveAccessibleName("A batch of Shakshuka");
+    expect(within(sheet).getByLabelText("It gave", { selector: "input" })).toHaveValue("2");
+    expect(within(sheet).getByRole("button", { name: "Save" })).toHaveAccessibleDescription(
+      "Saving changes all its servings.",
+    );
+
+    const reads = jest.mocked(getDay).mock.calls.length;
+    fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(dialogs()).toHaveLength(0));
+    expect(updateCook).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(updateCook).mock.calls[0][0]).toBe(cook.id);
+    expect(liveToast()).toHaveTextContent("Saved the batch of Shakshuka.");
+
+    const held = days.entries.find((e) => e.id === today.id)!;
+    expect(held.figures).not.toEqual(today.figures);
+    await waitFor(() => expect(rowShows("Shakshuka")).toEqual(rowOfServer(held, "1 serving · batch with changes")));
+    // The other day is in the cache from the same answer, both readings as the server holds them.
+    const cached = client.getQueryData<Day>(queryKeys.day(TOMORROW))!;
+    expect(cached.entries.map((e) => e.figures)).toEqual([days.entries.find((e) => e.id === tomorrow.id)!.figures]);
+    expect(cached.withPlan.figures).toEqual(days.day(TOMORROW).withPlan.figures);
+    expect(cached.eaten.figures).toEqual(days.day(TOMORROW).eaten.figures);
+    expect(
+      jest
+        .mocked(getDay)
+        .mock.calls.slice(reads)
+        .map(([date]) => date),
+    ).not.toContain(TOMORROW);
+  });
+
+  it("goes back to the entry's sheet on Cancel with focus on Edit batch, and reads the batch again for the next press", async () => {
+    loggedOver([serving(TODAY)]);
+    renderDay();
+    const entrySheet = await openEntry("Shakshuka");
+    const sheet = await pressEditBatch(entrySheet);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(cookSheet()).toBeNull());
+    expect(within(entrySheet).getByRole("button", { name: "Edit batch" })).toHaveFocus();
+    await pressEditBatch(entrySheet);
+    expect(getCook).toHaveBeenCalledTimes(2);
+    expect(updateCook).not.toHaveBeenCalled();
+  });
+
+  it("offers Edit batch on a serving whose recipe was deleted since", async () => {
+    const entry = serving(TODAY);
+    loggedOver([entry]);
+    days.entries[0].recipe = { id: recipe.id, archived: false, deleted: true };
+    renderDay();
+    const entrySheet = await openEntry("Shakshuka");
+    expect(within(entrySheet).getByRole("button", { name: "Edit batch" })).toBeInTheDocument();
+  });
+
+  it("opens nothing when the batch cannot be read, and says why in the entry sheet's footer", async () => {
+    loggedOver([serving(TODAY)]);
+    renderDay();
+    const entrySheet = await openEntry("Shakshuka");
+    jest.mocked(getCook).mockRejectedValueOnce(refusedAt(404, "cook_not_found"));
+    fireEvent.click(within(entrySheet).getByRole("button", { name: "Edit batch" }));
+    await waitFor(() =>
+      expect(entrySheet.querySelector("[data-sheet-footer]")).toHaveTextContent(
+        "This batch is no longer there. Close this and open it again.",
+      ),
+    );
+    expect(cookSheet()).toBeNull();
+  });
+  it("says Opening… while the batch is read, in the same box, and a second tap opens one sheet", async () => {
+    const cook = loggedOver([serving(TODAY)]);
+    renderDay();
+    const entrySheet = await openEntry("Shakshuka");
+    const button = within(entrySheet).getByRole("button", { name: "Edit batch" });
+    const labels = (): string[] => [...button.querySelectorAll("span.grid > span")].map((s) => s.textContent ?? "");
+    // Idle: both words share one grid cell, so the box is as wide as the longer in every state.
+    expect(labels()).toEqual(["Edit batch", "Opening…"]);
+    const held = deferred<Cook>();
+    jest.mocked(getCook).mockReturnValueOnce(held.promise);
+    const reads = jest.mocked(getCook).mock.calls.length;
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toHaveAccessibleName("Opening…"));
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(labels()).toEqual(["Edit batch", "Opening…"]);
+    expect(button.querySelector("span.grid > span:first-child")).toHaveClass("invisible");
+    fireEvent.click(button);
+    expect(getCook).toHaveBeenCalledTimes(reads + 1);
+    await act(async () => held.resolve(cook));
+    await waitFor(() => expect(cookSheet()).not.toBeNull());
+    expect(button).toHaveAccessibleName("Edit batch");
+    expect(button).not.toHaveAttribute("aria-busy");
+    expect(labels()).toEqual(["Edit batch", "Opening…"]);
+    expect(dialogs()).toHaveLength(2);
   });
 });
 

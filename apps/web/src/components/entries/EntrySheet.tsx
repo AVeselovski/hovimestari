@@ -3,9 +3,10 @@
 import { MacroFigures } from "@/components/figures/MacroFigures";
 import { focusField } from "@/components/form/focus";
 import { KindLabel } from "@/components/items/KindMark";
-import { useCookSheet } from "@/components/recipes/useCookSheet";
+import { useCookSheet, type CookOpening } from "@/components/recipes/useCookSheet";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import { NativeDateInput, dateHintId } from "@/components/ui/NativeDateInput";
+import { StableLabel } from "@/components/ui/StableLabel";
 import { btnText, labelClass, noticeClass, sectionStart } from "@/components/ui/styles";
 import { useAccountTimeZone } from "@/hooks/useAccountTimeZone";
 import type { EntryActions } from "@/hooks/useEntryActions";
@@ -58,9 +59,11 @@ import { StateChoice } from "./StateChoice";
 // (lib/recipeNav.ts). Beside it, a plain recipe entry has Log a batch, which
 // stacks the batch sheet on this one (components/recipes/CookSheet.tsx).
 // Once the batch is logged both sheets close and its toast shows. A serving
-// from a batch says so in Log a batch's place, "From the batch made on Sat
-// 21 Nov.", and that it differs from the recipe while the server says it
-// does.
+// from a batch says so on its own line above the row, "From the batch made
+// on Sat 21 Nov.", and that it differs from the recipe while the server says
+// it does. Its row has Edit batch in Log a batch's place, which stacks the
+// batch sheet on this one to change that batch, a deleted recipe's too. Once
+// it is saved both sheets close and its toast shows.
 //
 // While the sheet holds unsaved changes both actions are dimmed and do
 // nothing, as Escape, a drag and a press outside do nothing then: only
@@ -266,6 +269,27 @@ export function EntrySheet({
   }
 
   const dateLine = errors.date ? errorCopy.forCode(errors.date) : null;
+  // The batch button beside Open recipe: Edit batch on a serving from a batch, else Log a batch while the recipe is there.
+  const batchAction: {
+    attribute: "data-edit-batch" | "data-log-batch";
+    label: string;
+    opening: CookOpening;
+  } | null =
+    entry.kind !== "recipe" || !entry.recipe
+      ? null
+      : entry.cook
+        ? {
+            attribute: "data-edit-batch",
+            label: t("editBatch"),
+            opening: { recipeId: entry.recipe.id, cookId: entry.cook.id, day: entry.date },
+          }
+        : entry.recipe.deleted
+          ? null
+          : {
+              attribute: "data-log-batch",
+              label: t("logBatch"),
+              opening: { recipeId: entry.recipe.id, entry, day: entry.date },
+            };
   // When the entry was first added, on the account's clock. The type says it
   // is always there, but the web reads answers unparsed, so a server one
   // deploy behind answers none.
@@ -355,6 +379,13 @@ export function EntrySheet({
             <MacroFigures figures={preview} estimate={entry.isEstimate} energyWord="calories" />
             {entry.kind === "recipe" && entry.recipe && (
               <div className="mt-2">
+                {/* There for the sheet's whole life, so nothing under it moves between states. */}
+                {entry.cook && (
+                  <p data-entry-batch="" className="text-sm text-ink">
+                    {t("fromBatch", { day: formatDayShort(entry.cook.date, undefined, today ?? undefined) })}
+                    {entry.cook.differs ? ` ${t("batchDiffers")}` : null}
+                  </p>
+                )}
                 {/* One row for both, 44 pixels tall, so the date under it is at one place for every recipe entry. */}
                 <div data-recipe-actions="" className="flex min-h-11 items-center gap-x-6">
                   {/* The recipe's page, also for a recipe deleted since: it still opens from its entries. */}
@@ -375,26 +406,22 @@ export function EntrySheet({
                   >
                     {t("openRecipe")}
                   </Link>
-                  {entry.cook ? (
-                    <p data-entry-batch="" className="min-w-0 text-sm text-ink">
-                      {t("fromBatch", { day: formatDayShort(entry.cook.date, undefined, today ?? undefined) })}
-                      {entry.cook.differs ? ` ${t("batchDiffers")}` : null}
-                    </p>
-                  ) : entry.recipe.deleted ? null : (
+                  {batchAction && (
                     <button
                       type="button"
-                      data-log-batch=""
+                      {...{ [batchAction.attribute]: "" }}
                       aria-haspopup="dialog"
                       aria-busy={cook.reading || undefined}
                       aria-disabled={dirty || undefined}
                       aria-describedby={dirty ? `${id}-open-recipe-why` : undefined}
                       onClick={(e) => {
-                        if (!dirty && entry.recipe)
-                          cook.open(e.currentTarget, { recipeId: entry.recipe.id, entry, day: entry.date });
+                        // One read at a time: a second tap while it runs does nothing.
+                        if (!dirty && !cook.reading) cook.open(e.currentTarget, batchAction.opening);
                       }}
                       className={`${btnText} shrink-0`}
                     >
-                      {t("logBatch")}
+                      {/* The read can take a while on mobile data: the label says so, in a box that keeps its size. */}
+                      <StableLabel active={cook.reading} idle={batchAction.label} busy={t("opening")} />
                     </button>
                   )}
                 </div>

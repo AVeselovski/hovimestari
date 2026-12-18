@@ -1,6 +1,6 @@
-import type { Recipe, RecipeLine } from "@hovimestari/types";
+import type { Cook, Recipe, RecipeLine } from "@hovimestari/types";
 import { describe, expect, it } from "@jest/globals";
-import { editedChanges } from "../recipeChanges.js";
+import { cookEditChanges, editedChanges } from "../recipeChanges.js";
 
 // The record's summary of a recipe edit, for the cases a real edit reaches
 // only through a change made elsewhere: a portion renamed or replaced since
@@ -146,5 +146,14 @@ describe("editedChanges of the method", () => {
 
   it("records nothing for a method that is the same", () => {
     expect(stepsOf(METHOD, [...METHOD])).toEqual([]);
+  });
+});
+
+describe("cookEditChanges", () => {
+  const cookWith = (servings: number, fromLineId: string | null) =>
+    ({ date: "2026-11-18", servings, lines: [{ ...eggLine(), fromLineId }] }) as unknown as Cook;
+
+  it("records a servings change and no line change when a line's fromLineId alone differs", () => {
+    expect(cookEditChanges(cookWith(2, PORTION), cookWith(3, null))).toEqual([{ field: "servings", from: 2, to: 3 }]);
   });
 });

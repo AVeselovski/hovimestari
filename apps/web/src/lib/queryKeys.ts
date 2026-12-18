@@ -88,6 +88,8 @@ export const queryKeys = {
   recipeList: (archived: boolean) => ["recipes", "list", archived] as const,
   /** One recipe with its lines. */
   recipeDetail: (id: string) => ["recipes", "detail", id] as const,
+  /** One logged batch, read fresh before its sheet opens to change it. */
+  cook: (id: string) => ["cooks", id] as const,
 
   // Groceries --------------------------------------------------------------
   /** Every grocery read. Any write that changes the plan, a recipe, a food or the store drops it. */

@@ -241,6 +241,7 @@
           "recipeFavouriteSet": "Marked the recipe {name} as a favourite",
           "recipeFavouriteUnset": "Took the recipe {name} off the favourites",
           "cookMade": "Made a batch of {name}",
+          "cookChanged": "Changed a batch of {name}",
           "targetsSet": "Set targets from {date}",
           "targetsRemoved": "Removed the targets from {date}",
           "deletionRequested": "Asked to delete {name}",
@@ -262,6 +263,7 @@
           "plannedFor": "Planned for {date}",
           "alreadyOnDay": "already on the day",
           "batchMade": "Made {date}",
+          "batchMadeWas": "Made {date}, was {from}",
           "batchGave": "{count, plural, one {gave # serving} other {gave # servings}}",
           "recipeMakes": "the recipe makes {count}",
           "fromBatch": "From a batch of {name} made {date}",
@@ -835,6 +837,8 @@
       "openRecipe": "Open recipe",
       "openRecipeWaits": "Save or cancel first.",
       "logBatch": "Log a batch",
+      "editBatch": "Edit batch",
+      "opening": "Opening…",
       "fromBatch": "From the batch made on {day}.",
       "batchDiffers": "It differs from the recipe.",
       "added": "Added {day} at {time}"
@@ -1014,7 +1018,8 @@
     "loggedBatch": "Logged a batch of {name}.",
     "loggedBatchChanged": "Logged a batch of {name} with changes.",
     "loggedBatchOnDays": "Logged a batch of {name}, on {count, number} days.",
-    "loggedBatchChangedOnDays": "Logged a batch of {name} with changes, on {count, number} days."
+    "loggedBatchChangedOnDays": "Logged a batch of {name} with changes, on {count, number} days.",
+    "savedBatch": "Saved the batch of {name}."
   },
   "foods": {
     "sheet": {
@@ -1369,6 +1374,8 @@
       "title": "A batch of {name}",
       "log": "Log",
       "logging": "Logging…",
+      "save": "Save",
+      "saving": "Saving…",
       "madeOn": "Made on",
       "gave": "It gave",
       "recipeMakes": "The recipe makes {count, number}.",
@@ -1382,6 +1389,8 @@
       "recipeFigures": "Recipe: {kcal} kcal · {protein} g protein per serving",
       "fromBatch": "Servings from this batch",
       "servingOn": "{day} · {amount}",
+      "entryRow": "{day} · {amount} · {status}",
+      "editReaches": "Saving changes all its servings.",
       "addServings": "Add servings on another day",
       "others": "Other planned servings of {name}",
       "othersWhat": "A ticked serving takes this batch's figures and stays planned.",
@@ -1392,6 +1401,7 @@
       "needsTickOrRow": "Add servings on a day, or tick a planned serving.",
       "mostServings": "A batch takes {count, number} servings at most.",
       "tryAgain": "This could not be logged. Try again.",
+      "tryAgainSave": "This could not be saved. Try again.",
       "loggedAsFirstSent": "This batch was already logged as it was first sent. Press Cancel to see it on the day."
     }
   },

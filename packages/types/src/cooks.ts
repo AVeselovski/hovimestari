@@ -45,8 +45,8 @@ export const CookLineDraftSchema = z.discriminatedUnion(
 );
 
 /** Whether no two lines start as the same recipe line, compared without case. */
-export const distinctFromLines = (lines: { fromLineId: string | null }[]): boolean => {
-  const ids = lines.flatMap((l) => (l.fromLineId === null ? [] : [l.fromLineId.toLowerCase()]));
+export const distinctFromLines = (lines: { fromLineId?: string | null }[]): boolean => {
+  const ids = lines.flatMap((l) => (l.fromLineId == null ? [] : [l.fromLineId.toLowerCase()]));
   return new Set(ids).size === ids.length;
 };
 
@@ -103,6 +103,37 @@ export const CookBodySchema = z
     { error: "cook_entry_invalid" },
   );
 
+/**
+ * `PUT /cooks/:id`: the batch whole, as the batch sheet holds it. Its lines
+ * replace the batch's lines, and a line keeps the id it is sent with. The
+ * entries from the batch are not named: every one of them takes the result.
+ */
+export const CookEditBodySchema = z.object({
+  /** The day it was made. */
+  date: IsoDateSchema,
+  /** What the batch gave, a whole number from 1 to 100. */
+  servings: RecipeServingsSchema,
+  lines: cookLines,
+});
+
+/** A changed line's recipe line: null for none, or left out to keep the one the batch holds. */
+const EditFromLineIdSchema = z.uuid().nullable().optional();
+
+/**
+ * A line of a batch an assistant changes: a draft line, with the id get_cook
+ * gave it to stay that line, or no id for a new line. A line with no
+ * `fromLineId` keeps the one stored on the line its id names, and a new line
+ * has none.
+ */
+export const CookEditLineDraftSchema = z.discriminatedUnion(
+  "counted",
+  [
+    z.strictObject({ id: z.uuid().optional(), ...countedLineFields, fromLineId: EditFromLineIdSchema }),
+    z.strictObject({ id: z.uuid().optional(), ...notCountedLineFields, fromLineId: EditFromLineIdSchema }),
+  ],
+  { error: "invalid_request" },
+);
+
 /** `POST /cooks/:id/recipe`: the batch saved as a new recipe, with the id the client chose. */
 export const CookAsRecipeBodySchema = z.object({
   id: z.uuid(),
@@ -157,6 +188,13 @@ export const CookWriteResultSchema = z.object({
   entries: z.array(EntrySchema),
   days: z.array(DaySchema),
   outcome: z.enum(["created", "replayed"]),
+});
+
+/** What `PUT /cooks/:id` answers: the batch, and every day one of its entries is on. `unchanged` wrote nothing. */
+export const CookEditResultSchema = z.object({
+  cook: CookSchema,
+  days: z.array(DaySchema),
+  outcome: z.enum(["changed", "unchanged"]),
 });
 
 /** A line as `cookDiff` compares it. */
@@ -220,6 +258,9 @@ export type CookLineBody = z.output<typeof CookLineBodySchema>;
 export type CookLineDraft = z.output<typeof CookLineDraftSchema>;
 export type CookAdd = z.output<typeof CookAddSchema>;
 export type CookBody = z.output<typeof CookBodySchema>;
+export type CookEditBody = z.output<typeof CookEditBodySchema>;
+export type CookEditLineDraft = z.output<typeof CookEditLineDraftSchema>;
+export type CookEditResult = z.infer<typeof CookEditResultSchema>;
 export type CookAsRecipeBody = z.output<typeof CookAsRecipeBodySchema>;
 export type CookDiff = z.infer<typeof CookDiffSchema>;
 export type CookLine = z.infer<typeof CookLineSchema>;

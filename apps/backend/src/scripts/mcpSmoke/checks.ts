@@ -57,6 +57,7 @@ export const WRITE_TOOL_NAMES = [
   "set_recipe_archived",
   "set_recipe_favourite",
   "log_cook",
+  "update_cook",
   "save_cook_as_recipe",
   "set_targets",
   "remove_targets",

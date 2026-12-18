@@ -92,7 +92,7 @@ export interface FoodSheetProps {
   /** The date the sheet logs to, fixed for the open. */
   date: string;
   /** The add, and whether writes wait (`useEntryActions`). */
-  actions: Pick<EntryActions, "add" | "saveAndLog" | "withdrawAdd" | "logCook" | "holding">;
+  actions: Pick<EntryActions, "add" | "saveAndLog" | "withdrawAdd" | "logCook" | "saveCook" | "holding">;
   /** Open on this item's view, with its amount and this status, instead of on the search. */
   start?: FoodSheetStart;
 }

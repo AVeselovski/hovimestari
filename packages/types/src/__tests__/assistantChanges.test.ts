@@ -1,5 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
-import { AssistantChangeSummarySchema, RecipeFieldChangeSchema } from "../assistantChanges.js";
+import {
+  ASSISTANT_CHANGE_ACTIONS,
+  AssistantChangeSummarySchema,
+  RecipeFieldChangeSchema,
+} from "../assistantChanges.js";
 
 // The record of a recipe's method is counts and step numbers, so it takes no
 // negative count and no step numbered below 1.
@@ -76,6 +80,51 @@ describe("the cook.logged summary", () => {
     expect(AssistantChangeSummarySchema.safeParse(recipe).success).toBe(true);
     const fromCook = { recipeName: "Shakshuka", date: "2026-11-21" };
     expect(AssistantChangeSummarySchema.safeParse({ ...recipe, fromCook }).success).toBe(true);
+  });
+});
+
+// An edit's record: what changed from the batch as it was, its day among
+// them, and every entry from it with no word on whether it was attached.
+describe("the cook.changed summary", () => {
+  const entry = {
+    kind: "recipe",
+    name: "Shakshuka",
+    date: "2026-11-21",
+    status: "eaten",
+    amount: { servings: 1, asMade: true },
+    figures: { energyKcal: 410, proteinG: 24, carbsG: 10, fatG: 30 },
+  };
+  const lines = {
+    field: "lines",
+    added: [],
+    removed: [],
+    changed: [{ name: "Feta", grams: { from: 60, to: 120 }, note: "changed" }],
+    reordered: false,
+  };
+  const change = {
+    entity: "cook_change",
+    recipeName: "Shakshuka",
+    date: "2026-11-22",
+    changes: [{ field: "date", from: "2026-11-21", to: "2026-11-22" }, { field: "servings", from: 2, to: 3 }, lines],
+    entries: [entry],
+  };
+
+  it("takes the day, the servings and the lines, a line's note among them", () => {
+    const parsed = AssistantChangeSummarySchema.parse(change);
+    expect(JSON.stringify(parsed)).toContain('"note":"changed"');
+  });
+
+  it("is the action cook.changed", () => {
+    expect(ASSISTANT_CHANGE_ACTIONS).toContain("cook.changed");
+  });
+
+  it.each([
+    ["a name change", { changes: [{ field: "name", from: "A", to: "B" }] }],
+    ["a date that is not a day", { changes: [{ field: "date", from: "2026-11-21", to: "tomorrow" }] }],
+    ["servings with no servings before", { changes: [{ field: "servings", from: null, to: 3 }] }],
+    ["no entries", { entries: undefined }],
+  ])("refuses %s", (_, part) => {
+    expect(AssistantChangeSummarySchema.safeParse({ ...change, ...part }).success).toBe(false);
   });
 });
 

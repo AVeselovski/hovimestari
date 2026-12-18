@@ -30,16 +30,20 @@ export interface OtherServings {
  * A serving this batch already holds stays in the list, though it is no
  * longer a plain entry: a request whose answer never came may have landed,
  * and the same press sent again names the same servings.
+ *
+ * Not `enabled`, when the sheet changes a logged batch, it reads nothing
+ * and answers no servings.
  */
 export function useOtherServings(
   recipeId: string,
   from: string,
   exceptId: string | null,
   cookId: string,
+  enabled = true,
 ): OtherServings {
   const dates = useMemo(
-    () => (isIsoDate(from) ? Array.from({ length: OTHER_SERVINGS_DAYS }, (_, i) => addDays(from, i)) : []),
-    [from],
+    () => (enabled && isIsoDate(from) ? Array.from({ length: OTHER_SERVINGS_DAYS }, (_, i) => addDays(from, i)) : []),
+    [enabled, from],
   );
   const days = useQueries({ queries: dates.map((date) => dayQuery(date)) });
   const settled = days.every((d) => d.data !== undefined || d.isError);
