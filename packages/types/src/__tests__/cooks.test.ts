@@ -1,7 +1,15 @@
 import { describe, expect, it } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import { AssistantEntryLineSchema } from "../assistantChanges.js";
-import { CookBodySchema, cookDiff, cookDiffers, type DiffLine } from "../cooks.js";
+import {
+  CookBodySchema,
+  cookDiff,
+  cookDiffers,
+  CookEditBodySchema,
+  CookEditLineDraftSchema,
+  CookEditResultSchema,
+  type DiffLine,
+} from "../cooks.js";
 
 // What a batch changed from its recipe, and the body of a logged batch.
 // A note is not a change, the order of the lines is not a change, and
@@ -104,6 +112,75 @@ describe("CookBodySchema", () => {
       "invalid_request",
     );
     expect(codeOf(body({ servings: 1.5 }))).toBe("recipe_servings_invalid");
+  });
+});
+
+// The whole batch an edit sends: its day, its servings and its lines, with
+// the same line rules as a batch logged.
+describe("CookEditBodySchema", () => {
+  const counted = { counted: true, foodId: randomUUID(), amount: { grams: 100 } };
+  const lineOf = (over: object = {}) => ({ id: randomUUID(), ...counted, fromLineId: randomUUID(), ...over });
+  const body = (over: object = {}) => ({ date: "2026-11-21", servings: 2, lines: [lineOf()], ...over });
+  const codeOf = (input: unknown) => {
+    const parsed = CookEditBodySchema.safeParse(input);
+    return parsed.success ? null : parsed.error.issues[0]!.message;
+  };
+
+  it("takes a whole batch, a line's fromLineId defaulting to null", () => {
+    const parsed = CookEditBodySchema.parse(body({ lines: [{ id: randomUUID(), ...counted }] }));
+    expect(parsed.lines[0]!.fromLineId).toBeNull();
+    expect(parsed).not.toHaveProperty("attach");
+  });
+
+  it.each([
+    ["no lines", { lines: [] }, "recipe_lines_required"],
+    ["61 lines", { lines: Array.from({ length: 61 }, () => lineOf()) }, "recipe_lines_too_many"],
+    ["servings 0", { servings: 0 }, "recipe_servings_invalid"],
+    ["servings 101", { servings: 101 }, "recipe_servings_invalid"],
+    ["a day that is not a date", { date: "2026-02-30" }, "invalid_date"],
+  ])("refuses %s", (_, part, code) => {
+    expect(codeOf(body(part))).toBe(code);
+  });
+
+  it("refuses a repeated line id, in any case, and two lines from one recipe line", () => {
+    const id = randomUUID();
+    expect(codeOf(body({ lines: [lineOf({ id }), lineOf({ id: id.toUpperCase() })] }))).toBe("invalid_request");
+    const from = randomUUID();
+    expect(codeOf(body({ lines: [lineOf({ fromLineId: from }), lineOf({ fromLineId: from })] }))).toBe(
+      "invalid_request",
+    );
+  });
+
+  it("takes 60 lines, servings 1 and 100", () => {
+    expect(codeOf(body({ lines: Array.from({ length: 60 }, () => lineOf()) }))).toBeNull();
+    expect(codeOf(body({ servings: 1 }))).toBeNull();
+    expect(codeOf(body({ servings: 100 }))).toBeNull();
+  });
+});
+
+describe("CookEditLineDraftSchema", () => {
+  const counted = { counted: true, foodId: randomUUID(), amount: { grams: 100 } };
+
+  it("takes a line with its id and one without", () => {
+    expect(CookEditLineDraftSchema.parse({ id: randomUUID(), ...counted }).id).toBeDefined();
+    expect(CookEditLineDraftSchema.parse({ counted: false, name: "Salt" })).not.toHaveProperty("id");
+  });
+
+  it("tells a fromLineId left out from one sent as null", () => {
+    expect(CookEditLineDraftSchema.parse({ id: randomUUID(), ...counted })).not.toHaveProperty("fromLineId");
+    expect(CookEditLineDraftSchema.parse({ ...counted, fromLineId: null }).fromLineId).toBeNull();
+  });
+
+  it("refuses a field a line does not have", () => {
+    expect(CookEditLineDraftSchema.safeParse({ ...counted, grams: 100 }).success).toBe(false);
+  });
+});
+
+describe("CookEditResultSchema", () => {
+  it("takes changed and unchanged, and no other outcome", () => {
+    const outcome = CookEditResultSchema.shape.outcome;
+    expect(outcome.options).toEqual(["changed", "unchanged"]);
+    expect(outcome.safeParse("created").success).toBe(false);
   });
 });
 

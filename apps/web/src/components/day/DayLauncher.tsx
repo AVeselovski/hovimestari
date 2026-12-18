@@ -43,7 +43,7 @@ export interface DayLauncherProps {
   date: string | null;
   /** The day shown is after today. */
   future: boolean;
-  actions: Pick<EntryActions, "add" | "saveAndLog" | "withdrawAdd" | "logCook" | "holding">;
+  actions: Pick<EntryActions, "add" | "saveAndLog" | "withdrawAdd" | "logCook" | "saveCook" | "holding">;
   /** The log sheet's open state (`useLogSheet`). */
   sheet: LogSheet;
 }

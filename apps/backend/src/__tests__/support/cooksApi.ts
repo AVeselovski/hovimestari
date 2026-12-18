@@ -34,6 +34,38 @@ export const cookBody = (
 export const asMade = <L extends { id: string }>(lines: L[]) =>
   lines.map((line) => ({ ...line, id: randomUUID(), fromLineId: line.id }));
 
+/** A cook's line as `GET /cooks/:id` answers it, in the parts an edit sends back. */
+interface ReadLine {
+  id: string;
+  counted: boolean;
+  food: { id: string } | null;
+  name: string | null;
+  grams: number | null;
+  portion: { id: string | null; count: number } | null;
+  written: object | null;
+  note: string | null;
+  fromLineId: string | null;
+}
+
+/** The edit body that sends a batch back as `GET /cooks/:id` read it: the same batch, so it changes nothing. */
+export const editBodyOf = (cook: { date: string; servings: number; lines: ReadLine[] }) => ({
+  date: cook.date,
+  servings: cook.servings,
+  lines: cook.lines.map((l) => ({
+    id: l.id,
+    fromLineId: l.fromLineId,
+    written: l.written,
+    note: l.note,
+    ...(l.counted
+      ? {
+          counted: true,
+          foodId: l.food!.id,
+          amount: l.portion ? { portionId: l.portion.id, count: l.portion.count } : { grams: l.grams },
+        }
+      : { counted: false, name: l.name }),
+  })),
+});
+
 export function cooksApi(d: Days) {
   const create = (user: ApiUser, body: object) => d.api().post(d.v1("/cooks")).set(user.auth).send(body);
   const get = (user: ApiUser, id: string) =>
@@ -48,6 +80,13 @@ export function cooksApi(d: Days) {
       .set(user.auth)
       .send(body);
 
+  const edit = (user: ApiUser, id: string, body: object) =>
+    d
+      .api()
+      .put(d.v1(`/cooks/${id}`))
+      .set(user.auth)
+      .send(body);
+
   /** Logs a batch and answers the write, failing loudly on anything but 201. */
   async function created(user: ApiUser, body: object) {
     const res = await create(user, body);
@@ -55,5 +94,5 @@ export function cooksApi(d: Days) {
     return res.body;
   }
 
-  return { create, get, saveAsRecipe, created };
+  return { create, get, edit, saveAsRecipe, created };
 }

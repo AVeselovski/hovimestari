@@ -65,12 +65,12 @@ Every logging action has an inverse:
 - An add is undone by removing the entry.
 - Marking entries eaten is undone by marking exactly the entries it changed as planned.
 - Marking an entry planned is undone by marking it eaten again.
-- A remove is undone by a restore, within ten minutes. The entry comes back exactly as it was, with its place in the day and its figures, even when its food or meal was deleted since.
+- A remove is undone by a restore, within ten minutes. The entry comes back exactly as it was, with its place in the day and its figures, even when its food or meal was deleted since. An entry from a batch comes back with [the batch's figures now](recipes.md#changing-a-batch).
 - A move is undone by moving back, eaten again when the move made it planned.
 - A plan is undone by removing its entries, up to 100 in one request. Each can be restored for ten minutes like any removal.
 - A copy is undone by removing its copies, up to 100 in one request. Each copy goes whatever happened to it since, edited, marked eaten or moved. Ids that are gone or not the user's are skipped, and each removed copy can be restored for ten minutes like any removal. On screen, Undo removes every copy the sheet sent, also those of an earlier send to another date.
 
-A restore is exact. The other inverses bring back the entry's date, status, amount and figures, but not when it was eaten. Marking an entry eaten again, after it was eaten and then planned, records the time of that mark. The entry then counts as eaten most recently, so it moves to the front of recent items, and its amount becomes the last amount. The Undo of a mark planned is such a mark, so its entry moves to the front of recent items even when it sits on a day long past.
+Every inverse but a restore brings back the entry's date, status, amount and figures, but not when it was eaten. Marking an entry eaten again, after it was eaten and then planned, records the time of that mark. The entry then counts as eaten most recently, so it moves to the front of recent items, and its amount becomes the last amount. The Undo of a mark planned is such a mark, so its entry moves to the front of recent items even when it sits on a day long past.
 
 After an add was undone, sending the same add again adds nothing, so a late retry cannot bring back an entry the user undid.
 
@@ -96,7 +96,7 @@ An add that could not confirm reads its day and the recent items again at once, 
 
 An add, a copy and a save-and-log carry an id the client chose. A repeat answers the first result with `outcome: "replayed"`, also when it arrives while the first is still being written. A copy and a plan answer `replayed` when they added no entry. An id another user holds answers 409 `entry_id_taken`.
 
-`removeEntry` and `removeEntries` move each entry's whole row into `removed_entries` in the same transaction, written with `to_jsonb`. `restoreEntry` puts it back with `jsonb_populate_record`, so the id, position, basis, amount, references, status and the time it was added return exactly, and a hidden source restores too. A row older than ten minutes is not restored, and each remove and each restore clears the user's older rows. A stored row the `entries` table no longer takes, after a migration changed the table, answers `entry_not_found`. An add whose id is in `removed_entries` adds nothing and answers `replayed` with no entry.
+`removeEntry` and `removeEntries` move each entry's whole row into `removed_entries` in the same transaction, written with `to_jsonb`. `restoreEntry` puts it back with `jsonb_populate_record`, so the id, position, basis, amount, references, status and the time it was added return exactly, and a hidden source restores too. For an entry from a batch it first reads the batch `FOR SHARE`, waiting for a change of the batch in flight, and puts the batch's basis in place of the stored one. A row older than ten minutes is not restored, and each remove and each restore clears the user's older rows. A stored row the `entries` table no longer takes, after a migration changed the table, answers `entry_not_found`. An add whose id is in `removed_entries` adds nothing and answers `replayed` with no entry.
 
 ### Locks and races
 

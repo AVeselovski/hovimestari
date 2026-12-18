@@ -8,7 +8,7 @@ import type {
   EntryStatusResult,
   EntryWriteResult,
 } from "@hovimestari/types";
-import { and, asc, eq, inArray, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
 import { cooks, entries, removedEntries } from "../../db/schema/index.js";
 import type { Db, Tx } from "../../db/types.js";
 import { appError } from "../../lib/errors.js";
@@ -316,9 +316,39 @@ function restoreRefused(err: unknown): never {
 }
 
 /**
+ * The basis columns, as the stored row names them, of the batch the user's
+ * removed entry `id` came from, its cook held FOR SHARE so an edit of the
+ * batch in flight finishes first. Empty for an entry from no batch, one past
+ * the cutoff, or a batch gone, which the insert then refuses.
+ */
+async function cookBasisOfRemoved(tx: Tx, ctx: WriteContext, id: string, cutoff: Date) {
+  const [removed] = await tx
+    .select({ cookId: sql<string | null>`${removedEntries.row}->>'cook_id'` })
+    .from(removedEntries)
+    .where(
+      and(eq(removedEntries.id, id), eq(removedEntries.userId, ctx.userId), gte(removedEntries.removedAt, cutoff)),
+    );
+  if (!removed?.cookId) return {};
+  const [cook] = await tx
+    .select()
+    .from(cooks)
+    .where(and(eq(cooks.id, removed.cookId), eq(cooks.userId, ctx.userId)))
+    .for("share");
+  if (!cook) return {};
+  return {
+    basis_energy_kcal: cook.basisEnergyKcal,
+    basis_protein_g: cook.basisProteinG,
+    basis_carbs_g: cook.basisCarbsG,
+    basis_fat_g: cook.basisFatG,
+  };
+}
+
+/**
  * Puts a removed entry back exactly as it was: the same id, position, basis,
  * amount, references and status. It never re-reads a source, so it works on
- * a hidden one. An entry already back answers `replayed`. Unknown, another
+ * a hidden one. An entry from a batch is the one exception: it comes back
+ * with the batch's basis as it is now, so a batch changed meanwhile never
+ * shows two figures. An entry already back answers `replayed`. Unknown, another
  * user's, or removed more than ten minutes ago: 404 `entry_not_found`.
  */
 export async function restoreEntry(ctx: WriteContext, id: string): Promise<WriteOutcome<EntryWriteResult>> {
@@ -328,13 +358,14 @@ export async function restoreEntry(ctx: WriteContext, id: string): Promise<Write
     .transaction(async (tx) => {
       await lockUserForWrite(tx, ctx.userId);
       await purgeExpired(tx, ctx);
+      const basis = await cookBasisOfRemoved(tx, ctx, id, cutoff);
       const back = await tx.execute(sql`
         WITH back AS (
           DELETE FROM ${removedEntries}
            WHERE ${removedEntries.id} = ${id} AND ${removedEntries.userId} = ${ctx.userId}
              AND ${removedEntries.removedAt} >= ${cutoff}
           RETURNING row)
-        INSERT INTO ${entries} SELECT (jsonb_populate_record(NULL::entries, back.row)).* FROM back
+        INSERT INTO ${entries} SELECT (jsonb_populate_record(NULL::entries, back.row || ${JSON.stringify(basis)}::jsonb)).* FROM back
         RETURNING id`);
       return back.rows.length > 0;
     })

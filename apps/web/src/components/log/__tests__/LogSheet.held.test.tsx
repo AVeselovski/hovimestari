@@ -41,7 +41,14 @@ beforeEach(() => {
 });
 
 it("holds '+' and Log while the app asks for today, and Back still works", async () => {
-  const actions = { add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: true };
+  const actions = {
+    add: jest.fn(),
+    saveAndLog: jest.fn(),
+    withdrawAdd: jest.fn(),
+    logCook: jest.fn(),
+    saveCook: jest.fn(),
+    holding: true,
+  };
   const onClose = jest.fn();
   render(<FoodSheet open onClose={onClose} returnFocusTo={null} date="2026-11-16" actions={actions} />);
   const again = await screen.findByRole("button", { name: loosely("Log Quark again, 250 g") });
@@ -72,7 +79,14 @@ it("dims the meal view's star while the app asks for today, and a press sends no
     lastCount: null,
   };
   jest.mocked(getSavedMeals).mockResolvedValue({ meals: [shake] });
-  const actions = { add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: true };
+  const actions = {
+    add: jest.fn(),
+    saveAndLog: jest.fn(),
+    withdrawAdd: jest.fn(),
+    logCook: jest.fn(),
+    saveCook: jest.fn(),
+    holding: true,
+  };
   render(
     <TodayContext.Provider
       value={{ today: "2026-11-16", holding: true, confirm: "fresh", unconfirmed: false, retry: () => {} }}

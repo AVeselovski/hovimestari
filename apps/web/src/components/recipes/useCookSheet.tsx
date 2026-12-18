@@ -5,9 +5,11 @@ import type { EntryActions } from "@/hooks/entryActions";
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useKnownOffline } from "@/hooks/useKnownOffline";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
+import { getCook } from "@/lib/api/cooks";
 import { OfflineError } from "@/lib/failure";
+import { queryKeys } from "@/lib/queryKeys";
 import { heldRecipeForForm, readRecipeForForm } from "@/lib/recipeRead";
-import type { Entry, EntryStatus, Recipe } from "@hovimestari/types";
+import type { Cook, Entry, EntryStatus, Recipe } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { CookSheet } from "./CookSheet";
@@ -24,6 +26,12 @@ import { CookSheet } from "./CookSheet";
 // filled in later. A read that fails opens nothing, and the place that
 // asked says why where its own failures show.
 //
+// Edit batch, in the entry sheet of a serving from a batch, opens the sheet
+// on that batch to change it. The batch is read fresh for every press, with
+// the recipe beside it, and the sheet opens once both have answered. Either
+// failing opens nothing, and a batch that cannot be read offline is a failed
+// read: the sheet never opens to log a new batch from Edit batch.
+//
 // The answer can arrive after the place that asked has moved on: its form
 // was changed, its entry removed, its view left, another sheet opened. So
 // the place is asked again when the answer arrives (`mayOpen`), and a later
@@ -31,9 +39,11 @@ import { CookSheet } from "./CookSheet";
 // open the sheet does nothing at all, a failure included.
 // ---------------------------------------------------------------------------
 
-/** What a press on Log a batch opens the sheet on. */
+/** What a press on Log a batch, or Edit batch, opens the sheet on. */
 export interface CookOpening {
   recipeId: string;
+  /** The logged batch to change, from Edit batch. */
+  cookId?: string;
   /** The entry it was pressed in: a plain entry of the recipe. */
   entry?: Entry;
   /** The day the batch was made, to start with, when there is no entry. */
@@ -46,6 +56,11 @@ export interface CookOpening {
 export function batchStartOf(form: { amount: string; status: EntryStatus }): { servings: string; status: EntryStatus } {
   return { servings: typeof parseCount(form.amount) === "number" ? form.amount : "1", status: form.status };
 }
+
+/** What the sheet opens on: a logged batch always with its `cookId`, a new one with neither. */
+type CookTarget = Omit<CookOpening, "cookId"> & { recipe: Recipe } & (
+    { cookId?: undefined; cook?: undefined } | { cookId: string; cook: Cook }
+  );
 
 export interface CookSheetHandle {
   /**
@@ -79,13 +94,13 @@ export interface CookSheetOptions {
 }
 
 export function useCookSheet(
-  actions: Pick<EntryActions, "logCook" | "holding">,
+  actions: Pick<EntryActions, "logCook" | "saveCook" | "holding">,
   { onReadFailed, onLogged, mayOpen }: CookSheetOptions,
 ): CookSheetHandle {
   const client = useQueryClient();
   const failureLine = useFailureLine("full", "other");
   const offline = useKnownOffline();
-  const target = useSheetTarget<CookOpening & { recipe: Recipe }>();
+  const target = useSheetTarget<CookTarget>();
   const [reading, setReading] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
@@ -105,9 +120,9 @@ export function useCookSheet(
 
   const { open: openTarget } = target;
   function open(opener: HTMLElement, opening: CookOpening): void {
-    const held = heldRecipeForForm(client, opening.recipeId, offline);
+    const held = opening.cookId === undefined && heldRecipeForForm(client, opening.recipeId, offline);
     if (held) {
-      openTarget(opener, { ...opening, recipe: held });
+      openTarget(opener, { ...opening, cookId: undefined, recipe: held });
       return;
     }
     presses.current += 1;
@@ -116,11 +131,26 @@ export function useCookSheet(
     /** Whether this press's answer may still act: the host is there, no later press took its place, and the host agrees. */
     const may = (): boolean => current() && host.current.mayOpen(opening);
     setReading(true);
-    void readRecipeForForm(client, opening.recipeId, offline)
-      .then((recipe) => {
+    const { cookId } = opening;
+    // The batch is always read fresh: the sheet sends it back whole.
+    const readCook =
+      cookId === undefined || offline
+        ? Promise.resolve(undefined)
+        : client.fetchQuery({ queryKey: queryKeys.cook(cookId), queryFn: () => getCook(cookId), staleTime: 0 });
+    void Promise.all([readRecipeForForm(client, opening.recipeId, offline), readCook])
+      .then(([recipe, cook]) => {
         if (!may()) return;
-        if (recipe === null) host.current.onReadFailed(failureLine(new OfflineError()), new OfflineError());
-        else openTarget(opener, { ...opening, recipe });
+        const opened: CookTarget | null =
+          recipe === null
+            ? null
+            : cookId === undefined
+              ? { ...opening, cookId, recipe }
+              : cook
+                ? { ...opening, cookId, recipe, cook }
+                : null;
+        // Only a read the device could not make answers nothing: offline, with no copy at hand.
+        if (opened === null) host.current.onReadFailed(failureLine(new OfflineError()), new OfflineError());
+        else openTarget(opener, opened);
       })
       .catch((err: unknown) => {
         if (may()) host.current.onReadFailed(failureLine(err), err);
@@ -138,6 +168,7 @@ export function useCookSheet(
       onClose={target.close}
       returnFocusTo={shown.opener}
       recipe={shown.value.recipe}
+      cook={shown.value.cook}
       entry={shown.value.entry}
       day={shown.value.day}
       start={shown.value.start}

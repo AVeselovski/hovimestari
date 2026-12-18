@@ -1,7 +1,13 @@
 import { portionName } from "@/components/entries/portionLabel";
 import { formatCount } from "@/lib/entryFormat";
 import { formatGrams } from "@/lib/foodFormat";
-import type { CookFieldChange, RecipeFieldChange, RecipeLineChange, RecipeLineRecord } from "@hovimestari/types";
+import type {
+  CookEditFieldChange,
+  CookFieldChange,
+  RecipeFieldChange,
+  RecipeLineChange,
+  RecipeLineRecord,
+} from "@hovimestari/types";
 import type { useTranslations } from "next-intl";
 import type { ChangeLine, ChangeWords } from "./changeText";
 
@@ -193,6 +199,18 @@ export function cookChangeLines(changes: CookFieldChange[], lineNotes: string[],
   const notes = lineNotes.length > 0 ? [line(lineNotes, t("label.batchNotes"), true)] : [];
   return [...lines, ...notes];
 }
+
+/**
+ * What a change of a logged batch changed from the batch as it was: the
+ * servings it gave and its lines, read as a recipe edit reads them. The day
+ * it was made reads with the batch.
+ */
+export const cookEditLines = (changes: CookEditFieldChange[], words: ChangeWords): ChangeLine[] =>
+  recipeChangeLines(
+    changes.filter((c): c is Exclude<CookEditFieldChange, { field: "date" }> => c.field !== "date"),
+    words,
+    false,
+  );
 
 /** A recipe change's lines, for a create or an edit. */
 export const recipeChangeLines = (changes: RecipeFieldChange[], words: ChangeWords, created: boolean): ChangeLine[] =>

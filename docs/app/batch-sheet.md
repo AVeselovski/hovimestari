@@ -1,6 +1,6 @@
 # The batch sheet
 
-The sheet that logs one batch of a recipe, with its own ingredients and the servings it gave, and the days its servings are on. It is for a dish that came out different from the recipe, such as more feta, no oil, spinach added, or three servings where the recipe makes two. It is also for a pot made as written whose servings go on several days. It opens from **Log a batch** in three places: a recipe entry's sheet on [the Day tab](day.md#the-entry-sheet), the recipe view of [the log sheet](log-sheet.md#a-recipe), and [a recipe's page](recipe.md#log).
+The sheet that logs one batch of a recipe, with its own ingredients and the servings it gave, and the days its servings are on. It is for a dish that came out different from the recipe, such as more feta, no oil, spinach added, or three servings where the recipe makes two. It is also for a pot made as written whose servings go on several days. It opens from **Log a batch** in three places: a recipe entry's sheet on [the Day tab](day.md#the-entry-sheet), the recipe view of [the log sheet](log-sheet.md#a-recipe), and [a recipe's page](recipe.md#log). **Edit batch**, on a serving from a batch in the entry sheet, opens it on a batch already logged, to [change it](#editing-a-batch).
 
 ## In detail
 
@@ -63,7 +63,17 @@ A refusal shows where it belongs, and the sheet stays open with what was typed:
 - Under the figures when one serving comes to more than an entry can hold.
 - In the line above the buttons for anything else, such as "One of these servings can no longer be added to this batch. Close this and open it again." when a serving changed on another device, "This could not be logged. Try again." when the next press will go through, or "You are offline. Changes need a connection.".
 
-Escape, a press outside and a drag close the sheet while nothing in it has changed. Once something has, only **Cancel** and **Log** leave it. Closing it puts focus back on the **Log a batch** that opened it.
+Escape, a press outside and a drag close the sheet while nothing in it has changed. Once something has, only **Cancel** and **Log** leave it. Closing it puts focus back on the **Log a batch** or **Edit batch** that opened it.
+
+### Editing a batch
+
+**Edit batch** opens the sheet on the batch as it was logged. **Made on** and **It gave** hold the batch's own, and the lines are the batch's, with their marks. Under the figures, "Servings from this batch" lists each serving the batch holds, one row each, such as "Sat 21 Nov · 1 serving · Planned". Nothing in the list can be ticked or added.
+
+The buttons are **Cancel** and **Save**. The line above them says what saving reaches, "Saving changes all its servings.", so it is in sight however far the body is scrolled. A screen reader reads it as the description of **Save**. A refusal takes the line's place, and the line comes back with the next press.
+
+After **Save** the sheet closes with the entry sheet under it, and a toast says "Saved the batch of Shakshuka.". **Save** with nothing changed on screen closes the sheet and sends nothing. A save the server finds changed nothing, such as a second press after an answer that never came, closes both sheets with the same toast, since the batch stored is the one asked for. A refusal shows where it does when logging. In the line above the buttons a fault on the server reads "Could not save. Try again.", a batch deleted since reads "This batch is no longer there. Close this and open it again.", and with no connection the line says "You are offline. Changes need a connection.". What a save changes, and on which entries, is in [changing a batch](../features/recipes.md#changing-a-batch).
+
+In the entry sheet **Edit batch** sits beside **Open recipe**, with the line "From the batch made on Sat 21 Nov." above them. While the batch is read it says "Opening…", in the same box, and a second tap does nothing. While the entry sheet holds unsaved changes it is dimmed, and "Save or cancel first." says why.
 
 ### On a phone
 
@@ -73,9 +83,11 @@ The sheet covers nearly the whole screen and its body scrolls between the title 
 
 ### Route and entry
 
-The sheet is `CookSheet.tsx` in `apps/web/src/components/recipes/`, a [form sheet](shell.md#the-sheet-primitives) at the tall size. `useCookSheet.tsx` is the one way in for the three places: each calls its `open` from **Log a batch** and renders its `sheet`, stacked on the entry sheet or the log sheet, or on its own on the recipe's page. `CookIngredients.tsx` draws the lines with the editor's `IngredientRows.tsx`, and `CookServings.tsx` the section Servings from this batch. `CookLineSheets.tsx` holds the two sheets a line opens in: the editor's `IngredientPicker.tsx` and `NotCountedSheet.tsx`, given the words a batch needs. `cookDraft.ts` holds the batch as it is typed and builds the request.
+The sheet is `CookSheet.tsx` in `apps/web/src/components/recipes/`, a [form sheet](shell.md#the-sheet-primitives) at the tall size. `useCookSheet.tsx` is the one way in for every way: each calls its `open` from **Log a batch** or **Edit batch** and renders its `sheet`, stacked on the entry sheet or the log sheet, or on its own on the recipe's page. `CookIngredients.tsx` draws the lines with the editor's `IngredientRows.tsx`, and `CookServings.tsx` the section Servings from this batch. `CookLineSheets.tsx` holds the two sheets a line opens in: the editor's `IngredientPicker.tsx` and `NotCountedSheet.tsx`, given the words a batch needs. `cookDraft.ts` holds the batch as it is typed and builds the request.
 
-A batch starts from the recipe's lines, so the recipe is read before the sheet opens when the device holds no copy from the last 30 seconds, and **Log a batch** shows it is busy meanwhile (`apps/web/src/lib/recipeRead.ts`). Nothing in the sheet is filled in after it opens. A read that fails opens nothing and says why where that place shows its failures: the entry sheet above its buttons, the log sheet on its status line, the recipe's page in a toast.
+**Edit batch** passes the batch's id. The sheet then reads the recipe and the batch itself with `GET /cooks/:id` together, and opens once both answer. `CookBatchEntries.tsx` draws the batch's servings in place of `CookServings.tsx`. A save sends `PUT /cooks/:id` through `saveCook` of `useEntryActions` (`useCookActions.ts`), and the days in its answer go into the cache. `cookFailure.ts` maps a refusal to the field it belongs under, for logging and saving alike.
+
+A batch starts from the recipe's lines, so the recipe is read before the sheet opens when the device holds no copy from the last 30 seconds, and **Log a batch** shows it is busy meanwhile (`apps/web/src/lib/recipeRead.ts`). In the entry sheet it says "Opening…" while it reads, as **Edit batch** does. Nothing in the sheet is filled in after it opens. A read that fails opens nothing and says why where that place shows its failures: the entry sheet above its buttons, the log sheet on its status line, the recipe's page in a toast.
 
 The read can answer after the place that asked has moved on. Each place is asked again when the answer arrives, and the sheet opens only where it still fits: an entry sheet with no unsaved change, no save and no removal under way, a log sheet still on that recipe's view, a recipe page with no other sheet open or opening. A later press takes the place of an earlier one. On a recipe's page **Log a batch** waits while the app does not yet know today.
 
@@ -89,6 +101,8 @@ The other planned servings are the section's last block, and **Add servings on a
 
 Measured on a production build at 320 by 568, 390 by 844 and 1280 by 800, in both themes, through a whole batch: a line changed, one left out, put back and left out again, one added, **It gave** emptied and set to 3, and the other servings arriving 2.5 seconds late. The sheet's box and its buttons differ by 0 pixels across all of it. No row moves when a line is left out or put back: measured over every row of a recipe of 25 lines with long food names, at 320, 360, 390 and 1280 pixels wide. The figures card is 272 pixels tall on a phone, 292 at 320 where the recipe's line takes two lines, and 268 at 1280. **Put back** is 44 pixels tall in a row of 67 on a phone and 57 from `md`, and its target fills the slot, to the sheet's edge. **Reset** has the same box as **Put back** on the same line, 88 pixels wide on a phone and 92 from `md`. After a line is changed and reset, every row's top and height and the figures card's box equal what they were before the change. No row above the line moves, and the rows under it move by what the mark adds to its row while it shows. For a counted line with a one-line name and no note, that is 20 pixels on a phone and 8 from `md`, where the row's least height already holds part of the mark's line. A food name of three lines at 320 wraps the same beside **Reset** as beside the arrow, and stays clear of it. Nothing scrolls sideways with a recipe of 25 lines, or with a name long enough to be cut at two lines. With a keyboard of 260 pixels at 320 by 568 and 390 by 844, the focused field is in view and **Log** ends 16 pixels above the keyboard.
 
+When a batch is changed, the line above **Save** takes one line at 320, 375 and 390 pixels wide. A refusal of one line in its place, and the line coming back, move nothing: the sheet's box, the footer and the buttons differ by 0 pixels. A refusal of two lines raises the footer's top edge by 20 pixels on a phone, and the buttons stay where they are. From `md` the line keeps two lines of room, so no refusal moves the footer. In the entry sheet, **Open recipe** and **Edit batch** keep their boxes while **Edit batch** says "Opening…".
+
 ### Data and refresh
 
 The sheet sends `POST /cooks` once, through `logCook` of `useEntryActions`, with the batch's id made as the sheet opens and kept across a second press, so a press after a lost answer stores nothing twice. The server answers such a press with the batch it holds, and `sameBatch` in `cookDraft.ts` compares that with what the press sent: its day, its servings, each line and each serving. An id that another account holds is made anew for the next press: the batch's, the lines' or the new servings'. The figures on screen come from `recipeBasis` and `entryFigures` in `packages/types`, the functions the server runs on the same lines, and the marks from `cookDiff`, the function the server answers with. The answer's days go into the cache as every entry write's do, so both readings of each day show at once, and the recent items, the recipes and the log sheet's lists are read again. After a press with no answer, each day a serving is on is read again.
@@ -97,7 +111,6 @@ The other planned servings are read from the days themselves, seven of them from
 
 ### Known gaps
 
-- A logged batch is changed by an assistant only. The screen has no way to edit one.
 - **Made on** takes any date. A batch dated after today holds planned servings on that day and later, and a row dated today or earlier can still be eaten.
 - A row's date can be earlier than **Made on**.
 - The serving the sheet opened from shows its servings as text. They change in the entry's own sheet.

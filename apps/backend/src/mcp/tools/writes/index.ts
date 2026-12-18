@@ -1,4 +1,4 @@
-import { logCookTool, saveCookAsRecipeTool } from "./cooks.js";
+import { logCookTool, saveCookAsRecipeTool, updateCookTool } from "./cooks.js";
 import {
   copyEntriesTool,
   logEstimateTool,
@@ -65,6 +65,7 @@ export const WRITE_TOOLS: readonly AnyWriteTool[] = [
   setRecipeArchivedTool,
   setRecipeFavouriteTool,
   logCookTool,
+  updateCookTool,
   saveCookAsRecipeTool,
   setTargetsTool,
   removeTargetsTool,

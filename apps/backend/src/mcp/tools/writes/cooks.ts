@@ -1,6 +1,8 @@
 import {
+  CookEditLineDraftSchema,
   CookLineDraftSchema,
   distinctFromLines,
+  distinctLineIds,
   ENTRY_STATUSES,
   EntryCountSchema,
   linesOf,
@@ -9,7 +11,12 @@ import {
   RecipeServingsSchema,
 } from "@hovimestari/types";
 import { z } from "zod";
-import { recordedLogCook, recordedSaveCookAsRecipe, replayCook } from "../../../services/writes/recorded/cooks.js";
+import {
+  recordedLogCook,
+  recordedSaveCookAsRecipe,
+  recordedUpdateCook,
+  replayCook,
+} from "../../../services/writes/recorded/cooks.js";
 import { replayRecipe } from "../../../services/writes/recorded/recipes.js";
 import { dateIn, DayDate, writeInput } from "../../inputs.js";
 import { defineWriteTool } from "./run.js";
@@ -68,6 +75,37 @@ export const logCookTool = defineWriteTool({
     return { outcome, data: { cook: value.cook, entries: value.entries, days: value.days } };
   },
   replay: replayCook,
+});
+
+export const updateCookTool = defineWriteTool({
+  name: "update_cook",
+  description:
+    "Change a logged batch, given whole as get_cook answers it: the day it was made, the servings it gave and its lines. Every entry from it, eaten and on past days too, takes its new figures, worked out from its foods now. Changing only the day changes no figures. Nothing else on their days changes, and the recipe stays as written. Answers the batch and the days of its entries.",
+  inputSchema: writeInput({
+    cookId: z.uuid().describe("The batch's id, from get_cook, log_cook or cook.id on an entry from get_day."),
+    date: DayDate.describe("The day the batch was made, YYYY-MM-DD, or today."),
+    servings: RecipeServingsSchema.describe("How many servings the batch gave, a whole number from 1 to 100."),
+    lines: linesOf(CookEditLineDraftSchema)
+      .refine(distinctLineIds, { error: "Give each line id once." })
+      .refine(distinctFromLines, { error: "Give each fromLineId once." })
+      .describe(
+        "The batch's lines whole. A line keeps its id from get_cook to stay that line. A line without an id is new. A line left out is removed. Leave out fromLineId to keep the one the line has, or send null for none.",
+      ),
+  }),
+  // It rewrites the figures of every entry from the batch, eaten ones on past days included.
+  destructive: true,
+  async run({ cookId, date, ...args }, { service, via }) {
+    const { outcome, value } = await recordedUpdateCook(service, via, cookId, {
+      ...args,
+      date: dateIn(date, service.today),
+    });
+    return { outcome, data: { cook: value.cook, days: value.days } };
+  },
+  // The same shape as a first call: the batch and the days of its entries.
+  async replay(service, replay) {
+    const { cook, days } = await replayCook(service, replay);
+    return { cook, days };
+  },
 });
 
 export const saveCookAsRecipeTool = defineWriteTool({

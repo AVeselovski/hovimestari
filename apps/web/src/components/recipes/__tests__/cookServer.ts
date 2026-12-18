@@ -1,5 +1,5 @@
 import type { FakeDays } from "@/components/day/__tests__/fakeDays";
-import { createCook } from "@/lib/api/cooks";
+import { createCook, getCook, updateCook } from "@/lib/api/cooks";
 import {
   cookDiff,
   cookDiffers,
@@ -10,13 +10,13 @@ import {
   recipeBasis,
   type Cook,
   type CookBody,
+  type CookEditBody,
+  type CookEditResult,
   type CookLine,
   type CookWriteResult,
-  type DiffLine,
   type Entry,
-  type RecipeLine,
 } from "@hovimestari/types";
-import { lineOf } from "./recipeFixtures";
+import { diffLine, lineOf } from "./recipeFixtures";
 import { refusedAt, type FakeRecipes } from "./recipeServer";
 
 // ---------------------------------------------------------------------------
@@ -44,22 +44,24 @@ import { refusedAt, type FakeRecipes } from "./recipeServer";
 //   its day.
 // - The answer names the entries the request named, by date and place, and
 //   their days.
+//
+// And of `GET /cooks/:id` and `PUT /cooks/:id`, as `updateCook` does where
+// the screen can tell: the same body answers `unchanged` and writes nothing,
+// a change of the day alone changes no figure, also when a food's values
+// changed since the batch was logged, and any other change works
+// the basis out again from the lines sent and gives it to every entry from
+// the batch, on any day and in either state. The answer is the batch and
+// the days its entries are on.
 // ---------------------------------------------------------------------------
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-
-const diffLine = (line: RecipeLine): DiffLine => ({
-  id: line.id,
-  foodId: line.food?.id ?? null,
-  grams: line.grams,
-  written: line.written,
-  name: line.food === null ? line.name : null,
-});
 
 export class FakeCooks {
   cooks = new Map<string, Cook>();
   /** Every body sent, in order. */
   created: CookBody[] = [];
+  /** Every change sent, in order. */
+  updated: { id: string; body: CookEditBody }[] = [];
   /** Thrown by the next create, once, before anything is written. */
   refuseNext: Error | null = null;
 
@@ -100,30 +102,8 @@ export class FakeCooks {
     const recipe = this.recipes.recipes.get(body.recipeId);
     if (!recipe || recipe.deleted) throw refusedAt(404, "recipe_not_found");
 
-    const lines = body.lines.map((line, i): CookLine => {
-      const extra = { written: line.written ?? undefined, note: line.note ?? undefined };
-      if (!line.counted) return { ...lineOf({ name: line.name, ...extra }, i, line.id), fromLineId: line.fromLineId };
-      const food = this.recipes.foods.get(line.foodId);
-      if (!food) throw refusedAt(404, "food_not_found", i);
-      if ("grams" in line.amount) {
-        return { ...lineOf({ food, grams: line.amount.grams, ...extra }, i, line.id), fromLineId: line.fromLineId };
-      }
-      const portion = this.recipes.portions.get(line.amount.portionId);
-      if (!portion || portion.foodId !== food.id) throw refusedAt(404, "portion_not_found", i);
-      const grams = gramsForPortion(line.amount.count, portion.grams);
-      const counted = { id: line.amount.portionId, unit: portion.unit, name: null, count: line.amount.count };
-      return { ...lineOf({ food, grams, portion: counted, ...extra }, i, line.id), fromLineId: line.fromLineId };
-    });
-    const basis = recipeBasis(
-      lines.flatMap((l) => (l.food && l.grams !== null ? [{ per100g: l.food.per100g, grams: l.grams }] : [])),
-      body.servings,
-    );
-    if (
-      basis.energyKcal > MAX_FIGURE_KCAL ||
-      [basis.proteinG, basis.carbsG, basis.fatG].some((g) => g > MAX_FIGURE_G)
-    ) {
-      throw refusedAt(400, "recipe_serving_too_large");
-    }
+    const lines = this.linesOf(body.lines);
+    const basis = this.basisOf(lines, body.servings);
 
     const attached = body.attach.map((id) => this.days.entries.find((e) => e.id === id));
     if (attached.some((e) => !e || e.kind !== "recipe" || e.recipe?.id !== recipe.id || e.cook !== null)) {
@@ -134,12 +114,7 @@ export class FakeCooks {
       if (mark.status === "eaten" && entry && entry.date > today) throw refusedAt(400, "entry_eaten_in_future");
     }
 
-    const diff = cookDiff(
-      recipe.lines.map(diffLine),
-      recipe.servings,
-      lines.map((l) => ({ ...diffLine(l), fromLineId: l.fromLineId })),
-      body.servings,
-    );
+    const diff = this.diffOf(recipe.id, lines, body.servings);
     const from = { id: body.id, date: body.date, servings: body.servings, differs: cookDiffers(diff) };
     for (const entry of attached) {
       if (!entry) continue;
@@ -187,11 +162,100 @@ export class FakeCooks {
     });
     return answer("created");
   }
+
+  private linesOf(sent: CookBody["lines"]): CookLine[] {
+    return sent.map((line, i): CookLine => {
+      const extra = { written: line.written ?? undefined, note: line.note ?? undefined };
+      if (!line.counted) return { ...lineOf({ name: line.name, ...extra }, i, line.id), fromLineId: line.fromLineId };
+      const food = this.recipes.foods.get(line.foodId);
+      if (!food) throw refusedAt(404, "food_not_found", i);
+      if ("grams" in line.amount) {
+        return { ...lineOf({ food, grams: line.amount.grams, ...extra }, i, line.id), fromLineId: line.fromLineId };
+      }
+      const portion = this.recipes.portions.get(line.amount.portionId);
+      if (!portion || portion.foodId !== food.id) throw refusedAt(404, "portion_not_found", i);
+      const grams = gramsForPortion(line.amount.count, portion.grams);
+      const counted = { id: line.amount.portionId, unit: portion.unit, name: null, count: line.amount.count };
+      return { ...lineOf({ food, grams, portion: counted, ...extra }, i, line.id), fromLineId: line.fromLineId };
+    });
+  }
+
+  private basisOf(lines: readonly CookLine[], servings: number) {
+    const basis = recipeBasis(
+      lines.flatMap((l) => (l.food && l.grams !== null ? [{ per100g: l.food.per100g, grams: l.grams }] : [])),
+      servings,
+    );
+    if (
+      basis.energyKcal > MAX_FIGURE_KCAL ||
+      [basis.proteinG, basis.carbsG, basis.fatG].some((g) => g > MAX_FIGURE_G)
+    ) {
+      throw refusedAt(400, "recipe_serving_too_large");
+    }
+    return basis;
+  }
+
+  private diffOf(recipeId: string, lines: readonly CookLine[], servings: number) {
+    const recipe = this.recipes.recipes.get(recipeId)!;
+    return cookDiff(
+      recipe.lines.map(diffLine),
+      recipe.servings,
+      lines.map((l) => ({ ...diffLine(l), fromLineId: l.fromLineId })),
+      servings,
+    );
+  }
+
+  update(id: string, body: CookEditBody): CookEditResult {
+    this.updated.push(clone({ id, body }));
+    if (this.refuseNext) {
+      const refusal = this.refuseNext;
+      this.refuseNext = null;
+      throw refusal;
+    }
+    const held = this.cooks.get(id);
+    if (!held) throw refusedAt(404, "cook_not_found");
+    const answer = (outcome: CookEditResult["outcome"]): CookEditResult => {
+      const dates = [...new Set(this.entriesOf(id).map((e) => e.date))];
+      return clone({ cook: this.get(id), days: dates.map((d) => this.days.day(d)), outcome });
+    };
+    const lines = this.linesOf(body.lines);
+    // Lines are the same when the request carries the same lines, whatever the foods' values are now.
+    const sent = (all: readonly CookLine[]) => JSON.stringify(all.map((l) => ({ ...l, food: l.food?.id ?? null })));
+    const sameLines = sent(lines) === sent(held.lines);
+    if (held.date === body.date && held.servings === body.servings && sameLines) return answer("unchanged");
+    if (held.servings === body.servings && sameLines) {
+      held.date = body.date;
+    } else {
+      const basis = this.basisOf(lines, body.servings);
+      const diff = this.diffOf(held.recipe.id, lines, body.servings);
+      Object.assign(held, {
+        date: body.date,
+        servings: body.servings,
+        lines,
+        basis,
+        diff,
+        perServing: entryFigures(basis, { per: "serving", count: 1 }),
+        whole: entryFigures(basis, { per: "serving", count: body.servings }),
+      });
+      for (const entry of this.days.entries.filter((e) => e.cook?.id === id)) {
+        entry.basis = basis;
+        entry.figures = entryFigures(basis, { per: "serving", count: entry.servings ?? 0 });
+      }
+    }
+    for (const entry of this.days.entries.filter((e) => e.cook?.id === id)) {
+      entry.cook = { id, date: held.date, servings: held.servings, differs: cookDiffers(held.diff) };
+    }
+    return answer("changed");
+  }
 }
 
 /** Answers the mocked batch routes from a fake over `days` and `recipes`. */
 export function serveCooks(days: FakeDays, recipes: FakeRecipes): FakeCooks {
   const server = new FakeCooks(days, recipes);
   jest.mocked(createCook).mockImplementation(async (body) => server.create(body));
+  // Suites that mock only `createCook` hold no fake of the other two.
+  if (jest.isMockFunction(getCook)) jest.mocked(getCook).mockImplementation(async (id) => server.get(id));
+  if (jest.isMockFunction(updateCook)) {
+    jest.mocked(updateCook).mockImplementation(async (id, body) => server.update(id, body));
+  }
   return server;
 }

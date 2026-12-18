@@ -50,7 +50,8 @@ export interface RecordedWrite<B, T> {
   userLock: "key share" | "no key update" | "update";
   /** Locks and reads what the write may change, after the user lock. `async () => null` for a pure add. */
   before: (tx: Tx, ctx: WriteContext) => Promise<B>;
-  run: (ctx: WriteContext) => Promise<WriteOutcome<T>>;
+  /** The write itself, given what `before` read. */
+  run: (ctx: WriteContext, before: B) => Promise<WriteOutcome<T>>;
   /** The record of the change, or null when nothing changed. */
   record: (before: B, result: WriteOutcome<T>) => ChangeRecord | null;
 }
@@ -114,7 +115,7 @@ export async function recordedWrite<B, T>(
     return await ctx.db.transaction(async (tx) => {
       await lockUser(tx, ctx.userId, w.userLock);
       const before = await w.before(tx, ctx);
-      const result = await w.run({ ...ctx, db: tx });
+      const result = await w.run({ ...ctx, db: tx }, before);
       const record = w.record(before, result);
       if (!record) {
         // A call that waited on the locks of another call with this key finds

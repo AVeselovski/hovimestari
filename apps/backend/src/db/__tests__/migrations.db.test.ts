@@ -183,6 +183,38 @@ const name = (what: string) => `hovi_migrations_${what}_${process.pid}_${Date.no
     }
   });
 
+  it("take a change to a logged batch in the record from 0020 on, keep the rows before it, and still refuse an unknown action", async () => {
+    const at = journal.entries.find((e) => e.tag === "0020_cook_changed_action")!.idx;
+    const throwaway = await createThrowawayDb(name("cookchanged"));
+    try {
+      await throwaway.migrateBefore(at);
+      const user = await throwaway.client.query(
+        "INSERT INTO users (email, google_id) VALUES ('c@example.com', 'g-c') RETURNING id",
+      );
+      const connection = await throwaway.client.query(
+        `INSERT INTO assistant_connections (user_id, name, key_hash, access, expires_at)
+         VALUES ($1, 'Cook', md5('k'), 'read_write', now() + interval '7 days') RETURNING id`,
+        [user.rows[0].id],
+      );
+      const add = (action: string) =>
+        throwaway.client.query(
+          `INSERT INTO assistant_changes (user_id, connection_id, connection_name, action, entity_ids, summary, request_key, request_hash)
+           VALUES ($1, $2, 'Cook', $3, ARRAY[$1]::uuid[], '{}', md5(random()::text), 'h')`,
+          [user.rows[0].id, connection.rows[0].id, action],
+        );
+      const refused = { code: "23514", constraint: "assistant_changes_action" };
+      await add("cook.logged");
+      await expect(add("cook.changed")).rejects.toMatchObject(refused);
+      await throwaway.migrateAll();
+      await expect(add("cook.changed")).resolves.toBeDefined();
+      await expect(add("cook.removed")).rejects.toMatchObject(refused);
+      const { rows } = await throwaway.client.query("SELECT action FROM assistant_changes");
+      expect(rows.map((r) => r.action).sort()).toEqual(["cook.changed", "cook.logged"]);
+    } finally {
+      await throwaway.drop();
+    }
+  });
+
   it("refuse a Fineli portion unit the API does not name", async () => {
     const throwaway = await createThrowawayDb(name("units"));
     try {

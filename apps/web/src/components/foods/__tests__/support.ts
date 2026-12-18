@@ -70,9 +70,17 @@ export function fakeLogActions(): {
   saveAndLog: jest.Mock;
   withdrawAdd: jest.Mock;
   logCook: jest.Mock;
+  saveCook: jest.Mock;
   holding: boolean;
 } {
-  return { add: jest.fn(), saveAndLog: jest.fn(), withdrawAdd: jest.fn(), logCook: jest.fn(), holding: false };
+  return {
+    add: jest.fn(),
+    saveAndLog: jest.fn(),
+    withdrawAdd: jest.fn(),
+    logCook: jest.fn(),
+    saveCook: jest.fn(),
+    holding: false,
+  };
 }
 
 /** The date the food suites open the log sheet on. */

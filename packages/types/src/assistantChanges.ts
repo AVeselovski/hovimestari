@@ -50,6 +50,7 @@ export const ASSISTANT_CHANGE_ACTIONS = [
   "grocery_list.lines_removed",
   "entries.planned",
   "list_left_out.set",
+  "cook.changed",
 ] as const;
 
 export const AssistantChangeActionSchema = z.enum(ASSISTANT_CHANGE_ACTIONS);
@@ -183,6 +184,17 @@ export const CookFieldChangeSchema = z.discriminatedUnion("field", [
   CookLinesChangeSchema,
 ]);
 
+/**
+ * What an edit of a logged batch changed, from the batch as it was: the day
+ * it was made, the servings it gave and its lines, matched by id. A line's
+ * note is a change here, since the batch stores it.
+ */
+export const CookEditFieldChangeSchema = z.discriminatedUnion("field", [
+  z.object({ field: z.literal("date"), from: IsoDateSchema, to: IsoDateSchema }),
+  z.object({ field: z.literal("servings"), from: z.number().int(), to: z.number().int() }),
+  RecipeLinesChangeSchema,
+]);
+
 /** An entry a batch fed: `attached` when it was already on its day and the batch took it, false when the batch added it. */
 export const CookEntryLineSchema = AssistantEntryLineSchema.extend({ attached: z.boolean() });
 
@@ -284,6 +296,16 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
     lineNotes: z.array(z.string()),
     entries: z.array(CookEntryLineSchema),
   }),
+  // cook.changed: the batch as it is after the change, the day it was made,
+  // what changed from the batch as it was, and every entry from it with its
+  // figures after.
+  z.object({
+    entity: z.literal("cook_change"),
+    recipeName: z.string(),
+    date: IsoDateSchema,
+    changes: z.array(CookEditFieldChangeSchema),
+    entries: z.array(AssistantEntryLineSchema),
+  }),
   z.object({
     entity: z.literal("targets"),
     effectiveFrom: IsoDateSchema,
@@ -344,6 +366,7 @@ export type RecipeLineRecord = z.infer<typeof RecipeLineRecordSchema>;
 export type RecipeLineChange = z.infer<typeof RecipeLineChangeSchema>;
 export type RecipeFieldChange = z.infer<typeof RecipeFieldChangeSchema>;
 export type CookFieldChange = z.infer<typeof CookFieldChangeSchema>;
+export type CookEditFieldChange = z.infer<typeof CookEditFieldChangeSchema>;
 export type CookEntryLine = z.infer<typeof CookEntryLineSchema>;
 export type GroceryLineFieldChange = z.infer<typeof GroceryLineFieldChangeSchema>;
 export type GroceryChangeSummary = z.infer<typeof GroceryChangeSummarySchema>;

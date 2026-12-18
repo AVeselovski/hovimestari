@@ -27,6 +27,7 @@ import {
   type UndoOptions,
 } from "./entryActions";
 import { useAddActions } from "./useAddActions";
+import { useCookActions } from "./useCookActions";
 import { useCopyActions } from "./useCopyActions";
 import { useFillActions } from "./useFillActions";
 
@@ -435,6 +436,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
     dayWord,
   });
 
+  const { saveCook } = useCookActions({ client, toast, t, ready, counted, apply });
   const { copy, readDaysAgain } = useCopyActions({ client, toast, t, ready, counted, apply, undo, dayWord });
   const { plan } = useFillActions({ client, toast, t, ready, counted, apply, undo });
 
@@ -452,6 +454,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       add,
       saveAndLog,
       logCook,
+      saveCook,
       withdrawAdd,
       copy,
       readDaysAgain,
@@ -470,6 +473,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       add,
       saveAndLog,
       logCook,
+      saveCook,
       withdrawAdd,
       copy,
       readDaysAgain,

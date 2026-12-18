@@ -327,6 +327,57 @@ describe("log_cook", () => {
   });
 });
 
+describe("update_cook", () => {
+  const entry = (date: string, status: "planned" | "eaten") => ({
+    name: "Shakshuka",
+    date,
+    status,
+    kind: "recipe",
+    amount: { servings: 1, asMade: true },
+    figures: { energyKcal: 262, proteinG: 18.9, carbsG: 8.1, fatG: 17 },
+  });
+  const changed = (changes: unknown[], over: object = {}): AssistantChangeSummary =>
+    ({
+      entity: "cook_change",
+      recipeName: "Shakshuka",
+      date: "2026-11-21",
+      changes,
+      entries: [entry("2026-11-21", "eaten"), entry("2026-11-22", "planned")],
+      ...over,
+    }) as AssistantChangeSummary;
+
+  it("names the batch and the day it was made, what changed from the batch as it was, and every entry with its figures after", () => {
+    const summary = changed([
+      { field: "servings", from: 2, to: 3 },
+      lines({ changed: [{ name: "Fetajuusto", grams: { from: 60, to: 120 } }] }),
+    ]);
+    expect(read(change("cook.changed", summary))).toEqual([
+      "Changed a batch of Shakshuka",
+      "Made 21 November 2026",
+      "Servings: 2 to 3",
+      "Fetajuusto: 60 g to 120 g",
+      "Logged for 21 November 2026 · 1 serving · 262 kcal · 18.9 g protein",
+      "Planned for 22 November 2026 · 1 serving · 262 kcal · 18.9 g protein",
+    ]);
+  });
+
+  it("says the day it was made before, on a change of the day, and never that an entry was already on its day", () => {
+    const rows = read(change("cook.changed", changed([{ field: "date", from: "2026-11-20", to: "2026-11-21" }])));
+    expect(rows.slice(0, 2)).toEqual(["Changed a batch of Shakshuka", "Made 21 November 2026, was 20 November 2026"]);
+    expect(rows.join(" ")).not.toMatch(/already on the day|Ingredient/);
+  });
+
+  it("reads lines added and removed as a recipe edit does", () => {
+    const summary = changed([
+      lines({ added: [{ name: "Pinaatti", grams: 80 }], removed: [{ name: "Oliiviöljy", grams: 15 }] }),
+    ]);
+    expect(read(change("cook.changed", summary)).slice(2, 4)).toEqual([
+      "Ingredient added: Pinaatti 80 g",
+      "Ingredient removed: Oliiviöljy 15 g",
+    ]);
+  });
+});
+
 describe("save_cook_as_recipe", () => {
   it("says the recipe came from a batch, and a recipe from no batch says nothing of one", () => {
     const fromCook = { recipeName: "Shakshuka", date: "2026-11-21" };

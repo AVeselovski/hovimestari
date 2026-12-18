@@ -4,6 +4,8 @@ import {
   MAX_ENTRY_BATCH,
   type AddEntryBody,
   type CookBody,
+  type CookEditBody,
+  type CookEditResult,
   type CookWriteResult,
   type Day,
   type Entry,
@@ -89,6 +91,22 @@ export interface CookRequest {
 /** A batch the server answered: the answer, and its toast, shown once the sheets have closed. */
 export interface CookDone {
   result: CookWriteResult;
+  announce: () => void;
+}
+
+/** A logged batch changed whole, with what its toast names. */
+export interface CookEditRequest {
+  cookId: string;
+  body: CookEditBody;
+  /** The recipe's name, for the toast. */
+  name: string;
+  /** The date of every entry from the batch: each is counted as a write on its day. */
+  dates: readonly string[];
+}
+
+/** A changed batch the server answered: the answer, and its toast, shown once the sheets have closed. */
+export interface CookEditDone {
+  result: CookEditResult;
   announce: () => void;
 }
 
@@ -186,6 +204,13 @@ export interface EntryActions {
    * through its entry.
    */
   logCook: (request: CookRequest) => Promise<CookDone | "held">;
+  /**
+   * Changes a logged batch, and with it every entry from it, in one
+   * request. Answers "held" without sending while the app asks for today,
+   * throws `OfflineError` while known offline, and throws the request's own
+   * error on a failure. Its toast has no Undo.
+   */
+  saveCook: (request: CookEditRequest) => Promise<CookEditDone | "held">;
   /**
    * Removes an entry whose add may have landed, with no toast, before the
    * same press is sent again in another form. Answers true when it removed

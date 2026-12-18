@@ -1,5 +1,6 @@
 import type {
   Cook,
+  CookEditFieldChange,
   CookFieldChange,
   Recipe,
   RecipeFieldChange,
@@ -64,7 +65,7 @@ function lineChange(before: RecipeLine, after: RecipeLine): RecipeLineChange | n
  * same. Lines are matched by id: the save gives a line sent again without
  * its id the id of the identical line it was.
  */
-function linesChange(before: RecipeLine[], after: RecipeLine[]): RecipeFieldChange | null {
+function linesChange(before: RecipeLine[], after: RecipeLine[]): Extract<RecipeFieldChange, { field: "lines" }> | null {
   const beforeById = new Map(before.map((l) => [l.id, l]));
   const afterIds = new Set(after.map((l) => l.id));
   const kept = after.filter((l) => beforeById.has(l.id));
@@ -241,4 +242,21 @@ export function cookChanges(recipe: Recipe, cook: Cook): CookRecord {
     return l.note !== recipeLines.get(l.fromLineId)?.note;
   });
   return { changes: changes.filter((c) => c !== null), lineNotes: noted.map(lineName) };
+}
+
+/**
+ * What an edit of a batch changed, from the batch as it was to the batch
+ * after: the day it was made, the servings it gave and its lines, matched by
+ * id as a recipe edit's lines are, a line's note among them. A line's
+ * `fromLineId` is a hint, not part of what the batch holds, so a line whose
+ * hint alone differs did not change.
+ */
+export function cookEditChanges(before: Cook, after: Cook): CookEditFieldChange[] {
+  const lines = (cook: Cook): RecipeLine[] => cook.lines.map(({ fromLineId: _hint, ...line }) => line);
+  const changes: (CookEditFieldChange | null)[] = [
+    before.date === after.date ? null : { field: "date", from: before.date, to: after.date },
+    before.servings === after.servings ? null : { field: "servings", from: before.servings, to: after.servings },
+    linesChange(lines(before), lines(after)),
+  ];
+  return changes.filter((c) => c !== null);
 }

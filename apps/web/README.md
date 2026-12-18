@@ -212,12 +212,15 @@ src/
 │   │   ├── RecipePage.tsx      One recipe: its figures with the servings stepper, its lines, method and notes, Log, Duplicate, Archive, Delete, and the latest day it is on
 │   │   ├── RecipeFigures.tsx   The figures card: Per serving and Total, with the servings row and its stepper on the page
 │   │   ├── RecipeLogSheet.tsx  Servings of a recipe on a day, eaten or planned
-│   │   ├── CookSheet.tsx       The batch sheet, Log a batch: a batch with its own lines and servings, and the days its servings are on
+│   │   ├── CookSheet.tsx       The batch sheet, Log a batch and Edit batch: a batch with its own lines and servings, and the days its servings are on
 │   │   ├── CookIngredients.tsx The batch's lines, each with what the batch did with it
 │   │   ├── CookLineSheets.tsx  The two sheets a batch's line opens in: the ingredient picker and the not-counted sheet, with a batch's words
 │   │   ├── CookServings.tsx    Servings from this batch: the opening serving, rows of new servings and the other planned servings
-│   │   ├── cookDraft.ts        The batch as typed: its lines, its marks and figures from the shared functions, a line reset to the recipe's, what Log sends, and whether a stored batch is the one sent
-│   │   ├── useCookSheet.tsx    The one way into the batch sheet, which reads the recipe first when it must and asks its host again when the read answers
+│   │   ├── CookBatchEntries.tsx Servings from this batch while a logged batch is edited: each serving's day, servings and state, read-only
+│   │   ├── cookDraft.ts        The batch as typed: its lines, its marks and figures from the shared functions, a line reset to the recipe's, a logged batch's lines to edit, what Log and Save send, and whether a stored batch is the one sent
+│   │   ├── cookFailure.ts      Which field a refusal of logging or saving a batch belongs under
+│   │   ├── useCookSheet.tsx    The one way into the batch sheet, which reads the recipe first when it must, and the batch too for Edit batch, and asks its host again when the read answers
+│   │   ├── useCookFocus.ts     Moves focus to a refused field or a new row of the batch sheet once it renders
 │   │   ├── useOtherServings.ts The other planned servings of a recipe on a batch's day and the six after, kept while a new set of days is read
 │   │   ├── RecipeEditorSheet.tsx  The editor: a new recipe, an edit or a copy, saved whole
 │   │   ├── recipeDraft.ts      The editor's draft: its lines, the figures as typed and what a save sends
@@ -287,6 +290,7 @@ src/
 │   ├── entryActions.ts         The types and plain helpers useEntryActions shares, and removeSent and finishBatch, the end a copy and a fill share
 │   ├── useAddActions.ts        The adds of useEntryActions: an entry, Save and log, a batch, their toasts (with changes only when the batch differs) and undo
 │   ├── useCopyActions.ts       Copying entries, composed into useEntryActions: the send, the removal of superseded ids, its toast and undo
+│   ├── useCookActions.ts       Saving a change to a logged batch, composed into useEntryActions: the one request, the cache update and its toast
 │   ├── useFillActions.ts       Planning a fill, composed into useEntryActions: the one request, the removal of superseded ids, its toast and undo
 │   ├── useKnownOffline.ts      Whether the app knows it is offline: no network, or the server out of reach
 │   ├── useCameraApi.ts         Whether the browser can ask for a camera, so the camera button and Scan again show

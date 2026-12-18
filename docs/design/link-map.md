@@ -59,7 +59,8 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the batch sheet, Log a batch, logging a batch on screen          | `app/batch-sheet.md`                                                    | Doc                                              |
 | a batch's lines on screen, Leave out, Put back, Reset, the marks | `app/batch-sheet.md#ingredients`                                        | `### Ingredients`                                |
 | Servings from this batch, other planned servings                 | `app/batch-sheet.md#servings-from-this-batch`                           | `### Servings from this batch`                   |
-| the three ways into the batch sheet, useCookSheet                | `app/batch-sheet.md#route-and-entry`                                    | `### Route and entry`                            |
+| Edit batch, changing a logged batch on screen                    | `app/batch-sheet.md#editing-a-batch`                                    | `### Editing a batch`                            |
+| the ways into the batch sheet, useCookSheet                      | `app/batch-sheet.md#route-and-entry`                                    | `### Route and entry`                            |
 | the Library's filter sheet, Filter, its orders                   | `app/recipes.md#the-filter-sheet`                                       | `### The filter sheet`                           |
 | the food search hook, useFoodFinder                              | `app/log-sheet.md#route-and-entry`                                      | `### Route and entry`                            |
 | design tokens, colours                                           | `app/colors.md#colour-tokens`                                           | `### Colour tokens`                              |
@@ -217,6 +218,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | a recipe save's locks, a refused line               | `features/recipes.md#saving-a-recipe`            | `### Saving a recipe`            |
 | reading a recipe entry's basis, the hide on delete  | `features/recipes.md#recipe-entries-in-code`     | `### Recipe entries in code`     |
 | cook, logging a batch, attaching, differs, a batch  | `features/recipes.md#logging-a-batch`            | `### Logging a batch`            |
+| changing a batch, update_cook, PUT /cooks/:id       | `features/recipes.md#changing-a-batch`           | `### Changing a batch`           |
 | a cook's locks, the orphan purge, the differs query | `features/recipes.md#cooks-in-code`              | `### Cooks in code`              |
 
 ## The gap

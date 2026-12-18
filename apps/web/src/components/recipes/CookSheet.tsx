@@ -9,122 +9,97 @@ import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
-import { getErrorCode, getErrorLine } from "@/lib/errors";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
 import { formatGrams, formatKcal, formatMacroGrams } from "@/lib/foodFormat";
 import { isIsoDate } from "@/lib/localDate";
 import { newId } from "@/lib/newId";
-import type { Entry, EntryStatus, ErrorCode, Recipe } from "@hovimestari/types";
+import type { Cook, Entry, EntryStatus, Recipe } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
-import { useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement } from "react";
+import { CookBatchEntries } from "./CookBatchEntries";
 import {
   batchFigures,
   canAddRow,
-  cookLinesOf,
   MOST_SERVINGS,
   newRow,
   nextRowDate,
   readCook,
+  readCookEdit,
+  renewLineIds,
   resetLine,
   rowHasServings,
   sameBatch,
-  type AddRow,
+  startsInRecipe,
+  startState,
   type CookDraftLine,
   type CookErrors,
+  type CookSheetState,
 } from "./cookDraft";
+import { cookFailure } from "./cookFailure";
 import { CookIngredients } from "./CookIngredients";
 import { CookLineSheets } from "./CookLineSheets";
 import { CookServings } from "./CookServings";
-import { INGREDIENT_ROW_ATTRIBUTE } from "./IngredientRows";
 import { servingsOf, type CountedDraft, type DraftLine, type PlainDraft } from "./recipeDraft";
 import { RecipeFigures } from "./RecipeFigures";
+import { useCookFocus } from "./useCookFocus";
 import { useOtherServings } from "./useOtherServings";
 
 // ---------------------------------------------------------------------------
-// CookSheet: Log a batch, in a tall form sheet. One batch of a recipe,
-// with its own ingredients and the servings it gave, and the days its
-// servings are on. Stacked on the sheet it opens from (an entry's sheet, the
-// log sheet's recipe view) or on its own on the recipe's page. Top to bottom:
-//
-// - Made on, the day of the entry it opened from, else the day it was given.
-// - It gave, the recipe's servings to start with.
-// - Ingredients (`CookIngredients`): the recipe's lines. A line pressed opens
-//   the ingredient picker on its amount, with Leave out. A line left out
-//   stays in its place, struck through, with Put back. Add ingredient under
-//   them. The recipe itself is never changed here.
-// - Figures: one serving and the whole batch, from `recipeBasis` over the
-//   lines the batch keeps, the function the server runs on the same lines,
-//   with the recipe's own serving under them.
-// - From this batch (`CookServings`): the days its servings are on.
+// CookSheet: Log a batch, in a tall form sheet. One batch of a recipe, with
+// its own ingredients, the servings it gave and the days its servings are
+// on. Stacked on the sheet it opens from (an entry's sheet, the log sheet's
+// recipe view) or on its own on the recipe's page. Top to bottom: Made on,
+// It gave, Ingredients (`CookIngredients`: a line pressed opens the picker
+// with Leave out, a line left out stays in its place with Put back, the
+// recipe itself is never changed here), Figures (`recipeBasis` over the
+// lines kept, the server's function, with the recipe's serving under them)
+// and From this batch (`CookServings`).
 //
 // Log a batch sends one request: the batch, the entries it attaches (the one
 // it opened from, each ticked serving), a state for the opening entry when
 // it changes, and the new servings. The batch's id is made when the sheet
 // opens and kept across resends, so a press after a lost answer writes
-// nothing twice. Such a press is answered with the batch as it was first
-// stored: when that is not the batch on screen, the sheet stays and says so
-// in the footer, and never says the changed one was logged. Cancel then
-// closes the sheet it is stacked on with it, since that one still shows the
-// entry as it was before the batch. A refusal lands
-// under its field, with focus on it, one that names a line under that line,
-// anything else in the footer. The toast, "Logged a batch of Shakshuka.", has
-// no Undo, since each serving has its own through its entry.
+// nothing twice. Such a press is answered with the batch as first stored:
+// when that is not the batch on screen, the sheet stays and says so in the
+// footer, and Cancel then closes the sheet under it too, which still shows
+// the entry as it was. A refusal lands under its field with focus on it, a
+// line's under that line, anything else in the footer. The toast has no
+// Undo, since each serving has its own through its entry. The press waits
+// for today, for a serving ticked or added, for no more than a batch takes,
+// and for a tick's days to be read again after Made on changed.
 //
-// Log a batch waits while the app asks the server for today, while the
-// batch has no serving, ticked or added, while it has more than a batch
-// takes, and while a tick is set and the days it was read from are read
-// again after Made on changed.
+// Given a logged batch (`cook`), the sheet changes it: it starts as the
+// batch was logged, with its own marks, and "Servings from this batch"
+// (`CookBatchEntries`) lists every serving from it, read-only. The footer
+// says above Save that saving changes every serving from the batch, and Save
+// is described by that line. Save sends the batch whole, or nothing when
+// nothing changed, and waits only for today.
 //
-// The sheet holds one height, so its top edge and its footer stay where they
-// are while lines are left out, put back and added.
+// The sheet holds one height: its top edge and footer stay as lines change.
 // ---------------------------------------------------------------------------
 
 export type CookSheetProps = FormSheetCallerProps & {
   /** The recipe as the server holds it, read before the sheet opens. */
   recipe: Recipe;
-  /** The entry the sheet opened from: a plain entry of this recipe. */
+  /** The entry the sheet opened from: a plain entry of this recipe. None with `cook`. */
   entry?: Entry;
   /** The day the batch was made, to start with, when there is no entry: the day on screen, or today. */
   day: string;
   /** What the first row of new servings starts with, when there is no entry. */
   start?: { servings: string; status: EntryStatus };
-  actions: Pick<EntryActions, "logCook" | "holding">;
+  /** A logged batch to change. The sheet then attaches and adds no servings. */
+  cook?: Cook;
+  actions: Pick<EntryActions, "logCook" | "saveCook" | "holding">;
   /**
-   * The batch was logged. Given by a sheet this one is stacked on, which
+   * The batch was logged, or saved. Given by a sheet this one is stacked on, which
    * closes itself and this one in one update and then calls `announce`.
    * Left out, this sheet closes itself and shows the toast once it has.
    */
   onLogged?: (announce: () => void) => void;
 };
 
-type Field = "date" | "servings" | "lines" | "figures" | "entries";
-
-/** Which field a refusal the server answered belongs under. A code not listed goes to the footer. */
-const FIELD_OF: Partial<Record<ErrorCode, Field>> = {
-  invalid_date: "date",
-  recipe_servings_invalid: "servings",
-  recipe_lines_required: "lines",
-  recipe_lines_too_many: "lines",
-  recipe_serving_too_large: "figures",
-  cook_entries_required: "entries",
-};
-
-interface State {
-  date: string;
-  servings: string;
-  lines: CookDraftLine[];
-  chosen: EntryStatus | null;
-  ticked: string[];
-  rows: AddRow[];
-  /** With no entry, the first row stands above Add servings until it is removed. */
-  firstStands: boolean;
-}
-
-/** The refusals that mean another account holds an id the app made. */
-const ID_TAKEN: readonly (ErrorCode | undefined)[] = ["cook_id_taken", "ingredient_id_taken", "entry_id_taken"];
-
 export function CookSheet(props: CookSheetProps): ReactElement {
-  const { open, onClose, returnFocusTo, onSaved, recipe, entry, day, start, actions, onLogged } = props;
+  const { open, onClose, returnFocusTo, onSaved, recipe, entry, day, start, actions, onLogged, cook } = props;
   const t = useTranslations("recipes.cook");
   const tEditor = useTranslations("recipes.editor");
   const tRow = useTranslations("day.row");
@@ -133,16 +108,11 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   const { today } = useToday();
   const id = useId();
 
-  const [initial] = useState<State>(() => ({
-    date: entry?.date ?? day,
-    servings: String(recipe.servings),
-    lines: cookLinesOf(recipe),
-    chosen: null,
-    ticked: [],
-    rows: entry ? [] : [newRow(day, start?.servings ?? "1", start?.status === "planned" ? "planned" : null)],
-    firstStands: !entry,
-  }));
-  const [state, setState] = useState<State>(initial);
+  const [initial] = useState<CookSheetState>(() => startState({ recipe, day, entry, start, cook }));
+  const words = cook // Save on a logged batch, Log a batch on a new one.
+    ? { idle: t("save"), busy: t("saving"), tryAgain: t("tryAgainSave") }
+    : { idle: t("log"), busy: t("logging"), tryAgain: t("tryAgain") };
+  const [state, setState] = useState<CookSheetState>(initial);
   const [errors, setErrors] = useState<CookErrors>({});
   const [lineRefusal, setLineRefusal] = useState<{ id: string; line: string } | null>(null);
   const [formError, setFormError] = useState<FormFailure | null>(null);
@@ -158,24 +128,9 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   const announce = useRef<(() => void) | null>(null);
   const dirty = JSON.stringify(state) !== JSON.stringify(initial);
 
-  // A line left out or put back swaps its row's one control: focus follows it once the row has turned.
-  // A refused field takes focus once its line is on screen.
-  const [focusOn, setFocusOn] = useState<{ row?: string; field?: string; n: number } | null>(null);
-  useLayoutEffect(() => {
-    if (!focusOn) return;
-    const target =
-      focusOn.row !== undefined
-        ? [...document.querySelectorAll<HTMLElement>(`[${INGREDIENT_ROW_ATTRIBUTE}]`)].find(
-            (el) => el.getAttribute(INGREDIENT_ROW_ATTRIBUTE) === focusOn.row,
-          )
-        : document.getElementById(`${id}-${focusOn.field}`);
-    target?.focus();
-  }, [focusOn, id]);
-  const focusRow = (row: string): void => setFocusOn((prev) => ({ row, n: (prev?.n ?? 0) + 1 }));
-  /** Focus on a field of the sheet, by the end of its id: a refused field, or the control a removed row leaves. */
-  const focus = (field: Field | string): void => setFocusOn((prev) => ({ field, n: (prev?.n ?? 0) + 1 }));
+  const { focusRow, focus } = useCookFocus(id);
 
-  const read = useOtherServings(recipe.id, state.date, entry?.id ?? null, cookId);
+  const read = useOtherServings(recipe.id, state.date, entry?.id ?? null, cookId, !cook);
   // A row this batch added shows as a row, also once a press whose answer never came has stored it.
   const others = read.entries.filter((e) => !state.rows.some((r) => r.id === e.id));
   const ticked = others.filter((e) => state.ticked.includes(e.id));
@@ -184,12 +139,12 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   const count = attached + state.rows.length;
   // A tick must not be lost to a list that is being read again: the press waits for it.
   const ticksUnread = !read.settled && state.ticked.length > 0;
-  const waits = actions.holding || !hasServings || count > MOST_SERVINGS || ticksUnread;
+  const waits = actions.holding || (!cook && (!hasServings || count > MOST_SERVINGS || ticksUnread));
 
   const servings = servingsOf(state.servings);
   const figures = batchFigures(state.lines, servings);
 
-  function change(patch: Partial<State>, cleared: Partial<CookErrors> = {}): void {
+  function change(patch: Partial<CookSheetState>, cleared: Partial<CookErrors> = {}): void {
     setState((s) => ({ ...s, ...patch }));
     setErrors((e) => ({ ...e, ...cleared }));
   }
@@ -211,7 +166,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
     /** A recipe's line is left out and stays in its place. A line the batch added goes. */
     onRemove: (lineId: string, opener: HTMLElement | null) => {
       const line = state.lines.find((l) => l.id === lineId);
-      if (line && line.fromLineId !== null) {
+      if (line && startsInRecipe(recipe, line)) {
         setLines((lines) => lines.map((l) => (l.id === lineId ? { ...l, leftOut: true } : l)));
         focusRow(lineId);
         return;
@@ -243,44 +198,87 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   }
 
   function failed(err: unknown, sent: readonly CookDraftLine[]): void {
-    const code = getErrorCode(err);
-    if (ID_TAKEN.includes(code)) {
-      // Another account holds an id the app made: the ids of that kind are made anew for the next press.
-      if (code === "cook_id_taken") setCookId(newId());
-      else if (code === "entry_id_taken") change({ rows: state.rows.map((r) => ({ ...r, id: newId() })) });
-      else setLines((lines) => lines.map((l) => ({ ...l, id: newId() })));
-      setFormError({ line: t("tryAgain"), cause: err });
+    const failure = cookFailure(err, sent);
+    switch (failure.kind) {
+      case "idTaken":
+        // Another account holds an id the app made: the ids of that kind are made anew for the next press.
+        if (failure.code === "cook_id_taken") setCookId(newId());
+        else if (failure.code === "entry_id_taken") change({ rows: state.rows.map((r) => ({ ...r, id: newId() })) });
+        else setLines((lines) => renewLineIds(lines, cook));
+        setFormError({ line: words.tryAgain, cause: err });
+        return;
+      case "line": {
+        const at = failure.line;
+        if (failure.portionGone && at.kind === "counted") {
+          // The portion went away since the recipe was read: the line is in grams from here on, and says so.
+          setState((s) => ({
+            ...s,
+            lines: s.lines.map((l) => (l.id === at.id && l.kind === "counted" ? { ...l, portion: null } : l)),
+          }));
+          const amount = tRow("grams", { grams: formatGrams(at.grams) });
+          setLineRefusal({ id: at.id, line: tEditor("portionGone", { amount }) });
+        } else setLineRefusal({ id: at.id, line: errorCopy.forError(err) });
+        setFormError(null);
+        focusRow(at.id);
+        return;
+      }
+      case "field":
+        setErrors({ [failure.field]: failure.code });
+        focus(failure.field);
+        return;
+      case "form":
+        setFormError({ line: failureLine(err), cause: err });
+    }
+  }
+
+  /** What a press refused before sending: each refusal under its field, focus on the first. */
+  function refused(found: CookErrors): void {
+    setErrors(found);
+    const refusedRow = state.rows.find((r) => found.rows?.[r.id]);
+    if (found.date) focus("date");
+    else if (found.servings) focus("servings");
+    else if (found.lines) focus("lines");
+    else if (refusedRow) focus(`row-${refusedRow.id}-${found.rows?.[refusedRow.id].date ? "date" : "servings"}`);
+    else if (found.entries) focus("entries");
+    else if (found.form) setFormError({ line: errorCopy.forCode(found.form), cause: null });
+  }
+
+  /** Stored: the sheet slides out, still busy, showing what was on screen, and the toast follows. */
+  function finish(shown: () => void): void {
+    onSaved?.();
+    if (onLogged) onLogged(shown);
+    else {
+      announce.current = shown;
+      onClose();
+    }
+  }
+
+  /** Save on a logged batch: the batch whole, or nothing when nothing changed. */
+  async function saveEdit(batch: Cook): Promise<void> {
+    if (!dirty) return onClose();
+    const read = readCookEdit({ ...state, today });
+    if (!read.ok) return refused(read.errors);
+    setErrors({});
+    setSaving(true);
+    let done;
+    try {
+      const dates = batch.entries.map((e) => e.date);
+      done = await actions.saveCook({ cookId: batch.id, body: read.body, name: recipe.name, dates });
+    } catch (err) {
+      setSaving(false);
+      failed(err, read.lines);
       return;
     }
-    const line = getErrorLine(err);
-    if (line !== undefined && line < sent.length) {
-      const at = sent[line];
-      if (code === "portion_not_found" && at.kind === "counted") {
-        // The portion went away since the recipe was read: the line is in grams from here on, and says so.
-        setState((s) => ({
-          ...s,
-          lines: s.lines.map((l) => (l.id === at.id && l.kind === "counted" ? { ...l, portion: null } : l)),
-        }));
-        const amount = tRow("grams", { grams: formatGrams(at.grams) });
-        setLineRefusal({ id: at.id, line: tEditor("portionGone", { amount }) });
-      } else setLineRefusal({ id: at.id, line: errorCopy.forError(err) });
-      setFormError(null);
-      focusRow(at.id);
-      return;
-    }
-    const field = code ? FIELD_OF[code] : undefined;
-    if (field && code) {
-      setErrors({ [field]: code });
-      focus(field);
-      return;
-    }
-    setFormError({ line: failureLine(err), cause: err });
+    // Held, nothing was sent: the sheet stays as it is, for Save again.
+    if (done === "held") setSaving(false);
+    else finish(done.announce);
   }
 
   async function handleSubmit(): Promise<void> {
     if (saving || waits) return;
     setFormError(null);
     setLineRefusal(null);
+    if (cook) return saveEdit(cook);
     const read = readCook({
       id: cookId,
       recipe,
@@ -292,18 +290,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
       rows: state.rows,
       today,
     });
-    if (!read.ok) {
-      setErrors(read.errors);
-      const refusedRow = state.rows.find((r) => read.errors.rows?.[r.id]);
-      if (read.errors.date) focus("date");
-      else if (read.errors.servings) focus("servings");
-      else if (read.errors.lines) focus("lines");
-      else if (refusedRow) {
-        focus(`row-${refusedRow.id}-${read.errors.rows?.[refusedRow.id].date ? "date" : "servings"}`);
-      } else if (read.errors.entries) focus("entries");
-      else if (read.errors.form) setFormError({ line: errorCopy.forCode(read.errors.form), cause: null });
-      return;
-    }
+    if (!read.ok) return refused(read.errors);
     setErrors({});
     setSaving(true);
     let done;
@@ -326,24 +313,54 @@ export function CookSheet(props: CookSheetProps): ReactElement {
       setFormError({ line: t("loggedAsFirstSent"), cause: null });
       return;
     }
-    // Still busy: the sheet slides out showing what was on screen.
-    onSaved?.();
-    if (onLogged) onLogged(done.announce);
-    else {
-      announce.current = done.announce;
-      onClose();
-    }
+    finish(done.announce);
   }
 
-  // A new row starts on the first day from Made on with no serving of the recipe on the sheet.
-  const taken = new Set([
-    ...(entry ? [entry.date] : []),
-    ...others.map((e) => e.date),
-    ...state.rows.map((r) => r.date),
-  ]);
-  const rowDate = nextRowDate(isIsoDate(state.date) ? state.date : (today ?? day), taken);
-  const atMost = count >= MOST_SERVINGS;
-  const needs = state.rows.length > 0 ? t("needsServings") : others.length > 0 ? t("needsTickOrRow") : t("needsRow");
+  /** "From this batch", for a new batch: the days its servings go on. */
+  function servingsSection(): ReactElement {
+    // A new row starts on the first day from Made on with no serving of the recipe on the sheet.
+    const taken = new Set([...(entry ? [entry] : []), ...others, ...state.rows].map((e) => e.date));
+    const rowDate = nextRowDate(isIsoDate(state.date) ? state.date : (today ?? day), taken);
+    const atMost = count >= MOST_SERVINGS;
+    const needs = state.rows.length > 0 ? t("needsServings") : others.length > 0 ? t("needsTickOrRow") : t("needsRow");
+    return (
+      <CookServings
+        idPrefix={id}
+        recipeName={recipe.name}
+        today={today}
+        opening={entry ? { entry, chosen: state.chosen } : null}
+        onOpeningStatus={(chosen) => change({ chosen })}
+        rows={state.rows}
+        rowErrors={errors.rows ?? {}}
+        onRow={(rowId, patch) => {
+          setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)) }));
+          setErrors((e) => ({ ...e, rows: { ...e.rows, [rowId]: {} }, entries: undefined }));
+        }}
+        onRemoveRow={(rowId) => {
+          const first = state.firstStands && state.rows[0]?.id === rowId;
+          change({ rows: state.rows.filter((r) => r.id !== rowId), firstStands: state.firstStands && !first });
+          focus("add-servings");
+        }}
+        onAddRow={() => change({ rows: [...state.rows, newRow(rowDate)] }, { entries: undefined })}
+        firstStands={state.firstStands}
+        canAdd={canAddRow(attached, state.rows.length)}
+        others={others}
+        ticked={new Set(state.ticked)}
+        canTick={!atMost}
+        onTick={(entryId, on) => {
+          // One more than a batch takes is not ticked. The section's line says why.
+          if (on && atMost) return;
+          change(
+            { ticked: on ? [...state.ticked, entryId] : state.ticked.filter((x) => x !== entryId) },
+            { entries: undefined },
+          );
+        }}
+        error={errors.entries ?? null}
+        hint={!hasServings ? needs : atMost ? t("mostServings", { count: MOST_SERVINGS }) : null}
+      />
+    );
+  }
+
   const lineOf = (field: "servings", hint: string): string =>
     errors[field] !== undefined ? errorCopy.forCode(errors[field]) : hint;
 
@@ -359,8 +376,10 @@ export function CookSheet(props: CookSheetProps): ReactElement {
       held={waits}
       onSubmit={handleSubmit}
       formError={formError}
-      idle={t("log")}
-      busy={t("logging")}
+      // What Save reaches, above Save, in sight however the body scrolls. A refusal takes its place.
+      footerNote={cook ? t("editReaches") : undefined}
+      idle={words.idle}
+      busy={words.busy}
       sheet={{
         size: "tall",
         panelClassName: "md:max-w-xl",
@@ -376,7 +395,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
             recipeName={recipe.name}
             picker={picker}
             plain={plain}
-            fromRecipe={state.lines.find((l) => l.id === picker.shown?.value?.id)?.fromLineId != null}
+            fromRecipe={state.lines.some((l) => l.id === picker.shown?.value?.id && startsInRecipe(recipe, l))}
             afterRemove={afterRemove}
             {...lineEdits}
           />
@@ -445,40 +464,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
             />
           </div>
           <div className={sectionStart}>
-            <CookServings
-              idPrefix={id}
-              recipeName={recipe.name}
-              today={today}
-              opening={entry ? { entry, chosen: state.chosen } : null}
-              onOpeningStatus={(chosen) => change({ chosen })}
-              rows={state.rows}
-              rowErrors={errors.rows ?? {}}
-              onRow={(rowId, patch) => {
-                setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)) }));
-                setErrors((e) => ({ ...e, rows: { ...e.rows, [rowId]: {} }, entries: undefined }));
-              }}
-              onRemoveRow={(rowId) => {
-                const first = state.firstStands && state.rows[0]?.id === rowId;
-                change({ rows: state.rows.filter((r) => r.id !== rowId), firstStands: state.firstStands && !first });
-                focus("add-servings");
-              }}
-              onAddRow={() => change({ rows: [...state.rows, newRow(rowDate)] }, { entries: undefined })}
-              firstStands={state.firstStands}
-              canAdd={canAddRow(attached, state.rows.length)}
-              others={others}
-              ticked={new Set(state.ticked)}
-              canTick={!atMost}
-              onTick={(entryId, on) => {
-                // One more than a batch takes is not ticked. The section's line says why.
-                if (on && atMost) return;
-                change(
-                  { ticked: on ? [...state.ticked, entryId] : state.ticked.filter((x) => x !== entryId) },
-                  { entries: undefined },
-                );
-              }}
-              error={errors.entries ?? null}
-              hint={!hasServings ? needs : atMost ? t("mostServings", { count: MOST_SERVINGS }) : null}
-            />
+            {cook ? <CookBatchEntries idPrefix={id} entries={cook.entries} today={today} /> : servingsSection()}
           </div>
         </>
       )}

@@ -30,10 +30,20 @@ import type { WriteContext, WriteOutcome } from "./context.js";
 //
 // Lock order, as every recipe write: the user's row (key share), the recipe
 // FOR SHARE, the user's own foods among the lines FOR SHARE in id order
-// (readLineFoods), then the attached entries in id order.
+// (readLineFoods), then the attached entries in id order. An edit
+// (cookEdits.ts) holds the cook FOR NO KEY UPDATE between the recipe and the
+// foods, and then every entry from it in id order. An add from a cook and a
+// restore hold the cook FOR SHARE before they insert, so they wait for an
+// edit, or it waits for them.
 
 /** A cook's line as its row, at `position`, from its check. */
-function lineRow(ctx: WriteContext, cookId: string, line: CookLineBody, position: number, checked: CheckedLine | null) {
+export function lineRow(
+  ctx: WriteContext,
+  cookId: string,
+  line: CookLineBody,
+  position: number,
+  checked: CheckedLine | null,
+) {
   const amount = checked?.amount;
   return {
     id: line.id.toLowerCase(),
@@ -55,7 +65,7 @@ function lineRow(ctx: WriteContext, cookId: string, line: CookLineBody, position
 }
 
 /** A failure of a cook's insert as what it names, never a 500. */
-function cookRefused(err: unknown): never {
+export function cookRefused(err: unknown): never {
   if (isUniqueViolation(err, "cook_ingredients_pkey")) throw appError("ingredient_id_taken", 409);
   // The user lock and the recipe's FOR SHARE come first, so these are a second line of defence.
   if (isForeignKeyViolation(err, "cooks_user_id_users_id_fk")) throw appError("user_not_found", 404);
@@ -140,6 +150,40 @@ async function addServings(tx: Tx, ctx: WriteContext, cookId: string, basis: Fig
   }
 }
 
+/**
+ * Checks a batch's `lines` as logging does and works out one serving of them
+ * from their foods now, over `servings`. A line keeps a food recipe
+ * `recipeId` holds, or one in `alsoKnown`, even one hidden or retired since.
+ * The user's own foods among the lines are read FOR SHARE in id order. A line
+ * refused: its code with its `line`. A serving past what an entry holds: 400
+ * `recipe_serving_too_large`.
+ */
+export async function checkCookLines(
+  tx: Tx,
+  ctx: WriteContext,
+  recipeId: string,
+  lines: CookLineBody[],
+  servings: number,
+  alsoKnown: string[] = [],
+): Promise<{ basis: Figures; checked: (CheckedLine | null)[] }> {
+  const recipeFoods = await tx
+    .select({ foodId: recipeIngredients.foodId })
+    .from(recipeIngredients)
+    .where(and(eq(recipeIngredients.recipeId, recipeId), isNotNull(recipeIngredients.foodId)));
+  const known = [...recipeFoods.map((r) => r.foodId!), ...alsoKnown];
+  const foodIds = lines.flatMap((l) => (l.counted ? [l.foodId] : []));
+  const lineFoods = await readLineFoods(tx, ctx, foodIds, known, { lock: true });
+  const checked: (CheckedLine | null)[] = [];
+  for (const [index, line] of lines.entries()) {
+    const check = await checkLine(tx, ctx, line, lineFoods);
+    if (check.refusal !== null) throw lineError(check.refusal, check.status, index);
+    checked.push(check.checked);
+  }
+  const basis = cappedServingBasis(checked.map(basisLine), servings);
+  if (basis === null) throw appError("recipe_serving_too_large", 400);
+  return { basis, checked };
+}
+
 /** What a cook write answers: the cook, the entries the request named, in date and position order, and their days. */
 async function answerOf(ctx: WriteContext, body: CookBody): Promise<Omit<CookWriteResult, "outcome">> {
   const cook = await getCook(ctx, body.id);
@@ -184,27 +228,7 @@ export async function createCook(ctx: WriteContext, body: CookBody): Promise<Wri
         .where(and(eq(recipes.id, body.recipeId), ownRecipe(ctx.userId)))
         .for("share");
       if (!recipe) throw appError("recipe_not_found", 404);
-      // A line keeps a food the recipe holds, even one hidden or retired since.
-      const known = await tx
-        .select({ foodId: recipeIngredients.foodId })
-        .from(recipeIngredients)
-        .where(and(eq(recipeIngredients.recipeId, recipe.id), isNotNull(recipeIngredients.foodId)));
-      const foodIds = body.lines.flatMap((l) => (l.counted ? [l.foodId] : []));
-      const lineFoods = await readLineFoods(
-        tx,
-        ctx,
-        foodIds,
-        known.map((k) => k.foodId!),
-        { lock: true },
-      );
-      const checked: (CheckedLine | null)[] = [];
-      for (const [index, line] of body.lines.entries()) {
-        const check = await checkLine(tx, ctx, line, lineFoods);
-        if (check.refusal !== null) throw lineError(check.refusal, check.status, index);
-        checked.push(check.checked);
-      }
-      const basis = cappedServingBasis(checked.map(basisLine), body.servings);
-      if (basis === null) throw appError("recipe_serving_too_large", 400);
+      const { basis, checked } = await checkCookLines(tx, ctx, recipe.id, body.lines, body.servings);
 
       const [cook] = await tx
         .insert(cooks)

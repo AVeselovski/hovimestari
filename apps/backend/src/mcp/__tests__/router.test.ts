@@ -310,6 +310,7 @@ describe("/mcp through the MCP client", () => {
       "set_recipe_archived",
       "set_recipe_favourite",
       "log_cook",
+      "update_cook",
       "set_targets",
       "remove_targets",
       "set_list_left_out",
