@@ -120,8 +120,9 @@ export async function usesOf(ctx: ReadContext, from: string, to: string): Promis
 
 /**
  * `GET /days/:date/suggestions` and `get_suggestions`: the day's gap and the
- * person's library, less what they leave out, ranked against it. A past day
- * and a day without targets have no gap, and get no suggestions. Every
+ * person's library, less what they leave out, ranked against it. A past day,
+ * an untracked day and a day without targets have no gap, and get no
+ * suggestions. Every
  * answer says what is left out, and how many items that took from the list.
  */
 export async function getSuggestions(
@@ -174,7 +175,8 @@ const useWindow = (dates: readonly string[]): [string, string] => {
  * from the person's library, less what they leave out, and the rule. It reads the range's days once,
  * the candidates once and the uses once, and writes nothing. Every item in
  * `shownBefore` counts as used on its date, so a different proposal changes
- * the choice within each band. A date before today: 400 `fill_date_past`.
+ * the choice within each band. An untracked day gets no items. A date before
+ * today: 400 `fill_date_past`.
  */
 export async function proposeFillFor(ctx: ReadContext, { dates, shownBefore }: FillProposeBody): Promise<FillProposal> {
   refusePast(ctx, dates);
@@ -189,7 +191,7 @@ export async function proposeFillFor(ctx: ReadContext, { dates, shownBefore }: F
   const chosen = new Set(dates);
   const days = range.days
     .filter((day) => chosen.has(day.date))
-    .map((day) => ({ date: day.date, before: day.withPlan, targets: day.targets }));
+    .map((day) => ({ date: day.date, before: day.withPlan, targets: day.targets, untracked: day.untracked }));
   const { kept } = withoutLeftOut(library, leftOut);
   return { ...proposeFill({ days, candidates: kept, uses, shownBefore }), leftOut };
 }
@@ -201,7 +203,8 @@ export async function proposeFillFor(ctx: ReadContext, { dates, shownBefore }: F
  * dates and every item of the day's proposal left out. Each item the day
  * keeps is read from the library at its proposed amount, and one that is
  * gone from it answers 404 `fill_item_not_found`. A date before today: 400
- * `fill_date_past`. A day without targets has no alternatives, and refuses nothing.
+ * `fill_date_past`. An untracked day and a day without targets have no
+ * alternatives, and refuse nothing.
  */
 export async function fillAlternatives(
   ctx: ReadContext,
@@ -215,8 +218,8 @@ export async function fillAlternatives(
     usesOf(ctx, from, to),
     storedLeftOut(ctx),
   ]);
-  // A day without targets takes no items, so nothing on it is ranked or refused.
-  if (day.targets === null) return { alternatives: [], leftOut };
+  // A day with no gap takes no items, so nothing on it is ranked or refused.
+  if (day.gap === null || day.targets === null) return { alternatives: [], leftOut };
   const onDay = proposal.filter((p) => p.date === date);
   // The items the day keeps are read from the whole library: one the person
   // has since left out is still on the proposal, and still counts.

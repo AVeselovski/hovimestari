@@ -64,7 +64,8 @@ function sheetProposal(items: Record<string, GapItem[]>): FillSheetProposal {
   const answer: FillProposal = {
     days: Object.entries(items).map(([date, its]) => {
       const before = summarizeDay(date, TODAY, [], targets).withPlan;
-      return { date, before, targets, gap: null, items: its, after: before, afterGap: null, closes: false };
+      const outcome = { after: before, afterGap: null, closes: false };
+      return { date, before, targets, untracked: false, gap: null, items: its, ...outcome };
     }),
     repeats: [],
     repeatedItems: [],

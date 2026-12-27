@@ -11,9 +11,19 @@ import { useCallback, useLayoutEffect, useState } from "react";
 // leaves the view, so taking it back moves nothing either, and content that
 // grows takes its place first.
 //
-// The container holds two children this hook finds by attribute: the
-// content (`data-scroll-hold-content`) and, after it, an empty block
-// (`data-scroll-hold-reserve`) whose height is the reserve.
+// A sheet's body uses it for a form's fields (BottomSheet), and the Day tab
+// for its page, from a press on Untracked day.
+//
+// The container's own height must be fixed, never set by what is in it: the
+// reserve is measured against it, and a container that grew with its reserve
+// would answer a different height each time. `<main>` has the screen's, and a
+// sheet that holds its scroll is `size="tall"`.
+//
+// The container holds two blocks this hook finds by attribute, anywhere
+// inside it: the content (`data-scroll-hold-content`) and, right after it, an
+// empty block (`data-scroll-hold-reserve`) whose height is the reserve. They
+// may be one column of two, as on the Day tab from `lg`, where the reserve
+// also keeps the room the summary beside it stays in.
 //
 // A resize observer on the content does the work: it runs after layout and
 // before paint, so the restored position is the only one painted. A scroll
@@ -31,8 +41,8 @@ export function useScrollHold(enabled: boolean): ScrollHoldRef {
 
   useLayoutEffect(() => {
     if (!enabled || !container) return;
-    const content = container.querySelector<HTMLElement>(":scope > [data-scroll-hold-content]");
-    const spacer = container.querySelector<HTMLElement>(":scope > [data-scroll-hold-reserve]");
+    const content = container.querySelector<HTMLElement>("[data-scroll-hold-content]");
+    const spacer = container.querySelector<HTMLElement>("[data-scroll-hold-reserve]");
     if (!content || !spacer) return;
     const body = container;
     const reserveEl = spacer;
@@ -58,6 +68,9 @@ export function useScrollHold(enabled: boolean): ScrollHoldRef {
       lastHeight = height;
       if (shrank) {
         // Keep the bottom of what was in view reachable, then go back there.
+        // `scrollHeight` never reads less than the view's own height, or than a taller column beside the content, so
+        // short content reads too tall. With a view's worth of reserve in place it reads true. Nothing paints in between.
+        setReserve(body.clientHeight);
         setReserve(overhang(lastTop));
         if (body.scrollTop !== lastTop) body.scrollTop = lastTop;
       } else {

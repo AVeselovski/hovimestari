@@ -17,7 +17,8 @@ import { readingDistances } from "./distanceCopy";
 // a line wraps between the two, and a screen reader hears the spoken form.
 //
 // A day that cannot be filled has its box disabled, with one muted phrase in
-// place of the distances: "No targets", or "Planned: at the floor and range".
+// place of the distances: "Untracked", "No targets", or "Planned: at the floor
+// and range".
 //
 // While the days load, seven empty rows keep their room. A read that fails
 // says so in place of the rows, with Try again.
@@ -26,7 +27,7 @@ import { readingDistances } from "./distanceCopy";
 /** How many days the view lists: the shown day and the six after it. */
 export const FILL_DAY_COUNT = 7;
 
-/** Whether a fill can apply to the day: today or later, with targets, and not yet at the floor and range. */
+/** Whether a fill can apply to the day: today or later, with targets, not untracked and not yet at the floor and range. */
 export function fillable(day: DaySummary): boolean {
   return day.targets !== null && day.gap !== null && !day.gap.closed;
 }
@@ -50,6 +51,7 @@ export interface FillDaysProps {
 export function FillDays({ read, today, ticked, onTick, noneChosen, boxId }: FillDaysProps): ReactElement {
   const t = useTranslations("day.fill");
   const tSummary = useTranslations("day.summary");
+  const tReading = useTranslations("day.reading");
   const dayWord = useDayWord(today);
   const id = useId();
 
@@ -81,18 +83,19 @@ export function FillDays({ read, today, ticked, onTick, noneChosen, boxId }: Fil
               const can = fillable(day);
               const rowId = `${id}-${day.date}`;
               const distances = readingDistances(tSummary, day.withPlan);
-              const detail: ReactNode =
-                day.targets === null ? (
-                  t("noTargets")
-                ) : !can ? (
-                  t("atFloorAndRange")
-                ) : distances === null ? (
-                  ""
-                ) : (
-                  <>
-                    {t("planned")} <Distances distances={distances} />
-                  </>
-                );
+              const detail: ReactNode = day.untracked ? (
+                tReading("untracked")
+              ) : day.targets === null ? (
+                t("noTargets")
+              ) : !can ? (
+                t("atFloorAndRange")
+              ) : distances === null ? (
+                ""
+              ) : (
+                <>
+                  {t("planned")} <Distances distances={distances} />
+                </>
+              );
               return (
                 <li key={day.date} data-fill-day={day.date} className={`${listRow} border-b border-rule`}>
                   <Checkbox

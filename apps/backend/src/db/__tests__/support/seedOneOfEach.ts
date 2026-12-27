@@ -29,6 +29,7 @@ export const SEEDED_TABLES = [
   "removed_entries",
   "saved_meals",
   "target_changes",
+  "untracked_days",
 ] as const;
 
 const hash = () => randomBytes(32).toString("hex");
@@ -136,6 +137,7 @@ export async function seedOneOfEach(client: pg.Client, userId: string): Promise<
     userId,
     `f:${foodId}`,
   ]);
+  await client.query("INSERT INTO untracked_days (user_id, date) VALUES ($1, '2026-01-01')", [userId]);
 }
 
 /** A planned entry of saved meal `mealId` on 2026-01-01, one meal. Answers its id. */

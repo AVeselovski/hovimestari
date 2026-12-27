@@ -408,6 +408,57 @@ export async function putDaysInRanges(client: QueryClient, days: readonly Day[],
 }
 
 /**
+ * After days were marked untracked, or the mark was taken off. The answered
+ * days go into the cache and into every cached range, whose average is worked
+ * out again (`putDaysInRanges`). Then the ranges are read again, as after an
+ * entry write: the patch cancels a range's read and takes away its mark to be
+ * read again, and it knows only the answered days. An open week sheet reads
+ * once behind its patched figures. A range no screen shows is only stale.
+ * Besides them only a day's own suggestions follow the mark, because an
+ * untracked day has no gap. So nothing else is read again.
+ *
+ * The suggestions are marked stale with no read while the day has no gap: the
+ * list is still on screen until the next paint takes it away, and a read for
+ * it would be thrown away. A day with a gap again reads them once, as its
+ * list shows.
+ *
+ * As after an entry write, an answer from before a time-zone change stays out
+ * of the cache and its days and ranges are read again, and a day answered
+ * under an older today than the app's (`appToday`) is read again. The first
+ * waits for those reads, so the row shows what was set until the day says it.
+ */
+export async function afterDaysMarked(
+  client: QueryClient,
+  days: readonly Day[],
+  sentInZone: number,
+  appToday?: string | null,
+): Promise<void> {
+  const dayKeys = days.map((d) => queryKeys.day(d.date));
+  if (sentInZone !== zoneEpoch(client)) {
+    await refresh(client, [...dayKeys, queryKeys.dayRanges(), queryKeys.suggestions()]);
+    return;
+  }
+  await Promise.all([
+    ...dayKeys.map((queryKey) => client.cancelQueries({ queryKey, exact: true })),
+    ...days.map((d) => client.cancelQueries({ queryKey: queryKeys.suggestionsOn(d.date) })),
+  ]);
+  for (const day of days) {
+    client.setQueryData(queryKeys.day(day.date), day);
+    // An add whose answer was lost earlier is in one of these days: its id is let go.
+    forgetSeen(client, day);
+  }
+  await putDaysInRanges(client, days);
+  void client.invalidateQueries({ queryKey: queryKeys.dayRanges() });
+  for (const day of days) {
+    const queryKey = queryKeys.suggestionsOn(day.date);
+    void client.invalidateQueries({ queryKey, refetchType: day.gap === null ? "none" : "active" });
+    if (appToday && day.today < appToday) {
+      void client.invalidateQueries({ queryKey: queryKeys.day(day.date), exact: true });
+    }
+  }
+}
+
+/**
  * After an add that could not confirm: no answer came, it timed out or the
  * server faulted, so it may have landed. Its day and the ranges are read
  * again, so an entry that did land shows with both totals at once. The

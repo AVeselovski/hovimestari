@@ -10,4 +10,5 @@ export * from "./refresh-tokens.js";
 export * from "./removedEntries.js";
 export * from "./savedMeals.js";
 export * from "./targets.js";
+export * from "./untrackedDays.js";
 export * from "./users.js";

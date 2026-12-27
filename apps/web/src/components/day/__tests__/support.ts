@@ -109,9 +109,23 @@ export function estimateEntry(name: string, figures: Figures, overrides: Partial
  * A day of `entries` on `date`, built by `summarizeDay`, the function the
  * server answers every day through. `targets` null is a day without targets:
  * no ranges and no position in either reading, the figures as always.
+ * `untracked` is the person's mark.
  */
-export function dayOf(entries: Entry[], date = TODAY, today = TODAY, targets: TargetRanges | null = RANGES): Day {
-  return { ...summarizeDay(date, today, entries, targets), entries: entries.map((e) => ({ ...e, date })) };
+export function dayOf(
+  entries: Entry[],
+  date = TODAY,
+  today = TODAY,
+  targets: TargetRanges | null = RANGES,
+  untracked = false,
+): Day {
+  return { ...summarizeDay(date, today, entries, targets, untracked), entries: entries.map((e) => ({ ...e, date })) };
+}
+
+/** A day as a server from before the untracked mark answers it: without the field. */
+export function withoutMark<T extends { untracked?: boolean }>(day: T): T {
+  const old = { ...day };
+  delete old.untracked;
+  return old;
 }
 
 /**
@@ -138,6 +152,8 @@ export function fakeEntryActions(overrides: Partial<EntryActions> = {}): EntryAc
     copy: jest.fn().mockResolvedValue({ announce: jest.fn() }),
     readDaysAgain: jest.fn(),
     plan: jest.fn().mockResolvedValue({ announce: jest.fn() }),
+    setUntracked: jest.fn(),
+    settingUntracked: new Map(),
     ...overrides,
   };
 }

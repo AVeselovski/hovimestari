@@ -1,5 +1,6 @@
 import { GroceryChoiceKeySchema, GroceryKeySchema } from "@hovimestari/types";
 import { describe, expect, it } from "@jest/globals";
+import pg from "pg";
 import { createThrowawayDb, journal, readMigration, realDatabaseAvailable } from "./support/throwawayDb.js";
 
 // What the migrations themselves refuse, on real Postgres: a database that is
@@ -103,6 +104,56 @@ const name = (what: string) => `hovi_migrations_${what}_${process.pid}_${Date.no
       const { rows } = await throwaway.client.query("SELECT action FROM assistant_changes ORDER BY created_at, action");
       expect(rows.map((r) => r.action).sort()).toEqual(["entries.copied", "entries.planned"]);
     } finally {
+      await throwaway.drop();
+    }
+  });
+
+  it("add the untracked days while an assistant's change is half way, and neither waits for the other in a ring", async () => {
+    const at = journal.entries.find((e) => e.tag === "0021_untracked_days")!.idx;
+    const throwaway = await createThrowawayDb(name("untracked"));
+    const server = new pg.Client({ connectionString: throwaway.url });
+    try {
+      await throwaway.migrateBefore(at);
+      await server.connect();
+      const user = await server.query(
+        "INSERT INTO users (email, google_id) VALUES ('u@example.com', 'g-u') RETURNING id",
+      );
+      const connection = await server.query(
+        `INSERT INTO assistant_connections (user_id, name, key_hash, access, expires_at)
+         VALUES ($1, 'Halfway', md5('k'), 'read_write', now() + interval '7 days') RETURNING id`,
+        [user.rows[0].id],
+      );
+      // What set_list_left_out does: the user's row first, the record after.
+      await server.query("BEGIN");
+      await server.query("UPDATE users SET list_left_out_kinds = '{food}' WHERE id = $1", [user.rows[0].id]);
+      const migrated = throwaway.migrateAll().then(
+        () => "done",
+        (err: Error) => err.cause ?? err,
+      );
+      let waiting = 0;
+      for (let polls = 200; polls > 0 && waiting === 0; polls--) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const { rows } = await server.query(
+          `SELECT count(*)::int AS n FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+            WHERE NOT l.granted AND a.datname = current_database()`,
+        );
+        waiting = rows[0].n;
+      }
+      expect(waiting).toBe(1);
+      const recorded = await server
+        .query(
+          `INSERT INTO assistant_changes (user_id, connection_id, connection_name, action, entity_ids, summary, request_key, request_hash)
+           VALUES ($1, $2, 'Halfway', 'list_left_out.set', ARRAY[$1]::uuid[], '{}', md5('r'), 'h')`,
+          [user.rows[0].id, connection.rows[0].id],
+        )
+        .then(
+          () => "done",
+          (err: unknown) => err,
+        );
+      await server.query("COMMIT");
+      expect([recorded, await migrated]).toEqual(["done", "done"]);
+    } finally {
+      await server.end();
       await throwaway.drop();
     }
   });

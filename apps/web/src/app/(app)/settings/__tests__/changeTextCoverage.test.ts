@@ -80,6 +80,30 @@ describe("spokenText: one sentence per change, from the same words", () => {
   });
 });
 
+describe("changeText: days marked untracked", () => {
+  const dates = ["2026-11-19", "2026-11-20"];
+
+  it("says how many days were marked, and which", () => {
+    expect(read(change("days.untracked_set", { entity: "days", untracked: true, dates }))).toEqual([
+      "Marked 2 days untracked",
+      "19 November 2026 · 20 November 2026",
+    ]);
+    expect(read(change("days.untracked_set", { entity: "days", untracked: true, dates: [dates[0]!] }))).toEqual([
+      "Marked 1 day untracked",
+      "19 November 2026",
+    ]);
+  });
+
+  it("says when the mark was taken off", () => {
+    expect(read(change("days.untracked_set", { entity: "days", untracked: false, dates }))[0]).toBe(
+      "Took the untracked mark off 2 days",
+    );
+    expect(read(change("days.untracked_set", { entity: "days", untracked: false, dates: [dates[0]!] }))[0]).toBe(
+      "Took the untracked mark off 1 day",
+    );
+  });
+});
+
 describe("changeText: a portion is named as the Day tab names it", () => {
   const logged = (amount: AssistantEntryLine["amount"]): string =>
     read(change("entry.added", { entity: "entry", entry: { ...porridge, amount }, changes: [] }))[1]!;

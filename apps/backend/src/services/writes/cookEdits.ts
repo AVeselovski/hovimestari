@@ -85,8 +85,11 @@ async function rewriteEntries(tx: Tx, ctx: WriteContext, cookId: string, basis: 
  * the day. Any other change checks the lines as logging does, works out one
  * serving from them and their foods now, replaces the batch's lines with the
  * ones sent, each keeping its id, and gives every entry from the batch the
- * new figures. Answers the batch and the days of its entries. The last save
- * wins. Unknown: 404 `cook_not_found`. A line refused: its code with its
+ * new figures. Answers the batch and the days of its entries. On the screen's
+ * path `getCook` and `getDays` are read after the commit, so with two saves
+ * at once the last one wins and the answer shows what is stored then. An
+ * assistant's recorded write is still open there, so it reads its own save
+ * under the locks. Unknown: 404 `cook_not_found`. A line refused: its code with its
  * `line`. A serving past what an entry holds: 400 `recipe_serving_too_large`.
  * A line id another batch holds: 409 `ingredient_id_taken`.
  */

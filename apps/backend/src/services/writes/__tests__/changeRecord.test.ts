@@ -40,6 +40,15 @@ describe("requestHashOf", () => {
     expect(requestHashOf("remove_entries", { requestKey: "k1", entryIds: [A] })).not.toBe(one);
   });
 
+  it("reads set_days_untracked's dates as a set, and the mark they take as another call", () => {
+    const [first, second] = ["2026-12-24", "2026-12-25"];
+    const one = requestHashOf("set_days_untracked", { requestKey: "k1", dates: [first, second], untracked: true });
+    const args = { requestKey: "k1", untracked: true };
+    expect(requestHashOf("set_days_untracked", { ...args, dates: [second, first, second] })).toBe(one);
+    expect(requestHashOf("set_days_untracked", { ...args, dates: [first] })).not.toBe(one);
+    expect(requestHashOf("set_days_untracked", { ...args, dates: [first, second], untracked: false })).not.toBe(one);
+  });
+
   it("reads log_cook's attach as a set, and its attachStatus in any order", () => {
     const batch = { requestKey: "k1", recipeId: A, servings: 3, lines: [], add: [] };
     const one = requestHashOf("log_cook", {

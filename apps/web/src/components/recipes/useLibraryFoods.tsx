@@ -89,7 +89,9 @@ export function useLibraryFoods({
   // view opens, and a copy saved from the view puts the copy's row in its place.
   const [openerRow, setOpenerRow] = useState<string | null>(null);
 
-  const say = (message: string): void => toast.show({ message });
+  const say = (message: string): void => {
+    toast.show({ message });
+  };
 
   function openView(food: FoodSummary, opener: HTMLElement | string | null): void {
     setViewReturn(null);

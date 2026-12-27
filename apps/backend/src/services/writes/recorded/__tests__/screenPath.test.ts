@@ -58,6 +58,7 @@ describe("services/writes/recorded", () => {
         "recipes.ts",
         "savedMeals.ts",
         "targets.ts",
+        "untrackedDays.ts",
       ]),
     );
   });

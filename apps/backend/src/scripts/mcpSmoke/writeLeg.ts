@@ -16,7 +16,9 @@ import { groceryWrite } from "./groceryLeg.js";
 // grocery list through add_grocery_item (groceryLeg.ts). Between them, two
 // foods planned on tomorrow through plan_entries must give the entries and
 // the day POST /entries/plan gives, in the order sent, and one record row
-// that a retry does not repeat.
+// that a retry does not repeat. And today marked untracked through
+// set_days_untracked must read as GET /days reads it, until PUT
+// /days/untracked takes the mark off.
 
 export interface SmokeSession {
   rest: (method: string, path: string, body?: unknown) => Promise<Json>;
@@ -119,6 +121,7 @@ export async function writeLeg(s: SmokeSession, foodId: string, today: string): 
     same("GET /connections counts the changes", listed?.changeCount, 3);
 
     await planLeg(s, client, [foodId, made.food.id], today);
+    await untrackedLeg(s, client, today);
     await groceryWrite(client, s.callOn, s.rest, s.recordRows);
   } finally {
     await client.close();
@@ -157,4 +160,29 @@ async function planLeg(s: SmokeSession, client: Client, foodIds: string[], today
   const again = await s.callOn(client, "plan_entries", args);
   same("plan_entries retry replays", [again.outcome, again.entries.map((e: Json) => e.id)], ["replayed", ids]);
   same("a plan retry records nothing", (await s.recordRows()).length, before + 1);
+}
+
+/** set_days_untracked against GET /days, PUT /days/untracked, the record and a retry. */
+async function untrackedLeg(s: SmokeSession, client: Client, today: string): Promise<void> {
+  const range = async () => (await s.rest("GET", `/days?from=${today}&to=${today}`)) as Json;
+  const tracked = (await range()).days;
+  const user = await s.rest("GET", "/users/me");
+  const before = (await s.recordRows()).length;
+  const args = { requestKey: `smoke_${randomBytes(9).toString("base64url")}`, dates: ["today"], untracked: true };
+  const tool = await s.callOn(client, "set_days_untracked", args);
+  same("set_days_untracked outcome", [tool.outcome, tool.changedDates], ["changed", [today]]);
+  const marked = await range();
+  same("set_days_untracked days = GET /days", tool.days, marked.days);
+  same("the day is untracked and in no average", [marked.days[0].untracked, marked.average.withPlan.dates], [true, []]);
+  const day = await s.rest("GET", `/days/${today}`);
+  same("get_day of an untracked day", await s.callOn(client, "get_day", { date: today }), day);
+
+  const off = await s.rest("PUT", "/days/untracked", { dates: [today], untracked: false });
+  same("PUT /days/untracked takes the mark off", off.changedDates, [today]);
+  same("the day is as it was", (await range()).days, tracked);
+  const again = await s.callOn(client, "set_days_untracked", args);
+  same("set_days_untracked retry replays the day as it is now", [again.outcome, again.days], ["replayed", tracked]);
+  same("one record row for the mark, none for the screen or the retry", (await s.recordRows()).slice(before), [
+    { action: "days.untracked_set", entityIds: [user.id] },
+  ]);
 }

@@ -174,6 +174,8 @@ export const EVERY_ACTION: Record<AssistantChangeAction, () => AssistantChange> 
       before: { kinds: [], sources: [] },
       after: { kinds: ["recipe"], sources: ["Calori"] },
     }),
+  "days.untracked_set": () =>
+    change("days.untracked_set", { entity: "days", untracked: true, dates: ["2026-11-20", "2026-11-21"] }),
   "grocery_list.days_set": () =>
     change("grocery_list.days_set", {
       entity: "grocery_list",

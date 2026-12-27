@@ -2,9 +2,10 @@ import { fakeAuth } from "@/__tests__/helpers/auth";
 import { refusal } from "@/components/targets/__tests__/support";
 import { TICK_MS } from "@/components/targets/TodayProvider";
 import { useAuth } from "@/contexts/AuthContext";
-import { getDay } from "@/lib/api/days";
+import { getDay, setDaysUntracked } from "@/lib/api/days";
 import { getFood } from "@/lib/api/foods";
 import { getTargets } from "@/lib/api/targets";
+import { queryKeys } from "@/lib/queryKeys";
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { FakeDays, renderDay, rowOf, serve } from "./harness";
@@ -13,7 +14,7 @@ import { foodEntry } from "./support";
 // The Day tab across the account's midnight (Helsinki), with the tab open.
 
 jest.mock("@/contexts/AuthContext");
-jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
+jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn(), setDaysUntracked: jest.fn() }));
 // "From your library" reads the fake's own list (`serve()`).
 jest.mock("@/lib/api/gap", () => ({ getSuggestions: jest.fn() }));
 jest.mock("@/lib/api/log", () => ({ getRecents: jest.fn().mockResolvedValue({ items: [] }) }));
@@ -41,15 +42,18 @@ jest.mock("@/lib/api/foods", () => ({
 }));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearch,
   usePathname: () => "/",
 }));
 
 const MIDNIGHT = Date.parse("2026-11-16T22:00:00Z");
+/** The date in the address, or none for today. A test sets it before it renders. */
+let mockSearch = new URLSearchParams();
 const advance = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 
 let server: FakeDays;
 beforeEach(() => {
+  mockSearch = new URLSearchParams();
   jest.useFakeTimers({ doNotFake: ["queueMicrotask"], now: MIDNIGHT - 30_000 });
   jest.mocked(useAuth).mockReturnValue(fakeAuth("authenticated"));
   jest.mocked(getFood).mockReturnValue(new Promise(() => {}));
@@ -133,4 +137,58 @@ it("goes from the old day straight to the new one at midnight, never through the
     record();
   }
   expect(seen).toEqual(["old", "new"]);
+});
+
+it("a day marked untracked before midnight reads the same after it, when it is yesterday", async () => {
+  // Opened by its date, so it stays on screen as today moves on.
+  mockSearch = new URLSearchParams({ date: "2026-11-16" });
+  const summary = () => document.querySelector("[data-day-summary]")!;
+  const box = () => screen.getByRole("checkbox", { name: "Untracked day" });
+  renderDay();
+  await advance(0);
+  fireEvent.click(box());
+  await advance(0);
+  expect(setDaysUntracked).toHaveBeenCalledWith(["2026-11-16"], true);
+  expect(within(summary() as HTMLElement).getAllByText("Untracked")).toHaveLength(2);
+  const figures = () => [...summary().querySelectorAll("dd")].map((dd) => dd.textContent);
+  const before = figures();
+
+  await crossMidnight();
+  await advance(0);
+  await advance(0);
+  expect(server.day("2026-11-16").today).toBe("2026-11-17");
+  expect(box()).toBeChecked();
+  expect(within(summary() as HTMLElement).getAllByText("Untracked")).toHaveLength(2);
+  expect(figures()).toEqual(before);
+  // Unmarked, the same day would now say that nothing was marked eaten.
+  const spoken = summary().cloneNode(true) as HTMLElement;
+  spoken.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+  expect(spoken).not.toHaveTextContent(/Nothing marked eaten|below/);
+  expect(document.querySelector("[data-gap-section]")).toBeNull();
+});
+
+it("a mark taken off as midnight passes ends as the server has the day and the week, on screen in the week sheet", async () => {
+  mockSearch = new URLSearchParams({ date: "2026-11-16" });
+  server.setUntracked(["2026-11-16"], true);
+  const { client } = renderDay();
+  await advance(0);
+  // Answered under the 16th, and the answer lands on the 17th.
+  jest.mocked(setDaysUntracked).mockImplementationOnce(async (dates, untracked) => {
+    const answer = server.setUntracked(dates, untracked);
+    await new Promise((resolve) => setTimeout(resolve, TICK_MS + 5_000));
+    return answer;
+  });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Untracked day" }));
+  fireEvent.click(screen.getByRole("button", { name: "Week" }));
+  await advance(0);
+  await crossMidnight();
+  await advance(5_000);
+  await advance(0);
+  await advance(0);
+  const yesterday = server.day("2026-11-16");
+  expect(yesterday).toMatchObject({ untracked: false, today: "2026-11-17", gap: null });
+  expect(client.getQueryData(queryKeys.day("2026-11-16"))).toEqual(yesterday);
+  expect(client.getQueryData(queryKeys.dayRange("2026-11-16", "2026-11-22"))).toEqual(
+    server.range("2026-11-16", "2026-11-22"),
+  );
 });

@@ -46,7 +46,13 @@ export interface ChangeRecord {
 
 /** One assistant write, defined in services/writes/recorded/. `B` is its before-state. */
 export interface RecordedWrite<B, T> {
-  /** The first lock, on the user's row: "key share" for every write but set_targets ("update") and request_deletion ("no key update"). */
+  /**
+   * The first lock, on the user's row, never upgraded later. "key share" for
+   * a write whose own rows can be locked after it. "no key update" for one
+   * whose service queues its writes on the user's row, the lock that service
+   * takes. "update" for one that must also hold off the screen's writes that
+   * take the row FOR KEY SHARE.
+   */
   userLock: "key share" | "no key update" | "update";
   /** Locks and reads what the write may change, after the user lock. `async () => null` for a pure add. */
   before: (tx: Tx, ctx: WriteContext) => Promise<B>;
@@ -229,8 +235,8 @@ export async function countRecentChanges(ctx: ReadContext, since: Date): Promise
   return row?.n ?? 0;
 }
 
-/** The arguments that take a set of entry ids: their order and repeats mean nothing. */
-const ID_SETS = ["entryIds", "attach"] as const;
+/** The arguments that take a set of entry ids or of dates: their order and repeats mean nothing. */
+const ID_SETS = ["entryIds", "attach", "dates"] as const;
 
 /** The arguments that take a list of `{ id, ... }` per entry: their order means nothing. */
 const BY_ID = ["attachStatus"] as const;
@@ -250,7 +256,7 @@ function canonical(value: unknown): unknown {
 /**
  * The sha256 of the tool's name and the call's validated arguments without
  * its request key, as canonical JSON. The same call sent twice hashes the
- * same, whatever order its fields or its entry ids came in, and whatever
+ * same, whatever order its fields, its entry ids or its dates came in, and whatever
  * order log_cook's attachStatus names its entries in. The name is in
  * the hash, so one key sent to two tools never replays the other's change.
  */

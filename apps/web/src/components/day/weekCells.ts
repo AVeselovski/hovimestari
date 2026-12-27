@@ -22,7 +22,7 @@ export const FIGURE_TYPE = "font-mono text-sm leading-5 text-ink tabular-nums md
 /** A figure cell's box: the same in a day row and the average row. */
 export const FIGURE_CELL = "h-6.5 pt-1.5 text-right align-top whitespace-nowrap md:h-8 md:pt-2";
 
-/** "No entries" across a row's four figure columns. */
+/** "No entries", or the average row's "No days counted", across a row's four figure columns. */
 export const EMPTY_CELL =
   "h-6.5 pt-1.5 pl-3 align-top text-sm leading-5 whitespace-nowrap text-ink-muted md:h-8 md:pt-2 md:text-base md:leading-6";
 

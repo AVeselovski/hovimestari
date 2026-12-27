@@ -62,8 +62,8 @@ export interface ToastMessage {
 }
 
 export interface ToastApi {
-  /** Closes the toast on screen, then shows this one. */
-  show: (toast: ToastMessage) => void;
+  /** Closes the toast on screen, then shows this one. Answers a function that closes this one, if it is still there. */
+  show: (toast: ToastMessage) => () => void;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }): ReactElement {
@@ -122,6 +122,7 @@ export function useToast(): ToastApi {
           }
         : undefined,
     });
+    return () => managerRef.current.close(id);
   }, []);
 
   return useMemo(() => ({ show }), [show]);

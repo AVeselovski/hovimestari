@@ -1,4 +1,5 @@
 import { logCookTool, saveCookAsRecipeTool, updateCookTool } from "./cooks.js";
+import { setDaysUntrackedTool } from "./days.js";
 import {
   copyEntriesTool,
   logEstimateTool,
@@ -70,6 +71,7 @@ export const WRITE_TOOLS: readonly AnyWriteTool[] = [
   setTargetsTool,
   removeTargetsTool,
   setListLeftOutTool,
+  setDaysUntrackedTool,
   setGroceryDaysTool,
   setGroceryBatchesTool,
   tickGroceryLinesTool,

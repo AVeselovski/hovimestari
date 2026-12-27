@@ -9,7 +9,7 @@ import type { TargetRanges } from "./targets.js";
 // imports of days.ts are types only: days.ts imports this file, and a value
 // import back would make a cycle.
 
-/** What a day still lacks with everything on it eaten. Null on a past day and on a day without targets. */
+/** What a day still lacks with everything on it eaten. Null on a past day, on an untracked day and on a day without targets. */
 export const DayGapSchema = z.object({
   /** The floor minus planned protein, or 0 at the floor or past it. */
   proteinToFloorG: z.number(),
@@ -33,7 +33,8 @@ const short = (from: number, to: number): number => Math.max(0, scaled(to, 1) - 
 /**
  * The gap of a day from its `withPlan` reading and the targets in force on
  * it. Null on a past day: a list of things to add to a day that is over would
- * invite logging what was not eaten. Null on a day without targets.
+ * invite logging what was not eaten. Null on a day without targets, and
+ * `summarizeDay` passes none for an untracked day.
  */
 export function gapOf(relation: DayRelation, targets: TargetRanges | null, withPlan: DayReading): DayGap | null {
   if (relation === "past" || targets === null) return null;

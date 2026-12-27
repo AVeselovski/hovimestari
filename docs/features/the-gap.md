@@ -1,6 +1,6 @@
 # The gap
 
-The gap is what a day's plan still lacks once everything on it is eaten: the protein to the floor and the calories to the range, with the room left to the upper bound. It is worked out for today and every later day that has [targets](targets.md#setting-your-targets).
+The gap is what a day's plan still lacks once everything on it is eaten: the protein to the floor and the calories to the range, with the room left to the upper bound. It is worked out for today and every later day that has [targets](targets.md#setting-your-targets) and is not marked [untracked](days.md#an-untracked-day).
 
 Against that gap the app ranks the person's own recipes, saved meals and the favourite foods they have eaten, each at the amount they had last time, by one rule written out below. The Day tab shows the list under the day's entries, where an item goes on the plan in one press. The same rule fills the days the person chooses with a proposal, which goes on the plan in one write once they accept it. On the Day tab the person picks the days, swaps or removes items, and adds the rest to the plan. A connected assistant reads the gap with every day it reads, the list for today or any later day, and a proposal for the days it is asked to fill.
 
@@ -17,7 +17,7 @@ The gap reads [the planned total](days.md#the-two-totals), everything on the day
 
 A distance that is already reached is 0. Each has at most one decimal and is counted as [a position's distance](days.md#where-a-day-stands) is, so 129.9 g of protein planned against a floor of 130 g still lacks 0.1 g. A day is closed when its planned protein is at the floor or past it and its planned calories are at the lower bound or past it. A day past the upper bound is closed once its protein is at the floor, and its calories past the bound show in the fourth distance. The gap says when the planned total includes an estimate.
 
-A past day has no gap: it is over, and a list of things to add to it would invite logging what was not eaten. A day without targets has no gap either. An empty today or later day with targets has a gap: the whole range is still ahead.
+A past day has no gap: it is over, and a list of things to add to it would invite logging what was not eaten. A day without targets has no gap either, and neither has an untracked day. An empty today or later day with targets has a gap: the whole range is still ahead.
 
 With targets of 1900 to 2200 kcal and 150 to 200 g, a day planned at 1030 kcal and 72 g lacks 78 g of protein and 870 kcal to the lower bound, and has 1170 kcal of room to the upper bound.
 
@@ -33,7 +33,7 @@ A favourite never eaten has no amount of the person's, so it is not in the list.
 
 An item is listed when the day's planned calories with it added stay at the upper bound or under it. Asked for, the items that would go past the bound follow the rest, the least past first, then by the same order as the rest. The answer always says how many items go past the bound, listed or not. It holds 20 items by default and 50 at most, with as many again past the bound when those are asked for. Each item comes with its amount, its own figures as the entry would store them, and the day's planned total with it added, placed against the targets.
 
-Nothing in the list is stored, and leaving an item where it is takes no action. A past day and a day without targets have no list.
+Nothing in the list is stored, and leaving an item where it is takes no action. A past day, an untracked day and a day without targets have no list.
 
 The person can leave whole kinds, or saved meals from chosen sources, out of the list, as [leaving things out of the list](#leaving-things-out-of-the-list) describes.
 
@@ -71,7 +71,7 @@ For example, a person whose saved meals all come from Calori, a service they can
 
 A fill proposes items for the days the person chooses, today or later, from the list less what the person [leaves out](#leaving-things-out-of-the-list). It takes up to 14 days, all within 42 days, the first and the last both counted. It leaves every entry already on a day where it is and only adds.
 
-Each day is filled in date order by the list's rule. The fill takes the first item in the list that fits under the upper bound and covers some of the protein to the floor or of the calories to the lower bound. It adds that item to the day's planned total and ranks the list again. An item the fill has added counts as used on that day, so the next day ranks it as recent. A day takes each item once and at most 6 items. A day without targets gets no items.
+Each day is filled in date order by the list's rule. The fill takes the first item in the list that fits under the upper bound and covers some of the protein to the floor or of the calories to the lower bound. It adds that item to the day's planned total and ranks the list again. An item the fill has added counts as used on that day, so the next day ranks it as recent. A day takes each item once and at most 6 items. An untracked day and a day without targets get no items.
 
 The fill stops on a day when nothing that fits covers any of what is still open, or when the day holds 6 items. A day that reaches the protein floor and the lower bound of the calories has nothing open, so the fill stops there.
 
@@ -95,7 +95,7 @@ An open day is as near as the rule gets, one item at a time. Another set of item
 
 ### The gap in code
 
-`gapOf(relation, targets, withPlan)` in `packages/types/src/dayGap.ts` answers the gap, or null on a past day and on a day without targets. It subtracts in integer tenths, as `positionOf` does, so a gap never disagrees with a position. `summarizeDay` in `packages/types/src/days.ts` calls it with the planned reading it has just made, so every day the API answers carries its gap: `GET /days/:date`, every day of `GET /days`, and every day a write answers. `dayGap.ts` imports `days.ts` for types only, and `days.ts` imports it for values. `gap.ts` imports both, and neither imports it back. Three test files, `gapModules.*.test.ts`, load the modules in each order to prove it.
+`gapOf(relation, targets, withPlan)` in `packages/types/src/dayGap.ts` answers the gap, or null on a past day and on a day without targets. `summarizeDay` gives it no targets for an untracked day, so that day has none either. It subtracts in integer tenths, as `positionOf` does, so a gap never disagrees with a position. `summarizeDay` in `packages/types/src/days.ts` calls it with the planned reading it has just made, so every day the API answers carries its gap: `GET /days/:date`, every day of `GET /days`, and every day a write answers. `dayGap.ts` imports `days.ts` for types only, and `days.ts` imports it for values. `gap.ts` imports both, and neither imports it back. Three test files, `gapModules.*.test.ts`, load the modules in each order to prove it.
 
 ### The candidates and their uses
 
@@ -107,7 +107,7 @@ An open day is as near as the rule gets, one item at a time. Another set of item
 
 `rankCandidates` in `packages/types/src/gap.ts` is the rule. It takes the date, the planned reading, the targets, the candidates, the uses, the items to leave out, whether to include the items past the bound, and the limit. Every comparison is in integer tenths. It answers the fitting items in order, at most `limit`, then with `includeOver` the items past the bound, at most `limit` more, and `overCount`, the number past the bound either way. Each suggestion carries `after`, the planned figures with the item added by `totalOf` and placed by `positionOf`, `fits`, and `nearestUse`, the nearest date within the window that holds it, the earlier of two as near. Names compare with `byNameThenId` in `listFilter.ts`, the comparator the recipe sort and the meal sort use. The server answers through it. `fixtures/gapLibrary.ts` next to its tests is an invented library of 18 items, on which the tests pin the order by hand.
 
-`getSuggestions` reads the day, the candidates, the uses and what the person leaves out at once, takes the left-out items away with `withoutLeftOut`, and ranks the rest. A past day answers at once, with only what is left out read.
+`getSuggestions` reads the day, the candidates, the uses and what the person leaves out at once, takes the left-out items away with `withoutLeftOut`, and ranks the rest. A past day answers at once, with only what is left out read. An untracked day and a day without targets answer an empty list once the day is read.
 
 ### Leaving things out in code
 
@@ -119,7 +119,7 @@ In the web app, `leftOutInEffect` in `apps/web/src/lib/leftOut.ts` gives the par
 
 ### The fill in code
 
-`proposeFill` in `packages/types/src/gapFill.ts` is the fill. It takes the days with their planned readings and targets, the candidates, the uses and the items shown before. For each day in date order it calls `rankCandidates` with the day's items excluded and the fill's own items counted as uses, and takes the first suggestion that fits and covers some of an open need. `fillOutcome(before, targets, items)` gives the planned figures after, placed against the targets, the gap after, and `closes`. `fillAlternatives` places a day's kept items with it, and a client works a day out again with it after a swap or a removal. `repeatedItemsOf(days)` lists the items of every kind on two days or more, by their first date and then by name. `repeatsOf(days)` lists the recipes among them, in that order. The fill sheet works its repeat notes out with `repeatedItemsOf` from the rows it shows, so a swap or a removal changes them at once. `gapItemAt(item, add)` rebuilds an item at the amount a proposal gives it. A food proposed as a count of a portion is rebuilt only when the library's last amount is that portion at that count.
+`proposeFill` in `packages/types/src/gapFill.ts` is the fill. It takes the days with their planned readings, their targets and whether each is untracked, the candidates, the uses and the items shown before. For each day in date order it calls `rankCandidates` with the day's items excluded and the fill's own items counted as uses, and takes the first suggestion that fits and covers some of an open need. An untracked day gets no items and no gap, before or after. `fillOutcome(before, targets, items)` gives the planned figures after, placed against the targets, the gap after, and `closes`. `fillAlternatives` places a day's kept items with it, and a client works a day out again with it after a swap or a removal. `repeatedItemsOf(days)` lists the items of every kind on two days or more, by their first date and then by name. `repeatsOf(days)` lists the recipes among them, in that order. The fill sheet works its repeat notes out with `repeatedItemsOf` from the rows it shows, so a swap or a removal changes them at once. `gapItemAt(item, add)` rebuilds an item at the amount a proposal gives it. A food proposed as a count of a portion is rebuilt only when the library's last amount is that portion at that count.
 
 `proposeFillFor` in `apps/backend/src/services/reads/gap.ts` reads the days, the candidates, the uses and what is left out at once, and calls `proposeFill` with the items kept. `fillAlternatives` rebuilds the items the day keeps from the whole library through `gapItemAt` and ranks the kept items against that day. Both refuse a date before today.
 
@@ -140,13 +140,13 @@ All under `/api/v1`, all Bearer. A refused request answers `{ message, code }`.
 | POST   | `/fills/alternatives`     | Takes `{ date, proposal, replace }`: up to 100 `{ date, add }`, and `{ kind, id }`, an item of the proposal on `date`. 200 `{ alternatives, leftOut }`, at most 5. 400 `fill_date_past`, `invalid_request`. 404 `fill_item_not_found` for an item the day keeps that is no longer in the library at its amount |
 | PUT    | `/users/me/list-left-out` | Takes `{ kinds, sources }`, the whole choice: kinds of `recipe`, `saved_meal` and `food`, and up to 50 sources of 1 to 40 characters, trimmed. A repeated kind or source is dropped before the limits count. 200 with [the signed-in user](authentication.md#api). 400 `invalid_request`                       |
 
-A past day or a day without targets answers `gap` null, no suggestions, `overCount` 0 and `leftOutCount` 0, with `leftOut`.
+A past day, an untracked day or a day without targets answers `gap` null, no suggestions, `overCount` 0 and `leftOutCount` 0, with `leftOut`.
 
 `leftOut` is `{ kinds, sources }`, what the person leaves out, kinds in the order recipe, saved meal, food and sources in Finnish order. `leftOutCount` is how many items of the library it took out of the list, and `overCount` counts listed items only. The signed-in user carries the same choice as `listLeftOut`. A web app that meets a server without these fields reads them as nothing left out.
 
 `gap` is `{ proteinToFloorG, energyToLowerKcal, energyToUpperKcal, energyPastUpperKcal, closed, includesEstimate }`, and every day of [the days API](days.md#api) carries it too. A suggestion has `kind` and its item: `recipe` with `recipe`, as `GET /recipes` lists it, `saved_meal` with `meal`, or `food` with `food`, a favourite food with its `lastAmount`. Then `add`, the fields `POST /entries` takes for it without the id, date and status, `figures`, `after`, `fits` and `nearestUse`. A food's suggestion also has `amount`, `{ grams, portion }`, where `portion` is `{ id, unit, name, count }` or null. The shapes are in `packages/types/src/dayGap.ts` and `gap.ts`.
 
-`POST /fills/propose` and `POST /fills/alternatives` write nothing and are safe to repeat. A day of a proposal is `{ date, before, targets, gap, items, after, afterGap, closes }`. An item is a suggestion without `after`, `fits` and `nearestUse`. `repeatedItems` holds `{ kind, id, name, dates }` for each item of any kind on two days or more, by its first date and then its name. `repeats` holds `{ recipeId, name, dates }` for the recipes among them, in the same order. The shapes are in `packages/types/src/gapFill.ts`. An accepted proposal goes on the plan through `POST /entries/plan`, in [the entries API](quick-logging.md#api).
+`POST /fills/propose` and `POST /fills/alternatives` write nothing and are safe to repeat. A day of a proposal is `{ date, untracked, before, targets, gap, items, after, afterGap, closes }`. An untracked day keeps its `targets`, has no items, and answers `gap` and `afterGap` null and `closes` false. `POST /fills/alternatives` answers it no alternatives, as it does a day without targets, and refuses nothing the day keeps. An item is a suggestion without `after`, `fits` and `nearestUse`. `repeatedItems` holds `{ kind, id, name, dates }` for each item of any kind on two days or more, by its first date and then its name. `repeats` holds `{ recipeId, name, dates }` for the recipes among them, in the same order. The shapes are in `packages/types/src/gapFill.ts`. An accepted proposal goes on the plan through `POST /entries/plan`, in [the entries API](quick-logging.md#api).
 
 A connected assistant reads the same answers with `get_suggestions`, `propose_fill` and `get_fill_alternatives`, as [what an assistant reads](connected-ai.md#what-an-assistant-reads) describes. It plans an accepted proposal with `plan_entries`, which calls `planEntries` and is recorded as one change. It sets what the list leaves out with `set_list_left_out`, which calls `setListLeftOut`, as [what an assistant can change](connected-ai.md#what-an-assistant-can-change) describes.
 
