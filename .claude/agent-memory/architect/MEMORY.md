@@ -1,1 +1,2 @@
 - [Batch edit decisions](project_batch_edit.md): edit reaches every entry; restore reads cook basis; worktree needs pnpm install for hook
+- [Untracked days](project_untracked_days.md): sums stay, no positions, no average; the mark is per date and never the app's
