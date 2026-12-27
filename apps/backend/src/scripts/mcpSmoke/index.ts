@@ -17,7 +17,8 @@
 // cannot agree with the code by construction. The write leg (writeLeg.ts)
 // logs a food through the tool and through POST /entries and reads the
 // record, then makes a food through create_own_food and logs it, and adds an
-// item to the grocery list (groceryLeg.ts). At the end it revokes both keys, checks the next call is refused,
+// item to the grocery list (groceryLeg.ts), and marks today untracked and
+// takes the mark off. At the end it revokes both keys, checks the next call is refused,
 // and deletes the user, which takes every row it made with it.
 //
 // It reaches nothing outside this machine: every secret it needs and lacks

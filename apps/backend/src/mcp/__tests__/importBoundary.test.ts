@@ -133,6 +133,7 @@ describe("src/mcp import boundary", () => {
     expect(writeTools).toEqual(
       expect.arrayContaining([
         "tools/writes/cooks.ts",
+        "tools/writes/days.ts",
         "tools/writes/entries.ts",
         "tools/writes/foods.ts",
         "tools/writes/groceries.ts",

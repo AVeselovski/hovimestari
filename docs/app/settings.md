@@ -72,6 +72,8 @@ Under everything else, **Past connections** lists each revoked key that made cha
 
 A plan of several entries, such as a fill the person accepted through their assistant, reads "Planned 9 entries", with each entry's name and day on one line, "Chicken curry for 21 November 2026 · Salmon soup for 22 November 2026".
 
+Days marked [untracked](../features/days.md#an-untracked-day) read "Marked 2 days untracked", and a mark taken off reads "Took the untracked mark off 1 day". The dates follow, with dots between them.
+
 A change to what the gap's list leaves out reads "Changed what From your library leaves out", with no details under it.
 
 A kind of change the installed app does not know yet reads "Made a change", with no details under it, and the rest of the record reads as usual.

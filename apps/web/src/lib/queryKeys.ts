@@ -68,6 +68,8 @@ export const queryKeys = {
   // The gap ----------------------------------------------------------------
   /** Every list of suggestions. Any write that changes a day, the library or the targets drops them all. */
   suggestions: () => ["suggestions"] as const,
+  /** Every list of suggestions for one day. Marking the day untracked, or taking the mark off, changes no other day's. */
+  suggestionsOn: (date: string) => ["suggestions", date] as const,
   /**
    * The suggestions for one day, with or without the items past the upper
    * bound, under one choice of what the list leaves out (`leftOutKey`).

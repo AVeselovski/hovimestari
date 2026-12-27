@@ -7,8 +7,8 @@ import {
   type DaySummaryList,
   type Entry,
 } from "@hovimestari/types";
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
-import { entries } from "../../db/schema/index.js";
+import { and, between, eq, gte, inArray, lte } from "drizzle-orm";
+import { entries, untrackedDays } from "../../db/schema/index.js";
 import { entriesOf, entryOf, NO_COOKS, selectEntries } from "../entryRows.js";
 import type { ReadContext } from "./context.js";
 import { inForceOn, listTargetChanges, targetsOn } from "./targets.js";
@@ -38,14 +38,27 @@ export async function entriesStillThere(ctx: ReadContext, ids: readonly string[]
   });
 }
 
-/** One day: its entries in the order added, its two readings, and where each stands against the targets in force. */
+/** The dates from `from` to `to` the user marked untracked. */
+async function untrackedDatesIn(ctx: ReadContext, from: string, to: string): Promise<Set<string>> {
+  const rows = await ctx.db
+    .select({ date: untrackedDays.date })
+    .from(untrackedDays)
+    .where(and(eq(untrackedDays.userId, ctx.userId), between(untrackedDays.date, from, to)));
+  return new Set(rows.map((r) => r.date));
+}
+
+/**
+ * One day: its entries in the order added, its two readings, and where each
+ * stands against the targets in force, or that the day is untracked.
+ */
 export async function getDay(ctx: ReadContext, date: string): Promise<Day> {
-  const [inForce, rows] = await Promise.all([
+  const [inForce, rows, untracked] = await Promise.all([
     targetsOn(ctx, date),
     selectEntries(ctx.db, ctx.userId, eq(entries.date, date)),
+    untrackedDatesIn(ctx, date, date),
   ]);
   const list = await entriesOf(ctx.db, ctx.userId, rows);
-  return { ...summarizeDay(date, ctx.today, list, inForce?.ranges ?? null), entries: list };
+  return { ...summarizeDay(date, ctx.today, list, inForce?.ranges ?? null, untracked.has(date)), entries: list };
 }
 
 /** The dates from `from` to `to`, both included. */
@@ -58,12 +71,14 @@ function datesOf(from: string, to: string): string[] {
 
 /**
  * Every day from `from` to `to` as `getDay` sums it, without the entries.
- * One query for the entries and one for the targets, whatever the range.
+ * One query for the entries, one for the targets and one for the untracked
+ * marks, whatever the range.
  */
 async function listDaySummaries(ctx: ReadContext, range: { from: string; to: string }): Promise<DaySummary[]> {
-  const [changes, rows] = await Promise.all([
+  const [changes, rows, untracked] = await Promise.all([
     listTargetChanges(ctx),
     selectEntries(ctx.db, ctx.userId, and(gte(entries.date, range.from), lte(entries.date, range.to))),
+    untrackedDatesIn(ctx, range.from, range.to),
   ]);
   const byDate = new Map<string, Entry[]>();
   for (const row of rows) {
@@ -74,7 +89,13 @@ async function listDaySummaries(ctx: ReadContext, range: { from: string; to: str
     else byDate.set(entry.date, [entry]);
   }
   return datesOf(range.from, range.to).map((date) =>
-    summarizeDay(date, ctx.today, byDate.get(date) ?? [], inForceOn(changes, date)?.ranges ?? null),
+    summarizeDay(
+      date,
+      ctx.today,
+      byDate.get(date) ?? [],
+      inForceOn(changes, date)?.ranges ?? null,
+      untracked.has(date),
+    ),
   );
 }
 

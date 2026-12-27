@@ -3,6 +3,7 @@ import { daySummaryOf } from "@/lib/daySummary";
 import { addDays } from "@/lib/localDate";
 import {
   CopyEntriesBodySchema,
+  DaysUntrackedBodySchema,
   EntryRemoveManyBodySchema,
   NOTHING_LEFT_OUT,
   averageOfDays,
@@ -13,6 +14,7 @@ import {
   type Day,
   type DaySummary,
   type DaySummaryList,
+  type DaysUntrackedResult,
   type Entry,
   type EntryPatchBody,
   type EntryStatus,
@@ -74,6 +76,8 @@ export class FakeDays {
   /** The user's targets changes. A day takes the latest on or before it, else it has no targets. */
   changes: TargetChange[] = defaultChanges();
   entries: Entry[] = [];
+  /** The dates marked untracked: the mark is the date's, never an entry's. */
+  untracked = new Set<string>();
   removed = new Map<string, Entry>();
   /** Removed entries past their restore window: a restore answers 404. */
   expired = new Set<string>();
@@ -101,7 +105,24 @@ export class FakeDays {
 
   day(date: string): Day {
     const on = this.entries.filter((e) => e.date === date).sort((a, b) => a.position - b.position);
-    return dayOf(on, date, this.today, overview(this.changes, date, this.today).inForce?.ranges ?? null);
+    const targets = overview(this.changes, date, this.today).inForce?.ranges ?? null;
+    return dayOf(on, date, this.today, targets, this.untracked.has(date));
+  }
+
+  /**
+   * `PUT /days/untracked`, as `setDaysUntracked` on the server: a body the route refuses answers 400, a date
+   * given twice counts once, and it answers the dates whose mark changed and every date asked for, in date order.
+   */
+  setUntracked(dates: readonly string[], untracked: boolean): DaysUntrackedResult {
+    const parsed = DaysUntrackedBodySchema.safeParse({ dates, untracked });
+    if (!parsed.success) throw refused(400, "invalid_request");
+    const asked = [...new Set(parsed.data.dates)].sort();
+    const changedDates = asked.filter((date) => this.untracked.has(date) !== untracked);
+    for (const date of changedDates) {
+      if (untracked) this.untracked.add(date);
+      else this.untracked.delete(date);
+    }
+    return { changedDates, days: asked.map((date) => this.day(date)) };
   }
 
   /**

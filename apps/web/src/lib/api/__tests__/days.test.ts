@@ -2,14 +2,14 @@ import { dayOf, foodEntry } from "@/components/day/__tests__/support";
 import { api } from "@/lib/api";
 import { daySummaryOf } from "@/lib/daySummary";
 import { averageOfDays, type DaySummary } from "@hovimestari/types";
-import { getDaySummaries } from "../days";
+import { getDaySummaries, setDaysUntracked } from "../days";
 
 // `GET /days` answers `{ days, average }`. The web and the backend deploy on
 // their own, so a web build can meet a backend that does not answer
 // `average` yet. `getDaySummaries` then answers the average the server would
 // give: `averageOfDays` of the same days, the one shared computation.
 
-jest.mock("@/lib/api", () => ({ api: { get: jest.fn() } }));
+jest.mock("@/lib/api", () => ({ api: { get: jest.fn(), put: jest.fn() } }));
 
 const TODAY = "2026-11-20";
 
@@ -52,5 +52,14 @@ describe("getDaySummaries", () => {
     const signal = new AbortController().signal;
     await getDaySummaries("2026-11-16", "2026-11-22", { signal });
     expect(api.get).toHaveBeenCalledWith("/days", { params: { from: "2026-11-16", to: "2026-11-22" }, signal });
+  });
+});
+
+describe("setDaysUntracked", () => {
+  it.each([true, false])("puts the dates and the state %s, and answers the server's answer", async (untracked) => {
+    const answer = { changedDates: [TODAY], days: [dayOf([], TODAY, TODAY, undefined, untracked)] };
+    jest.mocked(api.put).mockResolvedValue({ data: answer });
+    await expect(setDaysUntracked([TODAY], untracked)).resolves.toBe(answer);
+    expect(api.put).toHaveBeenCalledWith("/days/untracked", { dates: [TODAY], untracked });
   });
 });

@@ -57,7 +57,9 @@ import { SuggestionLines } from "./SuggestionRowBody";
 // Every figure of a day comes from `outcomeOf`: the server's `before` for the
 // day with the items on screen added, through the function the server
 // answers with. So a removal or a swap shows what the server would. A day
-// whose targets are gone shows its figures with no distances and no note.
+// whose targets are gone shows its figures with no distances and no note. A
+// day marked untracked on another device while the sheet is open shows its
+// figures with no distances and the note "Untracked".
 //
 // What holds between states:
 // - The count line and the result line keep the room of their longest forms,
@@ -210,14 +212,16 @@ function useDayOutcome(
   const t = useTranslations("day.fill");
   const tSummary = useTranslations("day.summary");
   const tRow = useTranslations("day.row");
+  const tReading = useTranslations("day.reading");
   const { after, closes } = outcomeOf(day);
   const values = {
     kcal: `${after.includesEstimate ? tRow("approx") : ""}${formatKcal(after.figures.energyKcal)}`,
     protein: formatGrams(after.figures.proteinG),
   };
-  const distances = day.targets === null ? null : readingDistances(tSummary, after);
-  const note =
-    day.targets === null || closes
+  const distances = day.targets === null || day.untracked ? null : readingDistances(tSummary, after);
+  const note = day.untracked
+    ? tReading("untracked")
+    : day.targets === null || closes
       ? ""
       : day.rows.length > 0
         ? t("notReached")

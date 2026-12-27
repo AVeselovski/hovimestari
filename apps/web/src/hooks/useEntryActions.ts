@@ -30,6 +30,7 @@ import { useAddActions } from "./useAddActions";
 import { useCookActions } from "./useCookActions";
 import { useCopyActions } from "./useCopyActions";
 import { useFillActions } from "./useFillActions";
+import { useUntrackedAction } from "./useUntrackedAction";
 
 // ---------------------------------------------------------------------------
 // useEntryActions: every write the Day tab makes to an entry, and each one's
@@ -71,9 +72,9 @@ import { useFillActions } from "./useFillActions";
 // - Two writes out at once on one date read that day again once both have
 //   settled (`beginEntryWrite`), so an older answer landing last never
 //   stands.
-// - A copy to another day and its Undo live in `useCopyActions`, and a
-//   fill's Add to plan and its Undo in `useFillActions`, composed here as the
-//   adds are.
+// - A copy to another day and its Undo live in `useCopyActions`, a fill's Add
+//   to plan and its Undo in `useFillActions`, and a day's untracked mark in
+//   `useUntrackedAction`, composed here as the adds are.
 // ---------------------------------------------------------------------------
 
 export { OfflineError } from "./entryActions";
@@ -236,20 +237,19 @@ export function useEntryActions(shownDate: string | null): EntryActions {
     [undo, sendStatus],
   );
 
-  /** A one-tap write failed: say so in the toast, with Try again where the request may not have landed. */
+  /** A one-tap write failed: say so in the toast, with Try again where the request may not have landed. Answers what closes it. */
   const oneTapFailed = useCallback(
-    (err: unknown, retry: () => void) => {
+    (err: unknown, retry: () => void): (() => void) => {
       if (getErrorCode(err) === "entry_not_found") {
         const date = live.current.shownDate;
         if (date) void client.invalidateQueries({ queryKey: queryKeys.day(date) });
-        toast.show({ message: errorCopy.forCode("entry_not_found") });
-      } else {
-        // The line words every failure. Try again is offered where the request may not have landed.
-        toast.show({
-          message: oneTapLine(err),
-          action: unconfirmed(err) ? { label: t("retry"), onPress: retry } : undefined,
-        });
+        return toast.show({ message: errorCopy.forCode("entry_not_found") });
       }
+      // The line words every failure. Try again is offered where the request may not have landed.
+      return toast.show({
+        message: oneTapLine(err),
+        action: unconfirmed(err) ? { label: t("retry"), onPress: retry } : undefined,
+      });
     },
     [client, errorCopy, oneTapLine, t, toast],
   );
@@ -439,6 +439,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
   const { saveCook } = useCookActions({ client, toast, t, ready, counted, apply });
   const { copy, readDaysAgain } = useCopyActions({ client, toast, t, ready, counted, apply, undo, dayWord });
   const { plan } = useFillActions({ client, toast, t, ready, counted, apply, undo });
+  const untracked = useUntrackedAction({ client, toast, t, live, counted, oneTapFailed });
 
   return useMemo(
     () => ({
@@ -459,6 +460,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       copy,
       readDaysAgain,
       plan,
+      ...untracked,
     }),
     [
       holding,
@@ -478,6 +480,7 @@ export function useEntryActions(shownDate: string | null): EntryActions {
       copy,
       readDaysAgain,
       plan,
+      untracked,
     ],
   );
 }

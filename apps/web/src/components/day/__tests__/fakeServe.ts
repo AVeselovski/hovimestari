@@ -1,5 +1,5 @@
 import { overview } from "@/components/targets/__tests__/support";
-import { getDay, getDaySummaries } from "@/lib/api/days";
+import { getDay, getDaySummaries, setDaysUntracked } from "@/lib/api/days";
 import {
   addEntry,
   copyEntries,
@@ -41,6 +41,10 @@ import { fakeSetListLeftOut } from "./fakeLibrary";
 export function serve(server: FakeDays, { recipes = true }: { recipes?: boolean } = {}): void {
   jest.mocked(getDay).mockImplementation(async (date) => server.day(date));
   jest.mocked(getDaySummaries).mockImplementation(async (from, to) => server.range(from, to));
+  // Mocked by the suites that press the untracked row.
+  if (jest.isMockFunction(setDaysUntracked)) {
+    jest.mocked(setDaysUntracked).mockImplementation(async (dates, untracked) => server.setUntracked(dates, untracked));
+  }
   jest.mocked(setEntriesStatus).mockImplementation(async (ids, status) => server.status(ids, status));
   jest.mocked(patchEntry).mockImplementation(async (id, patch) => server.patch(id, patch));
   jest.mocked(removeEntry).mockImplementation(async (id) => server.remove(id));

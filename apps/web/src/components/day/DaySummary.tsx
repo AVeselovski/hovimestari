@@ -41,6 +41,11 @@ import type { NoTargets } from "./noTargets";
 // distance, the figures stay in ink, and the gauge colours nothing past a
 // bound.
 //
+// An untracked day keeps its figures and is measured against nothing: each
+// macro says "Untracked" once, where its range was, its gauge is the empty
+// track and its distances keep their room, empty. So marking a day moves
+// nothing in the summary.
+//
 // A day without targets (`noTargets`) is a second layout: each macro's
 // label, then its two figures, with no gauge, no range and no distance.
 // Where the gauges were, one row. For a user with no targets at all it
@@ -89,7 +94,10 @@ function MacroBlock({ macro, date, day, figuresOnly }: MacroBlockProps): ReactEl
   const t = useTranslations("day.summary");
   const names = useTranslations("day.reading");
   const labelId = `summary-${macro}`;
-  const range = day?.targets ? (macro === "energy" ? day.targets.energyKcal : day.targets.proteinG) : null;
+  // Read by truthiness: a day without the field is not marked.
+  const untracked = Boolean(day?.untracked);
+  const range =
+    day?.targets && !untracked ? (macro === "energy" ? day.targets.energyKcal : day.targets.proteinG) : null;
   const value = (r: DayReading) => (macro === "energy" ? r.figures.energyKcal : r.figures.proteinG);
   const format = macro === "energy" ? formatKcal : formatGrams;
   const unit = macro === "energy" ? t("kcal") : t("grams");
@@ -105,8 +113,10 @@ function MacroBlock({ macro, date, day, figuresOnly }: MacroBlockProps): ReactEl
     const copy = position ? distanceCopy(t, macro, position.position, position.distance) : null;
     // A day with targets whose reading has no position: a past reading with nothing recorded. The
     // server positions every other reading of a day with targets. Only Eaten can be empty on a day
-    // that holds entries, so the day's own count picks the words.
-    const unrecorded = day?.targets && reading && !position ? (day.entryCount === 0 ? noEntries : noneEaten) : null;
+    // that holds entries, so the day's own count picks the words. An untracked day is positioned in
+    // neither reading, and says so once, where its range was.
+    const unrecorded =
+      day?.targets && !untracked && reading && !position ? (day.entryCount === 0 ? noEntries : noneEaten) : null;
     return (
       <div data-reading={which}>
         <dt className="sr-only">{which === "eaten" ? names("eaten") : names("planned")}</dt>
@@ -142,8 +152,14 @@ function MacroBlock({ macro, date, day, figuresOnly }: MacroBlockProps): ReactEl
           {macro === "energy" ? names("energy") : t("protein")}
         </h2>
         {/* The figures and the unit in the monospaced face, "to" in the body face, as in Settings.
-            Kept while empty, for the line's height, and hidden from assistive technology then. */}
-        <p className="text-xs text-ink md:text-sm" aria-hidden={range ? undefined : true}>
+            An untracked day says so in its place, with targets or without. Kept while empty, for the
+            line's height, and hidden from assistive technology then. */}
+        <p
+          data-untracked={untracked ? "" : undefined}
+          className="text-xs text-ink md:text-sm"
+          aria-hidden={range || untracked ? undefined : true}
+        >
+          {untracked && names("untracked")}
           {range &&
             t.rich(macro === "energy" ? "kcalRange" : "gramsRange", {
               lower: formatTarget(range.lower),

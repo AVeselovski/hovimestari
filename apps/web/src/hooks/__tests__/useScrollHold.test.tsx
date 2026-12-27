@@ -13,8 +13,8 @@ function Scroller({ enabled = true }: { enabled?: boolean }) {
 }
 
 // jsdom has no layout. This models the one rule that matters here: a
-// container's scrollHeight is its content plus the reserve, and its
-// scrollTop can never pass scrollHeight - clientHeight, as in a browser.
+// container's scrollHeight is its content plus the reserve, never less than
+// its own height, and its scrollTop can never pass scrollHeight - clientHeight, as in a browser.
 function setup(enabled = true) {
   render(<Scroller enabled={enabled} />);
   const body = screen.getByTestId("body");
@@ -23,7 +23,10 @@ function setup(enabled = true) {
   const layout = { content: 1200, client: 600, top: 0 };
   const reserveHeight = () => parseFloat(reserve.style.height || "0");
   const maxTop = () => Math.max(0, layout.content + reserveHeight() - layout.client);
-  Object.defineProperty(body, "scrollHeight", { configurable: true, get: () => layout.content + reserveHeight() });
+  Object.defineProperty(body, "scrollHeight", {
+    configurable: true,
+    get: () => Math.max(layout.client, layout.content + reserveHeight()),
+  });
   setLayout(body, { clientHeight: layout.client });
   Object.defineProperty(body, "scrollTop", {
     configurable: true,
@@ -105,6 +108,20 @@ describe("useScrollHold", () => {
     act(() => resize(content));
     expect(reserveHeight()).toBe(50);
     setContent(1300);
+    act(() => resize(content));
+    expect(reserveHeight()).toBe(0);
+  });
+
+  it.each([300, 30])("holds still at %i when the content ends up shorter than the view", (top) => {
+    const { body, content, reserveHeight, scrollTo, setContent } = setup();
+    scrollTo(top);
+    setContent(500); // the view is 600 tall
+    act(() => resize(content));
+    expect(body.scrollTop).toBe(top);
+    expect(reserveHeight()).toBe(top + 100);
+    scrollTo(0);
+    expect(reserveHeight()).toBe(100);
+    setContent(1200);
     act(() => resize(content));
     expect(reserveHeight()).toBe(0);
   });

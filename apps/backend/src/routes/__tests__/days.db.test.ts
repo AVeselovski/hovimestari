@@ -38,6 +38,7 @@ await describeWithDb("days", (suite) => {
         date: today(),
         today: today(),
         relation: "today",
+        untracked: false,
         targets: { energyKcal: { lower: 1900, upper: 2200 }, proteinG: { lower: 130, upper: 180 } },
         entryCount: 2,
         plannedCount: 1,

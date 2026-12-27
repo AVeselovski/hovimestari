@@ -93,6 +93,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the gauge's drawing, band, ticks, end-cap                        | `app/day.md#the-gauge`                                                  | `### The gauge`                                  |
 | the week sheet, the Week button                                  | `app/day.md#the-week`                                                   | `### The week`                                   |
 | entry rows, mark eaten, Mark all eaten                           | `app/day.md#the-entries`                                                | `### The entries`                                |
+| marking a day untracked on screen                                | `app/day.md#the-untracked-row`                                          | `### The untracked row`                          |
 | From your library, the gap on the Day tab, its +                 | `app/day.md#from-your-library`                                          | `### From your library`                          |
 | the list's filter sheet, What to list, Filter on the Day tab     | `app/day.md#the-lists-filter-sheet`                                     | `### The list's filter sheet`                    |
 | entry sheet                                                      | `app/day.md#the-entry-sheet`                                            | `### The entry sheet`                            |
@@ -172,11 +173,13 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | planned and eaten, unmarked                              | `features/days.md#planned-and-eaten`                         | `### Planned and eaten`                |
 | the two totals, eaten, planned, rounding                 | `features/days.md#the-two-totals`                            | `### The two totals`                   |
 | position, distance, where a day stands, nothing recorded | `features/days.md#where-a-day-stands`                        | `### Where a day stands`               |
+| untracked day, left out of the average                   | `features/days.md#an-untracked-day`                          | `### An untracked day`                 |
 | figures that stay, basis, hidden source                  | `features/days.md#figures-that-stay`                         | `### Figures that stay`                |
 | the week, a range of days                                | `features/days.md#the-week`                                  | `### The week`                         |
 | the week's average, average day, counted days            | `features/days.md#the-weeks-average`                         | `### The week's average`               |
 | estimate                                                 | `features/days.md#estimates`                                 | `### Estimates`                        |
 | the figure computation                                   | `features/days.md#how-figures-are-computed`                  | `### How figures are computed`         |
+| `setDaysUntracked`, the mark in code                     | `features/days.md#marking-a-day-untracked`                   | `### Marking a day untracked`          |
 | adding, editing and moving an entry                      | `features/quick-logging.md#adding-and-changing-an-entry`     | `### Adding and changing an entry`     |
 | marking eaten, marking planned                           | `features/quick-logging.md#marking-eaten-or-planned`         | `### Marking eaten or planned`         |
 | copying entries                                          | `features/quick-logging.md#copying-entries`                  | `### Copying entries`                  |

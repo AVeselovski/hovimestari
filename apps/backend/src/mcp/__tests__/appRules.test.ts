@@ -119,7 +119,7 @@ describe("APP_RULES", () => {
 
   it("names every kind of change a writing key can make, and sets targets only with the person's numbers", () => {
     expect(WRITE_RULES).toContain(
-      "add and change the person's own foods and portions, save, change and archive saved meals, create, change, tag, archive and log recipes and log a batch, mark foods, meals and recipes as favourites, change targets, the grocery list and what the gap's list leaves out.",
+      "add and change the person's own foods and portions, save, change and archive saved meals, create, change, tag, archive and log recipes and log a batch, mark foods, meals and recipes as favourites, mark days untracked, change targets, the grocery list and what the gap's list leaves out.",
     );
     expect(WRITE_RULES).toContain("Values read from a label go in with create_own_food.");
     expect(WRITE_RULES).toContain("Set them only with the numbers the person gave, from the date they gave");
@@ -223,10 +223,19 @@ describe("APP_RULES", () => {
     expect(APP_RULES).toContain("and answers the average day over them");
     expect(APP_RULES).toContain("today and planned days included. Today counts toward eaten only once it is over.");
     expect(APP_RULES).toContain(
-      "A day counts whole however little is on it, and a day with no entries counts toward neither.",
+      "A day counts whole however little is on it. A day with no entries and an untracked day count toward neither.",
     );
     expect(APP_RULES).toContain("An average has a position only when every day it counts has the same targets");
     expect(APP_RULES).toContain("Never average or add up days yourself.");
+  });
+
+  it("says how to read an untracked day, and to mark one only when the person asks", () => {
+    expect(APP_RULES).toContain(
+      "its figures are what is on it, not what they ate that day, and it has no positions and no gap.",
+    );
+    expect(APP_RULES).toContain("Say it is untracked. Never read it as a low day");
+    expect(APP_RULES).toContain("A past day, an untracked day and a day without targets have gap null.");
+    expect(WRITE_RULES).toContain("Mark a day untracked only when the person asks, however little is on it.");
   });
 });
 

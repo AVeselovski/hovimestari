@@ -1577,3 +1577,24 @@
 [documentation-specialist STARTED] (2026-12-18T19:15:07Z) review docs for editing a logged batch
 [documentation-specialist DONE] (2026-12-18T19:17:01Z) batch-edit docs reviewed: food kept on a changed batch, days.md pointer, two README lines, options and recommendations on two TODO decisions, restamped; docs:check 0, appRules 49 passed
 [reviewer DONE] (2026-12-18T19:25:14Z, approximate) last review of the two late fix batches (66da26f...0cb900f): PASS WITH FINDINGS, two minors filed in TODO.md
+[architect STARTED] (2026-12-27T15:36:29Z) design for days left out of the average (untracked days)
+[architect DONE] (2026-12-27T15:44:42Z) design for untracked days in docs/design/untracked-days.md, two slices after a shared Slice 0
+[backend-engineer STARTED] (2026-12-27T15:45:33Z) untracked days, slices 0 and 1
+[backend-engineer DONE] (2026-12-27T16:03:27Z) untracked days, slices 0 and 1: shared shapes, table, route, fill, assistant tool, rules, smoke check, docs. types 615, backend 2090, web 3589 passed
+[validator DONE] (2026-12-27T16:16:39Z, approximate) untracked days backend: PASS WITH FINDINGS, three small ones, 106 live checks, 13 mutations caught (228k tokens)
+[reviewer DONE] (2026-12-27T16:16:39Z, approximate) untracked days backend: PASS WITH FINDINGS, seven small ones (203k tokens)
+[backend-engineer STARTED] (2026-12-27T16:10:32Z) untracked days, fix batch from validator and reviewer (R1-R7, V1-V3)
+[backend-engineer DONE] (2026-12-27T16:16:39Z) untracked days, all ten findings fixed: types 615, backend 2092 passed, smoke 132 checks
+[frontend-engineer STARTED] (2026-12-27T15:49:19Z) untracked days, Slice 2 web
+[frontend-engineer DONE] (2026-12-27T16:35:51Z) untracked days slice 2: the row, the summary, the week, the fill sheet, docs and tests
+[validator DONE] (2026-12-27T16:52:09Z, approximate) untracked days web: PASS WITH FINDINGS, one major, a mark left the week unread (232k tokens)
+[reviewer DONE] (2026-12-27T16:52:09Z, approximate) untracked days web: PASS WITH FINDINGS, seven small ones (224k tokens)
+[frontend-engineer STARTED] (2026-12-27T16:52:09Z) untracked days web, fix batch from validator and reviewer (W1-W8, X1-X3)
+[ui-validator DONE] (2026-12-27T17:13:59Z, approximate) untracked days web: PASS WITH FINDINGS, one major, the success toast covered the row on an iPhone
+[frontend-engineer DONE] (2026-12-27T17:13:59Z) untracked days web, fix batch: an open week reads again, no toast when a mark lands, W1-W8, X1-X3, U1-U4
+[documentation-specialist STARTED] (2026-12-27T17:14:44Z) docs pass for untracked days
+[documentation-specialist DONE] (2026-12-27T17:17:16Z) untracked days docs checked against the code: stale sentences, repeated rules, README and TODO facts, three docs re-stamped
+[reviewer DONE] (2026-12-27T17:17:45Z) untracked days, confirming the web fix batch: pass, one minor (a failure line belongs to its day), sent to frontend-engineer
+[frontend-engineer STARTED] (2026-12-27T17:17:28Z) untracked days web: a failure line is closed only by its own day
+[frontend-engineer DONE] (2026-12-27T17:19:19Z) untracked days web: a failure line is closed only by its own day
+[ui-validator DONE] (2026-12-27T17:20:54Z) untracked days, re-check without the toast against the real server: pass

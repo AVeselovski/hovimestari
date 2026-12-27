@@ -339,6 +339,9 @@ export async function readCookForEntry(tx: Tx, ctx: ReadContext, recipeId: strin
  */
 export async function lockCookForEdit(tx: Tx, ctx: ReadContext, cookId: string): Promise<typeof cooks.$inferSelect> {
   if (!isUuid(cookId)) throw appError("cook_not_found", 404);
+  // The batch is read twice. The recipe is locked first, as in every write
+  // that takes both, and only the batch says which recipe that is. This read
+  // takes no lock and is trusted for the recipe's id alone.
   const [found] = await tx
     .select({ recipeId: cooks.recipeId })
     .from(cooks)

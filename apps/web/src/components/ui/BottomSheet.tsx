@@ -142,7 +142,8 @@ import { closingBackdropHandlers, closingBackdropStyle, useClosingPresses } from
 //
 // A long form whose fields come and go passes `holdScroll`: scrolled to its
 // end, a field that goes away leaves its space as a blank reserve rather
-// than pulling everything above it down (`useScrollHold`).
+// than pulling everything above it down (`useScrollHold`). It needs
+// `size="tall"`, so the body's height does not follow its content.
 //
 // A sheet can stack on another.
 // Whatever goes in `stacked` renders inside this sheet's Popup, and a
@@ -256,7 +257,10 @@ interface BottomSheetBaseProps {
   /**
    * The body keeps its scroll position when its content gets shorter, so a
    * field that goes away at the end of a scrolled form moves nothing above
-   * it. For a long form with fields that come and go. Default `false`.
+   * it. For a long form with fields that come and go. Needs `size="tall"`:
+   * the hold measures what is in view against the body's height, and a sheet
+   * as tall as its content has a body that follows the content and the
+   * reserve. Default `false`.
    */
   holdScroll?: boolean;
   /**

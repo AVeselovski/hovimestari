@@ -35,7 +35,7 @@ export const getSuggestionsTool = defineTool({
     "And the person's own recipes, saved meals and favourite foods they have eaten, in the app's fixed order against that gap, " +
     "each with the amount they had last time, its figures, and after: the day's planned reading with it added. " +
     "Items that would take the planned kcal past the upper bound are left out unless includeOver, and overCount counts them. " +
-    "A past day or a day without targets answers gap null and no suggestions. " +
+    "A past day or a day without targets answers gap null and no suggestions. An untracked day gets none. " +
     "Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names them, and leftOutCount counts the items it took out.",
   inputSchema: z.strictObject({
     date: DayDate,
@@ -81,7 +81,7 @@ export const proposeFillTool = defineTool({
   description:
     "A proposal of planned entries from the person's own library for each chosen day, today or later, by the app's fixed rule: " +
     "for each day in date order, the first item of get_suggestions' order that fits under the upper calorie bound and covers some of the protein to the floor or the calories to the lower bound, then the list again with it added. " +
-    `It stops at the floor and the lower bound, when nothing fits and covers anything, or at ${MAX_FILL_ITEMS} items. Entries already on a day stay. ` +
+    `It stops at the floor and the lower bound, when nothing fits and covers anything, or at ${MAX_FILL_ITEMS} items. An untracked day gets none and is not open. Entries already on a day stay. ` +
     "Each day answers before (its withPlan reading now), its items with their add fields and figures, after (withPlan with them added), and closes. " +
     "closes false means the rule's proposal does not reach the floor and the lower bound. repeatedItems lists each item proposed on two days or more, and repeats the recipes among them. " +
     "Items the person left out of the list, by kind or saved-meal source, are never listed or proposed. leftOut names them. " +

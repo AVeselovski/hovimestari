@@ -45,7 +45,7 @@ export function fakePropose(server: FakeDays, body: FillProposeBody): FillPropos
   if (parsed.data.dates.some((d) => d < server.today)) throw refused(400, "fill_date_past");
   const days = [...parsed.data.dates].sort().map((date) => {
     const day = server.day(date);
-    return { date, before: day.withPlan, targets: day.targets };
+    return { date, before: day.withPlan, targets: day.targets, untracked: day.untracked };
   });
   const proposal = proposeFillRule({
     days,
@@ -62,7 +62,8 @@ export function fakeAlternatives(server: FakeDays, body: FillAlternativesBody): 
   const { date, proposal, replace } = body;
   if (date < server.today) throw refused(400, "fill_date_past");
   const day = server.day(date);
-  if (day.targets === null) return { alternatives: [], leftOut: server.leftOut };
+  // No gap: a day without targets, or an untracked one.
+  if (day.targets === null || day.gap === null) return { alternatives: [], leftOut: server.leftOut };
   const candidates = candidatesOf(server);
   const onDay = proposal.filter((p) => p.date === date);
   const kept = onDay.flatMap(({ add }) => {

@@ -62,6 +62,7 @@ export const WRITE_TOOL_NAMES = [
   "set_targets",
   "remove_targets",
   "set_list_left_out",
+  "set_days_untracked",
   "set_grocery_days",
   "set_grocery_batches",
   "tick_grocery_lines",

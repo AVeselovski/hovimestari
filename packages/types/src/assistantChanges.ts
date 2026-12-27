@@ -51,6 +51,7 @@ export const ASSISTANT_CHANGE_ACTIONS = [
   "entries.planned",
   "list_left_out.set",
   "cook.changed",
+  "days.untracked_set",
 ] as const;
 
 export const AssistantChangeActionSchema = z.enum(ASSISTANT_CHANGE_ACTIONS);
@@ -321,6 +322,8 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
   GroceryChangeSummarySchema,
   // list_left_out.set: what the gap's list left out before the change and after it.
   z.object({ entity: z.literal("list_left_out"), before: ListLeftOutSchema, after: ListLeftOutSchema }),
+  // days.untracked_set: the dates whose mark changed, and what it was set to.
+  z.object({ entity: z.literal("days"), untracked: z.boolean(), dates: z.array(IsoDateSchema).min(1) }),
 ]);
 
 /** One change in the record, as a person reads it. The ids it touched stay out: only a replay reads them. */

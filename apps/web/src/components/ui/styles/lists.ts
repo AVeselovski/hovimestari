@@ -1,5 +1,5 @@
 import { zPageHeader } from "./base";
-import { rowBleedBox } from "./rows";
+import { rowBleedBox, rowEdgeEnd } from "./rows";
 
 // ---------------------------------------------------------------------------
 // Lists: the line a list shows in place of its rows, the Day tab's Entries
@@ -88,6 +88,15 @@ export const dayGapActions = "ml-auto flex flex-wrap items-center justify-end ga
  * stays at the row's end.
  */
 export const dayEntriesCopyButton = `${dayEntriesHeadButton} min-w-11 justify-end`;
+
+/**
+ * The row under a day's entries that marks the day untracked: a row of that
+ * list to the eye, so it reads as part of the day. As tall as an entry's row,
+ * its box centred under the entries' marks and its words on their names'
+ * line: the 44px mark and its 4px put a name 48px in, and so do 12px, the
+ * 20px box and the 16px gap. Its content stays there on an empty day.
+ */
+export const dayUntrackedRow = `flex min-h-16 flex-1 items-center gap-4 py-2.5 pl-[calc(var(--row-bleed-l)+--spacing(3))] ${rowEdgeEnd}`;
 
 /**
  * A recipe line's name and amount: the amount under the name on a phone, and

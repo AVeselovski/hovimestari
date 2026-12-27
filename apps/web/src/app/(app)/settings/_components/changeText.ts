@@ -430,6 +430,15 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
     case "list_left_out.set":
       // The headline alone: the Day tab's filter sheet shows what is left out now.
       return of(summary, "list_left_out") ? { headline: t("headline.listLeftOutSet"), lines: [] } : unreadable(t);
+    case "days.untracked_set": {
+      const s = of(summary, "days");
+      if (!s) return unreadable(t);
+      const count = s.dates.length;
+      return {
+        headline: s.untracked ? t("headline.daysUntracked", { count }) : t("headline.daysUntrackedOff", { count }),
+        lines: [line(s.dates.map((date) => formatDay(date)))],
+      };
+    }
     case "deletion.requested": {
       const s = of(summary, "deletion");
       return s ? { headline: t("headline.deletionRequested", { name: s.name }), lines: [] } : unreadable(t);

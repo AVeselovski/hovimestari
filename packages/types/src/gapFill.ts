@@ -53,6 +53,8 @@ export const FillDaySchema = z.object({
   before: DayReadingSchema,
   /** The targets in force on the date. Null on a day without targets, which gets no items. */
   targets: TargetRangesSchema.nullable(),
+  /** The day is marked untracked, so it gets no items and no gap. False, from a server without it. */
+  untracked: z.boolean().default(false),
   /** The gap of `before`. */
   gap: DayGapSchema.nullable(),
   /** In the order the rule added them. */
@@ -279,6 +281,8 @@ export interface FillStart {
   date: string;
   before: DayReading;
   targets: TargetRanges | null;
+  /** The day is marked untracked. Not, when left out. */
+  untracked?: boolean;
 }
 
 export interface FillInput {
@@ -307,39 +311,42 @@ function helps(item: GapItem, planned: DayReading, targets: TargetRanges): boole
  * again with it added and it left out for that day. An item added counts as
  * used on its date for the later days, as every item in `shownBefore` does.
  * A day stops at the floor and the lower bound, when nothing fits and helps,
- * or at six items. A day without targets gets no items. The fill only adds.
+ * or at six items. A day without targets gets no items, and neither does an
+ * untracked day. The fill only adds.
  */
 export function proposeFill({ days, candidates, uses, shownBefore = [] }: FillInput): FillProposalDays {
   const used: ItemUse[] = [...uses, ...shownBefore];
   const proposed: FillDay[] = [];
   for (const start of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
-    const { date, before, targets } = start;
+    const { date, before, targets, untracked = false } = start;
+    const measuredBy = untracked ? null : targets;
     const items: GapItem[] = [];
     let planned = before;
     // A day at the floor and the lower bound has no open need, so nothing helps and the loop ends.
-    while (targets !== null && items.length < MAX_FILL_ITEMS) {
+    while (measuredBy !== null && items.length < MAX_FILL_ITEMS) {
       const { suggestions } = rankCandidates({
         date,
         planned,
-        targets,
+        targets: measuredBy,
         candidates,
         uses: used,
         exclude: items.map(refOf),
         includeOver: false,
         limit: candidates.length,
       });
-      const next = suggestions.find((s) => helps(s, planned, targets));
+      const next = suggestions.find((s) => helps(s, planned, measuredBy));
       if (!next) break;
       items.push(itemOf(next));
       planned = next.after;
       used.push({ ...refOf(next), date });
     }
-    const afterGap = gapOf("future", targets, planned);
+    const afterGap = gapOf("future", measuredBy, planned);
     proposed.push({
       date,
       before,
       targets,
-      gap: gapOf("future", targets, before),
+      untracked,
+      gap: gapOf("future", measuredBy, before),
       items,
       after: planned,
       afterGap,

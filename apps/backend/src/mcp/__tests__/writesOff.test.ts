@@ -52,6 +52,7 @@ const recordedByFile = {
   ),
   targets: mocks("recordedSetTargets", "recordedRemoveTargets", "replayTargets"),
   listLeftOut: mocks("recordedSetListLeftOut", "replayListLeftOut"),
+  untrackedDays: mocks("recordedSetDaysUntracked", "replayDaysUntracked"),
   recipes: mocks(
     "recordedCreateRecipe",
     "recordedUpdateRecipe",
@@ -76,6 +77,7 @@ jest.unstable_mockModule("../../services/writes/recorded/foods.js", () => record
 jest.unstable_mockModule("../../services/writes/recorded/savedMeals.js", () => recordedByFile.savedMeals);
 jest.unstable_mockModule("../../services/writes/recorded/targets.js", () => recordedByFile.targets);
 jest.unstable_mockModule("../../services/writes/recorded/listLeftOut.js", () => recordedByFile.listLeftOut);
+jest.unstable_mockModule("../../services/writes/recorded/untrackedDays.js", () => recordedByFile.untrackedDays);
 jest.unstable_mockModule("../../services/writes/recorded/recipes.js", () => recordedByFile.recipes);
 jest.unstable_mockModule("../../services/writes/recorded/cooks.js", () => recordedByFile.cooks);
 jest.unstable_mockModule("../../services/writes/recorded/groceries.js", () => recordedByFile.groceries);

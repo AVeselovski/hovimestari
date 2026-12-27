@@ -39,6 +39,9 @@ import {
 // before the `<tfoot>`: a gap, the rule, a gap. The gaps are rows, so the
 // average's two rows keep a day's heights.
 //
+// When Planned counts no day, one line stands for the figures: "No entries",
+// or "No days counted" when the week holds entries on untracked days.
+//
 // It is not a button: there is no day to pick.
 // ---------------------------------------------------------------------------
 
@@ -47,6 +50,8 @@ export interface WeekAverageRowProps {
   average: DaysAverage | null;
   /** The week against today, for the spoken count. */
   kind: WeekKind;
+  /** A day of the week is untracked and holds entries, so a week that counts no day is not a week without entries. */
+  uncounted: boolean;
   /** The cached targets say no day of the week has targets: the frame keeps its gauges' room empty. */
   predictedWithout: boolean;
 }
@@ -57,9 +62,9 @@ function valueOf(reading: AverageReading, macro: GaugeMacro): number | null {
   return macro === "energy" ? reading.figures.energyKcal : reading.figures.proteinG;
 }
 
-export function WeekAverageRow({ average, kind, predictedWithout }: WeekAverageRowProps): ReactElement {
+export function WeekAverageRow({ average, kind, uncounted, predictedWithout }: WeekAverageRowProps): ReactElement {
   const t = useTranslations("day");
-  const noEntries = average !== null && average.withPlan.dates.length === 0;
+  const noneCounted = average !== null && average.withPlan.dates.length === 0;
 
   const spokenCount = (reading: AverageReading, which: Which): string => {
     const count = reading.dates.length;
@@ -153,9 +158,9 @@ export function WeekAverageRow({ average, kind, predictedWithout }: WeekAverageR
               {t("week.average.label")}
             </span>
           </th>
-          {noEntries ? (
+          {noneCounted ? (
             <td colSpan={4 + EDGE_SPAN} data-week-average-empty="" className={`${EMPTY_CELL} ${EDGE_CELL}`}>
-              {t("reading.noEntries")}
+              {uncounted ? t("week.average.noneCounted") : t("reading.noEntries")}
             </td>
           ) : (
             MACROS.flatMap((macro) => READINGS.map((which) => figureCell(macro, which)))

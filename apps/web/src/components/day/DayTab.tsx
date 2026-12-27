@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useEntryActions } from "@/hooks/useEntryActions";
 import { useListLeftOut } from "@/hooks/useListLeftOut";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { useScrollHold } from "@/hooks/useScrollHold";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
@@ -22,7 +23,7 @@ import type { Entry } from "@hovimestari/types";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { DateBar } from "./DateBar";
 import { DayHeader } from "./DayHeader";
 import { DayLauncher, useLogSheet } from "./DayLauncher";
@@ -33,6 +34,7 @@ import { hasGap } from "./gapLine";
 import { GapSection } from "./GapSection";
 import { LeftOutSheet } from "./LeftOutSheet";
 import { loadedNoTargets, predictedNoTargets } from "./noTargets";
+import { UntrackedRow } from "./UntrackedRow";
 import { WeekSheet } from "./WeekSheet";
 
 // ---------------------------------------------------------------------------
@@ -80,14 +82,17 @@ import { WeekSheet } from "./WeekSheet";
 // Back from a recipe that an entry's Open recipe opened, the day shows where
 // it was scrolled, with focus on that entry's row (lib/recipeNav.ts).
 //
-// "From your library" (`GapSection`) follows the entries on today and later
-// days with targets, in the entries' column from `lg`. A row's body opens the
-// log sheet on its item, its Fill days opens the fill sheet on the day and
-// the six after it, and its Filter opens the sheet that chooses what the
-// list leaves out (`LeftOutSheet`). The log sheet's open state lives here
-// (`useLogSheet`), so the launcher and the section open the one sheet the
-// launcher mounts. The lists for the days either side are read ahead once
-// the day is on screen, as the days are.
+// The row that marks the day untracked (`UntrackedRow`) closes the entries on
+// every loaded day.
+//
+// "From your library" (`GapSection`) follows that row on today and later days
+// with targets that are not untracked, in the entries' column from `lg`. A
+// row's body opens the log sheet on its item, its Fill days opens the fill
+// sheet on the day and the six after it, and its Filter opens the sheet that
+// chooses what the list leaves out (`LeftOutSheet`). The log sheet's open
+// state lives here (`useLogSheet`), so the launcher and the section open the
+// one sheet the launcher mounts. The lists for the days either side are read
+// ahead once the day is on screen, as the days are.
 // ---------------------------------------------------------------------------
 
 /**
@@ -227,6 +232,15 @@ export function DayTab(): ReactElement {
   }, [date]);
 
   const actions = useEntryActions(date);
+
+  // Marking a day untracked takes "From your library" away under the row, which can be most of the page: a page
+  // scrolled down would be pulled back, and the row would slide from under the thumb. From the press on, and while
+  // that day is shown, the page keeps what was in view as blank room at its end instead (`useScrollHold`).
+  const [heldOn, setHeldOn] = useState<string | null>(null);
+  // Another day lets go for good: coming back to the date holds nothing until the row is pressed again.
+  if (heldOn !== null && heldOn !== date) setHeldOn(null);
+  const holdPage = useScrollHold(heldOn !== null && heldOn === date);
+  const reserveRef = useCallback((el: HTMLElement | null) => holdPage(el?.closest("main") ?? null), [holdPage]);
   const sheet = useSheetTarget<Entry>();
   const week = useSheetTarget<{ date: string }>();
   const copy = useSheetTarget<{ date: string }>();
@@ -312,28 +326,43 @@ export function DayTab(): ReactElement {
             onSetTargets={() => void firstRun.open()}
           />
         </div>
-        <div data-day-entries-column="" className="flex flex-col gap-8">
-          <EntryList
-            entries={day?.entries ?? null}
-            when={when}
-            actions={actions}
-            onOpen={(entry, opener) => sheet.open(opener, entry)}
-            onCopy={(opener) => {
-              if (date !== null) copy.open(opener, { date });
-            }}
-          />
-          {day !== null && hasGap(day) && (
-            <GapSection
-              key={day.date}
-              day={day}
-              actions={actions}
-              onOpenItem={(item, opener) => {
-                if (!actions.holding) logSheet.open(opener, { date: day.date, start: { item, status: "planned" } });
-              }}
-              onFillDays={(opener) => fill.open(opener, { date: day.date })}
-              onLeftOut={(opener) => leftOutSheet.open(opener)}
-            />
-          )}
+        <div data-day-entries-column="">
+          <div data-scroll-hold-content="" className="flex flex-col gap-8">
+            <div>
+              <EntryList
+                entries={day?.entries ?? null}
+                when={when}
+                actions={actions}
+                onOpen={(entry, opener) => sheet.open(opener, entry)}
+                onCopy={(opener) => {
+                  if (date !== null) copy.open(opener, { date });
+                }}
+              />
+              {day !== null && (
+                <UntrackedRow
+                  // The state being set, over the day's own. By truthiness: a day without the field is not marked.
+                  untracked={actions.settingUntracked.get(day.date) ?? Boolean(day.untracked)}
+                  onChange={(untracked) => {
+                    setHeldOn(day.date);
+                    actions.setUntracked(day.date, untracked);
+                  }}
+                />
+              )}
+            </div>
+            {day !== null && hasGap(day) && (
+              <GapSection
+                key={day.date}
+                day={day}
+                actions={actions}
+                onOpenItem={(item, opener) => {
+                  if (!actions.holding) logSheet.open(opener, { date: day.date, start: { item, status: "planned" } });
+                }}
+                onFillDays={(opener) => fill.open(opener, { date: day.date })}
+                onLeftOut={(opener) => leftOutSheet.open(opener)}
+              />
+            )}
+          </div>
+          <div ref={reserveRef} data-scroll-hold-reserve="" aria-hidden="true" />
         </div>
       </div>
       {week.shown && (

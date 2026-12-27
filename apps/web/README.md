@@ -56,6 +56,7 @@ src/
 │   │   ├── WeekAverageRow.tsx  The week's average day: its figures, its spoken counts and its gauges, its label out of flow
 │   │   ├── weekCells.ts        What the day rows and the average row share: columns, gaps, figure type, position words, the week's kind
 │   │   ├── EntryList.tsx       "Entries", Mark all eaten and Copy, the rows and the empty line
+│   │   ├── UntrackedRow.tsx    The checkbox row that closes the entries and marks the day untracked
 │   │   ├── EntryRow.tsx        One entry: its state mark and the button that opens the entry sheet
 │   │   ├── entryMeta.tsx       An entry's amount line, shared by its row and the copy sheet
 │   │   ├── StateMark.tsx       The 44px state mark: the circle that marks eaten, the check that marks planned, the dashed circle
@@ -315,6 +316,7 @@ src/
 │   ├── useAnchoredPanel.ts     Holds a centred panel's top where it opened
 │   ├── useHeldSheetHeight.ts   Holds a phone's bottom sheet at the height it opened at
 │   ├── useScrolledUnder.ts     Whether <main> is scrolled from its top, so content sits under a header that stays
+│   ├── useUntrackedAction.ts   Marking a day untracked, composed into useEntryActions: the one request, the state shown while it is out, and its failure line
 │   ├── useScrollHold.ts        Keeps a scrolled container still when its content shrinks
 │   └── useKeptQueries.ts       Keeps queries in the cache while no screen shows them, without reading them
 ├── lib/

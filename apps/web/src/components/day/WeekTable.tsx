@@ -36,6 +36,9 @@ import {
 // states positions only: the figures stay in ink and nothing turns a colour
 // past a bound. A screen reader hears each figure's position.
 //
+// An untracked day keeps its figures and says "Untracked" where its gauges
+// were, in the gauges' room. A screen reader hears it with the day's date.
+//
 // Under Sunday, a `<tfoot>` holds the week's average day (WeekAverageRow).
 //
 // Each day is one `<tbody>` of two rows: the figures, then the gauges. Its
@@ -175,6 +178,7 @@ export function WeekTable({
         key={from}
         average={average}
         kind={kind}
+        uncounted={days?.some((d) => Boolean(d.untracked) && d.entryCount > 0) ?? false}
         predictedWithout={predictedNoTargets(to, overview) !== null}
       />
     </table>
@@ -197,6 +201,7 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
   const t = useTranslations("day");
   const label = formatWeekRowDate(date);
   const empty = day !== null && day.entryCount === 0;
+  const untracked = Boolean(day?.untracked);
 
   const positionWord = (macro: GaugeMacro, position: DayReading["energy"]): string | null => {
     const key = positionKey(macro, position);
@@ -286,6 +291,7 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
           {day !== null && day.unmarkedCount > 0 && (
             <span className="sr-only">{t("summary.unmarked", { count: day.unmarkedCount })}</span>
           )}
+          {untracked && <span className="sr-only">{t("reading.untracked")}</span>}
         </th>
         {empty ? (
           <td colSpan={4 + EDGE_SPAN} data-week-empty="" className={`${EMPTY_CELL} ${EDGE_CELL}`}>
@@ -295,7 +301,20 @@ function WeekRow({ date, day, isToday, shown, autoFocus, predictedWithout, onPic
           MACROS.flatMap((macro) => READINGS.map((which) => figureCell(macro, which)))
         )}
       </tr>
-      <tr aria-hidden="true">{MACROS.map(gaugeCell)}</tr>
+      <tr aria-hidden="true">
+        {untracked ? (
+          // The gauges' room to the pixel on a phone, and less than it from md, where the cell's own height holds the row.
+          <td
+            colSpan={4 + EDGE_SPAN}
+            data-week-untracked=""
+            className={`${GAUGE_CELL} ${EDGE_CELL} text-xs leading-4 text-ink-muted`}
+          >
+            {t("reading.untracked")}
+          </td>
+        ) : (
+          MACROS.map(gaugeCell)
+        )}
+      </tr>
     </tbody>
   );
 }

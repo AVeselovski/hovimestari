@@ -235,6 +235,14 @@ export interface EntryActions {
    * toast waits for `announce`.
    */
   plan: (request: PlanRequest) => Promise<PlanDone | "held">;
+  /**
+   * Marks `date` untracked, or takes the mark off. The row's box is its own
+   * undo, so only a failure shows a toast. Sends nothing while the app asks for today, while offline, and while an
+   * earlier press on the same date waits for its answer.
+   */
+  setUntracked: (date: string, untracked: boolean) => void;
+  /** The state each date is being set to, while its answer is out. The row shows it over the cached day's. */
+  settingUntracked: ReadonlyMap<string, boolean>;
 }
 
 /** `items` in chunks of at most `MAX_ENTRY_BATCH`, in their order. */

@@ -8,13 +8,17 @@ import { sameTargets, TargetRangesSchema, type TargetRanges } from "./targets.js
 /** The longest range `GET /days` answers, in days. */
 export const MAX_DAY_RANGE = 42;
 
+/** How many dates one write marks untracked, or takes the mark off, at most. */
+export const MAX_UNTRACKED_DATES = MAX_DAY_RANGE;
+
 /** One reading of a day: what was eaten, or that plus everything planned. */
 export const DayReadingSchema = z.object({
   /** The sum of the rows' rounded figures. */
   figures: FiguresSchema,
   /**
-   * Null in two cases. On a day without targets: before the first change, or
-   * for a user with none. And on a past day whose reading holds no entries:
+   * Null in three cases. On an untracked day. On a day without targets:
+   * before the first change, or for a user with none. And on a past day
+   * whose reading holds no entries:
    * nothing was recorded, which is not the same as nothing eaten. Today and
    * later days keep a position while empty: what is left to reach the range.
    */
@@ -28,6 +32,8 @@ export const DaySummarySchema = z.object({
   /** The user's today, in their time zone. */
   today: IsoDateSchema,
   relation: z.enum(["past", "today", "future"]),
+  /** The person marked the day as not fully logged. Its readings then have no positions, its gap is null and no average counts it. */
+  untracked: z.boolean(),
   /** The targets in force on the date. Null on a day without targets: before the first change, or for a user with none. */
   targets: TargetRangesSchema.nullable(),
   eaten: DayReadingSchema,
@@ -36,7 +42,7 @@ export const DaySummarySchema = z.object({
   plannedCount: z.number().int(),
   /** Planned entries on a past day: not marked eaten. 0 on today and future days. */
   unmarkedCount: z.number().int(),
-  /** What the planned reading still lacks to reach the protein floor and the calorie range. Null on a past day and on a day without targets. */
+  /** What the planned reading still lacks to reach the protein floor and the calorie range. Null on a past day, on an untracked day and on a day without targets. */
   gap: DayGapSchema.nullable(),
 });
 
@@ -68,7 +74,7 @@ export const AverageReadingSchema = z.object({
  * The average day of a range. `eaten` counts the past days with at least one
  * eaten entry. `withPlan` counts every day with at least one entry, whatever
  * its date, each day whole however little is on it. A day with no entries
- * counts toward neither. The two count different days, so withPlan can be
+ * and an untracked day count toward neither. The two count different days, so withPlan can be
  * below eaten.
  */
 export const DaysAverageSchema = z.object({ eaten: AverageReadingSchema, withPlan: AverageReadingSchema });
@@ -84,6 +90,12 @@ export const DayRangeQuerySchema = z
   .object({ from: IsoDateSchema, to: IsoDateSchema })
   .refine((q) => q.from <= q.to && daysBetween(q.from, q.to) < MAX_DAY_RANGE, { error: "invalid_request" });
 
+/** `PUT /days/untracked`: marks the dates untracked, or takes the mark off. A date given twice counts once. */
+export const DaysUntrackedBodySchema = z.strictObject({
+  dates: z.array(IsoDateSchema).min(1).max(MAX_UNTRACKED_DATES),
+  untracked: z.boolean(),
+});
+
 /** Whole days from `from` to `to`, both `YYYY-MM-DD`. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -98,6 +110,7 @@ export type DaySummaryList = z.infer<typeof DaySummaryListSchema>;
 export type AverageReading = z.infer<typeof AverageReadingSchema>;
 export type DaysAverage = z.infer<typeof DaysAverageSchema>;
 export type DayRangeQuery = z.infer<typeof DayRangeQuerySchema>;
+export type DaysUntrackedBody = z.infer<typeof DaysUntrackedBodySchema>;
 
 /** What a day summary reads of an entry: the fields `summarizeDay` takes of each row. */
 export type DayRow = Pick<Entry, "status" | "figures" | "isEstimate">;
@@ -127,31 +140,38 @@ function readingFrom(rows: readonly DayRow[], targets: TargetRanges | null, rela
  * targets, and on a past day when the reading holds no entries: nothing was
  * recorded, which is not the same as nothing eaten. On today and later days
  * an empty reading keeps its position: what is left to reach the range.
+ *
+ * An untracked day is measured against nothing, whatever its date: no
+ * positions and no gap. Its targets, figures and counts are what they are
+ * without the mark.
  */
 export function summarizeDay(
   date: string,
   today: string,
   rows: readonly DayRow[],
   targets: TargetRanges | null,
+  untracked = false,
 ): DaySummary {
   const relation: DayRelation = date < today ? "past" : date === today ? "today" : "future";
   const planned = rows.filter((r) => r.status === "planned").length;
-  const withPlan = readingFrom(rows, targets, relation);
+  const measuredBy = untracked ? null : targets;
+  const withPlan = readingFrom(rows, measuredBy, relation);
   return {
     date,
     today,
     relation,
+    untracked,
     targets,
     eaten: readingFrom(
       rows.filter((r) => r.status === "eaten"),
-      targets,
+      measuredBy,
       relation,
     ),
     withPlan,
     entryCount: rows.length,
     plannedCount: planned,
     unmarkedCount: relation === "past" ? planned : 0,
-    gap: gapOf(relation, targets, withPlan),
+    gap: gapOf(relation, measuredBy, withPlan),
   };
 }
 
@@ -181,16 +201,19 @@ function averageReading(counted: readonly DaySummary[], reading: "eaten" | "with
  * computation: the server answers it, and the web's cache patch recomputes
  * it. Eaten counts the past days with eaten entries, so today counts only
  * once it is over. Planned counts every day with any entry. An empty day
- * counts toward neither, never as zero.
+ * counts toward neither, never as zero, and neither does an untracked one.
+ *
+ * The mark is read by truthiness: a day from a server without the field
+ * counts as before.
  */
 export function averageOfDays(days: readonly DaySummary[]): DaysAverage {
   return {
     eaten: averageReading(
-      days.filter((d) => d.relation === "past" && d.entryCount - d.plannedCount > 0),
+      days.filter((d) => !d.untracked && d.relation === "past" && d.entryCount - d.plannedCount > 0),
       "eaten",
     ),
     withPlan: averageReading(
-      days.filter((d) => d.entryCount > 0),
+      days.filter((d) => !d.untracked && d.entryCount > 0),
       "withPlan",
     ),
   };

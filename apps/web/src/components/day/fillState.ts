@@ -50,6 +50,8 @@ export interface FillSheetDay {
   /** The planned reading the proposal started from, as the server answered it. */
   before: DayReading;
   targets: TargetRanges | null;
+  /** The day is marked untracked, so it takes no items and its result has no distances. */
+  untracked: boolean;
   rows: FillRow[];
   /** The server proposed nothing for this day: nothing in the library fits under the upper bound. */
   proposedNone: boolean;
@@ -69,6 +71,8 @@ export function proposalOf(answer: FillProposalAnswer): FillSheetProposal {
       date: day.date,
       before: day.before,
       targets: day.targets,
+      // By truthiness: a server without the field says nothing.
+      untracked: Boolean(day.untracked),
       rows: day.items.map((item) => ({ slot: newId(), id: newId(), item })),
       proposedNone: day.items.length === 0,
     })),

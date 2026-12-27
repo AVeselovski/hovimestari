@@ -41,6 +41,7 @@ const MOVED = [
   "recipes",
   "saved_meals",
   "target_changes",
+  "untracked_days",
   "users",
 ];
 /** The tables the clean-up empties. */
