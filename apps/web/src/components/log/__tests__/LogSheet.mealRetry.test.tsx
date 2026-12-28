@@ -85,6 +85,7 @@ function savedMeal(name: string, source: string | null, overrides: Partial<Saved
     id: uuid(),
     name,
     source,
+    description: null,
     figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
     archived: false,
     favourite: false,
@@ -313,6 +314,21 @@ describe("A new meal pressed again after a send that could not confirm", () => {
     expect(removeEntry).not.toHaveBeenCalled();
     expect(bowls().map((m) => m.name)).toEqual(["Bowl deluxe"]);
     expect(bowlEntries()).toHaveLength(1);
+  });
+
+  it("Save and log that landed, then only a description typed: the meal takes it and its entry is kept", async () => {
+    saveAndLogLandsUnanswered();
+    const stacked = await newMeal();
+    press("Save and log");
+    await notConfirmed();
+    const entry = bowlEntries()[0].id;
+    fireEvent.change(within(stacked).getByLabelText("Description (optional)"), { target: { value: "Rice\nKimchi" } });
+    press("Save and log");
+    await screen.findByText("Already logged Bowl.");
+    expect(updateSavedMeal).toHaveBeenCalledTimes(1);
+    expect(removeEntry).not.toHaveBeenCalled();
+    expect(bowls().map((m) => m.description)).toEqual(["Rice\nKimchi"]);
+    expect(bowlEntries().map((e) => e.id)).toEqual([entry]);
   });
 
   it("Save and log pressed again with nothing changed sends the same request, and the replay says so", async () => {

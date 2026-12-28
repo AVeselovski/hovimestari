@@ -108,6 +108,7 @@ export function savedMeal(name: string, source: string | null, overrides: Partia
     id: uuid(),
     name,
     source,
+    description: null,
     figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
     archived: false,
     favourite: false,

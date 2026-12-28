@@ -312,12 +312,14 @@ describe("changeText: one line per recorded action", () => {
       name: "Chicken bowl",
       changes: [
         { field: "source", from: null, to: "Foodora" },
+        { field: "description", from: null, to: "Rice, chicken and kimchi" },
         { field: "figures", from: null, to: { energyKcal: 640, proteinG: 48, carbsG: 60, fatG: 20 } },
       ],
     };
     expect(read(change("saved_meal.created", summary))).toEqual([
       "Saved the meal Chicken bowl",
       "Source: Foodora",
+      "Description: added",
       "Figures: 640 kcal · 48 g protein · 60 g carbs · 20 g fat",
     ]);
   });
@@ -326,11 +328,27 @@ describe("changeText: one line per recorded action", () => {
     const summary: AssistantChangeSummary = {
       entity: "saved_meal",
       name: "Chicken bowl",
-      changes: [{ field: "source", from: "Foodora", to: null }],
+      changes: [
+        { field: "source", from: "Foodora", to: null },
+        { field: "description", from: "With kimchi", to: "Without kimchi" },
+      ],
     };
     expect(read(change("saved_meal.changed", summary))).toEqual([
       "Changed the meal Chicken bowl",
       "Source: Foodora to none",
+      "Description: changed",
+    ]);
+  });
+
+  it("reads a meal's description taken off as removed, and never its text", () => {
+    const summary: AssistantChangeSummary = {
+      entity: "saved_meal",
+      name: "Chicken bowl",
+      changes: [{ field: "description", from: "With\nkimchi", to: null }],
+    };
+    expect(read(change("saved_meal.changed", summary))).toEqual([
+      "Changed the meal Chicken bowl",
+      "Description: removed",
     ]);
   });
 
@@ -473,5 +491,47 @@ describe("changeText: an action this build does not know", () => {
     expect(spokenText(changeText(unknown(), w), "19 November 2026 at 14:32", w.t)).toBe(
       "Made a change. 19 November 2026 at 14:32.",
     );
+  });
+});
+
+describe("changeText: a field this build does not know", () => {
+  // A newer server can record a changed field an installed build has no words
+  // for. That field is left out, and the row keeps its headline and the rest.
+  const known = { field: "name", from: "Bowl", to: "Big bowl" };
+  const unknown = { field: "photo", from: null, to: { url: "x" } };
+  const meal = (changes: unknown[]) => ({ entity: "saved_meal", name: "Big bowl", changes }) as AssistantChangeSummary;
+
+  it("is left out of the row, which keeps its other lines", () => {
+    expect(read(change("saved_meal.changed", meal([unknown, known])))).toEqual([
+      "Changed the meal Big bowl",
+      "Name: Bowl to Big bowl",
+    ]);
+  });
+
+  it("leaves the headline alone when nothing else changed, on screen and read aloud", () => {
+    const row = change("saved_meal.changed", meal([unknown]));
+    expect(read(row)).toEqual(["Changed the meal Big bowl"]);
+    const w = words();
+    expect(spokenText(changeText(row, w), "19 November 2026 at 14:32", w.t)).toBe(
+      "Changed the meal Big bowl. 19 November 2026 at 14:32.",
+    );
+  });
+
+  it("is left out too when the word for it exists but only another kind of change uses it", () => {
+    expect(read(change("saved_meal.changed", meal([{ field: "servings", from: 1, to: 2 }])))).toEqual([
+      "Changed the meal Big bowl",
+    ]);
+  });
+
+  it.each([
+    ["recipe.changed", { entity: "recipe", name: "Shakshuka" }, "Changed the recipe Shakshuka"],
+    [
+      "grocery_list.line_changed",
+      { entity: "grocery_list", change: "line", name: "Sipuli", item: false },
+      "Changed Sipuli on the grocery list",
+    ],
+  ] as const)("is left out of a %s row", (action, summary, headline) => {
+    const row = change(action, { ...summary, changes: [unknown] } as unknown as AssistantChangeSummary);
+    expect(read(row)).toEqual([headline]);
   });
 });

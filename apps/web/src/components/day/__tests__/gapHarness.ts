@@ -29,6 +29,7 @@ export function meal(name: string, energyKcal: number, proteinG: number, source:
     id: uuid(),
     name,
     source,
+    description: null,
     figures: { energyKcal, proteinG, carbsG: 10, fatG: 10 },
     archived: false,
     favourite: false,

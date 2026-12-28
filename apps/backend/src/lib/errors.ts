@@ -124,6 +124,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   saved_meal_not_found: "This saved meal is no longer available.",
   saved_meal_id_taken: "This saved meal id is already in use.",
   meal_source_too_long: "Use at most 40 characters.",
+  meal_description_too_long: "Use at most 500 characters.",
   connection_name_required: "Give the connection a name.",
   connection_name_too_long: "Use at most 64 characters.",
   connection_name_invalid: "Use only characters that show on screen.",

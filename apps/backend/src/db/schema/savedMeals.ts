@@ -17,6 +17,8 @@ export const savedMeals = pgTable(
     name: text("name").notNull(),
     // Where the meal comes from, such as a delivery service. One free-text tag, trimmed.
     source: text("source"),
+    // What the meal is, in the person's own words, trimmed with its line breaks kept. Null for none, never blank.
+    description: text("description"),
     // Total figures for one meal. All four required.
     energyKcal: numeric("energy_kcal", { precision: 6, scale: 1, mode: "number" }).notNull(),
     proteinG: numeric("protein_g", { precision: 5, scale: 1, mode: "number" }).notNull(),
@@ -34,6 +36,10 @@ export const savedMeals = pgTable(
     check(
       "saved_meals_values_in_range",
       sql`${t.energyKcal} BETWEEN 0 AND 10000 AND ${t.proteinG} BETWEEN 0 AND 1000 AND ${t.carbsG} BETWEEN 0 AND 1000 AND ${t.fatG} BETWEEN 0 AND 1000`,
+    ),
+    check(
+      "saved_meals_description_len",
+      sql`${t.description} IS NULL OR char_length(${t.description}) BETWEEN 1 AND 500`,
     ),
     // The target of the composite key from entries, which ties an entry's meal to its owner.
     // A constraint, not a unique index, so the migration creates it with the table, before that key.

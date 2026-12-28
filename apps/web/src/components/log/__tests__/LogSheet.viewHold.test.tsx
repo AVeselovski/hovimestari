@@ -182,6 +182,7 @@ describe("The log sheet's views, in the half second after a row opens them", () 
       id: uuid(),
       name: "Old curry",
       source: null,
+      description: null,
       figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
       archived: true,
       favourite: false,

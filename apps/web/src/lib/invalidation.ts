@@ -630,10 +630,11 @@ export async function afterSavedMealCreated(
 /**
  * After a meal is edited: the answer replaces its row in place in both lists
  * and the recent items. Its planned entries from today on took the new
- * figures, so the days are read again, and the log for its rows.
+ * figures, so the days are read again, and the log for its rows. Also, with
+ * no answer, after an edit that could not confirm, which may have landed.
  */
-export async function afterSavedMealChange(client: QueryClient, meal: SavedMeal): Promise<void> {
-  await editMeals(client, () => putMeal(client, meal), [
+export async function afterSavedMealChange(client: QueryClient, meal?: SavedMeal): Promise<void> {
+  await editMeals(client, () => meal && putMeal(client, meal), [
     queryKeys.savedMeals(),
     queryKeys.days(),
     queryKeys.log(),

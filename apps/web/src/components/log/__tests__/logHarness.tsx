@@ -82,6 +82,7 @@ function buildWorld(): LogWorld {
     id: uuid(),
     name: "Shake",
     source: "Home",
+    description: null,
     figures: { energyKcal: 60, proteinG: 8, carbsG: 3, fatG: 1 },
     archived: false,
     favourite: false,

@@ -53,6 +53,14 @@ export const textareaClass = `${textareaBox} min-h-32`;
 export const textareaShortClass = `${textareaBox} min-h-24`;
 
 /**
+ * A text area as tall as its text, from two lines up, such as a saved meal's
+ * description, which is read in the field. No scroll of its own, so on a
+ * phone one finger scrolls the sheet. A browser without `field-sizing` keeps
+ * the box at its `rows` and scrolls inside it.
+ */
+export const textareaGrowingClass = `${textareaBox} field-sizing-content min-h-18.5`;
+
+/**
  * The select itself: a field's box (48px, 16px text, so iOS Safari never
  * zooms on focus), with the browser's own arrow drawn away and room on the
  * right for the app's chevron. `h-12` rather than a minimum height, because

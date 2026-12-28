@@ -70,6 +70,7 @@ function savedMeal(name: string, overrides: Partial<SavedMeal> = {}): SavedMeal 
     id: uuid(),
     name,
     source: null,
+    description: null,
     figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
     archived: false,
     favourite: false,

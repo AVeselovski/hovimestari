@@ -337,6 +337,7 @@ export class FakeDays {
       id: body.id,
       name: body.name,
       source: body.source,
+      description: body.description ?? null,
       figures: body.figures,
       archived: false,
       favourite: false,
@@ -364,6 +365,8 @@ export class FakeDays {
   updateMeal(id: string, body: SavedMealEditBody): SavedMeal {
     const meal = this.meal(id);
     Object.assign(meal, { name: body.name, source: body.source, figures: body.figures });
+    // Left out, the description stays, as on the server.
+    if (body.description !== undefined) meal.description = body.description;
     for (const e of this.entries) {
       if (e.savedMeal?.id !== id || e.status !== "planned" || e.date < this.today) continue;
       e.basis = body.figures;

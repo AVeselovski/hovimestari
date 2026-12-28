@@ -361,6 +361,7 @@ describe("deletes keep the carry", () => {
       id: "00000000-0000-4000-8000-00000000aaaa",
       name: "Salaatti",
       source: null,
+      description: null,
       figures: { energyKcal: 400, proteinG: 20, carbsG: 30, fatG: 15 },
       archived: false,
       favourite: false,

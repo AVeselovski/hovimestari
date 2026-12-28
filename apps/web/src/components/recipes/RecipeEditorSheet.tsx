@@ -1,6 +1,7 @@
 "use client";
 
 import { Field } from "@/components/form/Field";
+import { ProseField } from "@/components/form/ProseField";
 import { DecimalField } from "@/components/ui/DecimalField";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import {
@@ -33,7 +34,6 @@ import { useId, useLayoutEffect, useState, type ReactElement } from "react";
 import { IngredientPicker } from "./IngredientPicker";
 import { IngredientRows } from "./IngredientRows";
 import { NotCountedSheet } from "./NotCountedSheet";
-import { ProseField } from "./ProseField";
 import {
   DRAFT_FIELD_OF,
   DRAFT_ORDER,
@@ -409,7 +409,7 @@ export function RecipeEditorSheet(props: RecipeEditorSheetProps): ReactElement {
             name="notes"
             label={t("notes")}
             rows={3}
-            short
+            box="short"
             value={draft.notes}
             onChange={(value) => change("notes", value)}
             error={errors.notes !== undefined ? errorCopy.forCode(errors.notes) : null}

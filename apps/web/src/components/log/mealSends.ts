@@ -1,5 +1,6 @@
 import { getErrorCode } from "@/lib/errors";
-import type { EntryStatus, SavedMeal, SavedMealEditBody, TypedFigures } from "@hovimestari/types";
+import type { EntryStatus, SavedMeal, TypedFigures } from "@hovimestari/types";
+import type { TypedMeal } from "./mealForm";
 
 // ---------------------------------------------------------------------------
 // A new saved meal's sends whose answers never came. The sheet keeps its ids
@@ -9,10 +10,11 @@ import type { EntryStatus, SavedMeal, SavedMealEditBody, TypedFigures } from "@h
 // not confirm and presses again, the latest press decides, and what the
 // earlier send may have written is brought to it first:
 //
-// - The meal's name, source or figures changed: `PUT /saved-meals/:id` with
-//   the form as it is now. A 404 means the earlier send never landed, and
-//   neither did its entry (they are one transaction), so nothing else is
-//   needed. A 200 means the meal now holds what is on screen.
+// - The meal's name, source, description or figures changed:
+//   `PUT /saved-meals/:id` with the form as it is now. A 404 means the
+//   earlier send never landed, and neither did its entry (they are one
+//   transaction), so nothing else is needed. A 200 means the meal now holds
+//   what is on screen.
 // - The earlier send was a "Save and log", and the press now asks for
 //   something else (other figures, the other state, or "Save meal" alone):
 //   that entry is removed (`DELETE /entries/:id`). When the DELETE removed
@@ -20,8 +22,8 @@ import type { EntryStatus, SavedMeal, SavedMealEditBody, TypedFigures } from "@h
 //   with, so replaying its id would log the old figures. When it answers 404,
 //   nothing is there yet and the entry keeps its id, so an earlier send that
 //   is still on its way and lands after this press replays it instead of
-//   adding a second entry. A new name or source alone keeps the entry: an
-//   entry shows its meal's name as it is now.
+//   adding a second entry. A new name, source or description alone keeps
+//   the entry: an entry shows its meal's name as it is now.
 //
 // Then the press is sent as usual. A replay of the meal answers it as it now
 // is, and a new entry takes its figures.
@@ -38,18 +40,18 @@ export interface MealSendEntry {
 
 /** One press of the sheet: the meal, and the entry for "Save and log" or null for "Save meal". */
 export interface MealSend {
-  meal: SavedMealEditBody;
+  meal: TypedMeal;
   entry: MealSendEntry | null;
 }
 
 export interface MealSendWrites {
   /** `PUT /saved-meals/:id` with this body. */
-  putMeal: (body: SavedMealEditBody) => Promise<SavedMeal>;
+  putMeal: (body: TypedMeal) => Promise<SavedMeal>;
   /** `DELETE /entries/:id`: true when it removed the entry, false on a 404. */
   dropEntry: (entry: MealSendEntry) => Promise<boolean>;
 }
 
-function sameMeal(a: SavedMealEditBody, b: SavedMealEditBody): boolean {
+function sameMeal(a: TypedMeal, b: TypedMeal): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 

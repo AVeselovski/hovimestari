@@ -73,6 +73,7 @@ it("dims the meal view's star while the app asks for today, and a press sends no
     id: "00000000-0000-4000-8000-0000000000b1",
     name: "Shake",
     source: null,
+    description: null,
     figures: { energyKcal: 60, proteinG: 8, carbsG: 3, fatG: 1 },
     archived: false,
     favourite: false,

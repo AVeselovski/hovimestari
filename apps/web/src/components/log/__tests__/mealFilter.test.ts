@@ -6,6 +6,7 @@ const meal = (name: string, source: string | null): SavedMeal => ({
   id: name,
   name,
   source,
+  description: null,
   figures: { energyKcal: 500, proteinG: 30, carbsG: 50, fatG: 20 },
   archived: false,
   favourite: false,
