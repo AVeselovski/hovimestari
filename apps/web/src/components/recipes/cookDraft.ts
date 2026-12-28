@@ -328,7 +328,7 @@ export function readCook(
 }
 
 /**
- * A logged batch as `PUT /cooks/:id` takes it, with the lines it keeps in
+ * The batch of an entry as `PUT /entries/:id/cook` takes it, with the lines it keeps in
  * the order sent, or the refusals of its fields. The schema the server runs
  * has the last word.
  */
@@ -403,13 +403,9 @@ export function sameBatch(body: CookBody, held: Cook, opening: OpeningState | nu
   );
 }
 
-/**
- * The lines under new ids, after the server refused one as taken. A logged
- * batch's own lines keep the ids it stores them under: only a line new in
- * this edit takes a new one.
- */
-export const renewLineIds = (lines: readonly CookDraftLine[], cook?: Cook): CookDraftLine[] =>
-  lines.map((l) => (cook?.lines.some((c) => c.id === l.id) ? l : { ...l, id: newId() }));
+/** A new batch's lines under new ids, after the server refused one as taken. */
+export const renewLineIds = (lines: readonly CookDraftLine[]): CookDraftLine[] =>
+  lines.map((l) => ({ ...l, id: newId() }));
 
 /** What the batch sheet holds while it is open. */
 export interface CookSheetState {

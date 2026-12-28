@@ -1400,8 +1400,6 @@
       "recipeFigures": "Recipe: {kcal} kcal · {protein} g protein per serving",
       "fromBatch": "Servings from this batch",
       "servingOn": "{day} · {amount}",
-      "entryRow": "{day} · {amount} · {status}",
-      "editReaches": "Saving changes all its servings.",
       "addServings": "Add servings on another day",
       "others": "Other planned servings of {name}",
       "othersWhat": "A ticked serving takes this batch's figures and stays planned.",
@@ -1412,7 +1410,6 @@
       "needsTickOrRow": "Add servings on a day, or tick a planned serving.",
       "mostServings": "A batch takes {count, number} servings at most.",
       "tryAgain": "This could not be logged. Try again.",
-      "tryAgainSave": "This could not be saved. Try again.",
       "loggedAsFirstSent": "This batch was already logged as it was first sent. Press Cancel to see it on the day."
     }
   },

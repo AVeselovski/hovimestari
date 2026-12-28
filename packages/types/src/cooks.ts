@@ -104,9 +104,15 @@ export const CookBodySchema = z
   );
 
 /**
- * `PUT /cooks/:id`: the batch whole, as the batch sheet holds it. Its lines
- * replace the batch's lines, and a line keeps the id it is sent with. The
- * entries from the batch are not named: every one of them takes the result.
+ * `PUT /entries/:id/cook`: the batch of one entry whole, as the batch sheet
+ * holds it. Only that entry changes. When its batch feeds another entry, it
+ * gets a batch of its own holding what was sent. The lines replace the
+ * batch's lines. A line keeps the id it is sent with only when the batch,
+ * changed in place, holds that id. The server gives any other line a new
+ * one, so a body may hold ids of a batch the entry was on before.
+ *
+ * `PUT /cooks/:id` takes the same body, for web apps that have not updated.
+ * It changes every entry from the batch.
  */
 export const CookEditBodySchema = z.object({
   /** The day it was made. */
@@ -120,10 +126,12 @@ export const CookEditBodySchema = z.object({
 const EditFromLineIdSchema = z.uuid().nullable().optional();
 
 /**
- * A line of a batch an assistant changes: a draft line, with the id get_cook
- * gave it to stay that line, or no id for a new line. A line with no
- * `fromLineId` keeps the one stored on the line its id names, and a new line
- * has none.
+ * A line of an entry's batch an assistant changes: a draft line, with the id
+ * get_cook gave it to stay that line, or no id for a new line. A line with no
+ * `fromLineId` keeps the one stored on the line its id names, in this batch
+ * or one the entry was on before, unless another line of the call names it.
+ * A new line has none. When the entry gets a batch of its own, every line
+ * there has a new id.
  */
 export const CookEditLineDraftSchema = z.discriminatedUnion(
   "counted",
@@ -190,7 +198,12 @@ export const CookWriteResultSchema = z.object({
   outcome: z.enum(["created", "replayed"]),
 });
 
-/** What `PUT /cooks/:id` answers: the batch, and every day one of its entries is on. `unchanged` wrote nothing. */
+/**
+ * What `PUT /entries/:id/cook` answers: the entry's batch after the write,
+ * under a new id when the entry got a batch of its own, and the entry's one
+ * day. `unchanged` wrote nothing. `PUT /cooks/:id` answers the batch and
+ * every day one of its entries is on.
+ */
 export const CookEditResultSchema = z.object({
   cook: CookSchema,
   days: z.array(DaySchema),

@@ -94,14 +94,15 @@ export interface CookDone {
   announce: () => void;
 }
 
-/** A logged batch changed whole, with what its toast names. */
+/** The batch of one entry, changed whole, with what its toast names. */
 export interface CookEditRequest {
-  cookId: string;
+  /** The entry the change is for. No other entry changes. */
+  entryId: string;
+  /** The entry's date: the write is counted on that day. */
+  date: string;
   body: CookEditBody;
   /** The recipe's name, for the toast. */
   name: string;
-  /** The date of every entry from the batch: each is counted as a write on its day. */
-  dates: readonly string[];
 }
 
 /** A changed batch the server answered: the answer, and its toast, shown once the sheets have closed. */
@@ -205,8 +206,8 @@ export interface EntryActions {
    */
   logCook: (request: CookRequest) => Promise<CookDone | "held">;
   /**
-   * Changes a logged batch, and with it every entry from it, in one
-   * request. Answers "held" without sending while the app asks for today,
+   * Changes the batch of one entry, and no other entry, in one request.
+   * Answers "held" without sending while the app asks for today,
    * throws `OfflineError` while known offline, and throws the request's own
    * error on a failure. Its toast has no Undo.
    */

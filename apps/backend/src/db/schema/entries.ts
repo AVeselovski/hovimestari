@@ -87,7 +87,8 @@ export const entries = pgTable(
     // recipe, also of an own food on its lines) rewrites it, and only on
     // planned entries dated today or later. A cook's entry is not a planned
     // entry of its recipe to rewrite: it takes the cook's basis when it is
-    // attached to the cook or added from it, and nothing else writes it.
+    // attached to the cook or added from it, and when its own batch is
+    // changed. Nothing else writes it.
     basisEnergyKcal: numeric("basis_energy_kcal", { precision: 7, scale: 2, mode: "number" }).notNull(),
     basisProteinG: numeric("basis_protein_g", { precision: 7, scale: 3, mode: "number" }).notNull(),
     basisCarbsG: numeric("basis_carbs_g", { precision: 7, scale: 3, mode: "number" }).notNull(),

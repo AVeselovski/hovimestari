@@ -431,7 +431,8 @@ export function changeText(change: AssistantChange, words: ChangeWords): ChangeT
         lines: [
           line([moved ? t("part.batchMadeWas", { date, from: formatDay(moved.from) }) : t("part.batchMade", { date })]),
           ...cookEditLines(s.changes, words),
-          // Every entry from the batch, with its figures after the change: none was already on its day.
+          // Each entry the record names, with its figures after the change: the one whose batch changed, or every
+          // entry of the batch in a record from when a change reached them all. The change attached none of them.
           ...s.entries.map((e) => cookEntryLine({ ...e, attached: false }, words)),
         ],
       };

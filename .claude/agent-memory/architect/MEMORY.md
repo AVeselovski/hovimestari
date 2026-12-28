@@ -1,2 +1,2 @@
-- [Batch edit decisions](project_batch_edit.md): edit reaches every entry; restore reads cook basis; worktree needs pnpm install for hook
+- [Batch edit decisions](project_batch_edit.md): Artur, an edit changes one entry only (split); ask reach questions with a worked example
 - [Untracked days](project_untracked_days.md): sums stay, no positions, no average; the mark is per date and never the app's

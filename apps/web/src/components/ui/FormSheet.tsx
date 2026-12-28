@@ -29,9 +29,6 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactEle
 //   reaches by its `form` attribute, so Enter in a field still submits.
 // - The line for a refusal that belongs to no field, in the pinned footer
 //   above the buttons, so it is in sight however far the body is scrolled.
-//   A sheet may give it a note (`footerNote`) to hold while no refusal
-//   stands there, such as what the submit reaches, and the submit button
-//   is then described by the line.
 //   On a phone it keeps no room: it grows the footer upward, the buttons
 //   where they were, and the focused field comes back into view if the
 //   taller footer covers it. From `md` it keeps two lines of room, because
@@ -125,11 +122,6 @@ export interface FormSheetProps extends Pick<
   onSubmit: (mode?: string) => void | Promise<void>;
   /** The refusal that belongs to no field, in the footer above the buttons. */
   formError: FormFailure | null;
-  /**
-   * A line in the refusal's place while no refusal stands there, such as what
-   * the submit reaches. The submit button is described by it.
-   */
-  footerNote?: string;
   /** The submit and the secondary action wait. Cancel and dismissal stay free. */
   held?: boolean;
   /** The account's address, for password managers, in a hidden `username` field. */
@@ -159,7 +151,6 @@ export function FormSheet({
   submitting,
   onSubmit,
   formError,
-  footerNote,
   held = false,
   username,
   onOpened,
@@ -175,9 +166,7 @@ export function FormSheet({
   const isMobile = useIsMobile();
   const tCommon = useTranslations("common");
   const offline = useKnownOffline();
-  const baseId = useId();
-  const formId = `${baseId}-form`;
-  const footerLineId = `${baseId}-footer-line`;
+  const formId = `${useId()}-form`;
   // Whether the failure on screen came while offline, decided when it arrives.
   const offlineNow = (f: FormFailure | null): boolean => f !== null && offline && connectionFailure(f.cause);
   const [failure, setFailure] = useState({ error: formError, offline: offlineNow(formError) });
@@ -230,12 +219,7 @@ export function FormSheet({
       onOpened={onOpened}
       footer={
         <>
-          <FormError
-            message={shownError}
-            inFooter
-            note={footerNote}
-            id={footerNote === undefined ? undefined : footerLineId}
-          />
+          <FormError message={shownError} inFooter />
           <FormSheetActions
             formId={formId}
             onCancel={onClose}
@@ -246,7 +230,6 @@ export function FormSheet({
             tone={tone}
             submitDisabled={submitDisabled}
             submitGuard={submitGuard}
-            submitDescribedBy={footerNote === undefined ? undefined : footerLineId}
             start={footerStart}
             runningMode={runningMode}
             onSubmitMode={(mode) => {

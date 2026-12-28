@@ -59,7 +59,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the batch sheet, Log a batch, logging a batch on screen          | `app/batch-sheet.md`                                                    | Doc                                              |
 | a batch's lines on screen, Leave out, Put back, Reset, the marks | `app/batch-sheet.md#ingredients`                                        | `### Ingredients`                                |
 | Servings from this batch, other planned servings                 | `app/batch-sheet.md#servings-from-this-batch`                           | `### Servings from this batch`                   |
-| Edit batch, changing a logged batch on screen                    | `app/batch-sheet.md#editing-a-batch`                                    | `### Editing a batch`                            |
+| Edit batch, changing the batch of an entry on screen             | `app/batch-sheet.md#editing-a-batch`                                    | `### Editing a batch`                            |
 | the ways into the batch sheet, useCookSheet                      | `app/batch-sheet.md#route-and-entry`                                    | `### Route and entry`                            |
 | the Library's filter sheet, Filter, its orders                   | `app/recipes.md#the-filter-sheet`                                       | `### The filter sheet`                           |
 | the food search hook, useFoodFinder                              | `app/log-sheet.md#route-and-entry`                                      | `### Route and entry`                            |
@@ -205,24 +205,24 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 
 ## Recipes
 
-| Concept                                             | Home                                             | Heading                          |
-| --------------------------------------------------- | ------------------------------------------------ | -------------------------------- |
-| recipe, servings, method                            | `features/recipes.md#a-recipe`                   | `### A recipe`                   |
-| ingredient line, counted line, line not counted     | `features/recipes.md#ingredient-lines`           | `### Ingredient lines`           |
-| recipe figures, per serving, whole recipe           | `features/recipes.md#a-recipes-figures`          | `### A recipe's figures`         |
-| scaling, another number of servings                 | `features/recipes.md#another-number-of-servings` | `### Another number of servings` |
-| recipe entry, a recipe on a day, servings on a day  | `features/recipes.md#a-recipe-on-a-day`          | `### A recipe on a day`          |
-| copying a recipe, Duplicate                         | `features/recipes.md#copying-a-recipe`           | `### Copying a recipe`           |
-| recipe tags, favourite recipe, its star's rules     | `features/recipes.md#tags-and-favourites`        | `### Tags and favourites`        |
-| finding a recipe, recipe filter, last on a day      | `features/recipes.md#finding-a-recipe`           | `### Finding a recipe`           |
-| archiving and deleting a recipe                     | `features/recipes.md#archiving-and-deleting`     | `### Archiving and deleting`     |
-| a recipe's foods changing, hidden and retired foods | `features/recipes.md#when-a-food-changes`        | `### When a food changes`        |
-| recipe basis, the recipe figure computation         | `features/recipes.md#the-figures-in-code`        | `### The figures in code`        |
-| a recipe save's locks, a refused line               | `features/recipes.md#saving-a-recipe`            | `### Saving a recipe`            |
-| reading a recipe entry's basis, the hide on delete  | `features/recipes.md#recipe-entries-in-code`     | `### Recipe entries in code`     |
-| cook, logging a batch, attaching, differs, a batch  | `features/recipes.md#logging-a-batch`            | `### Logging a batch`            |
-| changing a batch, update_cook, PUT /cooks/:id       | `features/recipes.md#changing-a-batch`           | `### Changing a batch`           |
-| a cook's locks, the orphan purge, the differs query | `features/recipes.md#cooks-in-code`              | `### Cooks in code`              |
+| Concept                                                              | Home                                             | Heading                          |
+| -------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------- |
+| recipe, servings, method                                             | `features/recipes.md#a-recipe`                   | `### A recipe`                   |
+| ingredient line, counted line, line not counted                      | `features/recipes.md#ingredient-lines`           | `### Ingredient lines`           |
+| recipe figures, per serving, whole recipe                            | `features/recipes.md#a-recipes-figures`          | `### A recipe's figures`         |
+| scaling, another number of servings                                  | `features/recipes.md#another-number-of-servings` | `### Another number of servings` |
+| recipe entry, a recipe on a day, servings on a day                   | `features/recipes.md#a-recipe-on-a-day`          | `### A recipe on a day`          |
+| copying a recipe, Duplicate                                          | `features/recipes.md#copying-a-recipe`           | `### Copying a recipe`           |
+| recipe tags, favourite recipe, its star's rules                      | `features/recipes.md#tags-and-favourites`        | `### Tags and favourites`        |
+| finding a recipe, recipe filter, last on a day                       | `features/recipes.md#finding-a-recipe`           | `### Finding a recipe`           |
+| archiving and deleting a recipe                                      | `features/recipes.md#archiving-and-deleting`     | `### Archiving and deleting`     |
+| a recipe's foods changing, hidden and retired foods                  | `features/recipes.md#when-a-food-changes`        | `### When a food changes`        |
+| recipe basis, the recipe figure computation                          | `features/recipes.md#the-figures-in-code`        | `### The figures in code`        |
+| a recipe save's locks, a refused line                                | `features/recipes.md#saving-a-recipe`            | `### Saving a recipe`            |
+| reading a recipe entry's basis, the hide on delete                   | `features/recipes.md#recipe-entries-in-code`     | `### Recipe entries in code`     |
+| cook, logging a batch, attaching, differs, a batch                   | `features/recipes.md#logging-a-batch`            | `### Logging a batch`            |
+| changing a batch, update_cook, PUT /entries/:id/cook, PUT /cooks/:id | `features/recipes.md#changing-a-batch`           | `### Changing a batch`           |
+| a cook's locks, the orphan purge, the differs query                  | `features/recipes.md#cooks-in-code`              | `### Cooks in code`              |
 
 ## The gap
 

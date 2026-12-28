@@ -1,5 +1,6 @@
 import type { FakeDays } from "@/components/day/__tests__/fakeDays";
-import { createCook, getCook, updateCook } from "@/lib/api/cooks";
+import { createCook, getCook, updateEntryCook } from "@/lib/api/cooks";
+import { newId } from "@/lib/newId";
 import {
   cookDiff,
   cookDiffers,
@@ -45,13 +46,24 @@ import { refusedAt, type FakeRecipes } from "./recipeServer";
 // - The answer names the entries the request named, by date and place, and
 //   their days.
 //
-// And of `GET /cooks/:id` and `PUT /cooks/:id`, as `updateCook` does where
-// the screen can tell: the same body answers `unchanged` and writes nothing,
-// a change of the day alone changes no figure, also when a food's values
-// changed since the batch was logged, and any other change works
-// the basis out again from the lines sent and gives it to every entry from
-// the batch, on any day and in either state. The answer is the batch and
-// the days its entries are on.
+// And of `GET /cooks/:id` and `PUT /entries/:id/cook`, as `updateEntryCook`
+// in apps/backend/src/services/writes/cookEdits.ts does where the screen can
+// tell:
+//
+// - An entry it does not hold is `entry_not_found`, and one from no batch
+//   `entry_kind_mismatch`.
+// - The body is compared with the batch the entry is on now: its day, its
+//   servings and its lines in order, never a line's id or the recipe line it
+//   started as. The same body answers `unchanged` and writes nothing.
+// - Only the named entry changes. When another entry is on its batch, or a
+//   removed one still in the table, the entry gets a batch of its own under a
+//   new id, with new line ids, and the old batch and its other entries are
+//   left untouched. An only entry's batch changes in place.
+// - A change of the day alone changes no figure, also when a food's values
+//   changed since the batch was logged. Any other change works the basis out
+//   again from the lines sent.
+// - In place, a sent line keeps its id only when the batch holds that id.
+// - The answer is the batch the entry is on after the write, and its one day.
 // ---------------------------------------------------------------------------
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -61,7 +73,7 @@ export class FakeCooks {
   /** Every body sent, in order. */
   created: CookBody[] = [];
   /** Every change sent, in order. */
-  updated: { id: string; body: CookEditBody }[] = [];
+  updated: { entryId: string; body: CookEditBody }[] = [];
   /** Thrown by the next create, once, before anything is written. */
   refuseNext: Error | null = null;
 
@@ -204,47 +216,49 @@ export class FakeCooks {
     );
   }
 
-  update(id: string, body: CookEditBody): CookEditResult {
-    this.updated.push(clone({ id, body }));
+  updateEntry(entryId: string, body: CookEditBody): CookEditResult {
+    this.updated.push(clone({ entryId, body }));
     if (this.refuseNext) {
       const refusal = this.refuseNext;
       this.refuseNext = null;
       throw refusal;
     }
-    const held = this.cooks.get(id);
-    if (!held) throw refusedAt(404, "cook_not_found");
-    const answer = (outcome: CookEditResult["outcome"]): CookEditResult => {
-      const dates = [...new Set(this.entriesOf(id).map((e) => e.date))];
-      return clone({ cook: this.get(id), days: dates.map((d) => this.days.day(d)), outcome });
-    };
+    const entry = this.days.entries.find((e) => e.id === entryId);
+    if (!entry) throw refusedAt(404, "entry_not_found");
+    if (entry.cook === null) throw refusedAt(400, "entry_kind_mismatch");
+    const held = this.cooks.get(entry.cook.id)!;
+    const answer = (cookId: string, outcome: CookEditResult["outcome"]): CookEditResult =>
+      clone({ cook: this.get(cookId), days: [this.days.day(entry.date)], outcome });
+
     const lines = this.linesOf(body.lines);
-    // Lines are the same when the request carries the same lines, whatever the foods' values are now.
-    const sent = (all: readonly CookLine[]) => JSON.stringify(all.map((l) => ({ ...l, food: l.food?.id ?? null })));
-    const sameLines = sent(lines) === sent(held.lines);
-    if (held.date === body.date && held.servings === body.servings && sameLines) return answer("unchanged");
-    if (held.servings === body.servings && sameLines) {
-      held.date = body.date;
-    } else {
-      const basis = this.basisOf(lines, body.servings);
-      const diff = this.diffOf(held.recipe.id, lines, body.servings);
-      Object.assign(held, {
-        date: body.date,
-        servings: body.servings,
-        lines,
-        basis,
-        diff,
-        perServing: entryFigures(basis, { per: "serving", count: 1 }),
-        whole: entryFigures(basis, { per: "serving", count: body.servings }),
-      });
-      for (const entry of this.days.entries.filter((e) => e.cook?.id === id)) {
-        entry.basis = basis;
-        entry.figures = entryFigures(basis, { per: "serving", count: entry.servings ?? 0 });
-      }
-    }
-    for (const entry of this.days.entries.filter((e) => e.cook?.id === id)) {
-      entry.cook = { id, date: held.date, servings: held.servings, differs: cookDiffers(held.diff) };
-    }
-    return answer("changed");
+    // Lines are the same when the request carries the same lines, whatever their ids and the foods' values are now.
+    const sent = (all: readonly CookLine[]) =>
+      JSON.stringify(all.map((l) => ({ ...l, id: null, fromLineId: null, food: l.food?.id ?? null })));
+    const sameFigures = held.servings === body.servings && sent(lines) === sent(held.lines);
+    if (sameFigures && held.date === body.date) return answer(held.id, "unchanged");
+
+    const others = [...this.days.entries, ...this.days.removed.values()].filter((e) => e.id !== entryId);
+    const splits = others.some((e) => e.cook?.id === held.id);
+    const id = splits ? newId() : held.id;
+    const stored = new Set(splits ? [] : held.lines.map((l) => l.id));
+    const kept = (sameFigures ? held.lines : lines).map((l) => (stored.has(l.id) ? l : { ...l, id: newId() }));
+    const basis = sameFigures ? held.basis : this.basisOf(kept, body.servings);
+    const diff = this.diffOf(held.recipe.id, kept, body.servings);
+    this.cooks.set(id, {
+      ...clone(held),
+      id,
+      date: body.date,
+      servings: body.servings,
+      lines: clone(kept),
+      basis,
+      diff,
+      perServing: entryFigures(basis, { per: "serving", count: 1 }),
+      whole: entryFigures(basis, { per: "serving", count: body.servings }),
+    });
+    entry.cook = { id, date: body.date, servings: body.servings, differs: cookDiffers(diff) };
+    entry.basis = basis;
+    entry.figures = entryFigures(basis, { per: "serving", count: entry.servings ?? 0 });
+    return answer(id, "changed");
   }
 }
 
@@ -254,8 +268,8 @@ export function serveCooks(days: FakeDays, recipes: FakeRecipes): FakeCooks {
   jest.mocked(createCook).mockImplementation(async (body) => server.create(body));
   // Suites that mock only `createCook` hold no fake of the other two.
   if (jest.isMockFunction(getCook)) jest.mocked(getCook).mockImplementation(async (id) => server.get(id));
-  if (jest.isMockFunction(updateCook)) {
-    jest.mocked(updateCook).mockImplementation(async (id, body) => server.update(id, body));
+  if (jest.isMockFunction(updateEntryCook)) {
+    jest.mocked(updateEntryCook).mockImplementation(async (entryId, body) => server.updateEntry(entryId, body));
   }
   return server;
 }

@@ -32,20 +32,26 @@ const diffLineOf = (l: RecipeLine): DiffLine => ({
   name: l.name,
 });
 
+/**
+ * The portion a cook's line counts, when it is still that food's and
+ * `userId` may see it: how a read joins `food_portions` to the line. The
+ * read and the comparison an edit makes both use it, so a line shown in
+ * grams is compared in grams.
+ */
+export const cookLinePortion = (userId: string) =>
+  and(
+    eq(foodPortions.id, cookIngredients.portionId),
+    eq(foodPortions.foodId, cookIngredients.foodId),
+    portionVisibleTo(userId),
+  );
+
 /** The lines of the cook `cookId`, in order, with their foods read without the visibility rule. */
 async function cookLinesOf(ctx: ReadContext, cookId: string): Promise<CookLine[]> {
   const rows = await ctx.db
     .select({ line: cookIngredients, ...lineJoinColumns(ctx.userId) })
     .from(cookIngredients)
     .leftJoin(foods, eq(foods.id, cookIngredients.foodId))
-    .leftJoin(
-      foodPortions,
-      and(
-        eq(foodPortions.id, cookIngredients.portionId),
-        eq(foodPortions.foodId, cookIngredients.foodId),
-        portionVisibleTo(ctx.userId),
-      ),
-    )
+    .leftJoin(foodPortions, cookLinePortion(ctx.userId))
     .where(and(eq(cookIngredients.userId, ctx.userId), eq(cookIngredients.cookId, cookId)))
     .orderBy(asc(cookIngredients.position));
   return rows.map((r) => ({ ...lineOf(r.line, r), fromLineId: r.line.fromLineId }));

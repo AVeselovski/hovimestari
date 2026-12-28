@@ -32,7 +32,8 @@ const listOf = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`
 export const cooks = pgTable(
   "cooks",
   {
-    // Chosen by the client, so a repeated request applies once.
+    // Chosen by the client that logs the batch, so a repeated request applies
+    // once. The server's own when a change gives an entry a batch of its own.
     id: uuid("id").primaryKey(),
     userId: uuid("user_id")
       .notNull()
@@ -79,7 +80,8 @@ export const cooks = pgTable(
 export const cookIngredients = pgTable(
   "cook_ingredients",
   {
-    // Chosen by the client.
+    // Chosen by the client that logs the batch. The server's own on every line
+    // new to a batch by a change.
     id: uuid("id").primaryKey(),
     userId: uuid("user_id")
       .notNull()

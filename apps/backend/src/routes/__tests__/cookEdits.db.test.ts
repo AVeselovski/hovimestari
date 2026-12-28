@@ -11,7 +11,10 @@ import { createCook } from "../../services/writes/cooks.js";
 import { removeEntry, restoreEntry } from "../../services/writes/entries.js";
 import { deleteOwnFood } from "../../services/writes/foods.js";
 
-// Changing a logged batch: PUT /cooks/:id sends the batch whole. A change of
+// Changing a logged batch for installed web apps that have not updated:
+// PUT /cooks/:id sends the batch whole and reaches every entry from it. The
+// web app and the assistant change one entry's batch, in entryCook.db.test.ts.
+// The two routes share what counts as a change and the checks. A change of
 // its servings or a line works out one serving from its lines and their
 // foods now, and every entry from it, eaten and on past days too, takes it.
 // A change of the day alone recomputes nothing. Nothing else on the days
@@ -142,7 +145,7 @@ await describeWithDb("cookEdits", (suite) => {
       expect(await rowsOf("cook_ingredients", "cook_id = $1", [cook.id])).toEqual(linesBefore);
     });
 
-    it("replaces the lines whole: a line left out is gone, a new line is in, each keeps the id it was sent with", async () => {
+    it("replaces the lines whole: a line left out is gone, a new line is in under an id of the server's", async () => {
       const user = await signUp(suite.client);
       const { cook, recipe } = await batch(user);
       const extra = await d.ownFood(user, OWN);
@@ -154,9 +157,11 @@ await describeWithDb("cookEdits", (suite) => {
       const res = await c.edit(user, cook.id, { ...body, lines });
 
       expect(res.status).toBe(200);
-      expect(res.body.cook.lines.map((l: { id: string }) => l.id)).toEqual(lines.map((l) => l.id));
+      const ids = res.body.cook.lines.map((l: { id: string }) => l.id);
+      expect(ids.slice(0, -1)).toEqual(lines.slice(0, -1).map((l) => l.id));
+      expect(ids.at(-1)).not.toBe(added.id);
       expect(res.body.cook.diff.leftOut).toEqual([oil]);
-      expect(res.body.cook.diff.added).toEqual([added.id]);
+      expect(res.body.cook.diff.added).toEqual([ids.at(-1)]);
     });
   });
 
@@ -229,19 +234,21 @@ await describeWithDb("cookEdits", (suite) => {
       expect(purged.body.code).toBe("cook_not_found");
     });
 
-    it("answers ingredient_id_taken for a line id another account's batch holds", async () => {
+    it("gives a line sent under an id another account's batch holds a new one, and leaves theirs alone", async () => {
       const owner = await signUp(suite.client);
       const other = await signUp(suite.client);
       const { cook } = await batch(owner);
       const { cook: theirs } = await batch(other);
       const body = editBodyOf(cook);
       const line = { ...body.lines[0]!, id: theirs.lines[0].id };
+      const theirLines = await rowsOf("cook_ingredients", "cook_id = $1", [theirs.id]);
 
       const res = await c.edit(owner, cook.id, { ...body, servings: 3, lines: [line, ...body.lines.slice(1)] });
 
-      expect(res.status).toBe(409);
-      expect(res.body.code).toBe("ingredient_id_taken");
-      expect((await cookRow(cook.id)).servings).toBe(2);
+      expect(res.status).toBe(200);
+      expect(res.body.cook.lines).toHaveLength(body.lines.length);
+      expect(res.body.cook.lines[0].id).not.toBe(line.id);
+      expect(await rowsOf("cook_ingredients", "cook_id = $1", [theirs.id])).toEqual(theirLines);
     });
   });
 

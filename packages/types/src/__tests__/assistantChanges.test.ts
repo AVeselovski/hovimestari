@@ -84,7 +84,8 @@ describe("the cook.logged summary", () => {
 });
 
 // An edit's record: what changed from the batch as it was, its day among
-// them, and every entry from it with no word on whether it was attached.
+// them, and the entry whose batch it was, with no word on whether it was
+// attached. A record from when a change reached a whole batch names each entry.
 describe("the cook.changed summary", () => {
   const entry = {
     kind: "recipe",

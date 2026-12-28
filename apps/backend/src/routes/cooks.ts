@@ -23,6 +23,9 @@ cooksRouter.get("/:id", async (req, res) => {
   res.status(200).json(await getCook(await contextFor(req), req.params.id));
 });
 
+// For installed web apps that have not updated: it changes every entry from
+// the batch. The web app and the assistant use PUT /entries/:id/cook's
+// service. To remove once those apps have updated (TODO.md).
 cooksRouter.put("/:id", async (req, res) => {
   const body = parseBody(CookEditBodySchema, req.body);
   const { value, outcome } = await updateCook(await contextFor(req), req.params.id, body);
