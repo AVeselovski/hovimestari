@@ -356,8 +356,7 @@ async function holdCook(tx: Tx, ctx: ReadContext, recipeId: string, cookId: stri
 
 /**
  * The user's cook `cookId` held as `holdCook` holds it. Unknown, another
- * user's, or purged meanwhile: 404 `cook_not_found`. For `PUT /cooks/:id`
- * alone, and removed with it.
+ * user's, or purged meanwhile: 404 `cook_not_found`.
  */
 export async function lockCookForEdit(tx: Tx, ctx: ReadContext, cookId: string): Promise<typeof cooks.$inferSelect> {
   if (!isUuid(cookId)) throw appError("cook_not_found", 404);

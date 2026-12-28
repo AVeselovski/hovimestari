@@ -153,7 +153,7 @@ describe("useCookSheet", () => {
       await act(async () => heldCook.resolve(cook));
       await tick();
       expect(hook.result.current.isOpen).toBe(true);
-      expect(hook.result.current.sheet?.props).toMatchObject({ edit: { cook, entry }, entry: undefined, recipe });
+      expect(hook.result.current.sheet?.props).toMatchObject({ cook, entry: undefined, recipe });
     });
 
     it("opens nothing when the batch cannot be read, and says why to the host", async () => {

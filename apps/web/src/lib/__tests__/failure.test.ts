@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosResponse } from "axios";
 import { AnsweredRefusal, getErrorCode } from "../errors";
-import { connectionFailure, failureLine, OfflineError, serverFault, unconfirmed } from "../failure";
+import { connectionFailure, cookOutdated, failureLine, OfflineError, serverFault, unconfirmed } from "../failure";
 
 // What a failed write says: offline, not confirmed, or the refusal's own line.
 
@@ -52,5 +52,18 @@ describe("failureLine", () => {
     expect(unconfirmed(refusal)).toBe(false);
     expect(connectionFailure(refusal)).toBe(false);
     expect(failureLine(refusal, lines, forError)).toBe("copy of grocery_list_changed");
+  });
+});
+
+describe("cookOutdated", () => {
+  it("holds for a batch that is gone, and for a change that was sent and may have landed", () => {
+    expect(cookOutdated(answered(404, "cook_not_found"))).toBe(true);
+    expect(cookOutdated(answered(500, "internal_error"))).toBe(true);
+    expect(cookOutdated(new AxiosError("Network Error", "ERR_NETWORK"))).toBe(true);
+  });
+
+  it("does not hold for a change that was never sent, or refused for another reason", () => {
+    expect(cookOutdated(new OfflineError())).toBe(false);
+    expect(cookOutdated(answered(404, "food_not_found"))).toBe(false);
   });
 });

@@ -52,7 +52,7 @@ Food, meal and recipe names, meal descriptions, tags, steps, sources and notes w
 *(Sources: recipes.md)*
 A recipe is a dish with lines. A counted line is a food with its weight in grams, sometimes typed as a count of one of the food's portions. A line not counted, such as water or salt, has a name and adds nothing. The app computes a recipe's figures from its counted lines and its servings: perServing for one serving and whole for all of them. Quote them, never add up the lines yourself. get_recipe with servings returns the amounts and the figures at another number of servings. A recipe on a day is an entry of kind recipe with a number of servings, planned or eaten like any entry, and its figures are taken when it is added. Editing a recipe, or an own food on its lines, changes its planned entries from today on, as with a saved meal. An own food's edit that would take a planned serving past 10000 kcal or 1000 g of a macro is refused, naming the recipes. A deleted recipe that days still use stays readable by its id, with deleted true, and its entries keep their figures. lastPutOn is the latest date the recipe is on, planned or eaten. lastServings is the servings the person ate of it last time. tags are the person's own words.
 
-A cook is one batch made from a recipe, with its own lines and the servings it gave, while the recipe stays as written. On screen this is Log a batch. A batch is logged whether it differs from the recipe or was made as written. Every entry from a cook carries its figures. They are worked out from its foods as they are then, when the cook is logged or its lines or servings change. A change reaches one entry, never the others. Editing a food or the recipe reaches none. An entry whose cook differs from its recipe as it is now shows it in cook.differs.
+A cook is one batch made from a recipe, with its own lines and the servings it gave, while the recipe stays as written. On screen this is Log a batch. A batch is logged whether it differs from the recipe or was made as written. Every entry from a cook carries its figures. They are worked out from its foods as they are then, when the cook is logged or its lines or servings change. That reaches all its entries, past ones too. Editing a food or the recipe does not. An entry whose cook differs from its recipe as it is now shows it in cook.differs.
 
 ## 10. The gap and the list
 *(Sources: the-gap.md)*
@@ -105,13 +105,13 @@ export function appRulesFor(canWrite: boolean): string {
 export const APP_RULES_SOURCES: Record<string, string> = {
   "appearance.md": "49858dea4f73e439dc2914143c5509bee4dd9438d1437430dc23c124b7c1ff9c",
   "authentication.md": "872a8ab45daabfcd0af4047cc9299faa041838eee8ccfb6915088137bc5d9c1b",
-  "connected-ai.md": "edd2edd1d597c2b20f14785d5ca02c3ecc72620735c2dddf4a891968fbb66a67",
-  "days.md": "22c6ec547f5c80365e32764c3b8c2c6b45b0a37e8f9fe744ffcb8ffe0703e9e3",
+  "connected-ai.md": "5a4f70f3dd84f696dc2e4d1be7d11c52591d1915b56fd8ab1c49ba8c9f1a7c0e",
+  "days.md": "94d4f027c0904457e3efe1a11dc4766e19d53b8803a4ae28dda241c8a359c428",
   "foods.md": "b8fa6683ebf8e4d25b996f006765e1bc49fdb4dbda492270b646e7bb33fdb151",
   "groceries.md": "0c1565c13a7135b5f26eb6333734a511ef53ca0e91b78250efa8b55186220316",
   "installable-app.md": "e14671557eee10895eddc0f8f4b1a0ae7f14c7e167079fd477eb3c7a11e027b1",
   "quick-logging.md": "5c05381d3308506753a262ee23fc2fef5cef81fc35f922758d91d84aed932b12",
-  "recipes.md": "ef7cd534463ad8a8a58ebd4a424d0eca072e6bcfd5b391a47182d4370eb4d123",
+  "recipes.md": "f9cb5d77ee6d45fc32cb64b32be09997675e268d0d286dadc6976774bf3e3430",
   "saved-meals.md": "6545dbbd3b158ba2632842262252997afc173d51104ff9c13fcfb838e3bfb7b2",
   "targets.md": "bc34ad4f3d261cdbbecaa1ec41a8e1dda12a169ef5f908ffe50b9d12556b6b64",
   "the-gap.md": "1a68dca9ce197bd07c970334452c74df8d1ab1e1b28c6e91d620e0b7c63490f8",

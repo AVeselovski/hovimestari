@@ -246,26 +246,25 @@ export function cookChanges(recipe: Recipe, cook: Cook): CookRecord {
 }
 
 /**
- * `after`'s lines under the ids of the lines of `before` they are. An entry
- * that got a batch of its own has new ids on every line, so a line is the
- * one it was sent as: `sentIds` holds, in order, the id each was sent with.
- * A line sent with an id `before` does not hold is the line no other claims
- * that started as the same recipe line, else the first identical one, as a
- * recipe save pairs its lines (`keepingIds`). Each is taken once, and every
- * recipe line pairs before any content does. Any other line keeps its own
- * id, and reads as added.
+ * `after`'s lines under the ids of the lines of `before` they are. A line
+ * sent under an id the batch holds keeps it. Any other line has a new id from
+ * the server, so it is the line no other claims that started as the same
+ * recipe line, else the first identical one, as a recipe save pairs its lines
+ * (`keepingIds`). Each is taken once, and every recipe line pairs before any
+ * content does. A line that is none of them keeps its own id, and reads as
+ * added.
  */
-function underSentIds(before: CookLine[], after: CookLine[], sentIds: readonly string[]): CookLine[] {
+function underHeldIds(before: CookLine[], after: CookLine[]): CookLine[] {
   const held = new Set(before.map((l) => l.id));
-  const claimed = new Set(sentIds);
+  const claimed = new Set(after.map((l) => l.id));
   const unclaimed = before.filter((l) => !claimed.has(l.id));
   const take = (is: (l: CookLine) => boolean): string | undefined => {
     const at = unclaimed.findIndex(is);
     return at < 0 ? undefined : unclaimed.splice(at, 1)[0]!.id;
   };
   const content = (l: CookLine) => ({ ...whole(l), id: "", fromLineId: null });
-  const ids = after.map(({ fromLineId }, i) => {
-    if (held.has(sentIds[i]!)) return sentIds[i]!;
+  const ids = after.map(({ id, fromLineId }) => {
+    if (held.has(id)) return id;
     return fromLineId === null ? undefined : take((l) => l.fromLineId === fromLineId);
   });
   return after.map((line, i) => ({
@@ -275,19 +274,19 @@ function underSentIds(before: CookLine[], after: CookLine[], sentIds: readonly s
 }
 
 /**
- * What an edit of an entry's batch changed, from the batch as it was to the
- * batch after: the day it was made, the servings it gave and its lines, a
- * line's note among them. Lines are matched by id as a recipe edit's are,
- * each under the id it was sent with (`underSentIds`). A line's `fromLineId`
- * is a hint, not part of what the batch holds, so a line whose hint alone
- * differs did not change.
+ * What an edit of a batch changed, from the batch as it was to the batch
+ * after: the day it was made, the servings it gave and its lines, a line's
+ * note among them. Lines are matched by id as a recipe edit's are, each under
+ * the id of the line it was (`underHeldIds`). A line's `fromLineId` is a hint,
+ * not part of what the batch holds, so a line whose hint alone differs did
+ * not change.
  */
-export function cookEditChanges(before: Cook, after: Cook, sentIds: readonly string[]): CookEditFieldChange[] {
+export function cookEditChanges(before: Cook, after: Cook): CookEditFieldChange[] {
   const unhinted = (lines: CookLine[]): RecipeLine[] => lines.map(({ fromLineId: _hint, ...line }) => line);
   const changes: (CookEditFieldChange | null)[] = [
     before.date === after.date ? null : { field: "date", from: before.date, to: after.date },
     before.servings === after.servings ? null : { field: "servings", from: before.servings, to: after.servings },
-    linesChange(unhinted(before.lines), unhinted(underSentIds(before.lines, after.lines, sentIds))),
+    linesChange(unhinted(before.lines), unhinted(underHeldIds(before.lines, after.lines))),
   ];
   return changes.filter((c) => c !== null);
 }

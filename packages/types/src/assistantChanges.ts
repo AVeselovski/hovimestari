@@ -198,10 +198,9 @@ export const CookFieldChangeSchema = z.discriminatedUnion("field", [
 ]);
 
 /**
- * What an edit of one entry's batch changed, from the batch as it was: the
- * day it was made, the servings it gave and its lines, matched by the ids the
- * lines were sent with, so a line is the same line when the entry got a batch
- * of its own. A line's note is a change here, since the batch stores it.
+ * What an edit of a logged batch changed, from the batch as it was: the day
+ * it was made, the servings it gave and its lines, matched by id. A line's
+ * note is a change here, since the batch stores it.
  */
 export const CookEditFieldChangeSchema = z.discriminatedUnion("field", [
   z.object({ field: z.literal("date"), from: IsoDateSchema, to: IsoDateSchema }),
@@ -310,10 +309,10 @@ export const AssistantChangeSummarySchema = z.discriminatedUnion("entity", [
     lineNotes: z.array(z.string()),
     entries: z.array(CookEntryLineSchema),
   }),
-  // cook.changed: the entry's batch as it is after the change, the day it was
-  // made, what changed from the batch as it was, and in `entries` the one
-  // entry it changed, with its figures after. A row recorded while a change
-  // reached every entry from the batch lists them all.
+  // cook.changed: the batch as it is after the change, the day it was made,
+  // what changed from the batch as it was, and every entry from it with its
+  // figures after. A row recorded while a change reached one entry lists that
+  // one alone.
   z.object({
     entity: z.literal("cook_change"),
     recipeName: z.string(),

@@ -23,10 +23,10 @@ import { getDays, getEntry } from "../../reads/days.js";
 import { getRecipe } from "../../reads/recipes.js";
 import { cookChanges, cookEditChanges, createdChanges } from "../../recipeChanges.js";
 import { ownRecipe } from "../../recipeScope.js";
-import { lockCookOfEntry } from "../../recipeValues.js";
+import { lockCookForEdit } from "../../recipeValues.js";
 import { goneAsNull, recordedWrite, type AssistantActor, type ChangeRecord, type Replay } from "../changeRecord.js";
 import type { WriteContext } from "../context.js";
-import { updateEntryCook } from "../cookEdits.js";
+import { updateCook } from "../cookEdits.js";
 import { createCook, saveCookAsRecipe } from "../cooks.js";
 import { lineOf } from "./entries.js";
 
@@ -43,10 +43,9 @@ import { lineOf } from "./entries.js";
 // the cook's, then each entry it attached or added, in date and position
 // order, each saying whether the batch attached it or added it. Saving a
 // cook as a recipe records `recipe.created`, with the batch it came from.
-// Changing the batch of an entry records `cook.changed`: what changed from
-// the batch the entry was on, and that entry alone with its figures after.
-// Its ids are the cook's after the change, a new one when the entry got a
-// batch of its own, then the entry's.
+// Changing a batch records `cook.changed`: what changed from the batch as it
+// was, and every entry from it with its figures after. Its ids are the
+// cook's, then each of its entries.
 // ---------------------------------------------------------------------------
 
 /** What `log_cook` takes: a batch whose lines and new entries have no id yet. */
@@ -115,7 +114,7 @@ export async function recordedLogCook(ctx: WriteContext, via: AssistantActor, ar
   });
 }
 
-/** What `update_cook` takes: the entry's batch whole, a line with no id being new. */
+/** What `update_cook` takes: the batch whole, a line with no id being new. */
 export interface UpdateCookArgs {
   date: string;
   servings: number;
@@ -125,9 +124,10 @@ export interface UpdateCookArgs {
 /**
  * The recipe line each line of `lines` sent by id with no `fromLineId`
  * started as, by the line's id, from any of the user's batches of the same
- * recipe: a client may hold the ids of the batch the entry was on before.
- * The entry's own batch, `cook`, comes first. A recipe line is named once,
- * so one a line sent, or one already taken, is not given again.
+ * recipe: an entry can have got a batch of its own since the client read its
+ * lines (`updateEntryCook`). The batch changed, `cook`, comes first. A recipe
+ * line is named once, so one a line sent, or one already taken, is not given
+ * again.
  */
 async function storedHints(tx: Tx, ctx: WriteContext, lines: CookEditLineDraft[], cook: Cook) {
   const ids = lines.flatMap((l) => (l.id && l.fromLineId === undefined ? [l.id] : []));
@@ -168,33 +168,27 @@ async function editBody(tx: Tx, ctx: WriteContext, args: UpdateCookArgs, cook: C
   });
 }
 
-export async function recordedUpdateCook(
-  ctx: WriteContext,
-  via: AssistantActor,
-  entryId: string,
-  args: UpdateCookArgs,
-) {
+export async function recordedUpdateCook(ctx: WriteContext, via: AssistantActor, cookId: string, args: UpdateCookArgs) {
   return recordedWrite(ctx, via, {
     userLock: "key share",
-    // The service's own locks, in its order, so the batch read is the one it changes or splits.
+    // The service's own locks, in its order, so the batch read is the one it changes.
     before: async (tx, c) => {
-      const cook = await getCook({ ...c, db: tx }, (await lockCookOfEntry(tx, c, entryId)).id);
+      await lockCookForEdit(tx, c, cookId);
+      const cook = await getCook({ ...c, db: tx }, cookId);
       return { cook, body: await editBody(tx, c, args, cook) };
     },
-    run: (tx, { body }) => updateEntryCook(tx, entryId, body),
-    record: ({ cook: before, body }, { outcome, value }): ChangeRecord | null => {
+    run: (tx, { body }) => updateCook(tx, cookId, body),
+    record: ({ cook: before }, { outcome, value }): ChangeRecord | null => {
       if (outcome !== "changed") return null;
-      const sentIds = body.lines.map((l) => l.id.toLowerCase());
-      const entries = value.cook.entries.filter((e) => e.id === entryId.toLowerCase());
       return {
         action: "cook.changed",
-        entityIds: [value.cook.id, ...entries.map((e) => e.id)],
+        entityIds: [value.cook.id, ...value.cook.entries.map((e) => e.id)],
         summary: {
           entity: "cook_change",
           recipeName: value.cook.recipe.name,
           date: value.cook.date,
-          changes: cookEditChanges(before, value.cook, sentIds),
-          entries: entries.map(lineOf),
+          changes: cookEditChanges(before, value.cook),
+          entries: value.cook.entries.map(lineOf),
         },
       };
     },
@@ -240,18 +234,4 @@ export async function replayCook(
   const recorded =
     summary.entity === "cook" || summary.entity === "cook_change" ? summary.entries.map((e) => e.date) : [];
   return { cook, entries, days: await getDays(ctx, [...entries.map((e) => e.date), ...recorded]) };
-}
-
-/**
- * What a repeated `update_cook` call answers, as it is now: the batch the
- * recorded entry is on, which may be another one than after the call, then
- * the entry's day and the day recorded with it, one day when it has not
- * moved. With the entry gone, the batch is the recorded one, or null when
- * that is gone too, and the day is the recorded one.
- */
-export async function replayUpdateCook(ctx: ReadContext, replay: Replay): Promise<{ cook: Cook | null; days: Day[] }> {
-  const { cook, entries, days } = await replayCook(ctx, replay);
-  const now = entries.find((e) => e.cook !== null)?.cook;
-  const moved = now && now.id !== cook?.id;
-  return { cook: moved ? await goneAsNull("cook_not_found", getCook(ctx, now.id)) : cook, days };
 }

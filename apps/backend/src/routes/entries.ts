@@ -67,7 +67,10 @@ entriesRouter.patch("/:id", async (req, res) => {
   res.status(200).json(value);
 });
 
-// PUT /entries/:id/cook. The batch of this entry, whole. No other entry changes.
+// PUT /entries/:id/cook. The batch of this entry, whole. No other entry
+// changes. The app changes a whole batch through PUT /cooks/:id. This route
+// serves installed web apps that have not updated, and the choice between one
+// serving and the whole batch is to use it (TODO.md).
 entriesRouter.put("/:id/cook", async (req, res) => {
   const body = parseBody(CookEditBodySchema, req.body);
   const { value, outcome } = await updateEntryCook(await contextFor(req), req.params.id, body);

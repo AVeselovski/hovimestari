@@ -60,7 +60,7 @@ const recordedByFile = {
     "recordedSetRecipeFavourite",
     "replayRecipe",
   ),
-  cooks: mocks("recordedLogCook", "recordedUpdateCook", "recordedSaveCookAsRecipe", "replayCook", "replayUpdateCook"),
+  cooks: mocks("recordedLogCook", "recordedUpdateCook", "recordedSaveCookAsRecipe", "replayCook"),
   groceries: mocks(
     "recordedSetGroceryDays",
     "recordedClearGroceryList",

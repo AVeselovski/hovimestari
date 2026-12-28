@@ -84,8 +84,8 @@ describe("the cook.logged summary", () => {
 });
 
 // An edit's record: what changed from the batch as it was, its day among
-// them, and the entry whose batch it was, with no word on whether it was
-// attached. A record from when a change reached a whole batch names each entry.
+// them, and every entry from it with no word on whether it was attached. A
+// record from when a change reached one entry names that one alone.
 describe("the cook.changed summary", () => {
   const entry = {
     kind: "recipe",
@@ -113,6 +113,12 @@ describe("the cook.changed summary", () => {
   it("takes the day, the servings and the lines, a line's note among them", () => {
     const parsed = AssistantChangeSummarySchema.parse(change);
     expect(JSON.stringify(parsed)).toContain('"note":"changed"');
+  });
+
+  it("takes every entry from the batch, and the one entry of a record from when a change reached one", () => {
+    for (const entries of [[entry, { ...entry, date: "2026-11-23", status: "planned" }], [entry]]) {
+      expect(AssistantChangeSummarySchema.parse({ ...change, entries })).toMatchObject({ entries });
+    }
   });
 
   it("is the action cook.changed", () => {

@@ -1,12 +1,23 @@
 # Design: Edit batch changes one entry
 
-Status: for design review
+Status: built, then set aside the same day. **Edit batch changes the whole batch again.** Read [What now holds](#what-now-holds) first. The rest of this doc describes the change for one entry, which stands on the server alone.
 Branch: `fix/batch-edit-one-entry`
 Requested by: Artur, 2026-12-28: "when I edit a logged batch, I want to edit that entry only. The whole idea of logging a batch is that batch is unique. So I'm not understanding how and why would editing one change other log entries?"
 
 This replaces decisions 0.1, 0.4 (the read-only list) and 0.6 of `edit-logged-batch.md`, and its section e "Saving". The rest of that doc stands. **Verdict: build.** The rule is settled. Only the mechanism is decided here.
 
 **The rule.** Edit batch changes the entry it was opened from and no other entry, ever. When that entry's batch feeds another entry, the entry gets a batch of its own holding what was sent, and the old batch and its other entries stay byte-equal. When the entry is the batch's only one, the batch is changed in place. Logging one pot on several days stays as it is.
+
+## What now holds
+
+Artur, 2026-12-28, after this was live: "I think we need to return the 'whole batch' update, and not individual 'portions'." He had not known that one pot's servings can stand on several days. He had read "changes all its servings" as separate batches of one recipe changing each other. They never did, and never may.
+
+- **A change of a batch reaches every entry from it**, eaten and planned, on every day, and no entry of any other batch. `PUT /cooks/:id` and `updateCook` are the way to do it, for good. Edit batch and `update_cook` both use them. `update_cook` takes `cookId`, and its record lists every entry. Decisions 0.1, 0.4 and 0.6 of `edit-logged-batch.md` hold again. Tests: `cookEdits.db.test.ts` and `cookEditTool.db.test.ts` pin both halves, the reach and the batch beside it.
+- **`PUT /entries/:id/cook` and `updateEntryCook` stay, unused by the current web app and the assistant.** Installed web apps loaded while this design was live call the route until they update. It also waits for a later feature he asked for: choosing at the edit whether it is for this serving or the whole batch. The same goes for adding servings from a batch already logged. Neither is built, and both are in `TODO.md`. Do not remove the route as dead code.
+- **What stays of this design, because it does not depend on one entry.** The body is compared without line ids or `fromLineId`s (section 3). A line id is kept only when the batch holds it, and the server gives any other (section 2), so `ingredient_id_taken` cannot happen on a change of a batch. A line counted in a portion removed since is the same line as its stored grams. The assistant's missing `fromLineId` is found by the line's id among the person's batches of the same recipe (`storedHints`), which an entry split off by the route still needs. The record pairs a line with a new id by its recipe line, then by content (`underHeldIds`).
+- **What went.** `update_cook` by `entryId`, `replayUpdateCook`, and the pairing by the ids the lines were sent with: a batch changed in place keeps the ids it holds, so the stored ids say the same. A later choice for the assistant brings the last one back from `73dde31`.
+- **Records made meanwhile** name one entry. `cook.changed` keeps its shape, so they still read right. A retry of such a call is refused by the tool's input schema and changes nothing.
+- **The mark for removal on `PUT /cooks/:id` (section 2) no longer holds.** Both routes answer the web app from before and from after.
 
 ## 0. Choices the owner may flip
 

@@ -1400,6 +1400,8 @@
       "recipeFigures": "Recipe: {kcal} kcal · {protein} g protein per serving",
       "fromBatch": "Servings from this batch",
       "servingOn": "{day} · {amount}",
+      "entryRow": "{day} · {amount} · {status}",
+      "editReaches": "Saving changes all its servings.",
       "addServings": "Add servings on another day",
       "others": "Other planned servings of {name}",
       "othersWhat": "A ticked serving takes this batch's figures and stays planned.",

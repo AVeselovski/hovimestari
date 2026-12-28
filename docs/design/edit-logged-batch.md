@@ -1,6 +1,6 @@
 # Design: editing a logged batch
 
-Status: built. **What an edit reaches is replaced by [`batch-edit-one-entry.md`](batch-edit-one-entry.md)** (2026-12-28): an edit changes the one entry it was opened from. Decisions 0.1, 0.4 (the read-only list) and 0.6 below, and every sentence that says all entries take the change, no longer hold.
+Status: built. An edit reaches every entry from the batch, as decisions 0.1, 0.4 (the read-only list) and 0.6 below say. For part of 2026-12-28 it reached one entry alone. [`batch-edit-one-entry.md`](batch-edit-one-entry.md#what-now-holds) says what stayed of that: line ids, what counts as the same, and the route for one entry. Where the two docs differ on those, that one holds.
 Branch: `fix/edit-logged-batch`
 Requested by: Artur, 2026-12-18: "I cannot edit [a logged batch]. I'd make a mistake, or change my mind on ingredient, and then I'm forced to delete and redo. Open recipe as expected opens the original recipe. Let's make and ship a fix for that, allowing editing batch log, and ship it asap."
 

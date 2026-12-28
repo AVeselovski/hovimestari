@@ -9,8 +9,7 @@ import { useErrorCopy } from "@/hooks/useErrorCopy";
 import { useFailureLine } from "@/hooks/useFailureLine";
 import { useSheetTarget } from "@/hooks/useSheetTarget";
 import { useToday } from "@/hooks/useToday";
-import { getErrorCode } from "@/lib/errors";
-import { OfflineError, unconfirmed } from "@/lib/failure";
+import { cookOutdated } from "@/lib/failure";
 import { focusAfterRowRemoval } from "@/lib/focusAfterRemoval";
 import { formatGrams, formatKcal, formatMacroGrams } from "@/lib/foodFormat";
 import { isIsoDate } from "@/lib/localDate";
@@ -18,6 +17,7 @@ import { newId } from "@/lib/newId";
 import type { Cook, Entry, EntryStatus, Recipe } from "@hovimestari/types";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type ReactElement } from "react";
+import { CookBatchEntries } from "./CookBatchEntries";
 import {
   batchFigures,
   canAddRow,
@@ -69,15 +69,15 @@ import { useOtherServings } from "./useOtherServings";
 // for today, for a serving ticked or added, for no more than a batch takes,
 // and for a tick's days to be read again after Made on changed.
 //
-// Given a logged batch (`edit`), the sheet changes the batch of the entry it
-// opened from, and no other entry. It starts as the batch was logged, with
-// its own marks, and ends at Figures: it says nothing of other servings from
-// that batch, since a save leaves them as they are. Save sends the batch
-// whole for that entry, or nothing when nothing changed, and waits only for
-// today. A save that got no answer may have been stored, perhaps on a batch
-// of the entry's own. From then on Save always sends, and closing the sheet
-// closes the entry's sheet under it, which still holds the earlier batch.
-// Closing does the same once a save is told the entry is gone.
+// Given a logged batch (`cook`), the sheet changes it: it starts as the
+// batch was logged, with its own marks, and "Servings from this batch"
+// (`CookBatchEntries`) lists every serving from it, read-only. The footer
+// says above Save that saving changes every serving from the batch, and Save
+// is described by that line. Save sends the batch whole, or nothing when
+// nothing changed, and waits only for today. A save that got no answer may
+// have been stored. From then on Save always sends, and closing the sheet
+// closes the entry's sheet under it, which still holds the earlier figures.
+// Closing does the same once a save is told the batch is gone.
 //
 // The sheet holds one height: its top edge and footer stay as lines change.
 // ---------------------------------------------------------------------------
@@ -85,14 +85,14 @@ import { useOtherServings } from "./useOtherServings";
 export type CookSheetProps = FormSheetCallerProps & {
   /** The recipe as the server holds it, read before the sheet opens. */
   recipe: Recipe;
-  /** The entry the sheet opened from to log a batch: a plain entry of this recipe. None with `edit`. */
+  /** The entry the sheet opened from: a plain entry of this recipe. None with `cook`. */
   entry?: Entry;
   /** The day the batch was made, to start with, when there is no entry: the day on screen, or today. */
   day: string;
   /** What the first row of new servings starts with, when there is no entry. */
   start?: { servings: string; status: EntryStatus };
-  /** A logged batch to change, and the one entry it is changed for. The sheet then attaches and adds no servings. */
-  edit?: { cook: Cook; entry: Entry };
+  /** A logged batch to change. The sheet then attaches and adds no servings. */
+  cook?: Cook;
   actions: Pick<EntryActions, "logCook" | "saveCook" | "holding">;
   /**
    * The batch was logged, or saved. Given by a sheet this one is stacked on, which
@@ -103,8 +103,7 @@ export type CookSheetProps = FormSheetCallerProps & {
 };
 
 export function CookSheet(props: CookSheetProps): ReactElement {
-  const { open, onClose, returnFocusTo, onSaved, recipe, entry, day, start, edit, actions, onLogged } = props;
-  const cook = edit?.cook;
+  const { open, onClose, returnFocusTo, onSaved, recipe, entry, day, start, actions, onLogged, cook } = props;
   const t = useTranslations("recipes.cook");
   const tEditor = useTranslations("recipes.editor");
   const tRow = useTranslations("day.row");
@@ -120,7 +119,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   const [formError, setFormError] = useState<FormFailure | null>(null);
   const [saving, setSaving] = useState(false);
   // The sheet under this one shows an entry that has changed: an earlier press stored the batch, or may
-  // have, or the entry is gone. Closing then closes that sheet too.
+  // have, or the batch is gone. Closing then closes that sheet too.
   const [outdatedBelow, setOutdatedBelow] = useState(false);
   // Made once per open and kept across resends, so a repeated request applies once.
   const [cookId, setCookId] = useState(newId);
@@ -257,12 +256,11 @@ export function CookSheet(props: CookSheetProps): ReactElement {
   }
 
   /**
-   * Save on a logged batch: the batch whole, for the entry it opened from, or
-   * nothing when nothing changed. After a press that got no answer it always
-   * sends: the fields may be back where they started while the server holds
-   * what that press sent.
+   * Save on a logged batch: the batch whole, or nothing when nothing changed.
+   * After a press that got no answer it always sends: the fields may be back
+   * where they started while the server holds what that press sent.
    */
-  async function saveEdit(of: Entry): Promise<void> {
+  async function saveEdit(batch: Cook): Promise<void> {
     if (!dirty && !outdatedBelow) return onClose();
     const read = readCookEdit({ ...state, today });
     if (!read.ok) return refused(read.errors);
@@ -270,11 +268,11 @@ export function CookSheet(props: CookSheetProps): ReactElement {
     setSaving(true);
     let done;
     try {
-      done = await actions.saveCook({ entryId: of.id, date: of.date, body: read.body, name: recipe.name });
+      const dates = batch.entries.map((e) => e.date);
+      done = await actions.saveCook({ cookId: batch.id, body: read.body, name: recipe.name, dates });
     } catch (err) {
       setSaving(false);
-      const gone = getErrorCode(err) === "entry_not_found";
-      if (gone || (!(err instanceof OfflineError) && unconfirmed(err))) setOutdatedBelow(true);
+      if (cookOutdated(err)) setOutdatedBelow(true);
       failed(err, read.lines);
       return;
     }
@@ -287,7 +285,7 @@ export function CookSheet(props: CookSheetProps): ReactElement {
     if (saving || waits) return;
     setFormError(null);
     setLineRefusal(null);
-    if (edit) return saveEdit(edit.entry);
+    if (cook) return saveEdit(cook);
     const read = readCook({
       id: cookId,
       recipe,
@@ -385,6 +383,8 @@ export function CookSheet(props: CookSheetProps): ReactElement {
       held={waits}
       onSubmit={handleSubmit}
       formError={formError}
+      // What Save reaches, above Save, in sight however the body scrolls. A refusal takes its place.
+      footerNote={cook ? t("editReaches") : undefined}
       idle={cook ? t("save") : t("log")}
       busy={cook ? t("saving") : t("logging")}
       sheet={{
@@ -470,7 +470,9 @@ export function CookSheet(props: CookSheetProps): ReactElement {
               }
             />
           </div>
-          {!cook && <div className={sectionStart}>{servingsSection()}</div>}
+          <div className={sectionStart}>
+            {cook ? <CookBatchEntries idPrefix={id} entries={cook.entries} today={today} /> : servingsSection()}
+          </div>
         </>
       )}
     </FormSheet>

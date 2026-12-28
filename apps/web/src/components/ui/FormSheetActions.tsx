@@ -75,6 +75,8 @@ export interface FormSheetActionsProps {
   runningMode?: string | null;
   /** Extra props for the submit button, such as a guard that refuses a press until the sheet is at rest. */
   submitGuard?: ArmedAtRest["guardProps"];
+  /** The id of a line that says what the submit button reaches. */
+  submitDescribedBy?: string;
 }
 
 /**
@@ -100,6 +102,7 @@ export function FormSheetActions({
   submitDisabled = false,
   tone = "primary",
   submitGuard,
+  submitDescribedBy,
   start,
   onSubmitMode,
   runningMode = null,
@@ -150,6 +153,7 @@ export function FormSheetActions({
           // FormSheet refuses a second submit while one runs.
           disabled={submitDisabled}
           aria-disabled={submitting || held || undefined}
+          aria-describedby={submitDescribedBy}
           {...submitGuard}
           className={`${tone === "danger" ? btnDanger : btnPrimary} ${sheetActionsButton}`}
         >

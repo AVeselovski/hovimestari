@@ -1,4 +1,4 @@
-import { footerRefusal, refusalLine } from "@/components/ui/styles";
+import { footerNote, footerRefusal, refusalLine } from "@/components/ui/styles";
 import { revealPageRefusal } from "@/lib/revealRefused";
 import { useLayoutEffect, useRef, type ReactElement } from "react";
 
@@ -13,14 +13,37 @@ import { useLayoutEffect, useRef, type ReactElement } from "react";
  * appears. On a page it also scrolls itself and the button into view, above
  * a phone's keyboard (`revealPageRefusal`).
  */
-export function FormError({ message, inFooter = false }: { message: string | null; inFooter?: boolean }): ReactElement {
+export function FormError({
+  message,
+  inFooter = false,
+  note,
+  id,
+}: {
+  message: string | null;
+  inFooter?: boolean;
+  /**
+   * A line the slot holds while no refusal stands there, such as what a
+   * press reaches. A refusal takes its place and the slot is one line, so
+   * the buttons under it and the box around it stay where they are.
+   */
+  note?: string;
+  /** The line's id, so the button it speaks of can point at it with `aria-describedby`. */
+  id?: string;
+}): ReactElement {
   const ref = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
     if (message !== null && !inFooter) revealPageRefusal(ref.current);
   }, [message, inFooter]);
   return (
-    <p ref={ref} role="alert" data-form-error="" className={inFooter ? footerRefusal : refusalLine}>
-      {message}
+    <p
+      ref={ref}
+      id={id}
+      role="alert"
+      data-form-error=""
+      data-form-note={message === null && note !== undefined ? "" : undefined}
+      className={message === null && note !== undefined ? footerNote : inFooter ? footerRefusal : refusalLine}
+    >
+      {message ?? note}
     </p>
   );
 }

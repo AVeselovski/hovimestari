@@ -1,2 +1,2 @@
-- [Batch edit decisions](project_batch_edit.md): Artur, an edit changes one entry only (split); ask reach questions with a worked example
+- [Batch edit decisions](project_batch_edit.md): an edit reaches the whole batch (final), one-entry route kept for a later choice; check that Artur knows the thing a question is about
 - [Untracked days](project_untracked_days.md): sums stay, no positions, no average; the mark is per date and never the app's

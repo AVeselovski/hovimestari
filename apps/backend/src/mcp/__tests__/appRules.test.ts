@@ -186,9 +186,7 @@ describe("APP_RULES", () => {
     expect(APP_RULES).toContain(
       "They are worked out from its foods as they are then, when the cook is logged or its lines or servings change.",
     );
-    expect(APP_RULES).toContain(
-      "A change reaches one entry, never the others. Editing a food or the recipe reaches none.",
-    );
+    expect(APP_RULES).toContain("That reaches all its entries, past ones too. Editing a food or the recipe does not.");
     expect(APP_RULES).not.toContain("when the cook is logged or changed");
     expect(APP_RULES).toContain("On screen this is Log a batch.");
     expect(APP_RULES).toContain("A batch is logged whether it differs from the recipe or was made as written");

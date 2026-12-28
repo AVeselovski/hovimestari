@@ -12,25 +12,27 @@ import { lockUserForWrite } from "../sourceValues.js";
 import type { WriteContext, WriteOutcome } from "./context.js";
 import { checkCookLines, cookRefused, lineRow } from "./cooks.js";
 
-// Changing the batch of one entry: its day, its servings and its lines, sent
-// whole. The entry named changes and no other entry, ever. When its batch
-// feeds another entry, the entry gets a batch of its own holding what was
-// sent, and the old batch, its lines and its other entries are not written.
-// When the entry is the batch's only one, the batch is changed in place. A
-// change to the servings or a line works out one serving from the lines and
-// their foods as they are now. A change of the day alone works out nothing.
-// The recipe is never written, and no entry's state, day or amount changes.
+// Changing a logged batch: its day, its servings and its lines, sent whole.
+// A change to the servings or a line works out one serving from the lines
+// and their foods as they are now. A change of the day alone works out
+// nothing. The recipe is never written, and no entry's state, day or amount
+// changes. No entry of another batch changes, ever.
+//
+// `updateCook`, PUT /cooks/:id, changes the batch itself, and every entry from
+// it, any day and any state, takes the new figures.
+//
+// `updateEntryCook`, PUT /entries/:id/cook, changes the batch for one entry
+// alone. When the batch feeds another entry, the entry gets a batch of its
+// own holding what was sent, and the old batch, its lines and its other
+// entries are not written. When the entry is the batch's only one, the batch
+// is changed in place.
 //
 // Lock order, as createCook: the user's row (key share), the recipe FOR
 // SHARE, the cook FOR NO KEY UPDATE, the own foods among the lines FOR SHARE
-// in id order, then the entry, written last. NO KEY UPDATE, so an entry
-// insert's key check on the cook is not blocked: an add from the cook and a
-// restore wait on their own FOR SHARE of it. So while the cook is held, no
-// entry can join it.
-//
-// `updateCook`, PUT /cooks/:id, changes every entry from a batch, for
-// installed web apps that have not updated and say so on their screen. To
-// remove with `rewriteEntries` and `lockCookForEdit` once they have (TODO.md).
+// in id order, then the entries written, in id order. NO KEY UPDATE, so an
+// entry insert's key check on the cook is not blocked: an add from the cook
+// and a restore wait on their own FOR SHARE of it. So while the cook is held,
+// no entry can join it.
 
 type CookRow = typeof cooks.$inferSelect;
 type LineRow = typeof cookIngredients.$inferSelect;
@@ -157,8 +159,7 @@ async function feedsAnother(tx: Tx, ctx: WriteContext, cookId: string, entryId: 
  * written last, and only while it is still on the batch that was held.
  * Removed meanwhile, it answers `entry_not_found`, and nothing is stored.
  * Answers the batch the entry is on and the entry's day, read after the
- * commit on the screen's path and under the locks on an assistant's recorded
- * one. Unknown: 404 `entry_not_found`. An entry from no batch: 400
+ * commit. Unknown: 404 `entry_not_found`. An entry from no batch: 400
  * `entry_kind_mismatch`. A line refused: its code with its `line`. A serving
  * past what an entry holds: 400 `recipe_serving_too_large`.
  */
@@ -222,12 +223,14 @@ async function rewriteEntries(tx: Tx, ctx: WriteContext, cookId: string, basis: 
 
 /**
  * Changes the user's logged batch `cookId` to `body`, whole, and gives every
- * entry from it the new figures: `PUT /cooks/:id`, for installed web apps
- * that have not updated. What counts as a change, the checks and the line
- * ids are `updateEntryCook`'s. The same batch answers `unchanged`. A change
+ * entry from it the new figures. The same batch as stored, its lines' ids and
+ * `fromLineId`s aside, answers `unchanged` and writes nothing. A change
  * of the day alone writes the day. Answers the batch and the days of its
- * entries, read after the commit, so with two saves at once the last one wins
- * and the answer shows what is stored then. Unknown: 404 `cook_not_found`.
+ * entries, read after the commit on the screen's path, so with two saves at
+ * once the last one wins and the answer shows what is stored then. On an
+ * assistant's recorded path it is read under the locks. Unknown: 404
+ * `cook_not_found`. A line refused: its code with its `line`. A serving past
+ * what an entry holds: 400 `recipe_serving_too_large`.
  */
 export async function updateCook(
   ctx: WriteContext,

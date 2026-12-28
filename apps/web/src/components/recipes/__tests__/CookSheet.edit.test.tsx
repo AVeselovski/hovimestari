@@ -1,7 +1,7 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { setTestLocale } from "@/__tests__/helpers/locale";
-import { createTestQueryClient, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
+import { createTestQueryClient, deferred, registerTestQueryClient } from "@/__tests__/helpers/queryClient";
 import { viewHoldPassed } from "@/__tests__/sheet";
 import { FakeDays, serve } from "@/components/day/__tests__/fakeDays";
 import { TODAY, recipeEntry } from "@/components/day/__tests__/support";
@@ -10,7 +10,7 @@ import { ToastProvider, ToastRegion } from "@/components/ui/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntryActions } from "@/hooks/useEntryActions";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
-import { updateEntryCook } from "@/lib/api/cooks";
+import { updateCook } from "@/lib/api/cooks";
 import { getDay } from "@/lib/api/days";
 import { getFavouriteFoods, getFood, getOwnFoods, searchFoods } from "@/lib/api/foods";
 import { OfflineError } from "@/lib/failure";
@@ -26,16 +26,16 @@ import { EGG, FETA, OIL, TOMATO, food, shakshuka } from "./recipeFixtures";
 import { FakeRecipes, refusedAt, serveRecipes } from "./recipeServer";
 
 // ---------------------------------------------------------------------------
-// The batch sheet changing the batch of one entry, on its own, with the real entry
+// The batch sheet changing a logged batch, on its own, with the real entry
 // actions, against the fake days, recipe and batch servers. The batch is
 // logged through the fake first, so the sheet opens on a batch as the
-// server answers it, from today's serving of it unless a test says otherwise. The app's today is Monday 16 November 2026, the clock
+// server answers it. The app's today is Monday 16 November 2026, the clock
 // runs from noon that day, and dates and figures format as a British phone.
 // ---------------------------------------------------------------------------
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/" }));
 jest.mock("@/contexts/AuthContext");
-jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn(), getCook: jest.fn(), updateEntryCook: jest.fn() }));
+jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn(), getCook: jest.fn(), updateCook: jest.fn() }));
 jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
 jest.mock("@/lib/api/log", () => ({ getRecents: jest.fn().mockResolvedValue({ items: [] }) }));
 jest.mock("@/lib/api/savedMeals", () => ({
@@ -182,12 +182,12 @@ function Host(props: Partial<CookSheetProps>): ReactElement {
   );
 }
 
-async function renderEdit(cook: Cook, entry: Entry = cook.entries[0]): Promise<void> {
+async function renderEdit(cook: Cook): Promise<void> {
   render(
     <QueryClientProvider client={registerTestQueryClient(createTestQueryClient())}>
       <TodayContext.Provider value={TODAY_STATE}>
         <ToastProvider>
-          <Host edit={{ cook, entry }} />
+          <Host cook={cook} />
           <ToastRegion />
         </ToastProvider>
       </TodayContext.Provider>
@@ -216,7 +216,6 @@ const cellsOf = (perServing: Figures, whole: Figures) => [
 ];
 const saveButton = () => within(sheet()).getByRole("button", { name: "Save" });
 const footer = () => sheet().querySelector("[data-sheet-footer]")!;
-const footerLine = () => footer().querySelector<HTMLElement>("[data-form-error]")!;
 const toastText = () => document.querySelector("[data-toast]")?.textContent ?? null;
 
 async function changeAmount(name: RegExp, amount: string): Promise<void> {
@@ -247,7 +246,7 @@ async function save(): Promise<void> {
 }
 
 describe("CookSheet, changing a logged batch", () => {
-  it("opens on the batch: its day, its servings, its own lines with their marks and its figures, and says nothing of other servings", async () => {
+  it("opens on the batch: its day, its servings, its own lines with their marks, its figures and its servings, read-only", async () => {
     const cook = logged();
     await renderEdit(cook);
     expect(sheet()).toHaveAccessibleName("A batch of Shakshuka");
@@ -267,18 +266,46 @@ describe("CookSheet, changing a logged batch", () => {
     expect(within(items()[3]).getByRole("button", { name: /^Put back/ })).toBeInTheDocument();
     // The figures are the batch's own before anything changes.
     expect(figureCells()).toEqual(cellsOf(cook.perServing, cook.whole));
-    // Two servings came from the batch. The sheet lists neither, attaches none and puts no line above Save.
-    expect(cook.entries).toHaveLength(2);
-    expect(within(sheet()).queryByText("Servings from this batch")).toBeNull();
-    expect(sheet().querySelector("[data-cook-servings]")).toBeNull();
+    // Every serving from it, read-only, and what a save reaches.
+    const list = sheet().querySelector<HTMLElement>("[data-cook-entries]")!;
+    expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+      "Mon 16 Nov · 1 serving · Eaten",
+      "Tue 17 Nov · 1 serving · Planned",
+    ]);
+    // What a save reaches is said above Save, not under the list.
+    expect(list).not.toHaveTextContent(/Saving changes/);
+    expect(saveButton()).toHaveAccessibleDescription("Saving changes all its servings.");
+    expect(within(list).queryByRole("checkbox")).toBeNull();
     expect(within(sheet()).queryByRole("button", { name: "Add servings on another day" })).toBeNull();
-    // Figures is the last section, with no empty block after it.
-    expect(sheet().querySelector("form")!.lastElementChild!.querySelector("[data-recipe-figures]")).not.toBeNull();
-    expect(footerLine()).toBeEmptyDOMElement();
-    expect(saveButton()).not.toHaveAttribute("aria-describedby");
+    expect(sheet().querySelector("[data-cook-servings]")).toBeNull();
     // No day is read for other planned servings: the edit attaches none.
     expect(getDay).not.toHaveBeenCalled();
     expect(saveButton()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("says above Save what a save reaches, and a refusal takes that line's place and gives it back", async () => {
+    await renderEdit(logged({ entries: [serving(TODAY)] }));
+    const line = footer().querySelector<HTMLElement>("[data-form-error]")!;
+    expect(line).toHaveTextContent("Saving changes all its servings.");
+    expect(saveButton()).toHaveAccessibleDescription("Saving changes all its servings.");
+    fireEvent.change(input("It gave"), { target: { value: "4" } });
+    cooks.refuseNext = refusedAt(404, "cook_not_found");
+    await save();
+    const gone = "This batch is no longer there. Close this and open it again.";
+    // One line in one place across the states: the refusal stands where the sentence stood.
+    expect(footer().querySelector("[data-form-error]")).toBe(line);
+    expect(line).toHaveTextContent(gone);
+    expect(line).not.toHaveTextContent(/Saving changes/);
+    expect(saveButton()).toHaveAccessibleDescription(gone);
+    // The next press clears the refusal and the sentence is back while the save runs.
+    const held = deferred<Awaited<ReturnType<typeof updateCook>>>();
+    jest.mocked(updateCook).mockReturnValueOnce(held.promise);
+    await save();
+    expect(footer().querySelector("[data-form-error]")).toBe(line);
+    expect(line).toHaveTextContent("Saving changes all its servings.");
+    expect(within(sheet()).getByRole("button", { name: "Saving…" })).toHaveAccessibleDescription(
+      "Saving changes all its servings.",
+    );
   });
 
   it("starts a batch made as written with no mark", async () => {
@@ -287,36 +314,59 @@ describe("CookSheet, changing a logged batch", () => {
     expect(input("It gave")).toHaveValue("2");
   });
 
-  it("saves the batch whole in one request for the entry it opened from, and no other serving of it changes", async () => {
+  it("saves the batch whole in one request, each kept line under its own id, and every serving from it takes the new figures", async () => {
     const cook = logged();
-    const [eaten, planned] = JSON.parse(JSON.stringify(days.entries)) as Entry[];
-    const batchBefore = cooks.get(cook.id);
-    // Opened from tomorrow's serving: neither the batch's first nor the eaten one.
-    await renderEdit(cook, cook.entries[1]);
+    await renderEdit(cook);
     await changeAmount(/^Feta/, "150");
     fireEvent.change(input("It gave"), { target: { value: "4" } });
     await save();
     await waitFor(() => expect(onLogged).toHaveBeenCalledTimes(1));
-    expect(updateEntryCook).toHaveBeenCalledTimes(1);
-    const [entryId, body] = jest.mocked(updateEntryCook).mock.calls[0];
-    expect(entryId).toBe(planned.id);
+    expect(updateCook).toHaveBeenCalledTimes(1);
+    const [id, body] = jest.mocked(updateCook).mock.calls[0];
+    expect(id).toBe(cook.id);
     expect(body.date).toBe(SATURDAY);
     expect(body.servings).toBe(4);
     expect(body.lines.map((l) => [l.id, l.fromLineId])).toEqual(cook.lines.map((l) => [l.id, l.fromLineId]));
     expect(body.lines[2]).toMatchObject({ amount: { grams: 150 } });
-    // The entry is on a batch of its own with the new figures.
-    const now = days.entries.find((e) => e.id === planned.id)!;
-    expect(now.cook!.id).not.toBe(cook.id);
-    expect(now.figures).toEqual(entryFigures(cooks.get(now.cook!.id).basis, { per: "serving", count: 1 }));
-    expect(now.figures).not.toEqual(planned.figures);
-    // The other serving and the batch it came from are as they were.
-    expect(days.entries.find((e) => e.id === eaten.id)).toEqual(eaten);
-    expect(cooks.get(cook.id)).toEqual({ ...batchBefore, entries: [eaten] });
+    const held = cooks.get(cook.id);
+    for (const entry of days.entries) {
+      expect(entry.figures).toEqual(entryFigures(held.basis, { per: "serving", count: 1 }));
+      expect(entry.figures).not.toEqual(entryFigures(cook.basis, { per: "serving", count: 1 }));
+    }
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(toastText()).toBe("Saved the batch of Shakshuka.");
     expect(within(document.querySelector<HTMLElement>("[data-toast]")!).queryByRole("button")).toBeNull();
-    // The answer's day went into the cache: nothing was read for it.
+    // The answer's days went into the cache: nothing was read for them.
     expect(getDay).not.toHaveBeenCalled();
+  });
+
+  it("reaches every serving of the batch, eaten and planned, and none of another batch of the same recipe", async () => {
+    const mine = [serving(TODAY, { status: "eaten" }), serving(TODAY), serving(TOMORROW)];
+    const cook = logged({ entries: mine });
+    // The same recipe made again on Sunday, with a serving on each of the same days.
+    const theirs = [serving(TODAY), serving(TOMORROW, { status: "eaten" })];
+    days.entries.push(...theirs);
+    const otherId = "5a0b0c0d-0000-4000-8000-0000000000c2";
+    cooks.create({ ...cooks.created[0], id: otherId, date: "2026-11-15", attach: theirs.map((e) => e.id) } as CookBody);
+    const otherBefore = cooks.get(otherId);
+    expect(otherBefore.entries).toHaveLength(2);
+
+    await renderEdit(cooks.get(cook.id));
+    fireEvent.change(input("It gave"), { target: { value: "4" } });
+    await save();
+    await waitFor(() => expect(onLogged).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(updateCook).mock.calls.map(([id]) => id)).toEqual([cook.id]);
+
+    const now = cooks.get(cook.id);
+    expect(now.servings).toBe(4);
+    expect(now.entries.map((e) => e.id).sort()).toEqual(mine.map((e) => e.id).sort());
+    for (const entry of now.entries) {
+      expect(entry.figures).toEqual(entryFigures(now.basis, { per: "serving", count: 1 }));
+      expect(entry.figures).not.toEqual(cook.perServing);
+      expect(entry.cook!.servings).toBe(4);
+    }
+    // The other batch and both its servings are as they were, field for field.
+    expect(cooks.get(otherId)).toEqual(otherBefore);
   });
 
   it("sends the stored lines back field for field when only Made on changes, a line whose recipe line is gone included", async () => {
@@ -344,7 +394,7 @@ describe("CookSheet, changing a logged batch", () => {
     fireEvent.change(input("Made on"), { target: { value: "2026-11-13" } });
     await save();
     await waitFor(() => expect(onLogged).toHaveBeenCalledTimes(1));
-    const [, body] = jest.mocked(updateEntryCook).mock.calls[0];
+    const [, body] = jest.mocked(updateCook).mock.calls[0];
     expect(body.date).toBe("2026-11-13");
     expect(body.servings).toBe(cook.servings);
     // Each stored line, in its stored order, as the body carries it.
@@ -365,13 +415,9 @@ describe("CookSheet, changing a logged batch", () => {
       );
     expect(body.lines).toEqual(stored);
     expect(body.lines[3].fromLineId).toBe("5a0b0c0d-0000-4000-8000-0000000000d1");
-    // Made on alone changes no figure, though a food's values changed since the batch was logged, and it moves
-    // this entry's batch only.
-    const [entry, other] = days.entries;
-    expect(entry.cook).toMatchObject({ date: "2026-11-13", servings: cook.servings });
-    expect(entry.figures).toEqual(cook.entries[0].figures);
-    expect(cooks.get(entry.cook!.id).basis).toEqual(cook.basis);
-    expect(other).toEqual(cook.entries[1]);
+    // Made on alone changes no figure, though a food's values changed since the batch was logged.
+    expect(cooks.get(cook.id).basis).toEqual(cook.basis);
+    expect(cooks.get(cook.id).date).toBe("2026-11-13");
   });
 
   it("closes and sends nothing on Save with nothing changed, also after a change put back", async () => {
@@ -381,7 +427,7 @@ describe("CookSheet, changing a logged batch", () => {
     await save();
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onLogged).not.toHaveBeenCalled();
-    expect(updateEntryCook).not.toHaveBeenCalled();
+    expect(updateCook).not.toHaveBeenCalled();
     expect(toastText()).toBeNull();
   });
 
@@ -416,8 +462,8 @@ describe("CookSheet, changing a logged batch", () => {
     const cook = logged();
     await renderEdit(cook);
     fireEvent.change(input("It gave"), { target: { value: "4" } });
-    jest.mocked(updateEntryCook).mockImplementationOnce(async (entryId, body) => {
-      cooks.updateEntry(entryId, body);
+    jest.mocked(updateCook).mockImplementationOnce(async (id, body) => {
+      cooks.update(id, body);
       throw refusedAt(500, "internal");
     });
     await save();
@@ -432,16 +478,16 @@ describe("CookSheet, changing a logged batch", () => {
     const cook = logged();
     await renderEdit(cook);
     fireEvent.change(input("It gave"), { target: { value: "4" } });
-    jest.mocked(updateEntryCook).mockImplementationOnce(async (entryId, body) => {
-      cooks.updateEntry(entryId, body);
+    jest.mocked(updateCook).mockImplementationOnce(async (id, body) => {
+      cooks.update(id, body);
       throw refusedAt(500, "internal");
     });
     await save();
     await waitFor(() => expect(footer()).toHaveTextContent(/Could not confirm|try again/i));
     // The resend is answered unchanged: this press stored nothing.
     const answers: string[] = [];
-    jest.mocked(updateEntryCook).mockImplementationOnce(async (entryId, body) => {
-      const answer = cooks.updateEntry(entryId, body);
+    jest.mocked(updateCook).mockImplementationOnce(async (id, body) => {
+      const answer = cooks.update(id, body);
       answers.push(answer.outcome);
       return answer;
     });
@@ -453,15 +499,15 @@ describe("CookSheet, changing a logged batch", () => {
     await waitFor(() => expect(toastText()).toBe("Saved the batch of Shakshuka."));
   });
 
-  it("says an entry that is gone in the footer, by the catalog's line, and Cancel then closes the sheet under it too, with no toast", async () => {
+  it("says a batch that is gone in the footer, by the catalog's line, and Cancel then closes the sheet under it too, with no toast", async () => {
     const cook = logged();
     await renderEdit(cook);
     fireEvent.change(input("It gave"), { target: { value: "4" } });
-    days.entries.shift();
+    cooks.cooks.delete(cook.id);
     await save();
-    expect(footer()).toHaveTextContent("This entry is no longer there.");
+    expect(footer()).toHaveTextContent("This batch is no longer there. Close this and open it again.");
     expect(onLogged).not.toHaveBeenCalled();
-    // The sheet under this one is that entry's.
+    // The sheet under this one is a serving's from that batch.
     fireEvent.click(within(sheet()).getByRole("button", { name: "Cancel" }));
     expect(onLogged).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
@@ -481,8 +527,8 @@ describe("CookSheet, changing a logged batch", () => {
   describe("after a save that got no answer", () => {
     /** Sets It gave to 4 and presses Save. The server stores it and the answer is lost. */
     async function loseAnAnswer(): Promise<void> {
-      jest.mocked(updateEntryCook).mockImplementationOnce(async (entryId, body) => {
-        cooks.updateEntry(entryId, body);
+      jest.mocked(updateCook).mockImplementationOnce(async (id, body) => {
+        cooks.update(id, body);
         throw refusedAt(500, "internal");
       });
       fireEvent.change(input("It gave"), { target: { value: "4" } });
@@ -510,15 +556,16 @@ describe("CookSheet, changing a logged batch", () => {
       fireEvent.change(input("It gave"), { target: { value: "3" } });
       await save();
       await waitFor(() => expect(onLogged).toHaveBeenCalledTimes(1));
-      expect(updateEntryCook).toHaveBeenCalledTimes(2);
+      expect(updateCook).toHaveBeenCalledTimes(2);
       expect(entry().cook!.servings).toBe(3);
       expect(entry().figures).toEqual(cook.entries[0].figures);
+      expect(days.entries.map((e) => e.cook!.id)).toEqual([cook.id, cook.id]);
       expect(toastText()).toBe("Saved the batch of Shakshuka.");
     });
 
     it("closes this sheet alone on Cancel after a save that was never sent", async () => {
       await renderEdit(logged());
-      jest.mocked(updateEntryCook).mockRejectedValueOnce(new OfflineError());
+      jest.mocked(updateCook).mockRejectedValueOnce(new OfflineError());
       fireEvent.change(input("It gave"), { target: { value: "4" } });
       await save();
       fireEvent.click(within(sheet()).getByRole("button", { name: "Cancel" }));

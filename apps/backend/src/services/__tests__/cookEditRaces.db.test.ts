@@ -13,11 +13,11 @@ import { saveCookAsRecipe } from "../writes/cooks.js";
 import { addEntry, removeEntry, restoreEntry } from "../writes/entries.js";
 
 // The races an edit of a whole batch meets, `updateCook` behind PUT
-// /cooks/:id for installed web apps that have not updated. The races of an
-// edit of one entry's batch are in entryCookRaces.db.test.ts. Each runs on
-// two connections. One side holds a real service call's transaction open, the other goes through the API,
-// and pg_locks shows the API request waiting before the holder commits, so
-// no test depends on a sleep. After both commit, every entry from the batch
+// /cooks/:id. The races of an edit of one entry's batch are in
+// entryCookRaces.db.test.ts. Each runs on two connections. One side holds a
+// real service call's transaction open, the other goes through the API, and
+// pg_locks shows the API request waiting before the holder commits, so no
+// test depends on a sleep. After both commit, every entry from the batch
 // carries the batch's basis, whichever side went first, and neither side
 // deadlocks:
 //
