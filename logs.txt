@@ -1625,3 +1625,13 @@
 [backend-engineer STARTED] (2026-12-28T19:51:58Z) Edit batch: the final review's findings
 [backend-engineer DONE] (2026-12-28T19:55:22Z) Edit batch: the final review's findings fixed, tests seen red, fuzz probe clean
 [orchestrator DONE] (2026-12-28T19:57:14Z) batch edit: validator, ui-validator and reviewer passed, their findings fixed
+[orchestrator STARTED] (2026-12-28T22:05:32Z) Edit batch changes the whole batch again, by Artur's word
+[frontend-engineer STARTED] (2026-12-28T22:05:49Z) Edit batch changes the whole batch again, web
+[backend-engineer STARTED] (2026-12-28T22:07:01Z) Edit batch changes the whole batch again: update_cook by cookId, docs, design
+[backend-engineer DONE] (2026-12-28T22:11:46Z) Edit batch changes the whole batch again: PUT /cooks/:id for good, update_cook by cookId, tests seen red, docs, design, stamps
+[frontend-engineer DONE] (2026-12-28T22:20:11Z) Edit batch changes the whole batch again, web, 325 suites pass
+[frontend-engineer STARTED] (2026-12-28T22:25:36Z) review findings of the whole batch edit
+[frontend-engineer DONE] (2026-12-28T22:28:23Z) review findings of the whole batch edit fixed
+[frontend-engineer STARTED] (2026-12-28T22:32:03Z) two items from the browser check of the whole batch edit
+[frontend-engineer DONE] (2026-12-28T22:33:14Z) two items from the browser check fixed
+[orchestrator DONE] (2026-12-28T22:33:30Z) whole batch edit: validator, reviewer and ui-validator passed, their findings fixed
