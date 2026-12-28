@@ -62,10 +62,10 @@ import { StateChoice } from "./StateChoice";
 // from a batch says so on its own line above the row, "From the batch made
 // on Sat 21 Nov.", and that it differs from the recipe while the server says
 // it does. Its row has Edit batch in Log a batch's place, which stacks the
-// batch sheet on this one to change the batch for this entry alone, a deleted
-// recipe's too. Once it is saved both sheets close and its toast shows. After
-// a save that got no answer, Cancel there closes both sheets as well: this
-// sheet holds the entry as it opened, and the entry may be on a new batch.
+// batch sheet on this one to change that batch, and with it every serving
+// from it, a deleted recipe's too. Once it is saved both sheets close and its
+// toast shows. After a save that got no answer, Cancel there closes both
+// sheets as well: this sheet holds the entry's figures as it opened.
 //
 // While the sheet holds unsaved changes both actions are dimmed and do
 // nothing, as Escape, a drag and a press outside do nothing then: only

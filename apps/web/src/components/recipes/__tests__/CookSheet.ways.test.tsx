@@ -10,7 +10,7 @@ import { TodayProvider } from "@/components/targets/TodayProvider";
 import { ToastProvider, ToastRegion } from "@/components/ui/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { TodayContext, type TodayState } from "@/hooks/useToday";
-import { createCook, getCook, updateEntryCook } from "@/lib/api/cooks";
+import { createCook, getCook, updateCook } from "@/lib/api/cooks";
 import { getDay } from "@/lib/api/days";
 import { getRecipe } from "@/lib/api/recipes";
 import { formatGrams, formatKcal } from "@/lib/foodFormat";
@@ -18,6 +18,7 @@ import { beginEntryWrite } from "@/lib/invalidation";
 import { queryKeys } from "@/lib/queryKeys";
 import { recipeSummaryOf } from "@/lib/recipeCache";
 import type { Cook, CookBody, Day, Entry, Recipe } from "@hovimestari/types";
+import type { QueryClient } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { draftLineOf, lineBodyOf } from "../recipeDraft";
 import { RecipePage } from "../RecipePage";
@@ -42,7 +43,7 @@ jest.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 jest.mock("@/contexts/AuthContext");
-jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn(), getCook: jest.fn(), updateEntryCook: jest.fn() }));
+jest.mock("@/lib/api/cooks", () => ({ createCook: jest.fn(), getCook: jest.fn(), updateCook: jest.fn() }));
 jest.mock("@/lib/api/days", () => ({ getDay: jest.fn(), getDaySummaries: jest.fn() }));
 // "From your library" reads the fake's own list (`serve()`).
 jest.mock("@/lib/api/gap", () => ({ getSuggestions: jest.fn() }));
@@ -89,6 +90,7 @@ jest.mock("@/lib/api/recipes", () => ({
 jest.setTimeout(20_000);
 
 const TOMORROW = "2026-11-17";
+const IN_FOUR_DAYS = "2026-11-20";
 let recipe: Recipe;
 let recipes: FakeRecipes;
 let days: FakeDays;
@@ -411,6 +413,15 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
     return cooks.get(id);
   }
 
+  /** The same recipe made again the day before, with `entries` from it, beside the first batch. */
+  function anotherBatch(entries: Entry[]): Cook {
+    days.entries.push(...entries);
+    const id = "5a0b0c0d-0000-4000-8000-0000000000d2";
+    const attach = entries.map((e) => e.id);
+    cooks.create({ ...cooks.created[0], id, date: "2026-11-15", attach } as CookBody);
+    return cooks.get(id);
+  }
+
   async function pressEditBatch(entrySheet: HTMLElement): Promise<HTMLElement> {
     fireEvent.click(within(entrySheet).getByRole("button", { name: "Edit batch" }));
     await waitFor(() => expect(cookSheet()).not.toBeNull());
@@ -444,69 +455,95 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
     expect(cookSheet()).toBeNull();
   });
 
-  it("reads the batch, saves it for this entry in one request and closes both sheets, and another day with a serving from the same batch keeps its rows and both readings", async () => {
+  it("reads the batch, saves it in one request, closes both sheets, and every day with a serving from it shows the new figures, those of another batch of the recipe the old ones", async () => {
     const today = serving(TODAY);
-    const tomorrow = serving(TOMORROW, 1, { status: "eaten" });
-    const cook = loggedOver([foodEntry("Quark", 250), today, tomorrow]);
+    const later = [serving(TOMORROW, 1, { status: "eaten" }), serving(IN_FOUR_DAYS)];
+    const cook = loggedOver([foodEntry("Quark", 250), today, ...later]);
+    const other = anotherBatch([serving(TOMORROW, 2)]);
     const { client } = renderDay();
-    // Tomorrow is read ahead, as the week strip and a visit there do.
-    const otherDay = JSON.parse(JSON.stringify(days.day(TOMORROW))) as Day;
-    client.setQueryData(queryKeys.day(TOMORROW), otherDay);
+    // The other days are read ahead, as the week strip and a visit there do.
+    for (const date of [TOMORROW, IN_FOUR_DAYS]) {
+      client.setQueryData(queryKeys.day(date), JSON.parse(JSON.stringify(days.day(date))));
+    }
+    const shown = (date: string) => client.getQueryData<Day>(queryKeys.day(date))!;
+    const before = Object.fromEntries([TOMORROW, IN_FOUR_DAYS].map((date) => [date, shown(date)]));
     const entrySheet = await openEntry("Shakshuka");
     const sheet = await pressEditBatch(entrySheet);
     expect(getCook).toHaveBeenCalledTimes(1);
     expect(dialogs()).toHaveLength(2);
     expect(sheet).toHaveAccessibleName("A batch of Shakshuka");
     expect(within(sheet).getByLabelText("It gave", { selector: "input" })).toHaveValue("2");
+    // The list holds this batch's servings and not the other's.
+    expect(sheet.querySelectorAll("[data-cook-entries] li")).toHaveLength(3);
+    expect(within(sheet).getByRole("button", { name: "Save" })).toHaveAccessibleDescription(
+      "Saving changes all its servings.",
+    );
 
+    const reads = jest.mocked(getDay).mock.calls.length;
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
-    expect(updateEntryCook).toHaveBeenCalledTimes(1);
-    expect(jest.mocked(updateEntryCook).mock.calls[0][0]).toBe(today.id);
+    expect(jest.mocked(updateCook).mock.calls.map(([id]) => id)).toEqual([cook.id]);
     expect(liveToast()).toHaveTextContent("Saved the batch of Shakshuka.");
 
     const held = days.entries.find((e) => e.id === today.id)!;
     expect(held.figures).not.toEqual(today.figures);
     await waitFor(() => expect(rowShows("Shakshuka")).toEqual(rowOfServer(held, "1 serving · batch with changes")));
-    // The other day: the same in the cache and on the server as before the save.
-    expect(client.getQueryData<Day>(queryKeys.day(TOMORROW))).toEqual(otherDay);
-    expect(days.day(TOMORROW)).toEqual(otherDay);
-    // The entry's own batch is cached under its own new id.
-    expect(held.cook!.id).not.toBe(cook.id);
-    expect(client.getQueryData<Cook>(queryKeys.cook(held.cook!.id))).toMatchObject({ servings: 3 });
-    expect(client.getQueryData<Cook>(queryKeys.cook(cook.id))).toMatchObject({ servings: 2 });
+    // The other days are in the cache from the same answer, both readings as the server holds them.
+    for (const { id, date } of later) {
+      const figuresOf = (day: Day) => day.entries.find((e) => e.id === id)!.figures;
+      expect(figuresOf(shown(date))).toEqual(held.figures);
+      expect(figuresOf(shown(date))).not.toEqual(figuresOf(before[date]));
+      expect(shown(date)).toEqual(days.day(date));
+      expect(shown(date).withPlan.figures).not.toEqual(before[date].withPlan.figures);
+    }
+    expect(shown(TOMORROW).eaten.figures).not.toEqual(before[TOMORROW].eaten.figures);
+    const theirs = (day: Day) => day.entries.filter((e) => e.cook?.id === other.id);
+    expect(theirs(shown(TOMORROW))).toEqual(theirs(before[TOMORROW]));
+    expect(theirs(shown(TOMORROW))).toHaveLength(1);
+    expect(
+      jest
+        .mocked(getDay)
+        .mock.calls.slice(reads)
+        .map(([date]) => date),
+    ).not.toContain(TOMORROW);
+    expect(client.getQueryData<Cook>(queryKeys.cook(cook.id))).toMatchObject({ servings: 3 });
   });
 
-  it("changes the serving it was opened from and not the other one on the same day", async () => {
-    const [first, second] = [serving(TODAY), serving(TODAY, 2)];
+  it("changes both servings of the batch on one day, and not the row of another batch of the recipe", async () => {
+    const [first, second, theirs] = [serving(TODAY), serving(TODAY, 2), serving(TODAY)];
     loggedOver([first, second]);
+    anotherBatch([theirs]);
     renderDay();
-    await waitFor(() => expect(document.querySelectorAll("[data-entry-id]")).toHaveLength(2));
+    await waitFor(() => expect(document.querySelectorAll("[data-entry-id]")).toHaveLength(3));
     const rowText = (id: string) => document.querySelector(`[data-entry-id="${id}"]`)!.textContent;
-    const firstBefore = rowText(first.id);
-    const secondBefore = rowText(second.id);
+    const before = [first, second, theirs].map((e) => rowText(e.id));
     const open = document.querySelector(`[data-entry-id="${second.id}"]`) as HTMLElement;
     fireEvent.click(within(open).getByRole("button", { name: /^Shakshuka/ }));
     const sheet = await pressEditBatch(await screen.findByRole("dialog", { name: "Shakshuka" }));
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
-    expect(jest.mocked(updateEntryCook).mock.calls.map(([id]) => id)).toEqual([second.id]);
-    await waitFor(() => expect(rowText(second.id)).not.toBe(secondBefore));
-    expect(rowText(second.id)).toContain("batch with changes");
-    expect(rowText(first.id)).toBe(firstBefore);
+    for (const [i, entry] of [first, second].entries()) {
+      await waitFor(() => expect(rowText(entry.id)).not.toBe(before[i]));
+      expect(rowText(entry.id)).toContain("batch with changes");
+    }
+    expect(rowText(theirs.id)).toBe(before[2]);
   });
 
   describe("after a save whose answer never came", () => {
-    /** Two servings of one batch, today's edited to a batch that gave 3. The server stores it and the answer is lost. */
-    async function loseTheAnswer(): Promise<{ entry: Entry; cook: Cook; sheet: HTMLElement }> {
+    /**
+     * Two servings of one batch, with tomorrow read ahead, edited from today's
+     * to a batch that gave 3. The server stores it and the answer is lost.
+     */
+    async function loseTheAnswer(): Promise<{ entry: Entry; cook: Cook; sheet: HTMLElement; client: QueryClient }> {
       const entry = serving(TODAY);
       const cook = loggedOver([entry, serving(TOMORROW)]);
-      renderDay();
+      const { client } = renderDay();
+      client.setQueryData(queryKeys.day(TOMORROW), JSON.parse(JSON.stringify(days.day(TOMORROW))));
       const sheet = await pressEditBatch(await openEntry("Shakshuka"));
-      jest.mocked(updateEntryCook).mockImplementationOnce(async (entryId, body) => {
-        cooks.updateEntry(entryId, body);
+      jest.mocked(updateCook).mockImplementationOnce(async (id, body) => {
+        cooks.update(id, body);
         throw refusedAt(500, "internal");
       });
       fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
@@ -515,20 +552,27 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
         expect(sheet.querySelector("[data-sheet-footer]")).toHaveTextContent("Could not save. Try again."),
       );
       expect(dialogs()).toHaveLength(2);
-      return { entry, cook, sheet };
+      return { entry, cook, sheet, client };
     }
+
+    it("marks every day of the batch to be read again, not only the day on screen", async () => {
+      const { client } = await loseTheAnswer();
+      expect(client.getQueryState(queryKeys.day(TOMORROW))!.isInvalidated).toBe(true);
+      // The day on screen is read at once, behind the sheets.
+      await waitFor(() => expect(client.getQueryData<Day>(queryKeys.day(TODAY))).toEqual(days.day(TODAY)));
+    });
 
     it("closes both sheets as saved when the same press is sent again", async () => {
       const { sheet, cook } = await loseTheAnswer();
       fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
       await waitFor(() => expect(dialogs()).toHaveLength(0));
       expect(liveToast()).toHaveTextContent("Saved the batch of Shakshuka.");
-      // One batch of its own in all: the second press found it as it asked.
-      expect(cooks.cooks.size).toBe(2);
-      expect(cooks.get(cook.id).entries.map((e) => e.date)).toEqual([TOMORROW]);
+      // Still one batch, with both its servings: the second press found it as it asked.
+      expect(cooks.cooks.size).toBe(1);
+      expect(cooks.get(cook.id).entries.map((e) => e.date)).toEqual([TODAY, TOMORROW]);
     });
 
-    it("closes both sheets on Cancel, and the entry then opens its new batch", async () => {
+    it("closes both sheets on Cancel, and the entry then opens the batch as stored", async () => {
       const { sheet, entry } = await loseTheAnswer();
       fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(dialogs()).toHaveLength(0));
@@ -541,18 +585,21 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
     });
   });
 
-  it("takes an entry removed elsewhere off the day once a save says it is gone, and Cancel closes both sheets", async () => {
+  it("takes an entry removed elsewhere off the day once a save says its batch is gone, and Cancel closes both sheets", async () => {
     const entry = serving(TODAY);
     const quark = foodEntry("Quark", 250);
-    loggedOver([quark, entry]);
+    const cook = loggedOver([quark, entry]);
     const { client } = renderDay();
     const sheet = await pressEditBatch(await openEntry("Shakshuka"));
-    // Another device removes the entry while the sheet is open.
+    // Another device removes the entry while the sheet is open, and with it the batch goes.
     days.remove(entry.id);
+    cooks.cooks.delete(cook.id);
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() =>
-      expect(sheet.querySelector("[data-sheet-footer]")).toHaveTextContent("This entry is no longer there."),
+      expect(sheet.querySelector("[data-sheet-footer]")).toHaveTextContent(
+        "This batch is no longer there. Close this and open it again.",
+      ),
     );
     // The day behind the sheets is read again: the row and its figures leave it.
     await waitFor(() => expect(client.getQueryData<Day>(queryKeys.day(TODAY))).toEqual(days.day(TODAY)));
@@ -564,20 +611,52 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
     expect(document.querySelectorAll("[data-entry-id]")).toHaveLength(1);
   });
 
-  it("counts a save on the entry's day, so another write out on that day at the same time ends in a read of it", async () => {
+  it("reads again the day of a serving that was removed elsewhere while the sheet was open, once the save lands without it", async () => {
     const entry = serving(TODAY);
-    loggedOver([entry]);
+    const cook = loggedOver([foodEntry("Quark", 250), entry, serving(TOMORROW)]);
     const { client } = renderDay();
     const sheet = await pressEditBatch(await openEntry("Shakshuka"));
-    const endOther = beginEntryWrite(client, [TODAY]);
+    days.remove(entry.id);
+    fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(dialogs()).toHaveLength(0));
+    expect(cooks.get(cook.id)).toMatchObject({ servings: 3, entries: [{ date: TOMORROW }] });
+    await waitFor(() => expect(client.getQueryData<Day>(queryKeys.day(TODAY))).toEqual(days.day(TODAY)));
+    expect(document.querySelector(`[data-entry-id="${entry.id}"]`)).toBeNull();
+  });
+
+  it("marks a day off screen stale when its serving was removed elsewhere while the sheet was open, and no day the answer holds", async () => {
+    const later = serving(TOMORROW);
+    loggedOver([serving(TODAY), later, serving(IN_FOUR_DAYS)]);
+    const { client } = renderDay();
+    for (const date of [TOMORROW, IN_FOUR_DAYS]) {
+      client.setQueryData(queryKeys.day(date), JSON.parse(JSON.stringify(days.day(date))));
+    }
+    const sheet = await pressEditBatch(await openEntry("Shakshuka"));
+    days.remove(later.id);
+    fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(dialogs()).toHaveLength(0));
+    const stale = (date: string) => client.getQueryState(queryKeys.day(date))!.isInvalidated;
+    expect([TODAY, TOMORROW, IN_FOUR_DAYS].map(stale)).toEqual([false, true, false]);
+  });
+
+  it("counts a save on every day of the batch, so another write out on one of them at the same time ends in a read of it", async () => {
+    loggedOver([serving(TODAY), serving(TOMORROW)]);
+    const { client } = renderDay();
+    client.setQueryData(queryKeys.day(TOMORROW), JSON.parse(JSON.stringify(days.day(TOMORROW))));
+    const sheet = await pressEditBatch(await openEntry("Shakshuka"));
+    const endOther = beginEntryWrite(client, [TODAY, TOMORROW]);
     fireEvent.change(within(sheet).getByLabelText("It gave", { selector: "input" }), { target: { value: "3" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     await act(() => new Promise((r) => setTimeout(r, 30)));
-    // The other write's answer could land last with the older day, so the day is read once it has settled.
+    // The other write's answer could land last with the older days, so each is read again, or marked to be, once it has settled.
+    const stale = (date: string) => client.getQueryState(queryKeys.day(date))!.isInvalidated;
     jest.mocked(getDay).mockClear();
     endOther();
-    await waitFor(() => expect(jest.mocked(getDay).mock.calls.map(([date]) => date)).toEqual([TODAY]));
+    await waitFor(() => expect(jest.mocked(getDay).mock.calls.map(([date]) => date)).toContain(TODAY));
+    expect(stale(TOMORROW)).toBe(true);
   });
 
   it("goes back to the entry's sheet on Cancel with focus on Edit batch, and reads the batch again for the next press", async () => {
@@ -590,7 +669,7 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
     expect(within(entrySheet).getByRole("button", { name: "Edit batch" })).toHaveFocus();
     await pressEditBatch(entrySheet);
     expect(getCook).toHaveBeenCalledTimes(2);
-    expect(updateEntryCook).not.toHaveBeenCalled();
+    expect(updateCook).not.toHaveBeenCalled();
   });
 
   it("offers Edit batch on a serving whose recipe was deleted since", async () => {
@@ -621,9 +700,9 @@ describe("Edit batch from a serving of a batch on the Day tab", () => {
     const cook = loggedOver([entry, serving(TOMORROW)]);
     renderDay();
     const entrySheet = await openEntry("Shakshuka");
-    // An assistant changes this entry's batch after the day was read: the old batch stays, without the entry.
+    // Another device gives this entry a batch of its own after the day was read: the old batch stays, without the entry.
     const { date, lines } = cooks.created[0];
-    cooks.updateEntry(entry.id, { date, servings: 3, lines });
+    cooks.splitOff(entry.id, { date, servings: 3, lines });
     fireEvent.click(within(entrySheet).getByRole("button", { name: "Edit batch" }));
     await waitFor(() =>
       expect(entrySheet.querySelector("[data-sheet-footer]")).toHaveTextContent(

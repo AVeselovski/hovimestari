@@ -52,6 +52,15 @@ export function connectionFailure(cause: unknown): boolean {
   return cause instanceof OfflineError || (cause !== null && cause !== undefined && unconfirmed(cause));
 }
 
+/**
+ * After a failed change of a logged batch: whether what the screen holds of
+ * it is out of date, or may be. The batch is gone, or the change was sent and
+ * may have landed.
+ */
+export function cookOutdated(err: unknown): boolean {
+  return getErrorCode(err) === "cook_not_found" || (!(err instanceof OfflineError) && unconfirmed(err));
+}
+
 /** The lines a place shows for a write that was not sent, met a server fault, or was not confirmed. */
 export interface FailureLines {
   offline: string;

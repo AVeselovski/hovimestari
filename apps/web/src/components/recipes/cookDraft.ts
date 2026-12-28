@@ -328,7 +328,7 @@ export function readCook(
 }
 
 /**
- * The batch of an entry as `PUT /entries/:id/cook` takes it, with the lines it keeps in
+ * A logged batch as `PUT /cooks/:id` takes it, with the lines it keeps in
  * the order sent, or the refusals of its fields. The schema the server runs
  * has the last word.
  */

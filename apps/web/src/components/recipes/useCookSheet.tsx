@@ -29,17 +29,16 @@ import { CookSheet } from "./CookSheet";
 // asked says why where its own failures show.
 //
 // Edit batch, in the entry sheet of a serving from a batch, opens the sheet
-// on that batch to change it for that entry alone. The batch is read fresh
-// for every press, with the recipe beside it, and the sheet opens once both
-// have answered. Either failing opens nothing, and a batch that cannot be
-// read offline is a failed read: the sheet never opens to log a new batch
-// from Edit batch.
+// on that batch to change it. The batch is read fresh for every press, with
+// the recipe beside it, and the sheet opens once both have answered. Either
+// failing opens nothing, and a batch that cannot be read offline is a failed
+// read: the sheet never opens to log a new batch from Edit batch.
 //
-// The entry can have moved to a batch of its own since its day was read, by
-// a change made on another device or by a connected assistant. The batch
-// asked for then no longer lists the entry, or is gone. Opening it would
-// save old values over that change, so nothing opens: the entry sheet says
-// to close and open it again, and the day is read again for that.
+// The entry can have moved to another batch since its day was read, or been
+// removed, on another device. The batch asked for then no longer lists the
+// entry, or is gone. Changing it would leave the entry it was opened from as
+// it is and change others, so nothing opens: the entry sheet says to close
+// and open it again, and the day is read again for that.
 //
 // The answer can arrive after the place that asked has moved on: its form
 // was changed, its entry removed, its view left, another sheet opened. So
@@ -64,7 +63,7 @@ export type CookOpening = {
   | {
       /** The logged batch to change, from Edit batch. */
       cookId: string;
-      /** The entry Edit batch was pressed in: the one entry a save changes. */
+      /** The entry Edit batch was pressed in: nothing opens unless the batch still lists it. */
       entry: Entry;
     }
 );
@@ -74,10 +73,8 @@ export function batchStartOf(form: { amount: string; status: EntryStatus }): { s
   return { servings: typeof parseCount(form.amount) === "number" ? form.amount : "1", status: form.status };
 }
 
-/** What the sheet opens on: a logged batch always with the entry it is changed for, or a new one. */
-type CookTarget = Pick<CookOpening, "day" | "start"> & { recipe: Recipe } & (
-    { cook?: undefined; entry?: Entry } | { cook: Cook; entry: Entry }
-  );
+/** What the sheet opens on: a logged batch to change, or a new one, with the entry it opened from if any. */
+type CookTarget = Pick<CookOpening, "day" | "start"> & { recipe: Recipe; cook?: Cook; entry?: Entry };
 
 export interface CookSheetHandle {
   /**
@@ -139,7 +136,7 @@ export function useCookSheet(
   function open(opener: HTMLElement, opening: CookOpening): void {
     const held = opening.cookId === undefined && heldRecipeForForm(client, opening.recipeId, offline);
     if (held) {
-      openTarget(opener, { ...opening, cook: undefined, recipe: held });
+      openTarget(opener, { ...opening, recipe: held });
       return;
     }
     presses.current += 1;
@@ -162,9 +159,9 @@ export function useCookSheet(
           recipe === null
             ? null
             : opening.cookId === undefined
-              ? { ...opening, cook: undefined, recipe }
+              ? { ...opening, recipe }
               : cook
-                ? { ...opening, recipe, cook }
+                ? { recipe, cook, day: opening.day }
                 : null;
         // Only a read the device could not make answers nothing: offline, with no copy at hand.
         if (opened === null) host.current.onReadFailed(failureLine(new OfflineError()), new OfflineError());
@@ -191,9 +188,8 @@ export function useCookSheet(
       onClose={target.close}
       returnFocusTo={shown.opener}
       recipe={opened.recipe}
-      // Edit batch: the batch with the entry it is changed for. Log a batch: the entry it opened from, if any.
-      edit={opened.cook && { cook: opened.cook, entry: opened.entry }}
-      entry={opened.cook ? undefined : opened.entry}
+      cook={opened.cook}
+      entry={opened.entry}
       day={opened.day}
       start={opened.start}
       actions={actions}

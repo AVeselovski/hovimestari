@@ -155,11 +155,10 @@ describe("cookEditChanges", () => {
 
   it("records a servings change and no line change when a line's fromLineId alone differs", () => {
     const [before, after] = [cookWith(2, PORTION), cookWith(3, null)];
-    const sentIds = before.lines.map((l) => l.id);
-    expect(cookEditChanges(before, after, sentIds)).toEqual([{ field: "servings", from: 2, to: 3 }]);
+    expect(cookEditChanges(before, after)).toEqual([{ field: "servings", from: 2, to: 3 }]);
   });
 
-  describe("an entry that got a batch of its own, every line under a new id", () => {
+  describe("a line sent under an id the batch does not hold, stored under a new one", () => {
     const batchOf = (lines: { id: string; note: string | null; fromLineId?: string }[]) =>
       ({
         date: "2026-11-18",
@@ -172,42 +171,16 @@ describe("cookEditChanges", () => {
       { id: "c", note: "chopped" },
     ]);
 
-    it("records a line changed under the id it was sent with, never as removed and added", () => {
-      const after = batchOf([
-        { id: "x", note: "whole" },
-        { id: "y", note: "chopped" },
-        { id: "z", note: "chopped" },
-      ]);
-      expect(cookEditChanges(before, after, ["a", "b", "c"])).toEqual([
-        {
-          field: "lines",
-          added: [],
-          removed: [],
-          changed: [{ name: expect.any(String), note: "added" }],
-          reordered: false,
-        },
-      ]);
-    });
-
-    it("pairs a line sent under an id the batch does not hold with the first identical line nothing claims", () => {
+    it("is the first identical line no other line is", () => {
       const after = batchOf([
         { id: "x", note: null },
-        { id: "y", note: "chopped" },
+        { id: "b", note: "chopped" },
         { id: "z", note: "chopped" },
       ]);
-      expect(cookEditChanges(before, after, ["old", "older", "c"])).toEqual([]);
+      expect(cookEditChanges(before, after)).toEqual([]);
     });
 
-    it("leaves an identical line another line was sent as to that line, and pairs one sent without an id with the next", () => {
-      const after = batchOf([
-        { id: "x", note: null },
-        { id: "y", note: "chopped" },
-        { id: "z", note: "chopped" },
-      ]);
-      expect(cookEditChanges(before, after, ["a", "b", "new"])).toEqual([]);
-    });
-
-    it("pairs lines sent under ids the batch does not hold by the recipe line they started as, before any by what they hold", () => {
+    it("is the line that started as the same recipe line, before any by what they hold", () => {
       const hinted = batchOf([
         { id: "a", note: null, fromLineId: "egg" },
         { id: "b", note: "chopped" },
@@ -217,7 +190,7 @@ describe("cookEditChanges", () => {
         { id: "x", note: null },
         { id: "y", note: "whole", fromLineId: "egg" },
       ]);
-      const [change] = cookEditChanges(hinted, after, ["old", "older"]);
+      const [change] = cookEditChanges(hinted, after);
       expect(change).toMatchObject({
         field: "lines",
         added: [expect.any(Object)],
@@ -226,13 +199,13 @@ describe("cookEditChanges", () => {
       });
     });
 
-    it("records a line identical to none, and the line left over, as added and removed", () => {
+    it("is added when it is identical to none, and the line left over is removed", () => {
       const after = batchOf([
-        { id: "x", note: null },
-        { id: "y", note: "chopped" },
+        { id: "a", note: null },
+        { id: "b", note: "chopped" },
         { id: "z", note: "whole" },
       ]);
-      const [change] = cookEditChanges(before, after, ["a", "b", "new"]);
+      const [change] = cookEditChanges(before, after);
       expect(change).toMatchObject({ field: "lines", changed: [], reordered: false });
       expect(change).toMatchObject({ added: [expect.any(Object)], removed: [expect.any(Object)] });
     });

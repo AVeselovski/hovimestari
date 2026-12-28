@@ -11,10 +11,10 @@ import { createCook } from "../../services/writes/cooks.js";
 import { removeEntry, restoreEntry } from "../../services/writes/entries.js";
 import { deleteOwnFood } from "../../services/writes/foods.js";
 
-// Changing a logged batch for installed web apps that have not updated:
-// PUT /cooks/:id sends the batch whole and reaches every entry from it. The
-// web app and the assistant change one entry's batch, in entryCook.db.test.ts.
-// The two routes share what counts as a change and the checks. A change of
+// Changing a logged batch: PUT /cooks/:id sends the batch whole and reaches
+// every entry from it, and none of another batch. PUT /entries/:id/cook, for
+// one entry's batch, is in entryCook.db.test.ts. The two routes share what
+// counts as a change and the checks. A change of
 // its servings or a line works out one serving from its lines and their
 // foods now, and every entry from it, eaten and on past days too, takes it.
 // A change of the day alone recomputes nothing. Nothing else on the days
@@ -29,7 +29,7 @@ const SOON = new Date(NOON.getTime() + 60 * 1000);
 const NOON_DAY = "2026-11-19";
 
 await describeWithDb("cookEdits", (suite) => {
-  const { d, r, c, today, yesterday, shakshuka, batch, withLine, rowsOf, entryRows, cookRow, basisOfRow } =
+  const { d, r, c, today, yesterday, shakshuka, batch, withLine, rowsOf, entryRows, lineRows, cookRow, basisOfRow } =
     cookEditFixture(suite);
   const g = groceriesApi(d, r);
 
@@ -80,6 +80,35 @@ await describeWithDb("cookEdits", (suite) => {
       expect(readingsAfter[1]!.eaten).toEqual(readingsBefore[1]!.eaten);
       // The plain entries on those days are byte-equal.
       expect(await entryRows(plain.map((p) => p.id))).toEqual(plainBefore);
+    });
+
+    it("reaches every serving of the batch, on three days, and leaves another batch of the same recipe byte-equal", async () => {
+      const user = await signUp(suite.client);
+      const days = [
+        { date: yesterday(), status: "eaten" as const },
+        { date: today(), status: "eaten" as const },
+        { date: addDays(today(), 1), status: "planned" as const },
+      ];
+      const { cook, recipe, entryIds } = await batch(user, days);
+      const other = await c.created(user, cookBody(recipe.id, yesterday(), asMade(recipe.lines), { add: days }));
+      const otherIds = other.entries.map((e: { id: string }) => e.id) as string[];
+      const otherRows = async () => ({
+        cook: await cookRow(other.cook.id),
+        lines: await lineRows(other.cook.id),
+        entries: await entryRows(otherIds),
+      });
+      const before = await otherRows();
+      expect(before.entries).toHaveLength(3);
+
+      const res = await c.edit(user, cook.id, { ...editBodyOf(cook), servings: 3 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.cook.id).toBe(cook.id);
+      expect(res.body.cook.basis).not.toEqual(cook.basis);
+      const { basis } = res.body.cook;
+      expect((await entryRows(entryIds)).map(basisOfRow)).toEqual([basis, basis, basis]);
+      expect(res.body.days.map((day: { date: string }) => day.date)).toEqual(days.map((day) => day.date));
+      expect(await otherRows()).toEqual(before);
     });
   });
 
@@ -163,6 +192,24 @@ await describeWithDb("cookEdits", (suite) => {
       expect(res.body.cook.diff.leftOut).toEqual([oil]);
       expect(res.body.cook.diff.added).toEqual([ids.at(-1)]);
     });
+  });
+
+  it("the grams of a line whose portion was removed since are the line as it is, sent back or on another day", async () => {
+    const user = await signUp(suite.client);
+    const { cook, recipe, foods, portions, entryIds } = await batch(user);
+    const gone = await d
+      .api()
+      .delete(d.v1(`/foods/${foods.egg}/portions/${portions.piece}`))
+      .set(user.auth);
+    expect(gone.status).toBe(204);
+    const [lines, servings] = [await lineRows(cook.id), await entryRows(entryIds)];
+    const body = withLine(editBodyOf(cook), recipe.lines[0]!.id, { amount: { grams: 240 } });
+
+    expect((await c.edit(user, cook.id, body)).body.outcome).toBe("unchanged");
+    expect((await c.edit(user, cook.id, { ...body, date: today() })).body.outcome).toBe("changed");
+
+    expect(await lineRows(cook.id)).toEqual(lines);
+    expect(await entryRows(entryIds)).toEqual(servings);
   });
 
   describe("lines the edit checks", () => {

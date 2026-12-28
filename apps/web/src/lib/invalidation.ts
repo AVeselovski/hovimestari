@@ -502,12 +502,12 @@ export async function afterPlanUnconfirmed(client: QueryClient, dates: readonly 
 
 /**
  * After a batch that could not confirm: no answer came, so it may have
- * landed. Also when an entry whose batch was to change has moved to another
- * batch or is gone, so its day on screen is out of date. Each day one of its servings is on is read again, with the
- * ranges, so servings that did land show with the batch's figures. The
- * recent items and the recipes are only marked stale, as after an add that
- * could not confirm. The batch keeps its id, so the same press sent again
- * writes nothing twice.
+ * landed. Also when a batch, or an entry of it, turns out to be gone or
+ * moved, so the days on screen are out of date. Each day one of its servings
+ * is on is read again, with the ranges, so servings that did land show with
+ * the batch's figures. The recent items and the recipes are only marked
+ * stale, as after an add that could not confirm. The batch keeps its id, so
+ * the same press sent again writes nothing twice.
  */
 export async function afterCookUnconfirmed(client: QueryClient, dates: readonly string[]): Promise<void> {
   await client.cancelQueries({ queryKey: queryKeys.log() });
