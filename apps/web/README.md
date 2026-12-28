@@ -163,7 +163,7 @@ src/
 │   │   ├── AmountFigures.tsx   "For this amount" and the four figures under an amount, shared with the ingredient picker and a recipe's log sheet
 │   │   ├── foodChips.ts        A food's unit chips: grams, the last amount's portion, the food's other portions
 │   │   ├── LogFooter.tsx       The pinned footer: the refusal line and Log or Add to plan
-│   │   ├── MealView.tsx        A saved meal: the log block, its figures per meal, Edit, Archive or Restore, Delete. Its star is in the sheet's header
+│   │   ├── MealView.tsx        A saved meal: the log block, its description, its figures per meal, Edit, Archive or Restore, Delete. Its star is in the sheet's header
 │   │   ├── RecipeView.tsx      A recipe in the log sheet: the log block with servings, its figures per serving, Open recipe. Its star is in the sheet's header
 │   │   ├── ArchivedMealsView.tsx  The archived meals, read when the view opens, each with Restore
 │   │   ├── useMealActions.ts   Archiving and restoring a meal, one at a time, with the failure on the status line or where the press names
@@ -175,10 +175,11 @@ src/
 │   │   ├── EstimateSheet.tsx   Add an estimate, stacked on the log sheet
 │   │   ├── mealSends.ts        A new meal pressed again after a send that could not confirm: the latest press decides
 │   │   ├── useFormFields.ts    A form's values and refusals, a change clearing its field's refusal
-│   │   └── mealForm.ts         The two sheets' fields, read with the shared schemas
+│   │   └── mealForm.ts         The two sheets' fields, read with the shared schemas, and what a meal's edit sends
 │   ├── auth/                   AuthPage, the guest frame, and the offline and server-fault pages
 │   ├── form/                   The form parts the guest pages and the sheets share:
 │   │   ├── Field.tsx           A labelled input with one line under it for its hint or its error
+│   │   ├── ProseField.tsx      A labelled text area with its line: a recipe's Method and Notes, a saved meal's description
 │   │   ├── FormError.tsx       The announced line for a refusal that belongs to no field, above a page form's button or in a sheet's footer
 │   │   ├── focus.ts            focusField(): puts focus in a field by its id
 │   │   └── issues.ts           firstIssues() and passwordFieldError(): a schema's or the server's error, per field
@@ -225,7 +226,6 @@ src/
 │   │   ├── useOtherServings.ts The other planned servings of a recipe on a batch's day and the six after, kept while a new set of days is read
 │   │   ├── RecipeEditorSheet.tsx  The editor: a new recipe, an edit or a copy, saved whole
 │   │   ├── recipeDraft.ts      The editor's draft: its lines, the figures as typed and what a save sends
-│   │   ├── ProseField.tsx      A labelled text area with its line: the editor's Method and Notes
 │   │   ├── IngredientRows.tsx  A recipe's lines, shown or pressed to change, a refused line's message under it, a batch's mark, a changed line's Reset and a left-out line
 │   │   ├── IngredientPicker.tsx  The picker stacked on the editor or the batch sheet: the food search, then a food's amount, with Copy as my food for a Fineli or Open Food Facts food
 │   │   ├── PickerAmountForm.tsx  The picker's amount view: the amount, its figures, As written and Note
