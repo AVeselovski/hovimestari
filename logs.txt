@@ -1612,3 +1612,16 @@
 [frontend-engineer DONE] (2026-12-28T19:44:29Z) a meal's description: the small findings of the browser check
 [frontend-engineer DONE] (2026-12-28T19:50:38Z) a meal's description: the final review's seven findings
 [orchestrator DONE] (2026-12-28T19:54:09Z) meal description: validator, ui-validator and reviewer passed, their findings fixed
+[architect STARTED] (2026-12-28T18:51:05Z) design: Edit batch changes the one entry it was opened from
+[architect DONE] (2026-12-28T18:52:40Z) design: Edit batch changes one entry, docs/design/batch-edit-one-entry.md
+[backend-engineer STARTED] (2026-12-28T18:53:36Z) Edit batch changes one entry, slice 1
+[backend-engineer DONE] (2026-12-28T19:16:34Z) Edit batch changes one entry, slice 1: PUT /entries/:id/cook, update_cook by entryId, docs and stamps
+[frontend-engineer STARTED] (2026-12-28T18:53:39Z) slice 2 of batch-edit-one-entry: Edit batch changes one entry, on screen
+[frontend-engineer DONE] (2026-12-28T19:19:17Z) Edit batch changes one entry on screen: 324 web suites, 3673 tests, browser check at four widths in both themes
+[backend-engineer STARTED] (2026-12-28T19:28:04Z) Edit batch server: the check's findings
+[backend-engineer DONE] (2026-12-28T19:34:10Z) Edit batch server: hints by old line ids, removed portions, update_cook replay, tests seen red, fuzz probe clean
+[frontend-engineer STARTED] (2026-12-28T19:45:56Z) Edit batch web: the check's findings
+[frontend-engineer DONE] (2026-12-28T19:46:55Z) Edit batch web: a gone entry leaves its day and Cancel closes both sheets, the counted day guarded, docs
+[backend-engineer STARTED] (2026-12-28T19:51:58Z) Edit batch: the final review's findings
+[backend-engineer DONE] (2026-12-28T19:55:22Z) Edit batch: the final review's findings fixed, tests seen red, fuzz probe clean
+[orchestrator DONE] (2026-12-28T19:57:14Z) batch edit: validator, ui-validator and reviewer passed, their findings fixed
