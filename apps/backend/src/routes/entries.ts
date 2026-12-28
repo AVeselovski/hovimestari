@@ -1,5 +1,6 @@
 import {
   AddEntryBodySchema,
+  CookEditBodySchema,
   CopyEntriesBodySchema,
   EntryPatchBodySchema,
   EntryRemoveManyBodySchema,
@@ -11,6 +12,7 @@ import { parseBody } from "../lib/parseBody.js";
 import { contextFor } from "../lib/requestContext.js";
 import { statusOf } from "../lib/writeStatus.js";
 import { authenticate } from "../middleware/authenticate.js";
+import { updateEntryCook } from "../services/writes/cookEdits.js";
 import {
   addEntry,
   copyEntries,
@@ -63,6 +65,13 @@ entriesRouter.patch("/:id", async (req, res) => {
   const patch = parseBody(EntryPatchBodySchema, req.body);
   const { value } = await updateEntry(await contextFor(req), req.params.id, patch);
   res.status(200).json(value);
+});
+
+// PUT /entries/:id/cook. The batch of this entry, whole. No other entry changes.
+entriesRouter.put("/:id/cook", async (req, res) => {
+  const body = parseBody(CookEditBodySchema, req.body);
+  const { value, outcome } = await updateEntryCook(await contextFor(req), req.params.id, body);
+  res.status(statusOf(outcome)).json(value);
 });
 
 entriesRouter.delete("/:id", async (req, res) => {

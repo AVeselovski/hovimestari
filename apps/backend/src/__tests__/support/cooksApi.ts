@@ -86,6 +86,13 @@ export function cooksApi(d: Days) {
       .put(d.v1(`/cooks/${id}`))
       .set(user.auth)
       .send(body);
+  /** Changes the batch of the entry `entryId`, and of no other entry. */
+  const editEntry = (user: ApiUser, entryId: string, body: object) =>
+    d
+      .api()
+      .put(d.v1(`/entries/${entryId}/cook`))
+      .set(user.auth)
+      .send(body);
 
   /** Logs a batch and answers the write, failing loudly on anything but 201. */
   async function created(user: ApiUser, body: object) {
@@ -94,5 +101,5 @@ export function cooksApi(d: Days) {
     return res.body;
   }
 
-  return { create, get, edit, saveAsRecipe, created };
+  return { create, get, edit, editEntry, saveAsRecipe, created };
 }

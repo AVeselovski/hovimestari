@@ -8,7 +8,7 @@ import {
   type IngredientLineDraft,
 } from "@hovimestari/types";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { cooks, foods, recipeIngredients, recipes } from "../db/schema/index.js";
+import { cooks, entries, foods, recipeIngredients, recipes } from "../db/schema/index.js";
 import type { Db, Tx } from "../db/types.js";
 import { AppError, appError } from "../lib/errors.js";
 import { isUuid } from "../lib/isUuid.js";
@@ -333,32 +333,74 @@ export async function readCookForEntry(tx: Tx, ctx: ReadContext, recipeId: strin
 }
 
 /**
- * The user's cook `cookId` held FOR NO KEY UPDATE, after its recipe FOR
- * SHARE, a hidden recipe too: a batch of a deleted recipe is still the day's
- * record. Unknown, another user's, or purged meanwhile: 404 `cook_not_found`.
+ * The user's cook `cookId` of recipe `recipeId` held FOR NO KEY UPDATE, after
+ * the recipe FOR SHARE, as every write that takes both locks them. A hidden
+ * recipe too: a batch of a deleted recipe is still the day's record. Null
+ * when either is gone. A recipe's hard delete cascades its cooks, so a recipe
+ * gone means the batch is gone.
  */
-export async function lockCookForEdit(tx: Tx, ctx: ReadContext, cookId: string): Promise<typeof cooks.$inferSelect> {
-  if (!isUuid(cookId)) throw appError("cook_not_found", 404);
-  // The batch is read twice. The recipe is locked first, as in every write
-  // that takes both, and only the batch says which recipe that is. This read
-  // takes no lock and is trusted for the recipe's id alone.
-  const [found] = await tx
-    .select({ recipeId: cooks.recipeId })
-    .from(cooks)
-    .where(and(eq(cooks.id, cookId), eq(cooks.userId, ctx.userId)));
-  if (!found) throw appError("cook_not_found", 404);
-  // A recipe's hard delete cascades its cooks, so a recipe gone means the batch is gone.
+async function holdCook(tx: Tx, ctx: ReadContext, recipeId: string, cookId: string) {
   const [recipe] = await tx
     .select({ id: recipes.id })
     .from(recipes)
-    .where(and(eq(recipes.id, found.recipeId), eq(recipes.userId, ctx.userId)))
+    .where(and(eq(recipes.id, recipeId), eq(recipes.userId, ctx.userId)))
     .for("share");
-  if (!recipe) throw appError("cook_not_found", 404);
+  if (!recipe) return null;
   const [cook] = await tx
     .select()
     .from(cooks)
     .where(and(eq(cooks.id, cookId), eq(cooks.userId, ctx.userId)))
     .for("no key update");
+  return cook ?? null;
+}
+
+/**
+ * The user's cook `cookId` held as `holdCook` holds it. Unknown, another
+ * user's, or purged meanwhile: 404 `cook_not_found`. For `PUT /cooks/:id`
+ * alone, and removed with it.
+ */
+export async function lockCookForEdit(tx: Tx, ctx: ReadContext, cookId: string): Promise<typeof cooks.$inferSelect> {
+  if (!isUuid(cookId)) throw appError("cook_not_found", 404);
+  // The batch is read twice. The recipe is locked first, and only the batch
+  // says which recipe that is. This read takes no lock and is trusted for the
+  // recipe's id alone.
+  const [found] = await tx
+    .select({ recipeId: cooks.recipeId })
+    .from(cooks)
+    .where(and(eq(cooks.id, cookId), eq(cooks.userId, ctx.userId)));
+  const cook = found ? await holdCook(tx, ctx, found.recipeId, cookId) : null;
   if (!cook) throw appError("cook_not_found", 404);
   return cook;
+}
+
+/** The recipe and the cook the user's entry `entryId` names now, read with no lock. */
+async function batchOfEntry(tx: Tx, ctx: ReadContext, entryId: string): Promise<{ recipeId: string; cookId: string }> {
+  const [entry] = await tx
+    .select({ recipeId: entries.recipeId, cookId: entries.cookId })
+    .from(entries)
+    .where(and(eq(entries.id, entryId), eq(entries.userId, ctx.userId)));
+  if (!entry) throw appError("entry_not_found", 404);
+  if (entry.recipeId === null || entry.cookId === null) throw appError("entry_kind_mismatch", 400);
+  return { recipeId: entry.recipeId, cookId: entry.cookId };
+}
+
+/**
+ * The cook the user's entry `entryId` is on, held as `holdCook` holds it.
+ * The entry says which cook that is, and another change of this entry's
+ * batch can move it to a cook of its own while this one waits. So the entry
+ * is read again, in a new statement, once the cook is held, and a cook it
+ * has left is followed by the one it names now. A cook left behind may stay
+ * held. An entry only ever moves to a cook made in that moment, so such
+ * waits run from an older cook to a newer one and never form a cycle.
+ * Unknown, another user's or removed: 404 `entry_not_found`. An entry from no
+ * batch: 400 `entry_kind_mismatch`.
+ */
+export async function lockCookOfEntry(tx: Tx, ctx: ReadContext, entryId: string): Promise<typeof cooks.$inferSelect> {
+  if (!isUuid(entryId)) throw appError("entry_not_found", 404);
+  let named = await batchOfEntry(tx, ctx, entryId);
+  for (;;) {
+    const cook = await holdCook(tx, ctx, named.recipeId, named.cookId);
+    named = await batchOfEntry(tx, ctx, entryId);
+    if (cook?.id === named.cookId) return cook;
+  }
 }

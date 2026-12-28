@@ -1,12 +1,12 @@
 import { fakeAuth } from "@/__tests__/helpers/auth";
 import { clockFrom } from "@/__tests__/helpers/clock";
 import { deferred } from "@/__tests__/helpers/queryClient";
-import { TODAY } from "@/components/day/__tests__/support";
+import { TODAY, recipeEntry } from "@/components/day/__tests__/support";
 import { useAuth, useOptionalAuth } from "@/contexts/AuthContext";
 import { getCook } from "@/lib/api/cooks";
 import { getRecipe } from "@/lib/api/recipes";
 import { readRecipeForForm } from "@/lib/recipeRead";
-import type { Cook, Recipe } from "@hovimestari/types";
+import type { Cook, Entry, Recipe } from "@hovimestari/types";
 import { act, renderHook } from "@testing-library/react";
 import { useCookSheet, type CookSheetOptions } from "../useCookSheet";
 import { cookOf, shakshuka } from "./recipeFixtures";
@@ -30,12 +30,14 @@ jest.mock("@/lib/recipeRead", () => {
 
 const actions = { logCook: jest.fn(), saveCook: jest.fn(), holding: false };
 let recipe: Recipe;
+let entry: Entry;
 let opener: HTMLButtonElement;
 
 beforeEach(() => {
   clockFrom(`${TODAY}T12:00:00Z`);
   jest.mocked(useAuth).mockReturnValue(fakeAuth("authenticated"));
   recipe = shakshuka();
+  entry = recipeEntry("Shakshuka", 1, recipe.basis, { recipe: { id: recipe.id, archived: false, deleted: false } });
   opener = document.createElement("button");
 });
 afterEach(() => jest.restoreAllMocks());
@@ -127,12 +129,13 @@ describe("useCookSheet", () => {
 
   describe("Edit batch", () => {
     const pressEdit = (hook: ReturnType<typeof mount>, cookId: string) =>
-      act(() => hook.result.current.open(opener, { recipeId: recipe.id, cookId, day: TODAY }));
+      act(() => hook.result.current.open(opener, { recipeId: recipe.id, cookId, entry, day: TODAY }));
 
     it("reads the recipe and the batch side by side, and opens once both have answered", async () => {
       const cook: Cook = cookOf(
         recipe,
         recipe.lines.map((line) => ({ line, from: line.id })),
+        { entries: [entry] },
       );
       const heldRecipe = deferred<Recipe>();
       const heldCook = deferred<Cook>();
@@ -150,7 +153,7 @@ describe("useCookSheet", () => {
       await act(async () => heldCook.resolve(cook));
       await tick();
       expect(hook.result.current.isOpen).toBe(true);
-      expect(hook.result.current.sheet?.props).toMatchObject({ cook, recipe });
+      expect(hook.result.current.sheet?.props).toMatchObject({ edit: { cook, entry }, entry: undefined, recipe });
     });
 
     it("opens nothing when the batch cannot be read, and says why to the host", async () => {

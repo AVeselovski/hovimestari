@@ -20,11 +20,12 @@ export async function getCook(id: string): Promise<Cook> {
 }
 
 /**
- * `PUT /cooks/:id`: the batch whole. Every entry from it takes the figures
- * worked out from its lines, and the answer holds the days they are on.
- * Sent again, it writes the same batch, or answers `unchanged`.
+ * `PUT /entries/:id/cook`: the batch of one entry, whole. Only that entry
+ * changes. When its batch feeds another entry, the server gives it a batch of
+ * its own, so the answer's batch may have a new id. The answer holds the
+ * entry's one day. Sent again, it answers `unchanged`.
  */
-export async function updateCook(id: string, body: CookEditBody): Promise<CookEditResult> {
-  const res = await api.put<CookEditResult>(`/cooks/${id}`, body);
+export async function updateEntryCook(entryId: string, body: CookEditBody): Promise<CookEditResult> {
+  const res = await api.put<CookEditResult>(`/entries/${entryId}/cook`, body);
   return res.data;
 }

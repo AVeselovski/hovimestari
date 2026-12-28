@@ -32,7 +32,7 @@ import type { WriteContext, WriteOutcome } from "./context.js";
 // FOR SHARE, the user's own foods among the lines FOR SHARE in id order
 // (readLineFoods), then the attached entries in id order. An edit
 // (cookEdits.ts) holds the cook FOR NO KEY UPDATE between the recipe and the
-// foods, and then every entry from it in id order. An add from a cook and a
+// foods, and writes the entry it changes last. An add from a cook and a
 // restore hold the cook FOR SHARE before they insert, so they wait for an
 // edit, or it waits for them.
 

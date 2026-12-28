@@ -53,22 +53,21 @@ export function cookEditFixture(suite: DbSuite) {
   /**
    * The Shakshuka fixture: a batch of 2 as written, one serving eaten
    * yesterday and one planned today, and a plain food entry on each day.
+   * `add` puts other servings of it on days instead.
    */
-  async function batch(user: ApiUser) {
+  async function batch(
+    user: ApiUser,
+    add: { date: string; status: "planned" | "eaten" }[] = [
+      { date: yesterday(), status: "eaten" },
+      { date: today(), status: "planned" },
+    ],
+  ) {
     const { foods, portions, body } = await shakshuka(user);
     const plain = [
       await d.added(user, d.foodBody(foods.egg, { grams: 50 }, { date: yesterday(), status: "eaten" })),
       await d.added(user, d.foodBody(foods.egg, { grams: 50 }, { date: today(), status: "planned" })),
     ];
-    const logged = await c.created(
-      user,
-      cookBody(body.id, yesterday(), asMade(body.lines), {
-        add: [
-          { date: yesterday(), status: "eaten" },
-          { date: today(), status: "planned" },
-        ],
-      }),
-    );
+    const logged = await c.created(user, cookBody(body.id, yesterday(), asMade(body.lines), { add }));
     const cook = (await c.get(user, logged.cook.id)).body;
     const entryIds = logged.entries.map((e: { id: string }) => e.id) as string[];
     return { foods, portions, recipe: body, cook, plain, entryIds };

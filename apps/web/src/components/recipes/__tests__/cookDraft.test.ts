@@ -268,22 +268,10 @@ describe("startState", () => {
 });
 
 describe("renewLineIds", () => {
-  it("gives every line a new id for a new batch", () => {
+  it("gives every line a new id", () => {
     const lines = cookLinesOf(recipe());
     const renewed = renewLineIds(lines);
     expect(renewed.some((l, i) => l.id === lines[i].id)).toBe(false);
     expect(renewed.map(({ id: _, ...rest }) => rest)).toEqual(lines.map(({ id: _, ...rest }) => rest));
-  });
-
-  it("keeps a logged batch's stored ids, and renews the rest", () => {
-    const r = recipe();
-    const cook = cookOf(
-      r,
-      r.lines.slice(1).map((line) => ({ line, from: line.id })),
-    );
-    const lines = editLinesOf(r, cook);
-    const renewed = renewLineIds(lines, cook);
-    expect(renewed.slice(1).map((l) => l.id)).toEqual(cook.lines.map((l) => l.id));
-    expect(renewed[0].id).not.toBe(lines[0].id);
   });
 });
