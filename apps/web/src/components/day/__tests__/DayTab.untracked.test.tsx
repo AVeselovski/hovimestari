@@ -15,9 +15,10 @@ import { DayHarness, FakeDays, liveToast, refused, renderDay, seededClient, serv
 import { TODAY, dayOf, foodEntry, withoutMark } from "./support";
 
 // ---------------------------------------------------------------------------
-// The untracked row on the Day tab: one press marks the shown day, whatever
-// its date, with one request and no read, and the next press puts everything
-// back. No toast stands over the row it confirms: the box and the summary say
+// Untracked day on the Day tab, a checkbox under the log: one press on the box
+// marks the shown day, whatever its date, with one request and no read, and
+// the next press puts everything back. A press on its words does nothing. No
+// toast stands over the box it confirms: the box and the summary say
 // the state. The box shows what was pressed from the press on, never the old
 // state between.
 // Where things sit on the page is measured in a real browser.
@@ -84,7 +85,7 @@ afterEach(() => jest.restoreAllMocks());
 
 const box = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "Untracked day" });
 
-const row = () => document.querySelector<HTMLElement>("[data-untracked-row]")!;
+const control = () => document.querySelector<HTMLElement>("[data-untracked-day]")!;
 const summary = () => document.querySelector<HTMLElement>("[data-day-summary]")!;
 const untrackedWords = () => within(summary()).queryAllByText("Untracked");
 const library = () => document.querySelector("[data-gap-section]");
@@ -95,7 +96,7 @@ async function show(server: FakeDays, date: string = TODAY) {
   if (date !== TODAY) mockSearch = new URLSearchParams({ date });
   serve(server);
   const view = renderDay();
-  await waitFor(() => expect(row()).not.toBeNull());
+  await waitFor(() => expect(control()).not.toBeNull());
   // The week read ahead and today's list are in, so what is read later is the press's own.
   await waitFor(() => expect(getDaySummaries).toHaveBeenCalled());
   await act(async () => {});
@@ -127,32 +128,63 @@ function slowAnswer(server: FakeDays) {
   return () => act(async () => gate.resolve());
 }
 
-describe("DayTab, the untracked row", () => {
+describe("DayTab, Untracked day under the log", () => {
   it.each([
     ["a day with entries", [foodEntry("Quark", 250)]],
     ["an empty day", []],
-  ])(
-    "closes the entries of %s, directly under them, unticked, with its one line of meaning",
-    async (_name, entries) => {
-      await show(new FakeDays(entries));
+  ])("stands under the log of %s, outside it, unticked, with its one line of meaning", async (_name, entries) => {
+    await show(new FakeDays(entries));
+    expect(box()).not.toBeChecked();
+    expect(box()).toHaveAccessibleDescription("Kept out of the week's average.");
+    expect(document.querySelectorAll("li[data-entry-id]")).toHaveLength(entries.length);
+    // Right after the log's own section, not in it, and before the library.
+    const log = document.querySelector("[data-entries-head]")!.closest("section")!;
+    expect(control().previousElementSibling).toBe(log);
+    expect(control().closest("ul, li, section")).toBeNull();
+    expect(control().parentElement!.nextElementSibling).toBe(library());
+    // Nothing of a row's form: outside the box itself, no part has a wash or a rule, in any state.
+    expect(control().querySelector("[data-row-main]")).toBeNull();
+    const parts = [control(), ...control().querySelectorAll("*")].filter((el) => !el.matches("input"));
+    const washOrRule = /(^|:)(bg-|border(-|$)|divide-)/;
+    expect(parts.flatMap((el) => [...el.classList]).filter((name) => washOrRule.test(name))).toEqual([]);
+  });
+
+  it("flips from the box and the room around it, and a press on its words does nothing", async () => {
+    const server = new FakeDays([foodEntry("Quark", 250)]);
+    await show(server);
+    for (const words of ["Untracked day", "Kept out of the week's average."]) {
+      fireEvent.click(within(control()).getByText(words));
+      await act(async () => {});
       expect(box()).not.toBeChecked();
-      expect(box()).toHaveAccessibleDescription("Kept out of the week's average.");
-      const entryRows = document.querySelectorAll("li[data-entry-id]");
-      expect(entryRows).toHaveLength(entries.length);
-      // One block with the entries, so nothing comes between them, and the library after both.
-      const block = row().parentElement!;
-      expect(block.lastElementChild).toBe(row());
-      expect(block.querySelector("[data-entries-head]")).not.toBeNull();
-      expect(block.nextElementSibling).toBe(library());
-    },
-  );
+    }
+    fireEvent.click(control());
+    await act(async () => {});
+    expect(setDaysUntracked).not.toHaveBeenCalled();
+
+    // The target around the box is its label, 44px each way.
+    const target = box().closest("label")!;
+    expect(target).toHaveClass("relative", "after:absolute", "after:size-11");
+    fireEvent.click(target);
+    expect(box()).toBeChecked();
+    await landed(true);
+    expect(jest.mocked(setDaysUntracked).mock.calls).toEqual([[[TODAY], true]]);
+  });
+
+  it("takes its name and description from its words, which a finger exploring the screen finds too", async () => {
+    await show(new FakeDays());
+    expect(box()).toHaveAccessibleName("Untracked day");
+    expect(box()).toHaveAccessibleDescription("Kept out of the week's average.");
+    for (const words of ["Untracked day", "Kept out of the week's average."]) {
+      expect(within(control()).getByText(words).closest("[aria-hidden]")).toBeNull();
+    }
+  });
 
   it("is not there before the day is", async () => {
     serve(new FakeDays());
     jest.mocked(getDay).mockReturnValue(new Promise(() => {}));
     renderDay();
     await act(async () => {});
-    expect(row()).toBeNull();
+    expect(control()).toBeNull();
   });
 
   it("reads a day without the field as not marked", async () => {
@@ -161,7 +193,7 @@ describe("DayTab, the untracked row", () => {
     // A server from before the field.
     jest.mocked(getDay).mockImplementation(async (date) => withoutMark(server.day(date)));
     renderDay();
-    await waitFor(() => expect(row()).not.toBeNull());
+    await waitFor(() => expect(control()).not.toBeNull());
     expect(box()).not.toBeChecked();
     expect(untrackedWords()).toHaveLength(0);
     expect(summary()).toHaveTextContent("1900 to 2200 kcal");
@@ -416,7 +448,7 @@ describe("DayTab, a mark that cannot be sent or does not land", () => {
   });
 });
 
-// The page keeps its place while the library under the row goes: `useScrollHold` measures the entries' column,
+// The page keeps its place while the library under the box goes: `useScrollHold` measures the entries' column,
 // from the press on, and only on the day that was pressed. The pixels are measured in a real browser.
 describe("DayTab, the page's scroll while the library goes", () => {
   it("holds from the press on, and lets go when another day is shown", async () => {
@@ -431,9 +463,9 @@ describe("DayTab, the page's scroll while the library goes", () => {
       </main>
     );
     const view = render(tab(), { wrapper: queryWrapper(seededClient()) });
-    await waitFor(() => expect(row()).not.toBeNull());
+    await waitFor(() => expect(control()).not.toBeNull());
     const content = document.querySelector<HTMLElement>("[data-scroll-hold-content]")!;
-    expect(content).toContainElement(row());
+    expect(content).toContainElement(control());
     expect(content).toContainElement(library() as HTMLElement);
     expect(content.nextElementSibling).toHaveAttribute("data-scroll-hold-reserve");
     expect(holds()).toBe(0);

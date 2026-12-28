@@ -14,7 +14,7 @@ import { DayHarness, FakeDays, liveToast, refused, renderDay, serve, toasts } fr
 import { TODAY, foodEntry } from "./support";
 
 // ---------------------------------------------------------------------------
-// How long the untracked row's failure line stands: until a mark of the same
+// How long an untracked mark's failure line stands: until a mark of the same
 // day lands. A mark of another day leaves it, because nothing else says that
 // this one was not confirmed, and it never closes another action's line.
 // ---------------------------------------------------------------------------
@@ -107,7 +107,7 @@ describe("DayTab, a failure line after a mark that lands", () => {
   it.each([
     ["a mark that got no answer", () => jest.mocked(setDaysUntracked).mockRejectedValueOnce(timeout())],
     ["a refused mark", () => jest.mocked(setDaysUntracked).mockRejectedValueOnce(refused(400, "invalid_request"))],
-  ])("the line of %s goes once a press on the row lands", async (_name, fail) => {
+  ])("the line of %s goes once a press on the box lands", async (_name, fail) => {
     const server = new FakeDays([foodEntry("Quark", 250)]);
     await show(server);
     fail();
@@ -126,7 +126,7 @@ describe("DayTab, a failure line after a mark that lands", () => {
   it("leaves another action's line alone", async () => {
     const server = new FakeDays([foodEntry("Quark", 250), foodEntry("Oats", 80, { status: "planned" })]);
     await show(server);
-    // The row's own failure is replaced by an entry's line, and that one is not the row's to close.
+    // The mark's own failure is replaced by an entry's line, and that one is not the mark's to close.
     jest.mocked(setDaysUntracked).mockRejectedValueOnce(timeout());
     fireEvent.click(box());
     await waitFor(() => expect(liveToast()).toHaveTextContent("Could not confirm."));

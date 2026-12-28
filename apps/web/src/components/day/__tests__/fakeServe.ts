@@ -41,7 +41,7 @@ import { fakeSetListLeftOut } from "./fakeLibrary";
 export function serve(server: FakeDays, { recipes = true }: { recipes?: boolean } = {}): void {
   jest.mocked(getDay).mockImplementation(async (date) => server.day(date));
   jest.mocked(getDaySummaries).mockImplementation(async (from, to) => server.range(from, to));
-  // Mocked by the suites that press the untracked row.
+  // Mocked by the suites that press Untracked day.
   if (jest.isMockFunction(setDaysUntracked)) {
     jest.mocked(setDaysUntracked).mockImplementation(async (dates, untracked) => server.setUntracked(dates, untracked));
   }
