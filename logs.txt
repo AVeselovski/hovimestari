@@ -1598,3 +1598,7 @@
 [frontend-engineer STARTED] (2026-12-27T17:17:28Z) untracked days web: a failure line is closed only by its own day
 [frontend-engineer DONE] (2026-12-27T17:19:19Z) untracked days web: a failure line is closed only by its own day
 [ui-validator DONE] (2026-12-27T17:20:54Z) untracked days, re-check without the toast against the real server: pass
+[orchestrator DONE] (2026-12-28T18:47:17Z) the approved untracked wordings in docs/requirements.md, and TODO.md follows
+[frontend-engineer STARTED] (2026-12-28T18:47:27Z) untracked day control under the log
+[frontend-engineer DONE] (2026-12-28T19:00:56Z) Untracked day stands under the log as a setting, only its box flips it
+[orchestrator DONE] (2026-12-28T19:28:34Z) Untracked day under the log: ui-validator passed, its words readable to a finger exploring the screen

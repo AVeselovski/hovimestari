@@ -34,7 +34,7 @@ import { hasGap } from "./gapLine";
 import { GapSection } from "./GapSection";
 import { LeftOutSheet } from "./LeftOutSheet";
 import { loadedNoTargets, predictedNoTargets } from "./noTargets";
-import { UntrackedRow } from "./UntrackedRow";
+import { UntrackedDay } from "./UntrackedDay";
 import { WeekSheet } from "./WeekSheet";
 
 // ---------------------------------------------------------------------------
@@ -82,10 +82,10 @@ import { WeekSheet } from "./WeekSheet";
 // Back from a recipe that an entry's Open recipe opened, the day shows where
 // it was scrolled, with focus on that entry's row (lib/recipeNav.ts).
 //
-// The row that marks the day untracked (`UntrackedRow`) closes the entries on
-// every loaded day.
+// The checkbox that marks the day untracked (`UntrackedDay`) stands under the
+// entries on every loaded day, closer to them than to what follows.
 //
-// "From your library" (`GapSection`) follows that row on today and later days
+// "From your library" (`GapSection`) follows it on today and later days
 // with targets that are not untracked, in the entries' column from `lg`. A
 // row's body opens the log sheet on its item, its Fill days opens the fill
 // sheet on the day and the six after it, and its Filter opens the sheet that
@@ -233,11 +233,11 @@ export function DayTab(): ReactElement {
 
   const actions = useEntryActions(date);
 
-  // Marking a day untracked takes "From your library" away under the row, which can be most of the page: a page
-  // scrolled down would be pulled back, and the row would slide from under the thumb. From the press on, and while
+  // Marking a day untracked takes "From your library" away under the box, which can be most of the page: a page
+  // scrolled down would be pulled back, and the box would slide from under the thumb. From the press on, and while
   // that day is shown, the page keeps what was in view as blank room at its end instead (`useScrollHold`).
   const [heldOn, setHeldOn] = useState<string | null>(null);
-  // Another day lets go for good: coming back to the date holds nothing until the row is pressed again.
+  // Another day lets go for good: coming back to the date holds nothing until the box is pressed again.
   if (heldOn !== null && heldOn !== date) setHeldOn(null);
   const holdPage = useScrollHold(heldOn !== null && heldOn === date);
   const reserveRef = useCallback((el: HTMLElement | null) => holdPage(el?.closest("main") ?? null), [holdPage]);
@@ -328,7 +328,7 @@ export function DayTab(): ReactElement {
         </div>
         <div data-day-entries-column="">
           <div data-scroll-hold-content="" className="flex flex-col gap-8">
-            <div>
+            <div className="flex flex-col gap-6">
               <EntryList
                 entries={day?.entries ?? null}
                 when={when}
@@ -339,7 +339,7 @@ export function DayTab(): ReactElement {
                 }}
               />
               {day !== null && (
-                <UntrackedRow
+                <UntrackedDay
                   // The state being set, over the day's own. By truthiness: a day without the field is not marked.
                   untracked={actions.settingUntracked.get(day.date) ?? Boolean(day.untracked)}
                   onChange={(untracked) => {

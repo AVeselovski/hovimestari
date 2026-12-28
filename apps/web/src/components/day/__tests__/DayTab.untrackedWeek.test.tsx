@@ -134,6 +134,6 @@ it("a mark and an entry write out together end as the server has them, when the 
   await waitFor(() => expect(client.getQueryData(queryKeys.day(TODAY))).toEqual(server.day(TODAY)));
   await waitFor(() => expect(client.getQueryData(queryKeys.dayRange(...WEEK))).toEqual(server.range(...WEEK)));
   expect(server.day(TODAY)).toMatchObject({ untracked: true, entries: [{ status: "eaten" }, { status: "eaten" }] });
-  expect(document.querySelector<HTMLInputElement>("[data-untracked-row] input")!.checked).toBe(true);
+  expect(document.querySelector<HTMLInputElement>("[data-untracked-day] input")!.checked).toBe(true);
   expect(jest.mocked(getDay).mock.calls.filter(([date]) => date === TODAY)).toHaveLength(reads + 1);
 });

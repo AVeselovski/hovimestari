@@ -55,11 +55,11 @@ There is no shared space between users and no administrator role in the app.
 - **FR-DAY-01**: The system shall keep one day per calendar date per user, holding a list of entries.
 - **FR-DAY-02**: The system shall support four kinds of entry: a food with a weight in grams, a recipe with a number of servings, a saved meal with a count, and an estimate with a name and typed-in figures.
 - **FR-DAY-03**: The system shall show for each day two totals of energy, protein, carbohydrates and fat: what has been eaten, and what the day comes to if everything planned is eaten too.
-- **FR-DAY-04**: The system shall show for each day where both totals stand against the calorie range and the protein range, as figures and as a visual gauge that tells eaten from planned.
+- **FR-DAY-04**: The system shall show for each day where both totals stand against the calorie range and the protein range, as figures and as a visual gauge that tells eaten from planned. An untracked day shows both totals with no position.
 - **FR-DAY-05**: The system shall let a user add, edit, move to another day, copy to another day and remove an entry.
 - **FR-DAY-06**: The system shall accept entries on any date, past or future.
 - **FR-DAY-07**: The system shall keep the totals of a past day unchanged when a food, recipe or saved meal used on it is later edited or deleted.
-- **FR-DAY-08**: The system shall show a week at a glance, with each day's totals against the targets.
+- **FR-DAY-08**: The system shall show a week at a glance, with each day's totals against the targets. It shall show which days are untracked.
 - **FR-DAY-09**: The system shall compute every figure it shows from stored food values. The only figures typed in are a saved meal's and an estimate's totals and a user's own food's values per 100 g.
 - **FR-DAY-10**: The system shall give every entry one of two states, planned or eaten. An entry added through quick logging is eaten. An entry added to a plan is planned.
 - **FR-DAY-11**: The system shall let a user mark a planned entry as eaten in one tap, and mark everything planned on a day as eaten in one action.
@@ -67,6 +67,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-DAY-13**: The system shall leave a planned entry planned until the user marks it eaten or removes it, and shall show on a past day which entries were never marked.
 - **FR-DAY-14**: The system shall let a user add an estimate for a meal whose contents are unknown, such as a restaurant dinner, with a name, the four figures and an optional note, without saving it to any library.
 - **FR-DAY-15**: The system shall mark an estimate as an estimate wherever it appears, and shall show on a day's totals that they include one.
+- **FR-DAY-17**: The system shall let a user mark any day as untracked, and take the mark off again. An untracked day keeps its entries and shows both totals, with no position against the targets and no gap, and counts in no average. The system shall never mark a day as untracked by itself, nor suggest it.
 
 ### 3.4 Quick logging
 
@@ -114,14 +115,14 @@ There is no shared space between users and no administrator role in the app.
 
 ### 3.8 The gap and suggestions
 
-- **FR-GAP-01**: The system shall show for a day the gap after everything eaten and planned: the protein still needed to reach the floor, and the calories left before the lower and the upper bound of the range.
+- **FR-GAP-01**: The system shall show for a day the gap after everything eaten and planned: the protein still needed to reach the floor, and the calories left before the lower and the upper bound of the range. An untracked day has no gap.
 - **FR-GAP-02**: The system shall show, on any day that has a gap, a list of recipes, saved meals and the favourite foods the user has eaten, from the user's own library and less what the user left out, ranked by how well adding them closes it, without the user asking.
 - **FR-GAP-03**: The system shall never suggest something that takes the day above the upper calorie bound, unless the user asks to see those too.
 - **FR-GAP-04**: The system shall show for each suggestion the amount it proposes and what the day's totals would become.
 - **FR-GAP-05**: The system shall let a user add a suggestion to the day's plan in one tap, change its amount first, or ignore it.
 - **FR-GAP-06**: The system shall rank and fill by a fixed rule that the app documents, with no model. Among items that fit equally well it prefers the one used least recently, so the plan varies.
 - **FR-GAP-07**: The system shall treat an empty day and a day with entries the same way, so that planning from zero and planning around fixed meals are the same action.
-- **FR-GAP-08**: The system shall offer a separate action that fills the days the user selects: for each selected day it proposes a set of planned entries from the user's library that closes that day's gap, leaving every existing entry in place.
+- **FR-GAP-08**: The system shall offer a separate action that fills the days the user selects: for each selected day it proposes a set of planned entries from the user's library that closes that day's gap, leaving every existing entry in place. An untracked day cannot be selected.
 - **FR-GAP-09**: The system shall show a proposed fill before it is applied, and let the user accept it, swap any one item for an alternative, remove an item, or ask for a different proposal.
 - **FR-GAP-10**: The system shall, when it proposes a recipe on more than one of the selected days, say so plainly, so that the user can decline the repeat.
 - **FR-GAP-11**: The system shall say plainly when the user's library cannot close a day's gap, and propose the closest it can.
@@ -146,8 +147,8 @@ There is no shared space between users and no administrator role in the app.
 - **FR-AI-03**: The system shall show a key once, at creation, and store only a hash of it.
 - **FR-AI-04**: The system shall list a user's connections with their name, access, expiry and last use, and let the user revoke one at once.
 - **FR-AI-05**: The system shall limit how many live keys a user can hold.
-- **FR-AI-06**: The system shall expose to a connected assistant, over the Model Context Protocol, the user's targets, days with totals and gaps, the food catalogue search, saved meals, recipes and grocery list.
-- **FR-AI-07**: The system shall let an assistant with a writing key add foods of the user's own, create and edit saved meals and recipes, add, change, move and remove entries of every kind on days, as planned or as eaten, log a recipe as made, mark entries eaten, and change the user's targets.
+- **FR-AI-06**: The system shall expose to a connected assistant, over the Model Context Protocol, the user's targets, days with totals and gaps and whether they are untracked, the food catalogue search, saved meals, recipes and grocery list.
+- **FR-AI-07**: The system shall let an assistant with a writing key add foods of the user's own, create and edit saved meals and recipes, add, change, move and remove entries of every kind on days, as planned or as eaten, log a recipe as made, mark entries eaten, and change the user's targets, and mark days as untracked and take the mark off.
 - **FR-AI-08**: The system shall hold an assistant to the same rules as the app's own screens. A recipe from an assistant needs every ingredient pointed at a food or marked as not counted, and the app computes its figures.
 - **FR-AI-09**: The system shall keep the account and the connections out of an assistant's reach.
 - **FR-AI-10**: The system shall record every change an assistant makes, with the connection's name and the time, and show the record to the user.

@@ -56,7 +56,7 @@ src/
 │   │   ├── WeekAverageRow.tsx  The week's average day: its figures, its spoken counts and its gauges, its label out of flow
 │   │   ├── weekCells.ts        What the day rows and the average row share: columns, gaps, figure type, position words, the week's kind
 │   │   ├── EntryList.tsx       "Entries", Mark all eaten and Copy, the rows and the empty line
-│   │   ├── UntrackedRow.tsx    The checkbox row that closes the entries and marks the day untracked
+│   │   ├── UntrackedDay.tsx    The checkbox under the log that marks the day untracked
 │   │   ├── EntryRow.tsx        One entry: its state mark and the button that opens the entry sheet
 │   │   ├── entryMeta.tsx       An entry's amount line, shared by its row and the copy sheet
 │   │   ├── StateMark.tsx       The 44px state mark: the circle that marks eaten, the check that marks planned, the dashed circle

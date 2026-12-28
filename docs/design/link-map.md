@@ -93,7 +93,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the gauge's drawing, band, ticks, end-cap                        | `app/day.md#the-gauge`                                                  | `### The gauge`                                  |
 | the week sheet, the Week button                                  | `app/day.md#the-week`                                                   | `### The week`                                   |
 | entry rows, mark eaten, Mark all eaten                           | `app/day.md#the-entries`                                                | `### The entries`                                |
-| marking a day untracked on screen                                | `app/day.md#the-untracked-row`                                          | `### The untracked row`                          |
+| marking a day untracked on screen                                | `app/day.md#untracked-day`                                              | `### Untracked day`                              |
 | From your library, the gap on the Day tab, its +                 | `app/day.md#from-your-library`                                          | `### From your library`                          |
 | the list's filter sheet, What to list, Filter on the Day tab     | `app/day.md#the-lists-filter-sheet`                                     | `### The list's filter sheet`                    |
 | entry sheet                                                      | `app/day.md#the-entry-sheet`                                            | `### The entry sheet`                            |
