@@ -12,22 +12,22 @@ Requested by: Artur, 2026-12-27: "We need a possibility to mark days "untracked/
 
 ## 0. Product decisions the owner may want to shelve
 
-| #   | Fork                                                                         | Recommendation, and why                                                                                                                                                                                                           | If the other way                                                                                                          |
-| --- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 0.1 | The word: "Untracked" or "Uncounted"                                         | **Untracked.** It states what the person did. "Uncounted" collides with "not counted", which recipe lines such as salt already carry, and with the days an average counts                                                         | Copy, one field name, one tool name. After release the field name costs a compatibility step, so veto the word early      |
-| 0.2 | What an untracked day still shows against the targets                        | **Nothing.** The sums stay. Range, gauge, distances, gap, "From your library" and Fill days stand down. A distance from half a day's figures is the wrong reading he describes, in another place                                  | Keep them all: drop the `untracked` branch from `summarizeDay`, `MacroBlock` and `WeekRow`. The average rule stands alone |
-| 0.3 | Whether the rule differs for today and later days                            | **No.** One rule, so midnight changes nothing on the day. Marking today is saying "I stop tracking today"                                                                                                                         | One condition on `relation` in `summarizeDay`, plus a second wording in the docs and the app rules                        |
-| 0.4 | Whether an untracked day counts in the Planned average                       | **No**, in neither reading. A half-planned day pulls Planned down the same way                                                                                                                                                    | One filter in `averageOfDays`                                                                                             |
-| 0.5 | Where it is marked                                                           | **A checkbox row on the Day tab, right under the entries.** One place, on every date, empty days included. Section f says why not the header, the Entries row or the summary                                                      | Any other place is a move of one component                                                                                |
-| 0.6 | Marking several days from the week sheet                                     | **Later.** The week sheet shows the mark now. Its rows are whole-row buttons that open the day, so marking there needs an edit mode. Several days in a row are the date arrows and one tap each, or one sentence to the assistant | A slice of its own. The API already takes several dates                                                                   |
-| 0.7 | Whether the app suggests marking a sparse day                                | **Never.** That would be the app judging a day                                                                                                                                                                                    | None planned                                                                                                              |
-| 0.8 | File separately: "No entries" across the average row means "nothing counted" | **Fixed where this change makes it false** (untracked days that hold entries): the row says "No days counted". The other cases stay as `TODO.md` describes them                                                                   | Drop the new line, and the row says "No entries" over days that have some                                                 |
+| #   | Fork                                                                         | Recommendation, and why                                                                                                                                                                                                                                   | If the other way                                                                                                          |
+| --- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 0.1 | The word: "Untracked" or "Uncounted"                                         | **Untracked.** It states what the person did. "Uncounted" collides with "not counted", which recipe lines such as salt already carry, and with the days an average counts                                                                                 | Copy, one field name, one tool name. After release the field name costs a compatibility step, so veto the word early      |
+| 0.2 | What an untracked day still shows against the targets                        | **Nothing.** The sums stay. Range, gauge, distances, gap, "From your library" and Fill days stand down. A distance from half a day's figures is the wrong reading he describes, in another place                                                          | Keep them all: drop the `untracked` branch from `summarizeDay`, `MacroBlock` and `WeekRow`. The average rule stands alone |
+| 0.3 | Whether the rule differs for today and later days                            | **No.** One rule, so midnight changes nothing on the day. Marking today is saying "I stop tracking today"                                                                                                                                                 | One condition on `relation` in `summarizeDay`, plus a second wording in the docs and the app rules                        |
+| 0.4 | Whether an untracked day counts in the Planned average                       | **No**, in neither reading. A half-planned day pulls Planned down the same way                                                                                                                                                                            | One filter in `averageOfDays`                                                                                             |
+| 0.5 | Where it is marked                                                           | **A checkbox on the Day tab, under the log and apart from it.** One place, on every date, empty days included. Section f says why not the header, the Entries row or the summary                                                                          | Any other place is a move of one component                                                                                |
+| 0.6 | Marking several days from the week sheet                                     | **No**, by Artur's word of 2026-12-28. The week sheet shows the mark. Its rows are whole-row buttons that open the day, so marking there needs an edit mode. Several days in a row are the date arrows and one tap each, or one sentence to the assistant | A slice of its own. The API already takes several dates                                                                   |
+| 0.7 | Whether the app suggests marking a sparse day                                | **Never.** That would be the app judging a day                                                                                                                                                                                                            | None planned                                                                                                              |
+| 0.8 | File separately: "No entries" across the average row means "nothing counted" | **Fixed where this change makes it false** (untracked days that hold entries): the row says "No days counted". The other cases stay as `TODO.md` describes them                                                                                           | Drop the new line, and the row says "No entries" over days that have some                                                 |
 
 ## 1. Requirements validation
 
 **Verdict: aligned, with additions.** No requirement forbids it, and it serves the overview's promise that figures are the person's own. NFR-ADV-01 (no advice) holds: the mark is the person's statement and the app never makes or prompts it. NFR-AI-02 and NFR-AI-03 hold: the assistant calls the same services, and its tool ships in the same change.
 
-Proposed wordings, for Artur to approve. They go into `TODO.md` as one item, verbatim. Until then the build follows them.
+Wordings, approved by Artur on 2026-12-28. They stand in `docs/requirements.md`, except the sentence on FR-DAY-16, which waits in `TODO.md` with the rest of that wording.
 
 - **FR-DAY-17**, new: "The system shall let a user mark any day as untracked, and take the mark off again. An untracked day keeps its entries and shows both totals, with no position against the targets and no gap, and counts in no average. The system shall never mark a day as untracked by itself, nor suggest it."
 - **FR-DAY-04**, one sentence added to the wording that waits in `TODO.md`: "An untracked day shows both totals with no position."
@@ -56,7 +56,7 @@ A new table holds one row per user and date. Every day the API answers carries `
 | `services/writes/untrackedDays.ts`, `services/writes/recorded/untrackedDays.ts` (new)       | `setDaysUntracked`, and the recorded form with its replay                                    |
 | `routes/days.ts`                                                                            | `PUT /days/untracked`                                                                        |
 | `mcp/tools/writes/days.ts` (new), `mcp/appRules.ts`, four read tool descriptions            | `set_days_untracked`, and the rules                                                          |
-| `components/day/UntrackedRow.tsx` (new)                                                     | The checkbox row                                                                             |
+| `components/day/UntrackedDay.tsx` (new)                                                     | The checkbox                                                                                 |
 | `DaySummary.tsx`, `WeekTable.tsx`, `WeekAverageRow.tsx`, `FillDays.tsx`, `FillProposal.tsx` | How an untracked day reads                                                                   |
 | `hooks/useUntrackedAction.ts` (new), `lib/api/days.ts`, `lib/invalidation.ts`               | The write, its failure line, the cache                                                       |
 | `settings/_components/changeText.ts`                                                        | The Activity line                                                                            |
@@ -184,28 +184,33 @@ The same mark again changes nothing and answers 200 with `changedDates: []`. Eve
 
 ## f) Frontend architecture
 
-### Marking: `UntrackedRow`
+### Marking: `UntrackedDay`
 
-It mounts once, in `DayTab`'s entries column (`flex flex-col gap-8`), between `EntryList` and `GapSection`, whenever `day !== null`. It uses the shared `Checkbox` with `children`:
+**Changed 2026-12-28, after the owner used it.** It shipped as `UntrackedRow`, a full-width row in the entries' own form with the whole row as its target, and it read as a log item: it washed under the pointer and flipped from a press on its words. It is now `UntrackedDay`, a setting under the log, and only the box flips it.
+
+It mounts once, in `DayTab`'s entries column, in one block with `EntryList` (`gap-6`), 32px over `GapSection`, whenever `day !== null`:
 
 ```tsx
-<div data-untracked-row="" className={`${rowList} ${listRow} -mt-px border-y border-rule`}>
-  <Checkbox checked={…} onChange={…} aria-labelledby={nameId} aria-describedby={hintId} rowMain className={dayUntrackedRow}>
-    <span className="min-w-0 flex-1">
-      <span id={nameId} className="block text-base text-ink">Untracked day</span>
-      <span id={hintId} className="block text-sm text-ink-muted">Kept out of the week's average.</span>
-    </span>
-  </Checkbox>
+<div data-untracked-day="" className="flex items-start gap-3 text-sm">
+  <label className={`${touchHitArea} flex shrink-0 cursor-pointer`}>
+    <Checkbox checked={…} onChange={…} aria-labelledby={nameId} aria-describedby={hintId} className="flex" />
+  </label>
+  <div className="min-w-0">
+    <p id={nameId} className="font-semibold text-ink">Untracked day</p>
+    <p id={hintId} className="text-ink-muted">Kept out of the week's average.</p>
+  </div>
 </div>
 ```
 
-- **It is a row of the entries' own form.** It sits in one block with `EntryList`, with no gap: its top rule lies over the last entry's (`-mt-px`), the box is centred under their marks and the words start on the line of their names. A bare checkbox 32px under the list read as a loose form field.
-- **The whole row is the target**, 66px tall with its two rules. The hint stays on one line at 320.
+- **Nothing of an entry's form.** The box is on the column's text edge, not under the marks. The words are 14px with a semibold name, not the entries' 16px. No rules, no wash. 24px over it and 32px under it tie it to the log without joining it.
+- **Weighed in the browser and left out:** the name at 16px (still an entry's type), and the words at the start with the box at the column's end, a settings row. At 1280 that put the box 470px from words that do not press it, and on a phone in the column of the entries' figures.
+- **Only the box is the target**, 44 by 44px, ending where the words start.
+- **The words are the box's name and description, and stay plain text a screen reader can reach.** Hidden, they were heard once each, but a finger exploring the screen with VoiceOver found nothing on about 200 px of visible words.
 - **It reads as a setting, not a warning:** ink label, muted hint, the accent only on a ticked box. The label and hint are the same in both states, so nothing resizes.
-- **Why here.** The header is full at 320 (launcher and Week). The Entries row has no room beside Mark all eaten and Copy, and those hide on an empty day. A row in the summary would push the entries down on every day, for a rare act. Under "From your library" it would jump when that section leaves. An untracked day holds few entries, so the row sits in thumb reach.
+- **Why here.** The header is full at 320 (launcher and Week). The Entries row has no room beside Mark all eaten and Copy, and those hide on an empty day. A row in the summary would push the entries down on every day, for a rare act. Under "From your library" it would jump when that section leaves. An untracked day holds few entries, so the box sits in thumb reach.
 - **While sending** it is not dimmed and not `disabled`, so focus stays: a second press is ignored. While `actions.holding` a press does nothing, as with the marks.
 - **From the keyboard**, focus stays on the box through the press and the answer.
-- **A mark that lands shows no toast.** On a phone with a home indicator the toast lies over the row it confirms, and over the next day's row, so marking a holiday week with the date arrows failed: the tap landed on the toast. The box is in place, shows its state and is its own undo, and a screen reader hears its change. A failure still shows its toast, and `toast.show` answers a function that closes that one, which the next mark of the same day that lands calls.
+- **A mark that lands shows no toast.** On a phone with a home indicator the toast lies over the control it confirms, and over the next day's, so marking a holiday week with the date arrows failed: the tap landed on the toast. The box is in place, shows its state and is its own undo, and a screen reader hears its change. A failure still shows its toast, and `toast.show` answers a function that closes that one, which the next mark of the same day that lands calls.
 - **The page holds its place.** Marking takes "From your library" away, which can be most of the page, and a page scrolled down would be pulled back under the thumb. `DayTab` runs `useScrollHold` on `<main>` from the press until another day is shown, measuring the entries' column, with a blank reserve at the column's end. Coming back to the day holds nothing until the next press.
 
 ### Reading: the Day tab's summary
@@ -271,8 +276,8 @@ export async function afterDaysMarked(client: QueryClient, days: readonly Day[],
 
 ### What must hold between states
 
-1. Ticking and unticking moves nothing above the row: the row's own top, the summary's height and every entry's top are equal to the pixel, on past, today and future, with targets and without, at 320, 390 and 1280.
-2. Only what is under the row comes and goes, and the page does not scroll.
+1. Ticking and unticking moves nothing in or above the control: its own top, the summary's height and every entry's top are equal to the pixel, on past, today and future, with targets and without, at 320, 390 and 1280.
+2. Only what is under it comes and goes, and the page does not scroll.
 3. The box never flickers back: pressed, sending and stored show the same state.
 4. A week row's height and every column's x are the same tracked and untracked, and the average row's top does not move.
 5. The press that takes the mark off puts back exactly the day, week and average that were there before.
@@ -364,18 +369,18 @@ Two pinned phrases change with the rule they pin: the opening list in `WRITE_RUL
 
 ## i) Docs
 
-| Doc                                                                        | Change                                                                                                                                                     |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/features/days.md`                                                    | New `### An untracked day` after "Where a day stands", the rule's one home. "Where a day stands", "The week's average", Reads, API and Data link to it     |
-| `docs/features/the-gap.md`                                                 | What the gap is, Filling days, API: an untracked day has none                                                                                              |
-| `docs/features/connected-ai.md`                                            | The tool, the counts of tools, the action                                                                                                                  |
-| `docs/app/day.md`                                                          | New `### The untracked row`. The summary, the week, the fill sheet, Without a connection, Layout                                                           |
-| `docs/app/settings.md`                                                     | The Activity line                                                                                                                                          |
-| `docs/features.md`                                                         | The Days and Connected AI lines                                                                                                                            |
-| `docs/design/link-map.md`                                                  | "untracked day, left out of the average" to `features/days.md#an-untracked-day`, and "marking a day untracked on screen" to `app/day.md#the-untracked-row` |
-| `apps/backend/README.md`, `apps/web/README.md`, `packages/types/README.md` | New files, the migrations, the shapes                                                                                                                      |
-| `docs/setup/move-your-data.md`                                             | 33 lines                                                                                                                                                   |
-| `TODO.md`                                                                  | The wordings of section 1 (Artur). Marking from the week sheet (Artur, after use). The nearly full `WRITE_RULES` (known gap)                               |
+| Doc                                                                        | Change                                                                                                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/features/days.md`                                                    | New `### An untracked day` after "Where a day stands", the rule's one home. "Where a day stands", "The week's average", Reads, API and Data link to it |
+| `docs/features/the-gap.md`                                                 | What the gap is, Filling days, API: an untracked day has none                                                                                          |
+| `docs/features/connected-ai.md`                                            | The tool, the counts of tools, the action                                                                                                              |
+| `docs/app/day.md`                                                          | New `### Untracked day`. The summary, the week, the fill sheet, Without a connection, Layout                                                           |
+| `docs/app/settings.md`                                                     | The Activity line                                                                                                                                      |
+| `docs/features.md`                                                         | The Days and Connected AI lines                                                                                                                        |
+| `docs/design/link-map.md`                                                  | "untracked day, left out of the average" to `features/days.md#an-untracked-day`, and "marking a day untracked on screen" to `app/day.md#untracked-day` |
+| `apps/backend/README.md`, `apps/web/README.md`, `packages/types/README.md` | New files, the migrations, the shapes                                                                                                                  |
+| `docs/setup/move-your-data.md`                                             | 33 lines                                                                                                                                               |
+| `TODO.md`                                                                  | The approved sentence on FR-DAY-16, with that wording. The nearly full `WRITE_RULES` (known gap)                                                       |
 
 Every changed feature doc is re-stamped in `APP_RULES_SOURCES` once, last.
 
@@ -404,7 +409,7 @@ In order: migrations 0021 and 0022 with the table lists (`db:generate` leaves no
 
 **Slice 2, web** (`frontend-engineer`), in parallel, on Slice 0's shapes and the fakes.
 
-In order: the write, the hook and the cache helper, `UntrackedRow` and the summary, the week, the average row and Fill days, the page docs.
+In order: the write, the hook and the cache helper, `UntrackedDay` and the summary, the week, the average row and Fill days, the page docs.
 
 - The six properties of "What must hold between states". 1, 2 and 4 are measured in a real browser, in both themes.
 - Marking makes one request and, with the week sheet closed, no read. The cached week and its average equal the server's answer for the same week.
@@ -419,7 +424,7 @@ Then `validator` after each slice, `ui-validator` for slice 2 against slice 1's 
 - The word is Untracked.
 - No range, gauge, distance, gap or suggestions on an untracked day, whatever its date, and out of both averages.
 - Marked by a checkbox under the entries. The week sheet shows the mark and does not set it.
-- One tap, no confirmation, and no toast when it lands. This was "with Undo in the toast" until the browser check: on an iPhone the toast covered the row it confirmed and the next day's row. The box is its own undo. The app never marks, unmarks or suggests it. An assistant marks only when asked.
+- One tap, no confirmation, and no toast when it lands. This was "with Undo in the toast" until the browser check: on an iPhone the toast covered the control it confirmed and the next day's. The box is its own undo. The app never marks, unmarks or suggests it. An assistant marks only when asked.
 - Any date can be marked, up to 42 in one request.
 - An untracked day's entries still feed recent items, the order of suggestions and the grocery list.
 - The average row says "No days counted" when only untracked days hold entries. The caps on the rule texts stay.
