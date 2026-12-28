@@ -95,6 +95,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-MEAL-04**: The system shall let a user tag a saved meal with where it comes from, such as a delivery service, and filter by that tag.
 - **FR-MEAL-05**: The system shall let a user mark a saved meal as a favourite, and shall list favourite meals first where saved meals are offered for logging.
 - **FR-MEAL-06**: The system shall let a user narrow their saved meals to favourites, to one source, and to figures per meal within bounds, and sort them by name, by protein per meal or by calories per meal.
+- **FR-MEAL-07**: The system shall let a user give a saved meal an optional description.
 
 ### 3.7 Recipes
 
