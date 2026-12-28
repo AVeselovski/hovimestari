@@ -97,7 +97,19 @@ export const AssistantEntryLineSchema = z.object({
 
 /** One field a change set, from its value before to its value after. */
 export const AssistantFieldChangeSchema = z.object({
-  field: z.enum(["date", "status", "amount", "name", "figures", "note", "per100g", "barcode", "grams", "source"]),
+  field: z.enum([
+    "date",
+    "status",
+    "amount",
+    "name",
+    "figures",
+    "note",
+    "per100g",
+    "barcode",
+    "grams",
+    "source",
+    "description",
+  ]),
   from: z.unknown(),
   to: z.unknown(),
 });

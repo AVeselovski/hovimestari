@@ -13,7 +13,9 @@ import { groceryWrite } from "./groceryLeg.js";
 // and leave two record rows, the food's and the entry's. The three changes
 // must read back through GET /connections/:id/changes, two a page, and as
 // the connection's count in GET /connections. Last, an item added to the
-// grocery list through add_grocery_item (groceryLeg.ts). Between them, two
+// grocery list through add_grocery_item (groceryLeg.ts). Between them, a
+// meal saved with a description through create_saved_meal keeps it through
+// an edit that leaves it out, by update_saved_meal and on screen. Two
 // foods planned on tomorrow through plan_entries must give the entries and
 // the day POST /entries/plan gives, in the order sent, and one record row
 // that a retry does not repeat. And today marked untracked through
@@ -120,6 +122,7 @@ export async function writeLeg(s: SmokeSession, foodId: string, today: string): 
     const listed = (await s.rest("GET", "/connections")).connections.find((c: Json) => c.id === id);
     same("GET /connections counts the changes", listed?.changeCount, 3);
 
+    await mealLeg(s, client);
     await planLeg(s, client, [foodId, made.food.id], today);
     await untrackedLeg(s, client, today);
     await groceryWrite(client, s.callOn, s.rest, s.recordRows);
@@ -127,6 +130,28 @@ export async function writeLeg(s: SmokeSession, foodId: string, today: string): 
     await client.close();
   }
   return created.connection.id as string;
+}
+
+/** A meal's description through create_saved_meal and update_saved_meal, against GET /saved-meals/:id and the record. */
+async function mealLeg(s: SmokeSession, client: Client): Promise<void> {
+  const requestKey = () => `smoke_${randomBytes(9).toString("base64url")}`;
+  const meal = { name: "Smoke bowl", figures: { energyKcal: 640, proteinG: 42, carbsG: 60, fatG: 20 } };
+  const description = "Rice.\nKimchi.";
+  const before = (await s.recordRows()).length;
+  const made = await s.callOn(client, "create_saved_meal", { requestKey: requestKey(), ...meal, description });
+  const savedMealId = made.meal.id as string;
+  same("create_saved_meal keeps the description", made.meal.description, description);
+  same("create_saved_meal meal = GET /saved-meals/:id", made.meal, await s.rest("GET", `/saved-meals/${savedMealId}`));
+  const args = { savedMealId, ...meal, name: "Smoke bowl 2" };
+  const renamed = await s.callOn(client, "update_saved_meal", { requestKey: requestKey(), ...args });
+  same("update_saved_meal without a description keeps it", renamed.meal.description, description);
+  const old = await s.rest("PUT", `/saved-meals/${savedMealId}`, { ...meal, source: null });
+  same("PUT /saved-meals/:id without a description keeps it", old.description, description);
+  same("two record rows for the meal, none for the screen", (await s.recordRows()).slice(before), [
+    { action: "saved_meal.created", entityIds: [savedMealId] },
+    { action: "saved_meal.changed", entityIds: [savedMealId] },
+  ]);
+  await s.rest("DELETE", `/saved-meals/${savedMealId}`);
 }
 
 /** plan_entries against POST /entries/plan, the record and a retry. */

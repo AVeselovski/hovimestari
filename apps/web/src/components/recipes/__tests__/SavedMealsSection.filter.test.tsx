@@ -414,3 +414,17 @@ describe("A star pressed with Favourites on", () => {
     await waitFor(() => expect(names()).toEqual(["Shake"]));
   });
 });
+
+describe("A meal's description in the Library", () => {
+  it("shows in no row and is found by no search, and is read in the edit form the row opens", async () => {
+    server.meals.get(idOf("Chicken bowl"))!.description = "Zucchini\nand rice";
+    await renderLoaded();
+    expect(document.querySelector('[data-list="recipes-meals"]')).not.toHaveTextContent("Zucchini");
+    const sheet = await openMeal("Chicken bowl");
+    expect(within(sheet).getByLabelText("Description (optional)")).toHaveValue("Zucchini\nand rice");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.change(searchField(), { target: { value: "zucchini" } });
+    await waitFor(() => expect(names()).toEqual([]));
+  });
+});

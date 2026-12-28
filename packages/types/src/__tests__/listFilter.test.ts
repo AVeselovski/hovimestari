@@ -22,6 +22,7 @@ const meal = (name: string, over: Partial<SavedMeal> = {}): SavedMeal => {
     id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
     name,
     source: null,
+    description: null,
     figures: { energyKcal: 500, proteinG: 30, carbsG: 40, fatG: 15 },
     archived: false,
     favourite: false,

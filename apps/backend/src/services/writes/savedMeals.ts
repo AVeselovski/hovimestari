@@ -18,6 +18,7 @@ import { addEntry } from "./entries.js";
 // owner's deletion took answers 404 `saved_meal_not_found` like any other
 // missing meal.
 
+/** Every column an edit sets but the description, which an edit may leave out. */
 const columnsOf = (body: SavedMealEditBody) => ({
   name: body.name,
   source: body.source,
@@ -39,7 +40,14 @@ export async function createSavedMeal(ctx: WriteContext, body: SavedMealBody): P
       return (
         tx
           .insert(savedMeals)
-          .values({ id: body.id, userId: ctx.userId, ...columnsOf(body), createdAt: ctx.now, updatedAt: ctx.now })
+          .values({
+            id: body.id,
+            userId: ctx.userId,
+            ...columnsOf(body),
+            description: body.description,
+            createdAt: ctx.now,
+            updatedAt: ctx.now,
+          })
           // No target: a repeat in flight can meet the (id, user_id) constraint
           // before the primary key, and either conflict means the id is taken.
           .onConflictDoNothing()
@@ -76,7 +84,9 @@ async function lockMeal(tx: Tx, ctx: WriteContext, id: string): Promise<typeof s
 /**
  * Edits the user's saved meal, then, in the same transaction, rewrites the
  * basis of its planned entries dated today or later. Eaten entries and every
- * past day keep the values they were added with.
+ * past day keep the values they were added with. A description left out stays
+ * as it is. An edit of the description alone, or of nothing, reaches no entry:
+ * a planned copy that kept an eaten entry's older figures keeps them still.
  */
 export async function updateSavedMeal(
   ctx: WriteContext,
@@ -88,9 +98,11 @@ export async function updateSavedMeal(
     const next = columnsOf(body);
     await tx
       .update(savedMeals)
-      .set({ ...next, updatedAt: ctx.now })
+      // Drizzle leaves a column out of the UPDATE when its value is undefined.
+      .set({ ...next, description: body.description, updatedAt: ctx.now })
       .where(eq(savedMeals.id, meal.id));
-    await rewritePlannedBasis(tx, ctx, { kind: "saved_meal", id: meal.id });
+    const same = (Object.keys(next) as (keyof typeof next)[]).every((k) => meal[k] === next[k]);
+    if (!same) await rewritePlannedBasis(tx, ctx, { kind: "saved_meal", id: meal.id });
   });
   return { value: await getSavedMeal(ctx, id), outcome: "changed" };
 }

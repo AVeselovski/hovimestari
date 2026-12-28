@@ -40,6 +40,7 @@ await describeWithDb("savedMeals", (suite) => {
         id: body.id,
         name: "Lohikeitto",
         source: "Foodie",
+        description: null,
         figures: figures(600),
         archived: false,
         favourite: false,

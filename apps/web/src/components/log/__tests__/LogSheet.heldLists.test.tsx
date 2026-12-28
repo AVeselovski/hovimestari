@@ -86,6 +86,7 @@ const soup: SavedMeal = {
   id: "00000000-0000-4000-8000-0000000000a1",
   name: "Arctic soup",
   source: null,
+  description: null,
   figures: { energyKcal: 300, proteinG: 20, carbsG: 30, fatG: 10 },
   archived: false,
   favourite: false,

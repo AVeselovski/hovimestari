@@ -151,9 +151,21 @@ function stepsParts(change: Steps, t: T, created: boolean): string[] {
   return parts.length > 0 ? parts : [t("part.changed")];
 }
 
-/** One field of a recipe change, as its lines. */
+/** The recipe fields this build has words for: a new one is a type error here until it is named. */
+const FIELDS: Record<RecipeFieldChange["field"], true> = {
+  name: true,
+  servings: true,
+  time: true,
+  lines: true,
+  steps: true,
+  notes: true,
+  tags: true,
+};
+
+/** One field of a recipe change, as its lines. A field only a newer server knows reads as none. */
 function fieldLines(change: RecipeFieldChange, words: ChangeWords, created: boolean): ChangeLine[] {
   const { t } = words;
+  if (!Object.hasOwn(FIELDS, change.field)) return [];
   const label = t(`field.${change.field}`);
   switch (change.field) {
     case "name":

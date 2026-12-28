@@ -1602,3 +1602,13 @@
 [frontend-engineer STARTED] (2026-12-28T18:47:27Z) untracked day control under the log
 [frontend-engineer DONE] (2026-12-28T19:00:56Z) Untracked day stands under the log as a setting, only its box flips it
 [orchestrator DONE] (2026-12-28T19:28:34Z) Untracked day under the log: ui-validator passed, its words readable to a finger exploring the screen
+[backend-engineer STARTED] (2026-12-28T18:48:36Z) a saved meal's optional description: shared shapes, server, assistant tools, docs
+[backend-engineer DONE] (2026-12-28T19:12:53Z) a saved meal's optional description: shapes, migration 0023, server, tools, smoke check, docs
+[frontend-engineer STARTED] (2026-12-28T19:02:52Z) web half of a saved meal's description
+[frontend-engineer DONE] (2026-12-28T19:15:18Z) a meal's description in the form and the view, an Activity row that survives an unknown field, docs
+[orchestrator DONE] (2026-12-28T19:24:47Z) joined the meal description halves
+[backend-engineer STARTED] (2026-12-28T19:28:11Z) meal description: fixes from the check of the server half
+[backend-engineer DONE] (2026-12-28T19:36:39Z) meal description: fixes from the check of the server half
+[frontend-engineer DONE] (2026-12-28T19:44:29Z) a meal's description: the small findings of the browser check
+[frontend-engineer DONE] (2026-12-28T19:50:38Z) a meal's description: the final review's seven findings
+[orchestrator DONE] (2026-12-28T19:54:09Z) meal description: validator, ui-validator and reviewer passed, their findings fixed

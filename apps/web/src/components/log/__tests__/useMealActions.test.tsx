@@ -14,6 +14,7 @@ const bowl: SavedMeal = {
   id: "11111111-1111-4111-9111-111111111111",
   name: "Chicken bowl",
   source: "Wolt",
+  description: null,
   figures: { energyKcal: 640, proteinG: 42, carbsG: 61, fatG: 22.5 },
   archived: false,
   favourite: false,

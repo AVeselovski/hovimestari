@@ -194,7 +194,7 @@ Group rows by area, one `##` heading per area, in the same order as the feature 
 | the log sheet                                            | `features/quick-logging.md#the-log-sheet`                    | `### The log sheet`                    |
 | pending ids, one-tap adds                                | `features/quick-logging.md#writes-from-the-web-app`          | `### Writes from the web app`          |
 | user row lock, write races                               | `features/quick-logging.md#locks-and-races`                  | `### Locks and races`                  |
-| saved meal, meal source                                  | `features/saved-meals.md#a-saved-meal`                       | `### A saved meal`                     |
+| saved meal, meal source, a meal's description            | `features/saved-meals.md#a-saved-meal`                       | `### A saved meal`                     |
 | a save that could not confirm, saved meal retry          | `features/saved-meals.md#a-save-that-could-not-confirm`      | `### A save that could not confirm`    |
 | archiving and deleting a saved meal                      | `features/saved-meals.md#archiving-and-deleting`             | `### Archiving and deleting`           |
 | favourite meals                                          | `features/saved-meals.md#favourite-meals`                    | `### Favourite meals`                  |

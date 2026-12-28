@@ -44,6 +44,7 @@ const meal: SavedMeal = {
   id: "00000000-0000-4000-8000-0000000000aa",
   name: "Lounas 6408430000258",
   source: null,
+  description: null,
   figures: { energyKcal: 500, proteinG: 30, carbsG: 50, fatG: 15 },
   archived: false,
   favourite: false,

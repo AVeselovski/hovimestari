@@ -81,6 +81,7 @@ export const ERROR_CODES = [
   "saved_meal_not_found",
   "saved_meal_id_taken",
   "meal_source_too_long",
+  "meal_description_too_long",
   "connection_name_required",
   "connection_name_too_long",
   "connection_name_invalid",

@@ -6,14 +6,20 @@ import {
   labelClass,
   lineRoom,
   textareaClass,
+  textareaGrowingClass,
   textareaShortClass,
 } from "@/components/ui/styles";
 import type { ReactElement } from "react";
 
+const BOX = { tall: textareaClass, short: textareaShortClass, growing: textareaGrowingClass };
+
 /**
  * A labelled text area with its line: the hint, or the refusal in its place,
- * its room always kept. The recipe editor's Method and Notes. `short` is the
- * lower box, for a few lines of notes.
+ * its room always kept. The recipe editor's Method and Notes, and a saved
+ * meal's description. `box` is how tall it starts: `short` for a few lines of
+ * notes, `growing` for a text that is read where it is typed, so the box is
+ * as tall as what it holds. `rows` is its height where the browser cannot
+ * size a box by its text.
  */
 export function ProseField({
   id,
@@ -22,7 +28,7 @@ export function ProseField({
   value,
   onChange,
   rows,
-  short = false,
+  box = "tall",
   hint,
   error,
 }: {
@@ -32,7 +38,7 @@ export function ProseField({
   value: string;
   onChange: (value: string) => void;
   rows: number;
-  short?: boolean;
+  box?: keyof typeof BOX;
   hint?: string;
   /** The refusal, in place of the hint. */
   error: string | null;
@@ -51,7 +57,7 @@ export function ProseField({
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error !== null || undefined}
         aria-describedby={lineId}
-        className={short ? textareaShortClass : textareaClass}
+        className={BOX[box]}
       />
       <p id={lineId} className={`${error !== null ? fieldErrorClass : fieldHintClass} ${lineRoom}`}>
         {error ?? hint ?? null}

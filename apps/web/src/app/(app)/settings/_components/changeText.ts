@@ -29,7 +29,8 @@ import { cookChangeLines, cookEditLines, recipeChangeLines } from "./recipeChang
 //
 // `changeText` switches on the action, and every action has its case, so an
 // action added to the record is a type error here until it has its words. An
-// action a newer server recorded reads as "Made a change" with no lines.
+// action a newer server recorded reads as "Made a change" with no lines, and a
+// field it recorded is left out of its row.
 // `spokenText` reads the same words as one sentence for a screen reader.
 // ---------------------------------------------------------------------------
 
@@ -59,6 +60,21 @@ export interface ChangeText {
 type Figures = { energyKcal: number; proteinG: number; carbsG: number; fatG: number };
 type Field = AssistantFieldChange["field"];
 type Summary<E extends AssistantChangeSummary["entity"]> = Extract<AssistantChangeSummary, { entity: E }>;
+
+/** The fields this build has words for: a new one is a type error here until it is named. */
+const FIELDS: Record<Field, true> = {
+  date: true,
+  status: true,
+  amount: true,
+  name: true,
+  figures: true,
+  note: true,
+  per100g: true,
+  barcode: true,
+  grams: true,
+  source: true,
+  description: true,
+};
 
 const UNITS: ReadonlySet<string> = new Set(FINELI_PORTION_UNITS);
 
@@ -136,7 +152,7 @@ function rangesParts(ranges: TargetRanges, t: T): string[] {
 }
 
 /** One side of a field's change, as its parts. A value missing, empty or of an unknown form reads as "none". */
-function valueParts(field: Field, value: unknown, words: ChangeWords): string[] {
+function valueParts(field: Exclude<Field, "description">, value: unknown, words: ChangeWords): string[] {
   const { t } = words;
   const none = [t("part.none")];
   switch (field) {
@@ -163,16 +179,24 @@ function valueParts(field: Field, value: unknown, words: ChangeWords): string[] 
  * A field's change. A value of one part reads on one line, "Amount: 150 g to
  * 200 g". Values of several parts, such as figures, read before and after on
  * a line each, so the change is not lost in the middle of a long line. A
- * field set where there was none reads as its new value alone.
+ * field set where there was none reads as its new value alone. A saved meal's
+ * description runs to several lines, so it reads as added, changed or removed,
+ * as a recipe's notes do, never as its text. A field a newer server recorded
+ * and this build has no words for reads as no line.
  */
 function changeLines(change: AssistantFieldChange, words: ChangeWords): ChangeLine[] {
   const { t } = words;
-  const field = t(`field.${change.field}`);
+  if (!Object.hasOwn(FIELDS, change.field)) return [];
+  const label = t(`field.${change.field}`);
+  if (change.field === "description") {
+    const part = !change.from ? "part.added" : change.to ? "part.changed" : "part.removed";
+    return [line([t(part)], label)];
+  }
   const to = valueParts(change.field, change.to, words);
-  if (change.from === null || change.from === undefined) return [line(to, field)];
+  if (change.from === null || change.from === undefined) return [line(to, label)];
   const from = valueParts(change.field, change.from, words);
-  if (from.length === 1 && to.length === 1) return [line([t("part.fromTo", { from: from[0]!, to: to[0]! })], field)];
-  return [line(from, t("label.before", { field })), line(to, t("label.after", { field }))];
+  if (from.length === 1 && to.length === 1) return [line([t("part.fromTo", { from: from[0]!, to: to[0]! })], label)];
+  return [line(from, t("label.before", { field: label })), line(to, t("label.after", { field: label }))];
 }
 
 const fieldLines = (changes: AssistantFieldChange[], words: ChangeWords): ChangeLine[] =>

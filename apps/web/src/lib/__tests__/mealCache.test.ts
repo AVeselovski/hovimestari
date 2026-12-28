@@ -10,6 +10,7 @@ function savedMeal(name: string, source: string | null, overrides: Partial<Saved
     id: `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`,
     name,
     source,
+    description: null,
     figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
     archived: false,
     favourite: false,

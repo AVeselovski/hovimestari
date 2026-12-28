@@ -1,4 +1,4 @@
-import { SavedMealEditBodySchema } from "@hovimestari/types";
+import { MAX_MEAL_DESCRIPTION_LENGTH, SavedMealBodySchema, SavedMealEditBodySchema } from "@hovimestari/types";
 import { z } from "zod";
 import {
   recordedCreateSavedMeal,
@@ -14,7 +14,7 @@ import { defineWriteTool } from "./run.js";
 // in services/writes/recorded/savedMeals.ts, which calls the service its REST
 // route calls. Field names are the REST body's. The app makes a new meal's id.
 
-const { name, source, figures } = SavedMealEditBodySchema.shape;
+const { name, source, figures } = SavedMealBodySchema.shape;
 const MealName = name.describe("The meal's name, as the person calls it.");
 const Figures = figures.describe("energyKcal, proteinG, carbsG and fatG for one meal, as read from its label or menu.");
 const SavedMealId = z.uuid().describe("The saved meal's id, from list_saved_meals.");
@@ -22,10 +22,14 @@ const SavedMealId = z.uuid().describe("The saved meal's id, from list_saved_meal
 export const createSavedMealTool = defineWriteTool({
   name: "create_saved_meal",
   description:
-    "Save a meal eaten again and again, with its figures for one meal as read from a label or a menu, and an optional source such as a delivery service. It is then logged by count with log_saved_meal. Answers the meal with its id.",
+    "Save a meal eaten again and again, with its figures for one meal as read from a label or a menu, an optional source such as a delivery service and an optional description. It is then logged by count with log_saved_meal. Answers the meal with its id.",
   inputSchema: writeInput({
     name: MealName,
     source: source.describe("Optional: where the meal comes from, such as a delivery service, in up to 40 characters."),
+    // No default, so a call without it hashes as it did before the field: a retry sent across a deploy replays.
+    description: SavedMealEditBodySchema.shape.description.describe(
+      `Optional: what the meal is, in the person's own words, in up to ${MAX_MEAL_DESCRIPTION_LENGTH} characters. Line breaks are kept.`,
+    ),
     figures: Figures,
   }),
   destructive: false,
@@ -39,11 +43,14 @@ export const createSavedMealTool = defineWriteTool({
 export const updateSavedMealTool = defineWriteTool({
   name: "update_saved_meal",
   description:
-    "Change a saved meal, given whole, as the edit form saves it: its name, its source and its figures for one meal. A source left out is removed. Its planned entries from today on take the new figures, and every other entry keeps its figures.",
+    "Change a saved meal, given whole, as the edit form saves it: its name, its source, its description and its figures for one meal. A source left out is removed, and a description left out stays as it is. Its planned entries from today on take the new figures, and every other entry keeps its figures.",
   inputSchema: writeInput({
     savedMealId: SavedMealId,
     name: MealName,
     source: source.describe("Where the meal comes from, or null for none. Left out, the meal has none."),
+    description: SavedMealEditBodySchema.shape.description.describe(
+      `What the meal is, in the person's own words, in up to ${MAX_MEAL_DESCRIPTION_LENGTH} characters, or null for none. Left out, it stays as it is.`,
+    ),
     figures: Figures,
   }),
   destructive: true,

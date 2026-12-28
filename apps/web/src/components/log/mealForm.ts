@@ -7,6 +7,7 @@ import {
   type ErrorCode,
   type Figures,
   type SavedMeal,
+  type SavedMealBody,
   type SavedMealEditBody,
 } from "@hovimestari/types";
 
@@ -18,9 +19,11 @@ import {
 // a thousands group.
 // ---------------------------------------------------------------------------
 
-export type MealField = "name" | "source" | FigureField;
+export type MealField = "name" | "source" | "description" | FigureField;
 export type MealFields = Record<MealField, string>;
 export type MealFieldErrors = Partial<Record<MealField, EntryFieldError>>;
+/** A meal as its form holds it: every field, each optional one null when blank. */
+export type TypedMeal = Omit<SavedMealBody, "id">;
 
 export type EstimateFormField = "name" | FigureField | "note";
 export type EstimateFormFields = Record<EstimateFormField, string>;
@@ -41,24 +44,28 @@ export function fieldOfCode<F extends string>(code: ErrorCode | undefined, field
       ? "name"
       : code === "meal_source_too_long"
         ? "source"
-        : code === "note_too_long"
-          ? "note"
-          : null;
+        : code === "meal_description_too_long"
+          ? "description"
+          : code === "note_too_long"
+            ? "note"
+            : null;
   return fields.find((f) => f === field) ?? null;
 }
 
-export const MEAL_ORDER: readonly MealField[] = ["name", "source", "energy", "protein", "carbs", "fat"];
+export const MEAL_ORDER: readonly MealField[] = ["name", "source", "energy", "protein", "carbs", "fat", "description"];
 export const ESTIMATE_ORDER: readonly EstimateFormField[] = ["name", "energy", "protein", "carbs", "fat", "note"];
 
 const codeOf = (issues: readonly { message: string }[]): ErrorCode => issues[0].message as ErrorCode;
 
 /** A meal's fields as they open: empty for a new meal (a name the search typed aside), else the meal's own. */
 export function mealFieldsOf(meal: SavedMeal | undefined, name: string): MealFields {
-  if (!meal) return { name, source: "", energy: "", protein: "", carbs: "", fat: "" };
+  if (!meal) return { name, source: "", description: "", energy: "", protein: "", carbs: "", fat: "" };
   const f = (n: number) => String(n);
   return {
     name: meal.name,
     source: meal.source ?? "",
+    // An older server's answer, or a list cached from one, has no such field.
+    description: meal.description ?? "",
     energy: f(meal.figures.energyKcal),
     protein: f(meal.figures.proteinG),
     carbs: f(meal.figures.carbsG),
@@ -67,20 +74,46 @@ export function mealFieldsOf(meal: SavedMeal | undefined, name: string): MealFie
 }
 
 /** The meal the fields describe, or each field's refusal. */
-export function readMeal(
-  fields: MealFields,
-): { ok: true; body: SavedMealEditBody } | { ok: false; errors: MealFieldErrors } {
+export function readMeal(fields: MealFields): { ok: true; body: TypedMeal } | { ok: false; errors: MealFieldErrors } {
   const errors: MealFieldErrors = {};
   const name = NameSchema.safeParse(fields.name);
   if (!name.success) errors.name = codeOf(name.error.issues);
   const source = SavedMealEditBodySchema.shape.source.safeParse(fields.source);
   if (!source.success) errors.source = codeOf(source.error.issues);
+  const description = SavedMealEditBodySchema.shape.description.safeParse(fields.description);
+  if (!description.success) errors.description = codeOf(description.error.issues);
   const typed = parseFigures(fields);
   Object.assign(errors, typed.errors);
-  if (!name.success || !source.success || typed.figures === null || Object.keys(errors).length > 0) {
+  if (
+    !name.success ||
+    !source.success ||
+    !description.success ||
+    typed.figures === null ||
+    Object.keys(errors).length > 0
+  ) {
     return { ok: false, errors };
   }
-  return { ok: true, body: { name: name.data, source: source.data ?? null, figures: typed.figures } };
+  return {
+    ok: true,
+    body: {
+      name: name.data,
+      source: source.data ?? null,
+      description: description.data ?? null,
+      figures: typed.figures,
+    },
+  };
+}
+
+/**
+ * What an edit sends: the meal as typed, with the description only when it
+ * is not what the form opened with. The meal the form opened on may be a copy
+ * without its description, cached from a server that did not send one yet, and
+ * a blank the person never touched must not remove what is stored. The server
+ * keeps a description that is left out.
+ */
+export function mealEditOf(typed: TypedMeal, opened: MealFields): SavedMealEditBody {
+  const { description, ...rest } = typed;
+  return description === (opened.description.trim() || null) ? rest : typed;
 }
 
 /** The estimate the fields describe, or each field's refusal. */

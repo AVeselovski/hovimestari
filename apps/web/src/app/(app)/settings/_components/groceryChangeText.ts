@@ -30,22 +30,30 @@ export type GroceryAction = keyof typeof CHANGE_OF;
 const line = (parts: string[], label: string | null = null): ChangeLine => ({ label, parts });
 const names = (parts: string[]): ChangeLine[] => (parts.length === 0 ? [] : [{ label: null, parts, names: true }]);
 
-/** One part of a line, from what to what, under its field's name. Leaving off and putting back read as what they did. */
-function fieldLine(change: GroceryLineFieldChange, item: boolean, words: ChangeWords): ChangeLine {
+/**
+ * One part of a line, from what to what, under its field's name. Leaving off
+ * and putting back read as what they did. A field only a newer server knows
+ * reads as none.
+ */
+function fieldLines(change: GroceryLineFieldChange, item: boolean, words: ChangeWords): ChangeLine[] {
   const t: T = words.t;
   const { aisles } = words;
   const fromTo = (from: string, to: string) => t("part.fromTo", { from, to });
   switch (change.field) {
     case "name":
-      return line([fromTo(change.from, change.to)], t("field.name"));
+      return [line([fromTo(change.from, change.to)], t("field.name"))];
     case "amount": {
       const none = item ? t("part.none") : t("part.planAmount");
-      return line([fromTo(change.from ?? none, change.to ?? none)], t("field.amount"));
+      return [line([fromTo(change.from ?? none, change.to ?? none)], t("field.amount"))];
     }
     case "aisle":
-      return line([fromTo(aisles(change.from), aisles(change.to))], t("field.aisle"));
+      return [line([fromTo(aisles(change.from), aisles(change.to))], t("field.aisle"))];
     case "leftOff":
-      return line([change.to ? t("part.leftOff") : t("part.putBack")]);
+      return [line([change.to ? t("part.leftOff") : t("part.putBack")])];
+    default:
+      // Every field has its case above: a new one is a type error here.
+      change satisfies never;
+      return [];
   }
 }
 
@@ -101,7 +109,7 @@ export function groceryChangeText(
     case "line":
       return {
         headline: t("headline.groceryLineChanged", { name: s.name }),
-        lines: s.changes.map((c) => fieldLine(c, s.item, words)),
+        lines: s.changes.flatMap((c) => fieldLines(c, s.item, words)),
       };
     case "removed":
       return { headline: t("headline.groceryLinesRemoved", { count: s.lines.length }), lines: names(s.lines) };

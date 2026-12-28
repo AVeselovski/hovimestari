@@ -39,6 +39,7 @@ const MEAL: SavedMeal = {
   id: "00000000-0000-4000-8000-000000000002",
   name: "Shake",
   source: null,
+  description: null,
   figures: { energyKcal: 60, proteinG: 8, carbsG: 3, fatG: 1 },
   archived: false,
   favourite: false,

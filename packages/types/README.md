@@ -47,7 +47,7 @@ recipeFigures.ts  recipeBasis, one serving of a recipe from its counted lines, a
 recipeFilter.ts   filterRecipes and sortRecipes, the one way recipes are found
 recipes.ts     Ingredient units and the recipe limits, distinctLineIds, the line, recipe, edit and preview bodies, a recipe, its summary, its line, a scaled recipe, a preview, the filter as JSON and the list's query
 results.ts     What each entry write and save-and-log answers: the entry or entries, the days they changed, and the outcome. What marking days untracked answers
-savedMeals.ts  A saved meal, its bodies, the meal filter (MealFilterSchema, MEAL_SORTS), the list query with the same fields as strings, and the save-and-log body
+savedMeals.ts  A saved meal, its bodies, where an edit may leave the description out and a create takes that as none, the meal filter (MealFilterSchema, MEAL_SORTS), the list query with the same fields as strings, and the save-and-log body
 targets.ts     The target ranges, the set-targets body, a dated change, the targets overview, and sameTargets, the one bound-for-bound comparison
 ```
 

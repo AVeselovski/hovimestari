@@ -86,6 +86,7 @@ function savedMeal(name: string, source: string | null, overrides: Partial<Saved
     id: uuid(),
     name,
     source,
+    description: null,
     figures: { energyKcal: 600, proteinG: 40, carbsG: 60, fatG: 20 },
     archived: false,
     favourite: false,
@@ -309,6 +310,83 @@ describe("The meal view", () => {
     expect(await within(sheet()).findByText("This saved meal is no longer available.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Edit meal" })).toBeNull();
     await waitFor(() => expect(searchField()).toHaveFocus());
+  });
+});
+
+describe("A meal's description", () => {
+  const TEXT = "Rice and chicken.\n\nKimchi on the side.";
+  /** The paragraphs under the meal's name: its source, then its description. */
+  const paragraphs = (name: string) => {
+    const heading = within(sheet()).getByRole("heading", { level: 2, name });
+    return [...heading.parentElement!.parentElement!.querySelectorAll("p")];
+  };
+
+  it("shows in the view under the source, whole and with its line breaks, and an edit of it alone shows at once", async () => {
+    bowl.description = TEXT;
+    renderDay();
+    await openLogSheet();
+    await openMeal("My meals", "Chicken bowl");
+    expect(paragraphs("Chicken bowl").map((p) => p.textContent)).toEqual(["From Wolt", TEXT]);
+    const classes = paragraphs("Chicken bowl")[1].className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["whitespace-pre-line", "break-words"]));
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Edit meal" }));
+    const edit = await screen.findByRole("dialog", { name: "Edit meal" });
+    fireEvent.change(within(edit).getByLabelText("Description (optional)"), { target: { value: "Noodles" } });
+    fireEvent.click(within(edit).getByRole("button", { name: "Save meal" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit meal" })).toBeNull());
+    expect(paragraphs("Chicken bowl").map((p) => p.textContent)).toEqual(["From Wolt", "Noodles"]);
+  });
+
+  it("shows a new one after an edit that landed but could not confirm, once the row is opened again", async () => {
+    renderDay();
+    await openLogSheet();
+    await openMeal("My meals", "Chicken bowl");
+    jest.mocked(updateSavedMeal).mockImplementationOnce(async (id, body) => {
+      world.server.updateMeal(id, body);
+      throw Object.assign(new Error("timeout"), { isAxiosError: true, code: "ECONNABORTED" });
+    });
+    const reads = mealCalls(false);
+    const days = jest.mocked(getDay).mock.calls.length;
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Edit meal" }));
+    const edit = await screen.findByRole("dialog", { name: "Edit meal" });
+    const box = within(edit).getByLabelText("Description (optional)");
+    fireEvent.change(box, { target: { value: TEXT } });
+    fireEvent.click(within(edit).getByRole("button", { name: "Save meal" }));
+    await within(edit).findByText("Could not confirm. Check your connection and try again.");
+    // Read while the form is open, which keeps what was typed. The days too: its planned entries may have changed.
+    await waitFor(() => expect(mealCalls(false)).toBeGreaterThan(reads));
+    await waitFor(() => expect(jest.mocked(getDay).mock.calls.length).toBeGreaterThan(days));
+    expect(box).toHaveValue(TEXT);
+    fireEvent.click(within(edit).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit meal" })).toBeNull());
+    fireEvent.click(within(sheet()).getByRole("button", { name: "Back" }));
+    await within(sheet()).findByRole("region", { name: "My meals" });
+    await openMeal("My meals", "Chicken bowl");
+    expect(paragraphs("Chicken bowl").map((p) => p.textContent)).toEqual(["From Wolt", TEXT]);
+  });
+
+  it.each([
+    ["no description", null],
+    ["a copy without the field", undefined],
+  ])("adds nothing to the view for a meal with %s", async (_name, description) => {
+    Object.assign(bowl, { description });
+    renderDay();
+    await openLogSheet();
+    await openMeal("My meals", "Chicken bowl");
+    expect(paragraphs("Chicken bowl").map((p) => p.textContent)).toEqual(["From Wolt"]);
+  });
+
+  it("shows in no row, recent or listed, and no search finds it", async () => {
+    bowl.description = "Zucchini";
+    world.server.recents = [{ kind: "saved_meal", meal: bowl, last: { count: 2 } }];
+    renderDay();
+    await openLogSheet();
+    await waitFor(() => expect(rowsOf("Recent")).toHaveLength(1));
+    expect(rowsOf("My meals").some((r) => r.startsWith("Chicken bowl"))).toBe(true);
+    expect(sheet()).not.toHaveTextContent("Zucchini");
+    fireEvent.change(searchField(), { target: { value: "zucchini" } });
+    await within(sheet()).findByRole("button", { name: /new meal.*zucchini|save.*zucchini/i });
+    expect(within(sheet()).queryByRole("button", { name: /^Chicken bowl/ })).toBeNull();
   });
 });
 

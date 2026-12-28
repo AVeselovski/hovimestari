@@ -67,6 +67,7 @@ export async function recordedCreateSavedMeal(ctx: WriteContext, via: AssistantA
           name: value.name,
           changes: fieldChanges([
             ["source", null, value.source],
+            ["description", null, value.description],
             ["figures", null, value.figures],
           ]),
         },
@@ -92,6 +93,7 @@ export async function recordedUpdateSavedMeal(
       const changes = fieldChanges([
         ["name", before.name, value.name],
         ["source", before.source, value.source],
+        ["description", before.description, value.description],
         ["figures", before.figures, value.figures],
       ]);
       if (changes.length === 0) return null;

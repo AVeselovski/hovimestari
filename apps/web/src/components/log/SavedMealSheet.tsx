@@ -4,6 +4,7 @@ import { FigureFields, figureFieldId } from "@/components/entries/FigureFields";
 import { StateChoice } from "@/components/entries/StateChoice";
 import { Field } from "@/components/form/Field";
 import { focusField } from "@/components/form/focus";
+import { ProseField } from "@/components/form/ProseField";
 import { FormSheet, type FormFailure, type FormSheetCallerProps } from "@/components/ui/FormSheet";
 import {
   btnText,
@@ -31,30 +32,40 @@ import { getErrorCode } from "@/lib/errors";
 import { OfflineError, unconfirmed } from "@/lib/failure";
 import { afterSavedMealChange, afterSavedMealCreated } from "@/lib/invalidation";
 import { newId } from "@/lib/newId";
-import { sortedSources, type EntryStatus, type SavedMeal, type SavedMealEditBody } from "@hovimestari/types";
+import { sortedSources, type EntryStatus, type SavedMeal } from "@hovimestari/types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type ReactElement } from "react";
 import { useAmountLabels } from "./amountLabel";
-import { MEAL_ORDER, fieldOfCode, firstRefused, mealFieldsOf, readMeal, type MealField } from "./mealForm";
+import {
+  MEAL_ORDER,
+  fieldOfCode,
+  firstRefused,
+  mealEditOf,
+  mealFieldsOf,
+  readMeal,
+  type MealField,
+  type TypedMeal,
+} from "./mealForm";
 import { bringUpToDate, type MealSend } from "./mealSends";
 import { useFormFields } from "./useFormFields";
 import type { ArchiveOutcome } from "./useMealActions";
 import { useSavedMealDelete } from "./useSavedMealDelete";
 
 // ---------------------------------------------------------------------------
-// SavedMealSheet: a saved meal's name, where it comes from and its figures
-// for one meal. Stacked on the log sheet, which passes `logging`, or on its
-// own in the Library, which does not.
+// SavedMealSheet: a saved meal's name, where it comes from, its description
+// and its figures for one meal. Stacked on the log sheet, which passes
+// `logging`, or on its own in the Library, which does not.
 //
-// - New, with `logging`: "Save and log" (or "Save and add to plan" while Planned is chosen)
-//   saves the meal and logs one of it in one request, then both sheets close
-//   in one update. "Save meal", in the footer's own row, saves it without
-//   logging and leaves the log sheet open. The ids of the meal and of its
-//   entry are made when the sheet opens and kept across every retry, so
-//   "Save meal" that timed out, then "Save and log", makes one meal. A press
-//   after a send that could not confirm, with the form changed since, first
-//   brings what that send may have written up to date (mealSends.ts).
+// - New, with `logging`: "Save and log" (or "Save and add to plan" while
+//   Planned is chosen) saves the meal and logs one of it in one request, then
+//   both sheets close in one update. "Save meal", in the footer's own row,
+//   saves it without logging and leaves the log sheet open. The ids of the
+//   meal and of its entry are made when the sheet opens and kept across
+//   every retry, so "Save meal" that timed out, then "Save and log", makes
+//   one meal. A press after a send that could not confirm, with the form
+//   changed since, first brings what that send may have written up to date
+//   (mealSends.ts).
 // - New, without `logging`: save only. No Eaten or planned, and "Save meal"
 //   is the one submit.
 // - Edit: the meal's own values, no state choice, "Save meal". Its planned
@@ -82,6 +93,9 @@ import { useSavedMealDelete } from "./useSavedMealDelete";
 //   the other. The chips under From scroll sideways on a phone and wrap from
 //   `md`, and a chip longer than its row is cut at the row's width.
 // - Enter in Name moves to Calories.
+// - "Description (optional)" is last, after the figures, and as tall as its
+//   text. An edit sends it only when it was changed (`mealEditOf`), so a meal
+//   opened from a copy that lacks it never loses the stored one.
 // ---------------------------------------------------------------------------
 
 /** A new meal. */
@@ -174,6 +188,8 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
   const [entryId, setEntryId] = useState(() => newId());
   // What a send whose answer never came may have written under these ids (mealSends.ts).
   const held = useRef<MealSend | null>(null);
+  // An edit whose answer never came may have stored the description it sent. From then on every save sends it.
+  const describes = useRef(false);
 
   const future = today !== null && date !== null && date > today;
   const status: EntryStatus = future ? "planned" : (chosen ?? "eaten");
@@ -187,7 +203,7 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
     focusAfter: () => edit?.focusAfterDelete?.() ?? null,
   });
   const fieldId = (field: MealField) =>
-    field === "name" || field === "source" ? `${id}-${field}` : figureFieldId(id, field);
+    field === "name" || field === "source" || field === "description" ? `${id}-${field}` : figureFieldId(id, field);
 
   /** A failure no field owns, or a field's refusal from the server. */
   function failed(err: unknown): void {
@@ -208,7 +224,7 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
   }
 
   /** A new meal: brings an earlier unconfirmed send up to date, then saves, and logs unless `saveOnly`. */
-  async function sendNew(body: SavedMealEditBody, saveOnly: boolean): Promise<SaveAndLogDone | SavedMeal | "held"> {
+  async function sendNew(body: TypedMeal, saveOnly: boolean): Promise<SaveAndLogDone | SavedMeal | "held"> {
     // Without logging there is no day, and every send saves only.
     const logTo = saveOnly ? null : logging;
     const entryOf = (day: string, entry: string) => ({ id: entry, date: day, status, count: 1, figures: body.figures });
@@ -239,7 +255,10 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
         again,
       });
       return await logTo.actions.saveAndLog({
-        body: { meal: { id: mealId, ...body }, entry: { id: entry, date: logTo.date, status, count: 1 } },
+        body: {
+          meal: { id: mealId, ...body },
+          entry: { id: entry, date: logTo.date, status, count: 1 },
+        },
         again,
       });
     } catch (err) {
@@ -248,6 +267,21 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
         // and the lists again on the add path (useAddActions), a "Save meal" the lists here.
         held.current = sent;
         if (!logTo) void afterSavedMealCreated(client);
+      }
+      throw err;
+    }
+  }
+
+  /** An edit: the meal as typed, with the description only when it was changed or may already have been stored. */
+  async function sendEdit(id: string, typed: TypedMeal): Promise<SavedMeal> {
+    const body = describes.current ? typed : mealEditOf(typed, initial);
+    try {
+      return await updateSavedMeal(id, body);
+    } catch (err) {
+      if (unconfirmed(err)) {
+        // It may have landed: the lists and the days are read again, so the meal opened again shows it.
+        if (body.description !== undefined) describes.current = true;
+        void afterSavedMealChange(client);
       }
       throw err;
     }
@@ -270,7 +304,7 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
     setSaving(true);
     try {
       if (meal) {
-        const saved = await updateSavedMeal(meal.id, read.body);
+        const saved = await sendEdit(meal.id, read.body);
         void afterSavedMealChange(client, saved);
         onSavedMeal?.(saved);
       } else {
@@ -339,7 +373,12 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
               choice is on a phone's first screen. Name, From and the figures follow. From md
               Eaten or planned and Name share a row for a new meal. From and its chips take the
               full width under them, and an edit's Name takes the full width too, so a long
-              source chip has the whole row. */}
+              source chip has the whole row.
+              The description comes after the figures, as an estimate's note does: before them it
+              took Carbohydrates and Fat, which a meal needs, off the first screen at 390 by 844,
+              and it would push them down as it grows. After them all four show there, with no safe
+              areas. With an iPhone's (47 and 34 pixels) the footer cuts Carbohydrates and Fat all
+              the same, and the description starts below it. */}
           <div className={editing || !logging ? formStack : pairRow}>
             {!editing && logging && (
               <StateChoice id={`${id}-state`} value={status} onChange={setChosen} future={future} />
@@ -408,6 +447,16 @@ export function SavedMealSheet(props: SavedMealSheetProps): ReactElement {
             <h3 className={`${sectionTitle} mb-2`}>{t("perMeal")}</h3>
             <FigureFields idPrefix={id} values={fields} errors={errors} onChange={change} hint={t("perMealHint")} />
           </div>
+          <ProseField
+            id={fieldId("description")}
+            name="description"
+            label={t("description")}
+            rows={3}
+            box="growing"
+            value={fields.description}
+            onChange={(value) => change("description", value)}
+            error={errors.description ? errorCopy.forCode(errors.description) : null}
+          />
           {archive && (
             <div data-meal-archive="" className={sectionStart}>
               {/* One button that turns in place, so focus stays on it from Archive to Restore and back. */}

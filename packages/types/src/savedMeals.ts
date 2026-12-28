@@ -7,12 +7,21 @@ import { queryFlag } from "./query.js";
 
 /** The longest source tag, in characters. */
 export const MAX_MEAL_SOURCE_LENGTH = 40;
+/** The longest saved meal description, in characters. */
+export const MAX_MEAL_DESCRIPTION_LENGTH = 500;
 
 /** Where a meal comes from, such as a delivery service: one free-text tag, trimmed. Blank is none. */
 const SourceSchema = z
   .string({ error: "invalid_request" })
   .trim()
   .max(MAX_MEAL_SOURCE_LENGTH, { error: "meal_source_too_long" })
+  .transform((s) => s || null);
+
+/** What a meal is, in the person's own words, trimmed with its line breaks kept. Blank is none. */
+const DescriptionSchema = z
+  .string({ error: "invalid_request" })
+  .trim()
+  .max(MAX_MEAL_DESCRIPTION_LENGTH, { error: "meal_description_too_long" })
   .transform((s) => s || null);
 
 const mealFields = {
@@ -23,14 +32,26 @@ const mealFields = {
 };
 
 /** `POST /saved-meals`. The client chooses the id, so a repeated create applies once. */
-export const SavedMealBodySchema = z.object({ id: z.uuid(), ...mealFields });
-/** `PUT /saved-meals/:id`. */
-export const SavedMealEditBodySchema = z.object(mealFields);
+export const SavedMealBodySchema = z.object({
+  id: z.uuid(),
+  ...mealFields,
+  description: DescriptionSchema.nullable().default(null),
+});
+/**
+ * `PUT /saved-meals/:id`. A description left out is left as it is, so a client that does not know the field
+ * never removes one. Null or blank removes it.
+ */
+export const SavedMealEditBodySchema = z.object({
+  ...mealFields,
+  description: DescriptionSchema.nullable().optional(),
+});
 
 export const SavedMealSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   source: z.string().nullable(),
+  /** Defaulted for any reader that parses an answer from a server without descriptions. */
+  description: z.string().nullable().default(null),
   /** Per meal. */
   figures: FiguresSchema,
   archived: z.boolean(),

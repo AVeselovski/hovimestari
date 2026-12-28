@@ -202,6 +202,33 @@ const name = (what: string) => `hovi_migrations_${what}_${process.pid}_${Date.no
     }
   });
 
+  it("add the saved meal description from 0023 on, none on every meal, and take 1 to 500 characters or null", async () => {
+    const at = journal.entries.find((e) => e.tag === "0023_saved_meal_description")!.idx;
+    const throwaway = await createThrowawayDb(name("mealdesc"));
+    const q = (text: string, values: unknown[] = []) => throwaway.client.query(text, values);
+    try {
+      await throwaway.migrateBefore(at);
+      const user = await q("INSERT INTO users (email, google_id) VALUES ('d@example.com', 'g-d') RETURNING id");
+      await q(
+        `INSERT INTO saved_meals (user_id, name, energy_kcal, protein_g, carbs_g, fat_g)
+         VALUES ($1, 'Chicken bowl', 640, 42, 60, 20)`,
+        [user.rows[0].id],
+      );
+      await throwaway.migrateAll();
+      const description = async () => (await q("SELECT description FROM saved_meals")).rows[0].description;
+      expect(await description()).toBeNull();
+      const describe = (text: string | null) => q("UPDATE saved_meals SET description = $1", [text]);
+      const refused = { code: "23514", constraint: "saved_meals_description_len" };
+      await expect(describe("x".repeat(501))).rejects.toMatchObject(refused);
+      await expect(describe("")).rejects.toMatchObject(refused);
+      await describe("ä".repeat(500));
+      expect(await description()).toHaveLength(500);
+      await describe(null);
+    } finally {
+      await throwaway.drop();
+    }
+  });
+
   it("take a change to what the list leaves out in the record from 0019 on, keep the rows before it, and still refuse an unknown action", async () => {
     const at = journal.entries.find((e) => e.tag === "0019_list_left_out_action")!.idx;
     const throwaway = await createThrowawayDb(name("leftout"));

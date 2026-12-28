@@ -69,6 +69,7 @@ const MAX_RESULT_CHARS = 60_000;
 const TIME_ZONE = "Europe/Helsinki";
 const LABEL = { energyKcal: 120, proteinG: 10, carbsG: 4.5, fatG: 7 };
 const MEAL = { energyKcal: 650, proteinG: 42, carbsG: 70, fatG: 20 };
+const MEAL_DESCRIPTION = "Rice and chicken.\nKimchi on the side.";
 const BARCODE = "6411300000128";
 
 async function main(): Promise<void> {
@@ -143,7 +144,13 @@ async function main(): Promise<void> {
     const portion = await rest("POST", `/foods/${food.id}/portions`, { name: "purkki", grams: 250 });
     await rest("PUT", `/foods/${food.id}/favourite`);
     const mealId = randomUUID();
-    await rest("POST", "/saved-meals", { id: mealId, name: "Smoke lounas", source: "Wolt", figures: MEAL });
+    await rest("POST", "/saved-meals", {
+      id: mealId,
+      name: "Smoke lounas",
+      source: "Wolt",
+      description: MEAL_DESCRIPTION,
+      figures: MEAL,
+    });
     await rest("PUT", `/saved-meals/${mealId}/favourite`);
     const entry = (kind: string, fields: object) => ({ id: randomUUID(), date: today, kind, ...fields });
     await rest("POST", "/entries", entry("food", { foodId: food.id, amount: { grams: 200 }, status: "eaten" }));
@@ -321,6 +328,11 @@ async function main(): Promise<void> {
       "get_saved_meal carries the favourite marked on screen",
       (await call("get_saved_meal", { savedMealId: mealId })).favourite,
       true,
+    );
+    same(
+      "get_saved_meal carries the description typed on screen",
+      (await call("get_saved_meal", { savedMealId: mealId })).description,
+      MEAL_DESCRIPTION,
     );
     same("list_recipes", await call("list_recipes"), await rest("GET", "/recipes"));
     same(

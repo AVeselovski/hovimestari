@@ -1,0 +1,2 @@
+ALTER TABLE "saved_meals" ADD COLUMN "description" text;--> statement-breakpoint
+ALTER TABLE "saved_meals" ADD CONSTRAINT "saved_meals_description_len" CHECK ("saved_meals"."description" IS NULL OR char_length("saved_meals"."description") BETWEEN 1 AND 500);
