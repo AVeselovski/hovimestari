@@ -58,7 +58,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-DAY-04**: The system shall show for each day where both totals stand against the calorie range and the protein range, as figures and as a visual gauge that tells eaten from planned. An untracked day shows both totals with no position.
 - **FR-DAY-05**: The system shall let a user add, edit, move to another day, copy to another day and remove an entry.
 - **FR-DAY-06**: The system shall accept entries on any date, past or future.
-- **FR-DAY-07**: The system shall keep the totals of a past day unchanged when a food, recipe or saved meal used on it is later edited or deleted.
+- **FR-DAY-07**: The system shall keep the totals of a past day unchanged when a food, recipe or saved meal used on it is later edited or deleted. An entry the user attaches to a batch takes that batch's figures, and a change to a batch works out the figures of every entry from it again, on any day, from its foods as they are then.
 - **FR-DAY-08**: The system shall show a week at a glance, with each day's totals against the targets. It shall show which days are untracked.
 - **FR-DAY-09**: The system shall compute every figure it shows from stored food values. The only figures typed in are a saved meal's and an estimate's totals and a user's own food's values per 100 g.
 - **FR-DAY-10**: The system shall give every entry one of two states, planned or eaten. An entry added through quick logging is eaten. An entry added to a plan is planned.
@@ -111,7 +111,7 @@ There is no shared space between users and no administrator role in the app.
 - **FR-REC-10**: The system shall record when a recipe was last put on a day, and let the user sort by it.
 - **FR-REC-11**: The system shall let a user log a recipe as made: for one cook, change the amount of any ingredient, leave one out, add one, swap its food, and change the number of servings the cook gave.
 - **FR-REC-12**: The system shall compute the figures of a cook logged as made from its changed ingredients, and shall leave the recipe as written.
-- **FR-REC-13**: The system shall apply one cook's changes to every entry that comes from that cook, so that a pot eaten over several days is adjusted once.
+- **FR-REC-13**: The system shall let a user change a logged batch, its day, its ingredients and the servings it gave, and shall apply the change to every entry that comes from that batch, eaten or planned, on any day, and to no entry from another batch.
 - **FR-REC-14**: The system shall show on an entry that it differs from its recipe, and let the user save the changed version as a new recipe.
 
 ### 3.8 The gap and suggestions
